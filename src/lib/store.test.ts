@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { set } from "idb-keyval";
+import { get, set } from "idb-keyval";
 import { emptyData } from "./seed";
-import { DB_KEY, startPersistence, useStore } from "./store";
+import { DB_KEY, JOURNAL_KEY, startPersistence, useStore } from "./store";
 
 vi.mock("idb-keyval", () => ({ get: vi.fn(), set: vi.fn().mockResolvedValue(undefined), del: vi.fn() }));
 
@@ -61,22 +61,29 @@ describe("persistence lifecycle", () => {
     const document = Object.assign(new EventTarget(), { visibilityState: "visible" });
     vi.stubGlobal("window", window);
     vi.stubGlobal("document", document);
+    vi.stubGlobal("BroadcastChannel", undefined);
+    const storage = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    });
     useStore.setState({ hydrated: true });
     return { window, document };
   }
 
-  it("writes immediately and flushes on pagehide and hidden, removing listeners on cleanup", () => {
+  it("flushes on pagehide and hidden, journaling pending changes and removing listeners on cleanup", () => {
     const { window, document } = browser();
     const stop = startPersistence();
     const task = useStore.getState().addTask({ title: "Save now" });
-    expect(set).toHaveBeenLastCalledWith(DB_KEY, expect.objectContaining({ tasks: [task] }));
-    expect(set).toHaveBeenCalledTimes(1);
-    document.dispatchEvent(new Event("visibilitychange"));
-    expect(set).toHaveBeenCalledTimes(1);
+    expect(set).not.toHaveBeenCalled();
     document.visibilityState = "hidden";
     document.dispatchEvent(new Event("visibilitychange"));
+    expect(set).toHaveBeenLastCalledWith(DB_KEY, expect.objectContaining({ tasks: [task] }));
+    const second = useStore.getState().addTask({ title: "Reload now" });
     window.dispatchEvent(new Event("pagehide"));
-    expect(set).toHaveBeenCalledTimes(3);
+    expect(set).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(localStorage.getItem(JOURNAL_KEY)!).data.tasks).toEqual([task, second]);
     stop();
     vi.mocked(set).mockClear();
     window.dispatchEvent(new Event("pagehide"));
@@ -99,9 +106,31 @@ describe("persistence lifecycle", () => {
     const { window } = browser();
     vi.mocked(set).mockRejectedValueOnce(new Error("Storage blocked"));
     const stop = startPersistence();
+    useStore.getState().clearAll();
     window.dispatchEvent(new Event("pagehide"));
     await Promise.resolve();
     expect(set).toHaveBeenCalledWith(DB_KEY, expect.objectContaining({ tasks: [] }));
     stop();
+  });
+
+  it("recovers a journal after reload but does not overwrite a newer saved workspace", async () => {
+    const { window } = browser();
+    const stop = startPersistence();
+    const task = useStore.getState().addTask({ title: "Recover after reload" });
+    window.dispatchEvent(new Event("pagehide"));
+    const journal = localStorage.getItem(JOURNAL_KEY)!;
+    const base = JSON.parse(journal).base;
+    stop();
+    await Promise.resolve();
+    localStorage.setItem(JOURNAL_KEY, journal);
+    useStore.setState({ ...emptyData(), hydrated: false });
+    vi.mocked(get).mockResolvedValueOnce({ ...emptyData(), stamp: base });
+    await useStore.getState().hydrate();
+    expect(useStore.getState().tasks).toEqual([task]);
+    localStorage.setItem(JOURNAL_KEY, journal);
+    useStore.setState({ ...emptyData(), hydrated: false });
+    vi.mocked(get).mockResolvedValueOnce({ ...emptyData(), stamp: "newer-tab-save" });
+    await useStore.getState().hydrate();
+    expect(useStore.getState().tasks).toEqual([]);
   });
 });
