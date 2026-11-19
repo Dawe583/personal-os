@@ -98,16 +98,7 @@ export function TodayView() {
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardHeader
-            icon={<Sparkles />}
-            title={t("nav.assistant")}
-            action={
-              <Link href="/assistant" className="flex items-center gap-1 text-[13px] font-medium text-accent-text hover:underline">
-                {t("common.open")}
-                <ArrowRight className="size-3.5" />
-              </Link>
-            }
-          />
+          <CardHeader icon={<Sparkles />} title={t("nav.assistant")} />
           <ul className="flex flex-col gap-2 text-[14px] leading-snug text-fg">
             {brief.points.slice(0, 4).map((p, i) => (
               <li key={i} className="flex gap-2.5">
@@ -116,6 +107,10 @@ export function TodayView() {
               </li>
             ))}
           </ul>
+          <Link href="/assistant" className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-accent-text hover:underline">
+            {t("common.open")}
+            <ArrowRight className="size-3.5" />
+          </Link>
         </Card>
 
         <Card className="lg:col-span-3">
@@ -181,7 +176,17 @@ export function TodayView() {
               if (!draft.trim()) return;
               const task = addTask({ title: draft, due: today });
               setDraft("");
-              toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
+              toast(t("capture.taskSaved"), {
+                description: task.title,
+                action: {
+                  label: t("common.open"),
+                  onClick: () => {
+                    // Release focus before the modal hides the agenda and toast.
+                    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+                    openTask(task.id);
+                  },
+                },
+              });
             }}
           >
             <Input className="min-w-0" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("today.addForToday")} aria-label={t("today.addForToday")} />

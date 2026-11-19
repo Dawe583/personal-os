@@ -51,7 +51,7 @@ function PaletteBody() {
       <div className="flex h-14 items-center gap-3 border-b border-hairline px-4">
         <Search className="size-[18px] shrink-0 text-fg-subtle" />
         <Command.Input value={query} onValueChange={setQuery} placeholder={t("palette.placeholder")} className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-fg-subtle" />
-        <Kbd>esc</Kbd>
+        <span className="hidden sm:inline-flex"><Kbd>esc</Kbd></span>
       </div>
       <Command.List label={t("palette.suggestions")} className="max-h-[min(64dvh,520px)] overflow-y-auto p-2">
         <Command.Empty className="px-3 py-8 text-center text-sm text-fg-muted">{t("palette.empty")}</Command.Empty>
