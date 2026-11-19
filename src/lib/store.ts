@@ -4,7 +4,7 @@ import { del, get, set } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
-import { createTask, isAppData, moveTask, setTaskStatus, toggleFocus, toggleHabitDay, type NewTask } from "./domain";
+import { createTask, findNoteByTitle, isAppData, moveTask, setTaskStatus, toggleFocus, toggleHabitDay, type NewTask } from "./domain";
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
 import type { AppData, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Task, TaskStatus } from "./types";
 import { uid } from "./utils";
@@ -122,7 +122,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     return { notes: s.notes.map((note) => {
       if (note.id === id) return { ...note, ...patch, updatedAt: now() };
       if (!renamed) return note;
-      const body = mapWikiLinks(note.body, (title, original) => normalizeTitle(title) === normalizeTitle(previous.title) ? `[[${patch.title}]]` : original);
+      const body = mapWikiLinks(note.body, (title, original) => findNoteByTitle(s.notes, title)?.id === id ? `[[${patch.title}]]` : original);
       return body === note.body ? note : { ...note, body, updatedAt: now() };
     }) };
   }),

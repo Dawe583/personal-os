@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Bookmark, ExternalLink, Eye, FileText, Link2, NotebookPen, Pencil, Pin, Plus, Search, Trash2 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
@@ -15,7 +15,7 @@ import type { Note } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { withWikiLinks } from "@/lib/wiki";
-import { normalizeBookmarkUrl } from "@/lib/bookmarks";
+import { createNoteDrafts } from "./drafts";
 
 const WIKI_HREF = "#note:";
 
@@ -54,9 +54,9 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
   const openNote = useUI((s) => s.openNote);
   const [mode, setMode] = useState<"write" | "read">(note.body ? "read" : "write");
   const [tagDraft, setTagDraft] = useState("");
-  const [titleDraft, setTitleDraft] = useState(note.title);
-  const [urlDraft, setUrlDraft] = useState(note.url ?? "");
-  const [urlError, setUrlError] = useState(false);
+  const [drafts] = useState(() => createNoteDrafts(note, () => toast.error(t("notes.invalidUrl"))));
+  const { title: titleDraft, url: urlDraft, urlError } = useSyncExternalStore(drafts.subscribe, drafts.getSnapshot, drafts.getSnapshot);
+  useEffect(() => drafts.connect(), [drafts]);
   const backlinks = useMemo(() => backlinksOf(notes, note), [notes, note]);
 
   const addTags = () => {
@@ -100,8 +100,8 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
 
       <input
         value={titleDraft}
-        onChange={(e) => setTitleDraft(e.target.value)}
-        onBlur={() => { if (titleDraft !== note.title) updateNote(note.id, { title: titleDraft }); }}
+        onChange={(e) => drafts.setTitle(e.target.value)}
+        onBlur={drafts.commitTitle}
         placeholder={t("notes.untitled")}
         aria-label={t("notes.titleField")}
         className="w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-fg-subtle"
@@ -112,14 +112,7 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
           <Link2 className="size-4 shrink-0 text-fg-subtle" />
           {mode === "write" ? (
             <div className="min-w-0 flex-1">
-              <Input type="url" inputMode="url" value={urlDraft} onChange={(e) => { setUrlDraft(e.target.value); setUrlError(false); }} onBlur={() => {
-                try {
-                  const url = normalizeBookmarkUrl(urlDraft);
-                  updateNote(note.id, { url });
-                  setUrlDraft(url ?? "");
-                  setUrlError(false);
-                } catch { setUrlError(true); toast.error(t("notes.invalidUrl")); }
-              }} placeholder={t("notes.urlPlaceholder")} aria-label={t("notes.urlPlaceholder")} aria-invalid={urlError} aria-describedby={urlError ? "bookmark-url-error" : undefined} className="h-9" />
+              <Input type="url" inputMode="url" value={urlDraft} onChange={(e) => drafts.setUrl(e.target.value)} onBlur={drafts.commitUrl} placeholder={t("notes.urlPlaceholder")} aria-label={t("notes.urlPlaceholder")} aria-invalid={urlError} aria-describedby={urlError ? "bookmark-url-error" : undefined} className="h-9" />
               {urlError && <p id="bookmark-url-error" role="alert" className="mt-1 text-xs text-danger">{t("notes.invalidUrl")}</p>}
             </div>
           ) : (
@@ -218,7 +211,7 @@ export function NotesView() {
       title={t("nav.notes")}
       subtitle={t("notes.count", { n: notes.length })}
       actions={
-        <Button variant="primary" onClick={() => create()}>
+        <Button variant="primary" aria-label={t("notes.new")} onClick={() => create()}>
           <Plus />
           <span className="hidden sm:inline">{t("notes.new")}</span>
         </Button>

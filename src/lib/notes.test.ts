@@ -20,6 +20,32 @@ beforeEach(() => {
 });
 
 describe("wiki links", () => {
+  it("falls back to folded titles for links, backlinks and rename rewriting", () => {
+    const s = useStore.getState();
+    const target = s.addNote({ title: "Příliš žluťoučký kůň" });
+    const source = s.addNote({ body: "[[Prilis zlutoucky kun]]" });
+    expect(findNoteByTitle(useStore.getState().notes, " Prilis zlutoucky kun ")?.id).toBe(target.id);
+    expect(backlinksOf(useStore.getState().notes, target)).toEqual([source]);
+    s.updateNote(target.id, { title: "Renamed" });
+    expect(useStore.getState().notes.find(n => n.id === source.id)?.body).toBe("[[Renamed]]");
+    expect(backlinksOf(useStore.getState().notes, useStore.getState().notes.find(n => n.id === target.id)!)).toHaveLength(1);
+  });
+
+  it("prioritizes exact normalized titles over folded matches in every consumer", () => {
+    const s = useStore.getState();
+    const exact = s.addNote({ title: "Prilis" });
+    const accented = s.addNote({ title: "Příliš" });
+    const source = s.addNote({ body: "[[PRILIS]] [[PŘÍLIŠ]]" });
+    expect(findNoteByTitle(useStore.getState().notes, "prilis")?.id).toBe(exact.id);
+    expect(findNoteByTitle(useStore.getState().notes, "PŘÍLIŠ".normalize("NFD"))?.id).toBe(accented.id);
+    expect(backlinksOf(useStore.getState().notes, exact)).toEqual([source]);
+    s.updateNote(accented.id, { title: "Accented renamed" });
+    expect(useStore.getState().notes.find(n => n.id === source.id)?.body).toBe("[[PRILIS]] [[Accented renamed]]");
+    s.updateNote(exact.id, { title: "Exact renamed" });
+    expect(useStore.getState().notes.find(n => n.id === source.id)?.body).toBe("[[Exact renamed]] [[Accented renamed]]");
+    expect(findNoteByTitle([], "missing")).toBeUndefined();
+  });
+
   it("normalizes composed and decomposed titles, case and whitespace", () => {
     const n = useStore.getState().addNote({ title: "Příliš" });
     expect(findNoteByTitle([n], " PŘÍLIŠ ".normalize("NFD"))?.id).toBe(n.id);

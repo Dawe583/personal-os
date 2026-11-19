@@ -106,13 +106,13 @@ const norm = normalizeTitle;
 
 export function findNoteByTitle(notes: Note[], title: string): Note | undefined {
   const key = norm(title);
-  return notes.find((n) => norm(n.title) === key);
+  return notes.find((n) => norm(n.title) === key) ?? notes.find((n) => fold(n.title.trim()) === fold(key));
 }
 
 export function backlinksOf(notes: Note[], note: Note): Note[] {
   const key = norm(note.title);
   if (!key) return [];
-  return notes.filter((n) => n.id !== note.id && extractLinks(n.body).some((l) => norm(l) === key));
+  return notes.filter((n) => n.id !== note.id && extractLinks(n.body).some((l) => findNoteByTitle(notes, l)?.id === note.id));
 }
 
 export function allTags(notes: Note[]): { tag: string; count: number }[] {
