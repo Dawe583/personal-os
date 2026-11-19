@@ -75,7 +75,10 @@ export const useStore = create<Store>()((set_, get_) => ({
     let data: AppData | undefined;
     try {
       const stored = await get(DB_KEY);
-      if (isAppData(stored)) data = stored;
+      if (isAppData(stored)) {
+        data = stored;
+        knownStamp = (stored as { stamp?: string }).stamp;
+      }
     } catch {
       // Private mode or blocked storage: run in memory.
     }
@@ -178,16 +181,47 @@ export function applyAppearance(settings: Pick<Settings, "theme" | "accent" | "l
 }
 
 let persistTimer: ReturnType<typeof setTimeout> | undefined;
+/** Stamp of the copy in IndexedDB this tab last wrote or loaded. A different stamp means another tab saved since. */
+let knownStamp: string | undefined;
+let applyingRemote = false;
 
-/** Writes every change to IndexedDB (debounced) and keeps the document theme in sync. Returns an unsubscribe. */
+/** Loads a newer copy written by another tab. Skipped while this tab has unsaved changes of its own. */
+async function pullFromStorage() {
+  if (persistTimer !== undefined || !useStore.getState().hydrated) return;
+  try {
+    const stored = (await get(DB_KEY)) as (AppData & { stamp?: string }) | undefined;
+    if (!isAppData(stored) || stored.stamp === knownStamp || persistTimer !== undefined) return;
+    knownStamp = stored.stamp;
+    applyingRemote = true;
+    useStore.getState().replaceData(stored);
+  } catch {
+    // Storage unavailable: keep what is in memory.
+  } finally {
+    applyingRemote = false;
+  }
+}
+
+/**
+ * Writes every change to IndexedDB (debounced), keeps the document theme in sync and keeps several open tabs
+ * consistent: a tab that saves tells the others, and they reload the saved copy before the user can edit a stale one.
+ * Returns an unsubscribe.
+ */
 export function startPersistence(): () => void {
+  const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(DB_KEY);
   const flush = () => {
+    persistTimer = undefined;
     const state = useStore.getState();
-    if (state.hydrated) void set(DB_KEY, snapshot(state)).catch(() => {});
+    if (!state.hydrated) return;
+    const stamp = uid();
+    knownStamp = stamp;
+    void set(DB_KEY, { ...snapshot(state), stamp })
+      .then(() => channel?.postMessage(stamp))
+      .catch(() => {});
   };
   const unsubscribe = useStore.subscribe((state, prev) => {
     if (!state.hydrated) return;
     if (state.settings !== prev.settings || !prev.hydrated) applyAppearance(state.settings);
+    if (applyingRemote) return;
     if (DATA_KEYS.some((k) => state[k] !== prev[k]) || !prev.hydrated) {
       clearTimeout(persistTimer);
       persistTimer = setTimeout(flush, 250);
@@ -198,18 +232,33 @@ export function startPersistence(): () => void {
     const s = useStore.getState();
     if (s.hydrated) applyAppearance(s.settings);
   };
-  const onHide = () => {
-    if (document.visibilityState === "hidden") {
-      clearTimeout(persistTimer);
-      flush();
-    }
+  // Save at once when this tab loses the user's attention, so another tab or window never edits an older copy.
+  const flushNow = () => {
+    if (persistTimer === undefined) return;
+    clearTimeout(persistTimer);
+    flush();
+  };
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden") flushNow();
+    else void pullFromStorage();
+  };
+  const onMessage = (e: MessageEvent) => {
+    if (e.data !== knownStamp) void pullFromStorage();
   };
   media.addEventListener("change", onScheme);
-  document.addEventListener("visibilitychange", onHide);
+  document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("focus", pullFromStorage);
+  window.addEventListener("blur", flushNow);
+  window.addEventListener("pagehide", flushNow);
+  channel?.addEventListener("message", onMessage);
   return () => {
     unsubscribe();
     media.removeEventListener("change", onScheme);
-    document.removeEventListener("visibilitychange", onHide);
+    document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("focus", pullFromStorage);
+    window.removeEventListener("blur", flushNow);
+    window.removeEventListener("pagehide", flushNow);
+    channel?.close();
   };
 }
 
