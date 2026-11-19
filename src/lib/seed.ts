@@ -1,0 +1,167 @@
+import { addDays, dayKey, isScheduled, lastNDays } from "./dates";
+import { PALETTE } from "./accents";
+import type { AppData, Habit, Locale, Settings } from "./types";
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: "system",
+  accent: "blue",
+  locale: "cs",
+  name: "",
+  weekStartsOn: 1,
+  openTerminalUrl: "",
+  sidebarCollapsed: false,
+};
+
+export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], settings };
+}
+
+const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
+
+/** Sample workspace shown on first run so every module has something to explore. Clearable in Settings. */
+export function seedData(locale: Locale, now: Date = new Date()): AppData {
+  const today = dayKey(now);
+  const iso = (offsetDays: number, hour = 9) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + offsetDays);
+    d.setHours(hour, 0, 0, 0);
+    return d.toISOString();
+  };
+  const t = (cs: string, en: string) => L(locale, cs, en);
+
+  const projects = [
+    { id: "p-os", name: "Personal OS", color: PALETTE[0], createdAt: iso(-20) },
+    { id: "p-home", name: t("Domov", "Home"), color: PALETTE[1], createdAt: iso(-18) },
+    { id: "p-portal", name: t("Klientský portál", "Client portal"), color: PALETTE[2], createdAt: iso(-6) },
+  ];
+
+  const tasks: AppData["tasks"] = [
+    { id: "t1", title: t("Projít si moduly Personal OS", "Tour the Personal OS modules"), status: "doing", priority: 3, projectId: "p-os", due: today, focus: today, createdAt: iso(-2), order: 0 },
+    { id: "t2", title: t("Nainstalovat appku na plochu (PWA)", "Install the app to the home screen (PWA)"), status: "todo", priority: 2, projectId: "p-os", due: today, focus: today, createdAt: iso(-2), order: 0 },
+    { id: "t3", title: t("Napojit OpenTerminal do Financí", "Connect OpenTerminal in Finance"), status: "todo", priority: 2, projectId: "p-os", due: addDays(today, 2), createdAt: iso(-1), order: 1 },
+    { id: "t4", title: t("Zaplatit pojištění", "Pay the insurance"), status: "todo", priority: 3, projectId: "p-home", due: addDays(today, -1), createdAt: iso(-5), order: 2 },
+    { id: "t5", title: t("Objednat servis kola", "Book a bike service"), status: "todo", priority: 1, projectId: "p-home", due: addDays(today, 5), createdAt: iso(-3), order: 3 },
+    { id: "t6", title: t("Sepsat nápady na týdenní review", "Write down ideas for the weekly review"), status: "todo", priority: 0, createdAt: iso(-1), order: 4 },
+    { id: "t7", title: t("Návrh datového modelu portálu", "Draft the portal data model"), status: "todo", priority: 1, projectId: "p-portal", due: addDays(today, 9), createdAt: iso(-4), order: 5 },
+    { id: "t8", title: t("Vybrat design a barvy", "Choose the design and colours"), status: "done", priority: 2, projectId: "p-os", createdAt: iso(-6), completedAt: iso(-1, 16), order: 0 },
+    { id: "t9", title: t("Sepsat seznam modulů", "List the modules"), status: "done", priority: 1, projectId: "p-os", createdAt: iso(-7), completedAt: iso(-2, 11), order: 1 },
+    { id: "t10", title: t("Uklidit pracovní stůl", "Tidy the desk"), status: "done", priority: 0, projectId: "p-home", createdAt: iso(-4), completedAt: iso(-3, 18), order: 2 },
+    { id: "t11", title: t("Zálohovat fotky", "Back up photos"), status: "done", priority: 1, projectId: "p-home", createdAt: iso(-6), completedAt: iso(-4, 20), order: 3 },
+    { id: "t13", title: t("Projít inbox", "Clear the inbox"), status: "done", priority: 0, createdAt: iso(-3), completedAt: iso(-1, 9), order: 5 },
+    { id: "t14", title: t("Naplánovat týden", "Plan the week"), status: "done", priority: 2, createdAt: iso(-5), completedAt: iso(-1, 10), order: 6 },
+    { id: "t15", title: t("Zavolat do servisu", "Call the service shop"), status: "done", priority: 1, projectId: "p-home", createdAt: iso(-6), completedAt: iso(-3, 14), order: 7 },
+    { id: "t16", title: t("Objednat knihy", "Order the books"), status: "done", priority: 0, createdAt: iso(-8), completedAt: iso(-5, 12), order: 8 },
+    { id: "t12", title: t("Založit repozitář", "Create the repository"), status: "done", priority: 1, projectId: "p-os", createdAt: iso(-8), completedAt: iso(0, 8), order: 4 },
+  ];
+
+  const notes: AppData["notes"] = [
+    {
+      id: "n1",
+      title: t("Vítej v Personal OS", "Welcome to Personal OS"),
+      body: t(
+        "Tohle je tvůj **druhý mozek**. Všechno se ukládá přímo v tomhle zařízení a funguje i offline.\n\n## Co zkusit\n\n- [ ] Stiskni `⌘K` / `Ctrl+K` a najdi cokoliv\n- [ ] Vyber si dnešní tři priority na stránce Dnes\n- [ ] Propoj poznámky přes `[[Název poznámky]]`, třeba [[Týdenní review]]\n\n> Ukázková data smažeš v Nastavení.",
+        "This is your **second brain**. Everything is stored on this device and works offline.\n\n## Things to try\n\n- [ ] Press `⌘K` / `Ctrl+K` and find anything\n- [ ] Pick today's three priorities on the Today page\n- [ ] Link notes with `[[Note title]]`, for example [[Weekly review]]\n\n> You can clear the sample data in Settings.",
+      ),
+      tags: ["start"],
+      pinned: true,
+      createdAt: iso(-3),
+      updatedAt: iso(0, 8),
+    },
+    {
+      id: "n2",
+      title: t("Týdenní review", "Weekly review"),
+      body: t(
+        "Každou neděli večer:\n\n1. Co se povedlo?\n2. Co mě brzdilo?\n3. Tři věci na příští týden\n\nSouvisí s [[Cíle 2027]].",
+        "Every Sunday evening:\n\n1. What went well?\n2. What slowed me down?\n3. Three things for next week\n\nRelated to [[Goals 2027]].",
+      ),
+      tags: ["review", t("rutina", "routine")],
+      createdAt: iso(-10),
+      updatedAt: iso(-2),
+    },
+    {
+      id: "n3",
+      title: t("Cíle 2027", "Goals 2027"),
+      body: t(
+        "- Zdraví: běhat 3× týdně\n- Práce: spustit [[Klientský portál – nápady]]\n- Hlava: 20 knih",
+        "- Health: run three times a week\n- Work: launch [[Client portal – ideas]]\n- Mind: 20 books",
+      ),
+      tags: [t("cíle", "goals")],
+      createdAt: iso(-12),
+      updatedAt: iso(-4),
+    },
+    {
+      id: "n4",
+      title: t("Klientský portál – nápady", "Client portal – ideas"),
+      body: t(
+        "Další projekt po Personal OS: portál pro agentury.\n\n- AI status reporty pro klienty\n- Schvalování a připomínání\n- Sdílené jádro s Personal OS",
+        "The next project after Personal OS: a portal for agencies.\n\n- AI status reports for clients\n- Approvals and reminders\n- Shared core with Personal OS",
+      ),
+      tags: [t("nápady", "ideas"), t("práce", "work")],
+      createdAt: iso(-6),
+      updatedAt: iso(-1),
+    },
+    {
+      id: "n5",
+      title: "OpenTerminal",
+      body: t(
+        "Open-source tržní terminál. Poběží v modulu Finance: akcie, zlato, stříbro, DXY, BTC, ETH a indikátory.",
+        "Open-source market terminal. It will power the Finance module: stocks, gold, silver, DXY, BTC, ETH and indicators.",
+      ),
+      url: "https://github.com/ErTasselli/OpenTerminal",
+      tags: ["finance", t("záložka", "bookmark")],
+      createdAt: iso(-1),
+      updatedAt: iso(-1),
+    },
+  ];
+
+  const HISTORY = 105;
+  // Deterministic history: a day is missed every `missEvery` days, counted back from yesterday, so streaks are stable.
+  const mkHabit = (i: number, name: string, emoji: string, days: number[], missEvery: number, offset = 0): Habit => {
+    const habit: Habit = { id: `h${i}`, name, emoji, color: PALETTE[(i + 2) % PALETTE.length], days, log: [], createdAt: iso(-HISTORY) };
+    habit.log = lastNDays(HISTORY, addDays(today, -1)).filter((d, idx) => isScheduled(habit, d) && (HISTORY - 1 - idx + offset) % missEvery !== missEvery - 1);
+    return habit;
+  };
+  const everyDay = [0, 1, 2, 3, 4, 5, 6];
+  const habits = [
+    mkHabit(1, t("Ranní pohyb", "Morning movement"), "🏃", everyDay, 12),
+    mkHabit(2, t("Číst 20 minut", "Read 20 minutes"), "📚", everyDay, 5, 1),
+    mkHabit(3, t("Meditace", "Meditation"), "🧘", [1, 2, 3, 4, 5], 8),
+    mkHabit(4, t("Bez telefonu po 22:00", "No phone after 10pm"), "🌙", everyDay, 3),
+  ];
+
+  const goals: AppData["goals"] = [
+    {
+      id: "g1",
+      title: t("Přečíst 20 knih", "Read 20 books"),
+      why: t("Víc hlubokého čtení, méně scrollování.", "More deep reading, less scrolling."),
+      target: 20,
+      current: 7,
+      unit: t("knih", "books"),
+      due: `${now.getFullYear() + 1}-12-31`,
+      color: PALETTE[3],
+      milestones: [
+        { id: "m1", title: t("Sestavit seznam", "Build the reading list"), done: true },
+        { id: "m2", title: t("Prvních 10 knih", "First 10 books"), done: false },
+      ],
+      createdAt: iso(-40),
+    },
+    {
+      id: "g2",
+      title: t("Spustit Personal OS", "Launch Personal OS"),
+      why: t("Jedno místo pro úkoly, poznámky, návyky i finance.", "One place for tasks, notes, habits and finance."),
+      target: 6,
+      current: 2,
+      unit: t("modulů", "modules"),
+      color: PALETTE[0],
+      milestones: [
+        { id: "m3", title: t("Design a architektura", "Design and architecture"), done: true },
+        { id: "m4", title: t("Základ PWA", "PWA foundation"), done: true },
+        { id: "m5", title: t("Finance s OpenTerminalem", "Finance with OpenTerminal"), done: false },
+        { id: "m6", title: t("Synchronizace mezi zařízeními", "Sync across devices"), done: false },
+      ],
+      createdAt: iso(-20),
+    },
+  ];
+
+  return { projects, tasks, notes, habits, goals, chat: [], settings: { ...DEFAULT_SETTINGS, locale } };
+}

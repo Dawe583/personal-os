@@ -1,0 +1,267 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Design tokens: Apple-style adaptive glass. Light is neutral off-white, dark is deep graphite. */
+:root {
+  color-scheme: light;
+  --accent-h: 252;
+  --accent-c: 0.1;
+
+  --bg: #f4f4f2;
+  --bg-elevated: #fbfbfa;
+  --fg: #1c1c1e;
+  --fg-muted: #5f6066;
+  --fg-subtle: #66666d;
+
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-strong: rgb(255 255 255 / 0.78);
+  --glass-soft: rgb(255 255 255 / 0.4);
+  --glass-border: rgb(255 255 255 / 0.75);
+  --hairline: rgb(20 20 25 / 0.08);
+  --hairline-strong: rgb(20 20 25 / 0.14);
+  --fill: rgb(30 30 40 / 0.05);
+  --fill-strong: rgb(30 30 40 / 0.09);
+  --shadow-glass: 0 1px 1px rgb(0 0 0 / 0.02), 0 8px 28px -12px rgb(30 35 60 / 0.14);
+  --shadow-float: 0 2px 4px rgb(0 0 0 / 0.04), 0 24px 60px -20px rgb(30 35 60 / 0.28);
+
+  --accent: oklch(0.56 var(--accent-c) var(--accent-h));
+  --accent-fg: #ffffff;
+  --accent-soft: oklch(0.56 var(--accent-c) var(--accent-h) / 0.12);
+  --accent-text: oklch(0.46 var(--accent-c) var(--accent-h));
+
+  --success: #2f8f5b;
+  --warning: #b7791f;
+  --danger: #ad3732;
+
+  --blob-1: oklch(0.9 0.05 var(--accent-h) / 0.7);
+  --blob-2: oklch(0.91 0.05 70 / 0.75);
+  --blob-3: oklch(0.89 0.05 320 / 0.5);
+
+  --radius-card: 22px;
+  --sidebar-w: 248px;
+  --dock-h: 68px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111214;
+  --bg-elevated: #1a1b1e;
+  --fg: #f2f2f4;
+  --fg-muted: #a9aab2;
+  --fg-subtle: #a0a1aa;
+
+  --glass: rgb(44 45 50 / 0.52);
+  --glass-strong: rgb(40 41 46 / 0.78);
+  --glass-soft: rgb(50 51 57 / 0.32);
+  --glass-border: rgb(255 255 255 / 0.09);
+  --hairline: rgb(255 255 255 / 0.07);
+  --hairline-strong: rgb(255 255 255 / 0.13);
+  --fill: rgb(255 255 255 / 0.055);
+  --fill-strong: rgb(255 255 255 / 0.1);
+  --shadow-glass: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -14px rgb(0 0 0 / 0.55);
+  --shadow-float: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 28px 70px -20px rgb(0 0 0 / 0.75);
+
+  --accent: oklch(0.72 var(--accent-c) var(--accent-h));
+  --accent-fg: #101114;
+  --accent-soft: oklch(0.72 var(--accent-c) var(--accent-h) / 0.16);
+  --accent-text: oklch(0.8 var(--accent-c) var(--accent-h));
+
+  --success: #6fcf97;
+  --warning: #e5b567;
+  --danger: #f08a84;
+
+  --blob-1: oklch(0.42 0.07 var(--accent-h) / 0.42);
+  --blob-2: oklch(0.36 0.04 60 / 0.3);
+  --blob-3: oklch(0.36 0.05 320 / 0.28);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-soft: var(--glass-soft);
+  --color-glass-border: var(--glass-border);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-card: var(--radius-card);
+  --shadow-glass: var(--shadow-glass);
+  --shadow-float: var(--shadow-float);
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  html {
+    height: 100%;
+    background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    /* No background here: it would paint over the fixed ambient layer behind the glass. */
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01", "calt";
+    letter-spacing: -0.011em;
+    overscroll-behavior-y: none;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  button,
+  [role="button"],
+  a {
+    cursor: pointer;
+  }
+  input,
+  textarea,
+  select {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+}
+
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass), 0 0 0 0.5px var(--hairline);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+}
+@utility glass-strong {
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-float), 0 0 0 0.5px var(--hairline-strong);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+}
+@utility glass-soft {
+  background: var(--glass-soft);
+  border: 1px solid var(--hairline);
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility pb-safe-dock {
+  padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom) + 28px);
+}
+
+/* Ambient backdrop: soft colour fields that give the glass something to refract. */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+}
+.ambient::before,
+.ambient::after,
+.ambient > i {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+}
+.ambient::before {
+  width: 56vmax;
+  height: 56vmax;
+  left: -18vmax;
+  top: -22vmax;
+  background: var(--blob-1);
+}
+.ambient::after {
+  width: 46vmax;
+  height: 46vmax;
+  right: -16vmax;
+  top: 8vmax;
+  background: var(--blob-2);
+}
+.ambient > i {
+  width: 44vmax;
+  height: 44vmax;
+  left: 22vmax;
+  bottom: -26vmax;
+  background: var(--blob-3);
+}
+
+.prose-note {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--fg);
+}
+.prose-note h1 { font-size: 1.5em; font-weight: 650; letter-spacing: -0.02em; margin: 1.1em 0 0.4em; }
+.prose-note h2 { font-size: 1.22em; font-weight: 650; letter-spacing: -0.015em; margin: 1.1em 0 0.4em; }
+.prose-note h3 { font-size: 1.05em; font-weight: 650; margin: 1em 0 0.3em; }
+.prose-note > :first-child { margin-top: 0; }
+.prose-note p { margin: 0.6em 0; }
+.prose-note ul { list-style: disc; padding-left: 1.3em; margin: 0.6em 0; }
+.prose-note ol { list-style: decimal; padding-left: 1.3em; margin: 0.6em 0; }
+.prose-note li { margin: 0.2em 0; }
+.prose-note li > input[type="checkbox"] { margin-right: 0.45em; accent-color: var(--accent); }
+.prose-note ul.contains-task-list { list-style: none; padding-left: 0.2em; }
+.prose-note a, .prose-note .wikilink { color: var(--accent-text); text-decoration: underline; text-decoration-color: var(--accent-soft); text-underline-offset: 3px; }
+.prose-note code { font-family: var(--font-mono); font-size: 0.88em; background: var(--fill); padding: 0.12em 0.36em; border-radius: 6px; }
+.prose-note pre { background: var(--fill); padding: 12px 14px; border-radius: 12px; overflow-x: auto; margin: 0.8em 0; }
+.prose-note pre code { background: none; padding: 0; }
+.prose-note blockquote { border-left: 3px solid var(--hairline-strong); padding-left: 12px; color: var(--fg-muted); margin: 0.8em 0; }
+.prose-note hr { border: 0; border-top: 1px solid var(--hairline); margin: 1.2em 0; }
+.prose-note table { border-collapse: collapse; margin: 0.8em 0; font-size: 0.94em; }
+.prose-note th, .prose-note td { border-bottom: 1px solid var(--hairline); padding: 6px 12px 6px 0; text-align: left; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: var(--bg-elevated); --glass-strong: var(--bg-elevated); --glass-soft: var(--bg-elevated); }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; scale: 0.97; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes sheet-in {
+  from { opacity: 0; translate: 0 24px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.pop-in { animation: sheet-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@media (min-width: 640px) {
+  .pop-in { animation: pop-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1); }
+}
+.fade-in { animation: fade-in 0.18s ease-out; }
