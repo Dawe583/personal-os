@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { Dialog as D, DropdownMenu as M, Switch as S, Tooltip as T } from "radix-ui";
 import type { ComponentProps, ReactNode } from "react";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const overlayCls =
@@ -26,6 +27,7 @@ export function Dialog({
   className?: string;
   hideTitle?: boolean;
 }) {
+  const t = useT();
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
@@ -43,7 +45,7 @@ export function Dialog({
               <D.Title className="text-[17px] font-semibold tracking-tight">{title}</D.Title>
               {description ? <D.Description className="mt-0.5 text-[13px] text-fg-muted">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
             </div>
-            <D.Close className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-fill hover:text-fg" aria-label="Close">
+            <D.Close className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-fill hover:text-fg" aria-label={t("common.close")}>
               <X className="size-4" />
             </D.Close>
           </div>
