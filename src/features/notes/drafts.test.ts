@@ -9,6 +9,22 @@ import { NotesView } from "./NotesView";
 
 beforeEach(() => useStore.setState({ ...emptyData(), hydrated: false }));
 
+it("normalizes a re-entered legacy URL even when it equals the saved raw value", () => {
+  const note = useStore.getState().addNote({ url: "example.com" });
+  const drafts = createNoteDrafts(note, vi.fn());
+  const disconnect = drafts.connect();
+  drafts.setUrl("example.com");
+  drafts.commitUrl();
+  expect(useStore.getState().notes[0].url).toBe("https://example.com/");
+  expect(drafts.getSnapshot().url).toBe("https://example.com/");
+  const update = vi.spyOn(useStore.getState(), "updateNote");
+  drafts.setUrl("example.com");
+  drafts.commitUrl();
+  expect(update).not.toHaveBeenCalled();
+  update.mockRestore();
+  disconnect();
+});
+
 it("commits pending title and URL on cleanup without blur and starts fresh for another note", () => {
   const first = useStore.getState().addNote({ title: "First", url: "https://old.cz/" });
   const second = useStore.getState().addNote({ title: "Second" });

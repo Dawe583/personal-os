@@ -25,6 +25,8 @@ public/                   service worker, web app manifest, icons
 - Every change is written to IndexedDB (`idb-keyval`, key `personal-os:v1`), debounced by 250 ms and flushed when the tab is hidden. Reads never touch the network.
 - Days are stored as local `YYYY-MM-DD` keys, so a habit ticked at 23:30 stays on that day in any time zone.
 - Business rules live in `lib/domain.ts` and `lib/dates.ts` as pure functions. The store and the assistant both call them, and the unit tests cover them directly.
+- A change still waiting for the debounce when the page closes or reloads is also written synchronously to `localStorage` (`personal-os:v1:journal`) and recovered on the next load, unless another tab has saved since.
+- Several open tabs stay consistent: a tab saves at once when it loses focus and announces the save on a `BroadcastChannel`; the other tabs reload the saved copy before they can edit a stale one. This is last-write-wins on the whole workspace, not a merge, which is enough for one person switching tabs and is what the sync layer will replace.
 - Backups are a single JSON file (Settings → Backup); imports are validated before they replace anything.
 
 ## Rendering

@@ -17,10 +17,10 @@ export function createNoteDrafts(note: Note, onInvalidUrl: () => void) {
   };
   const commitUrl = () => {
     const saved = current();
-    if (!saved || state.url === (saved.url ?? "")) return;
+    if (!saved) return;
     try {
       const url = normalizeBookmarkUrl(state.url);
-      useStore.getState().updateNote(note.id, { url });
+      if (url !== saved.url) useStore.getState().updateNote(note.id, { url });
       change({ url: url ?? "", urlError: false });
     } catch {
       change({ urlError: true });

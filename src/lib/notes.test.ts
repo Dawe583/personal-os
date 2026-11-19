@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeBookmarkUrl } from "./bookmarks";
 import { backlinksOf, extractLinks, findNoteByTitle } from "./domain";
 import { emptyData } from "./seed";
-import { startPersistence, useStore } from "./store";
+import { JOURNAL_KEY, snapshot, startPersistence, useStore } from "./store";
 import { withWikiLinks } from "./wiki";
 
 const db = vi.hoisted(() => ({ value: undefined as unknown, failRead: false, writes: 0 }));
@@ -105,19 +105,32 @@ describe("bookmark URLs", () => {
 });
 
 describe("hydration", () => {
+  let channel: EventTarget;
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.stubGlobal("window", { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
-    vi.stubGlobal("document", {
+    channel = new EventTarget();
+    vi.stubGlobal("BroadcastChannel", vi.fn(function () {
+      return Object.assign(channel, { postMessage() {}, close() {} });
+    }));
+    vi.stubGlobal("window", Object.assign(new EventTarget(), { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) }));
+    vi.stubGlobal("document", Object.assign(new EventTarget(), {
       documentElement: { dataset: {}, style: { setProperty() {} } },
-      querySelector: () => null, addEventListener() {}, removeEventListener() {}, visibilityState: "visible",
+      querySelector: () => null, visibilityState: "visible",
+    }));
+    const storage = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => { storage.set(key, value); },
+      removeItem: (key: string) => { storage.delete(key); },
     });
-    vi.stubGlobal("localStorage", { setItem() {} });
   });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
   it("does not seed or write after a read failure; can retry safely", async () => {
-    const saved = { ...emptyData(), notes: [useStore.getState().addNote({ title: "Precious" })] };
+    const saved = { ...emptyData(), stamp: "saved", notes: [useStore.getState().addNote({ title: "Precious" })] };
+    const recovered = { ...saved, notes: [{ ...saved.notes[0], title: "Recovered" }] };
+    const journal = JSON.stringify({ base: "saved", data: recovered });
+    localStorage.setItem(JOURNAL_KEY, journal);
     db.value = saved;
     useStore.setState({ ...emptyData(), hydrated: false });
     db.failRead = true;
@@ -126,12 +139,72 @@ describe("hydration", () => {
       await expect(useStore.getState().hydrate()).rejects.toThrow("read failed");
       expect(useStore.getState().hydrated).toBe(false);
       expect(useStore.getState().notes).toEqual([]);
+      window.dispatchEvent(new Event("pagehide"));
+      window.dispatchEvent(new Event("focus"));
+      channel.dispatchEvent(new MessageEvent("message", { data: "other-tab" }));
       await vi.advanceTimersByTimeAsync(300);
       expect(db.writes).toBe(0);
       expect(db.value).toEqual(saved);
+      expect(localStorage.getItem(JOURNAL_KEY)).toBe(journal);
       db.failRead = false;
       await useStore.getState().hydrate();
-      expect(useStore.getState().notes).toEqual(saved.notes);
+      expect(useStore.getState().notes).toEqual(recovered.notes);
+      await vi.advanceTimersByTimeAsync(251);
+      expect(localStorage.getItem(JOURNAL_KEY)).toBeNull();
+    } finally { stop(); }
+  });
+
+  it("journals a rename and its rewritten incoming links before an immediate reload", async () => {
+    const target = useStore.getState().addNote({ title: "Příliš" });
+    const source = useStore.getState().addNote({ body: "[[Prilis]]" });
+    db.value = { ...snapshot(useStore.getState()), stamp: "before" };
+    const stop = startPersistence();
+    try {
+      await useStore.getState().hydrate();
+      await vi.advanceTimersByTimeAsync(251);
+      const before = structuredClone(db.value);
+      useStore.getState().updateNote(target.id, { title: "Renamed" });
+      window.dispatchEvent(new Event("pagehide"));
+      const journal = localStorage.getItem(JOURNAL_KEY)!;
+      expect(JSON.parse(journal).data.notes.find((n: { id: string }) => n.id === source.id).body).toBe("[[Renamed]]");
+      await vi.advanceTimersByTimeAsync(0);
+      // Simulate the IndexedDB write being interrupted by reload, leaving only the synchronous journal.
+      db.value = before;
+      localStorage.setItem(JOURNAL_KEY, journal);
+      useStore.setState({ ...emptyData(), hydrated: false });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().notes.find(n => n.id === target.id)?.title).toBe("Renamed");
+      expect(useStore.getState().notes.find(n => n.id === source.id)?.body).toBe("[[Renamed]]");
+      await vi.advanceTimersByTimeAsync(251);
+    } finally { stop(); }
+  });
+
+  it("applies a remote renamed copy without echo-saving and protects pending local edits", async () => {
+    const target = useStore.getState().addNote({ title: "Original" });
+    const source = useStore.getState().addNote({ body: "[[Original]]" });
+    db.value = snapshot(useStore.getState());
+    const stop = startPersistence();
+    try {
+      await useStore.getState().hydrate();
+      await vi.advanceTimersByTimeAsync(251);
+      const remote = structuredClone(snapshot(useStore.getState()));
+      remote.notes = remote.notes.map(n => n.id === target.id ? { ...n, title: "Remote" } : { ...n, body: "[[Remote]]" });
+      db.value = { ...remote, stamp: "remote" };
+      const writes = db.writes;
+      channel.dispatchEvent(new MessageEvent("message", { data: "remote" }));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(useStore.getState().notes.find(n => n.id === source.id)?.body).toBe("[[Remote]]");
+      expect(useStore.getState().notes.find(n => n.id === target.id)?.title).toBe("Remote");
+      await vi.advanceTimersByTimeAsync(251);
+      expect(db.writes).toBe(writes);
+      useStore.getState().updateNote(target.id, { title: "Local" });
+      db.value = { ...remote, stamp: "remote-newer" };
+      channel.dispatchEvent(new MessageEvent("message", { data: "remote-newer" }));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(useStore.getState().notes.find(n => n.id === target.id)?.title).toBe("Local");
+      window.dispatchEvent(new Event("blur"));
+      await vi.advanceTimersByTimeAsync(0);
+      expect((db.value as typeof remote).notes.find(n => n.id === source.id)?.body).toBe("[[Local]]");
     } finally { stop(); }
   });
 

@@ -12,6 +12,8 @@ import { mapWikiLinks, normalizeTitle } from "./wiki";
 
 export const DB_KEY = "personal-os:v1";
 export const THEME_KEY = "personal-os:theme";
+/** Synchronous copy of an unsaved change, written when the page closes before the debounced save ran. */
+export const JOURNAL_KEY = "personal-os:v1:journal";
 
 const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "settings"] as const;
 
@@ -74,10 +76,23 @@ export const useStore = create<Store>()((set_, get_) => ({
   hydrate: async () => {
     if (get_().hydrated) return;
     let data: AppData | undefined;
+    let recovered = false;
     const stored = await get(DB_KEY);
-    if (isAppData(stored)) data = stored;
+    knownStamp = undefined;
+    if (isAppData(stored)) {
+      data = stored;
+      knownStamp = (stored as { stamp?: string }).stamp;
+    }
+    const journal = readJournal();
+    // Use the journal only if nothing else was saved since it was written; otherwise the saved copy is newer.
+    if (journal && journal.base === knownStamp) {
+      data = journal.data;
+      recovered = true;
+    }
     if (!data) data = seedData(detectLocale());
     set_({ ...emptyData(), ...data, settings: { ...DEFAULT_SETTINGS, ...data.settings }, hydrated: true });
+    // Hydration schedules a save, which moves a recovered journal into IndexedDB; the journal is cleared after it.
+    if (!recovered) clearJournal();
   },
 
   addTask: (input) => {
@@ -183,17 +198,87 @@ export function applyAppearance(settings: Pick<Settings, "theme" | "accent" | "l
   } catch {}
 }
 
-let persistTimer: ReturnType<typeof setTimeout> | undefined;
+interface Journal {
+  /** Stamp of the saved copy the unsaved change was based on. */
+  base?: string;
+  data: AppData;
+}
 
-/** Writes every change to IndexedDB (debounced) and keeps the document theme in sync. Returns an unsubscribe. */
+function readJournal(): Journal | undefined {
+  try {
+    const raw = localStorage.getItem(JOURNAL_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as Journal;
+    return isAppData(parsed?.data) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function clearJournal() {
+  try {
+    localStorage.removeItem(JOURNAL_KEY);
+  } catch {}
+}
+
+let persistTimer: ReturnType<typeof setTimeout> | undefined;
+/** Stamp of the copy in IndexedDB this tab last wrote or loaded. A different stamp means another tab saved since. */
+let knownStamp: string | undefined;
+let applyingRemote = false;
+
+/** Loads a newer copy written by another tab. Skipped while this tab has unsaved changes of its own. */
+async function pullFromStorage() {
+  if (persistTimer !== undefined || !useStore.getState().hydrated) return;
+  try {
+    const stored = (await get(DB_KEY)) as (AppData & { stamp?: string }) | undefined;
+    if (!isAppData(stored) || stored.stamp === knownStamp || persistTimer !== undefined) return;
+    knownStamp = stored.stamp;
+    applyingRemote = true;
+    useStore.getState().replaceData(stored);
+  } catch {
+    // Storage unavailable: keep what is in memory.
+  } finally {
+    applyingRemote = false;
+  }
+}
+
+/**
+ * Writes every change to IndexedDB (debounced), keeps the document theme in sync and keeps several open tabs
+ * consistent: a tab that saves tells the others, and they reload the saved copy before the user can edit a stale one.
+ * Returns an unsubscribe.
+ */
 export function startPersistence(): () => void {
+  const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(DB_KEY);
   const flush = () => {
+    persistTimer = undefined;
     const state = useStore.getState();
-    if (state.hydrated) void set(DB_KEY, snapshot(state)).catch(() => {});
+    if (!state.hydrated) return;
+    const stamp = uid();
+    knownStamp = stamp;
+    void set(DB_KEY, { ...snapshot(state), stamp })
+      .then(() => {
+        clearJournal();
+        channel?.postMessage(stamp);
+      })
+      .catch(() => {});
+  };
+  // IndexedDB writes are asynchronous and may not finish while the page unloads, so a change that is still
+  // waiting for the debounce is also written synchronously. The next load picks it up.
+  const onPageHide = () => {
+    if (persistTimer === undefined) return;
+    const state = useStore.getState();
+    if (!state.hydrated) return;
+    try {
+      localStorage.setItem(JOURNAL_KEY, JSON.stringify({ base: knownStamp, data: snapshot(state) } satisfies Journal));
+    } catch {
+      // Over quota: fall back to the asynchronous save below.
+    }
+    flushNow();
   };
   const unsubscribe = useStore.subscribe((state, prev) => {
     if (!state.hydrated) return;
     if (state.settings !== prev.settings || !prev.hydrated) applyAppearance(state.settings);
+    if (applyingRemote) return;
     if (DATA_KEYS.some((k) => state[k] !== prev[k]) || !prev.hydrated) {
       clearTimeout(persistTimer);
       persistTimer = setTimeout(flush, 250);
@@ -204,18 +289,33 @@ export function startPersistence(): () => void {
     const s = useStore.getState();
     if (s.hydrated) applyAppearance(s.settings);
   };
-  const onHide = () => {
-    if (document.visibilityState === "hidden") {
-      clearTimeout(persistTimer);
-      flush();
-    }
+  // Save at once when this tab loses the user's attention, so another tab or window never edits an older copy.
+  const flushNow = () => {
+    if (persistTimer === undefined) return;
+    clearTimeout(persistTimer);
+    flush();
+  };
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden") flushNow();
+    else void pullFromStorage();
+  };
+  const onMessage = (e: MessageEvent) => {
+    if (e.data !== knownStamp) void pullFromStorage();
   };
   media.addEventListener("change", onScheme);
-  document.addEventListener("visibilitychange", onHide);
+  document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("focus", pullFromStorage);
+  window.addEventListener("blur", flushNow);
+  window.addEventListener("pagehide", onPageHide);
+  channel?.addEventListener("message", onMessage);
   return () => {
     unsubscribe();
     media.removeEventListener("change", onScheme);
-    document.removeEventListener("visibilitychange", onHide);
+    document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("focus", pullFromStorage);
+    window.removeEventListener("blur", flushNow);
+    window.removeEventListener("pagehide", onPageHide);
+    channel?.close();
   };
 }
 
