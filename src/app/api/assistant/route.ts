@@ -35,6 +35,10 @@ function cleanActions(value: unknown): ChatAction[] {
   return out;
 }
 
+export async function GET() {
+  return Response.json({ configured: Boolean(process.env.AI_API_KEY && process.env.AI_MODEL) }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: Request) {
   const key = process.env.AI_API_KEY;
   const model = process.env.AI_MODEL;

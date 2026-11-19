@@ -22,7 +22,8 @@ export function Dock() {
 
   return (
     <>
-      <button
+      {/* The assistant composer occupies the FAB's bottom-right area above the dock. */}
+      {pathname !== "/assistant" && <button
         type="button"
         onClick={() => openCapture()}
         aria-label={t("capture.title")}
@@ -30,7 +31,7 @@ export function Dock() {
         style={{ bottom: "calc(var(--dock-h) + env(safe-area-inset-bottom) + 22px)" }}
       >
         <Plus className="size-6" strokeWidth={2.4} />
-      </button>
+      </button>}
 
       <nav
         aria-label={t("shell.navigation")}

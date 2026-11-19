@@ -212,6 +212,8 @@ export const en = {
   "assistant.dismissed": "Dismissed",
   "assistant.action.task": "New task",
   "assistant.action.note": "New note",
+  "assistant.preview.note": "Proposed note content",
+  "assistant.preview.steps": "Proposed steps",
   "assistant.source.local": "Answered on this device",
   "assistant.source.model": "Answered by the connected model",
   "assistant.prompt.summary": "Daily summary",

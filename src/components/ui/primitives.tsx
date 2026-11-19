@@ -122,6 +122,7 @@ export function CheckCircle({
   color,
   size = 22,
   className,
+  disabled = false,
 }: {
   checked: boolean;
   onChange: () => void;
@@ -129,6 +130,7 @@ export function CheckCircle({
   color?: string;
   size?: number;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -136,6 +138,7 @@ export function CheckCircle({
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={(e) => {
         e.stopPropagation();
         onChange();

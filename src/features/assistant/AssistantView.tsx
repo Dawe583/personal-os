@@ -7,6 +7,7 @@ import remarkGfm from "remark-gfm";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, Textarea } from "@/components/ui/primitives";
 import { buildContext, localReply, type AssistantReply } from "@/lib/assistant";
+import { isAssistantConfigured } from "@/lib/assistant-client";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -42,17 +43,19 @@ function ActionCard({ action, onApply, onDismiss }: { action: ChatAction; onAppl
   const locale = useLocale();
   const today = useToday();
   const status = action.status ?? "proposed";
+  const project = useStore((s) => s.projects.find((p) => p.id === action.projectId));
   const Icon = action.type === "add_note" ? FileText : ListTodo;
   return (
-    <div className={cn("glass-soft flex items-center gap-3 rounded-2xl py-2 pr-2 pl-3.5", status === "dismissed" && "opacity-50")}>
+    <div className={cn("glass-soft flex flex-wrap items-center gap-3 rounded-2xl py-2 pr-2 pl-3.5", status === "dismissed" && "opacity-50")}>
       <Icon className="size-4 shrink-0 text-fg-muted" />
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-[14px] font-medium", status === "dismissed" && "line-through")}>{action.title}</p>
-        <p className="flex items-center gap-2 text-xs text-fg-muted">
+        <p className={cn("text-[14px] font-medium [overflow-wrap:anywhere]", status === "dismissed" && "line-through")}>{action.title}</p>
+        <p className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
           {action.type === "add_note" ? t("assistant.action.note") : t("assistant.action.task")}
           {action.due && <span>· {formatDue(locale, action.due, today)}</span>}
           {action.priority ? <span>· {t(`priority.${action.priority}`)}</span> : null}
         </p>
+        {project && <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">{t("tasks.project")}: {project.name}</p>}
       </div>
       {status === "proposed" ? (
         <>
@@ -66,6 +69,14 @@ function ActionCard({ action, onApply, onDismiss }: { action: ChatAction; onAppl
         </>
       ) : (
         <Badge className={status === "applied" ? "bg-success/15 text-success" : undefined}>{status === "applied" ? t("assistant.applied") : t("assistant.dismissed")}</Badge>
+      )}
+      {action.body?.trim() && (
+        <div className="w-full min-w-0 border-t border-hairline pt-2 pb-1 pr-1">
+          <p className="mb-1 text-xs font-medium text-fg-muted">{t(action.type === "add_note" ? "assistant.preview.note" : "assistant.preview.steps")}</p>
+          <div className="prose-note text-sm break-words">
+            <Markdown remarkPlugins={[remarkGfm]}>{action.body}</Markdown>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -92,7 +103,7 @@ export function AssistantView() {
     pushChat({ role: "user", content: prompt });
     setBusy(true);
     const state = useStore.getState();
-    const fromModel = await askModel(state.chat, buildContext(state, today), locale);
+    const fromModel = await isAssistantConfigured() ? await askModel(state.chat, buildContext(state, today), locale) : null;
     const reply = fromModel ?? localReply(prompt, state, today, locale);
     pushChat({ role: "assistant", content: reply.content, actions: reply.actions?.map((a) => ({ ...a, status: "proposed" })), source: fromModel ? "model" : "local" });
     setBusy(false);
@@ -102,7 +113,7 @@ export function AssistantView() {
     const action = message.actions?.[index];
     if (!action || action.status !== "proposed") return;
     if (status === "applied") {
-      if (action.type === "add_task" && action.title) addTask({ title: action.title, due: action.due, priority: action.priority });
+      if (action.type === "add_task" && action.title) addTask({ title: action.title, due: action.due, priority: action.priority, projectId: action.projectId });
       if (action.type === "add_note" && action.title) addNote({ title: action.title, body: action.body ?? "" });
     }
     updateChat(message.id, { actions: message.actions!.map((a, i) => (i === index ? { ...a, status } : a)) });
@@ -121,7 +132,7 @@ export function AssistantView() {
         ) : undefined
       }
     >
-      <div className="mx-auto flex max-w-3xl flex-col gap-4">
+      <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-4">
         {chat.length === 0 && (
           <Card className="flex flex-col items-center gap-3 py-10 text-center">
             <div className="grid size-14 place-items-center rounded-[20px] bg-accent-soft text-accent-text">
@@ -135,11 +146,11 @@ export function AssistantView() {
         <div className="flex flex-col gap-3" aria-live="polite">
           {chat.map((m) =>
             m.role === "user" ? (
-              <div key={m.id} className="ml-auto max-w-[85%] rounded-[20px] rounded-br-md bg-accent px-4 py-2.5 text-[14.5px] whitespace-pre-wrap text-accent-fg">
+              <div key={m.id} className="ml-auto min-w-0 max-w-[85%] rounded-[20px] rounded-br-md bg-accent px-4 py-2.5 text-[14.5px] whitespace-pre-wrap text-accent-fg [overflow-wrap:anywhere]">
                 {m.content}
               </div>
             ) : (
-              <Card key={m.id} className="mr-auto flex max-w-full flex-col gap-3 rounded-bl-md px-4 py-3.5 sm:max-w-[92%]">
+              <Card key={m.id} className="mr-auto flex min-w-0 max-w-full flex-col gap-3 rounded-bl-md px-4 py-3.5 [overflow-wrap:anywhere] sm:max-w-[92%]">
                 <div className="prose-note">
                   <Markdown remarkPlugins={[remarkGfm]}>{m.content}</Markdown>
                 </div>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildContext, dailyBrief, detectIntent, localReply, parseTaskText } from "./assistant";
+import { createTask } from "./domain";
 import { emptyData, seedData } from "./seed";
 import { cs } from "./locales/cs";
 import { en } from "./locales/en";
@@ -64,7 +65,21 @@ describe("local replies", () => {
     const reply = localReply("break down project client", data, TODAY, "en");
     expect(reply.actions).toHaveLength(4);
     expect(reply.actions!.every((a) => a.type === "add_task" && a.title!.includes("Client portal"))).toBe(true);
+    const project = data.projects.find((p) => p.name === "Client portal")!;
+    expect(reply.actions!.every((a) => a.projectId === project.id)).toBe(true);
+    expect(reply.actions!.map((a) => createTask([], { title: a.title!, projectId: a.projectId }, NOW)).every((t) => t.projectId === project.id)).toBe(true);
+    expect(reply.content).not.toContain("edit the steps");
     expect(localReply("break down", data, TODAY, "en").actions).toBeUndefined();
+  });
+
+  it("keeps unmatched breakdowns unassigned and supports an empty workspace", () => {
+    for (const workspace of [data, emptyData()]) {
+      const reply = localReply("break down project Unmatched name", workspace, TODAY, "en");
+      expect(reply.actions).toHaveLength(4);
+      expect(reply.actions!.every((a) => a.projectId === undefined)).toBe(true);
+    }
+    const reply = localReply("Rozlož projekt Stěhování", emptyData(), TODAY, "cs");
+    expect(reply.content).not.toContain("uprav");
   });
 
   it("summarises the sample day with the overdue task and suggested order", () => {

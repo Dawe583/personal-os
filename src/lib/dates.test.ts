@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, bestStreak, completionRate, currentStreak, dayKey, diffDays, dueLabelKind, lastNDays } from "./dates";
+import { addDays, bestStreak, completionRate, currentStreak, dayKey, diffDays, dueLabelKind, habitTrend, isHabitActive, isScheduled, lastNDays } from "./dates";
 import { weekDays } from "./format";
 
 const everyDay = [0, 1, 2, 3, 4, 5, 6];
@@ -37,6 +37,47 @@ describe("day keys", () => {
 });
 
 describe("streaks", () => {
+  it("counts runs beyond ten years and terminates for empty or unscheduled logs", () => {
+    const habit = { days: everyDay, log: lastNDays(4000, TODAY) };
+    expect(currentStreak(habit, TODAY)).toBe(4000);
+    expect(currentStreak(habit, TODAY)).toBe(bestStreak(habit));
+    expect(currentStreak({ days: everyDay, log: [] }, TODAY)).toBe(0);
+    expect(currentStreak({ days: [0], log: [TODAY] }, TODAY)).toBe(0);
+    expect(currentStreak({ days: everyDay, log: ["2026-11-20"] }, TODAY)).toBe(0);
+  });
+
+  it("excludes days before the local creation day, including old imported check-ins", () => {
+    const habit = { days: everyDay, log: ["2026-11-18", TODAY], createdAt: new Date(2026, 10, 19, 23, 30).toISOString() };
+    expect(isHabitActive(habit, "2026-11-18")).toBe(false);
+    expect(isScheduled(habit, "2026-11-18")).toBe(false);
+    expect(isHabitActive(habit, TODAY)).toBe(true);
+    expect(completionRate([habit], lastNDays(30, TODAY))).toBe(1);
+    expect(completionRate([habit], ["2026-11-18"])).toBe(0);
+    expect(completionRate([{ ...habit, log: [] }], lastNDays(30, TODAY))).toBe(0);
+    expect(completionRate([habit], [])).toBe(0);
+  });
+
+  it("builds the 30-day trend over the same inclusive window as the rate", () => {
+    const habit = { days: everyDay, log: [TODAY] };
+    const days = lastNDays(30, TODAY);
+    const trend = habitTrend([habit], TODAY);
+    expect(trend.map((d) => d.day)).toEqual(days);
+    expect(trend.at(-1)).toEqual({ day: TODAY, rate: 100 });
+    expect(trend.slice(0, -1).every((d) => d.rate === 0)).toBe(true);
+    expect(trend.reduce((sum, d) => sum + (d.rate ?? 0), 0) / 30).toBeCloseTo(completionRate([habit], days) * 100);
+    expect(habitTrend([], TODAY).every((d) => d.rate === null)).toBe(true);
+  });
+
+  it("leaves gaps before creation and on unscheduled days but keeps missed days at zero", () => {
+    const habit = { days: [1, 3, 4], log: [TODAY], createdAt: new Date(2026, 10, 16, 12).toISOString() };
+    const rates = new Map(habitTrend([habit], TODAY).map((d) => [d.day, d.rate]));
+    expect(rates.get("2026-11-12")).toBeNull();
+    expect(rates.get("2026-11-16")).toBe(0);
+    expect(rates.get("2026-11-17")).toBeNull();
+    expect(rates.get("2026-11-18")).toBe(0);
+    expect(rates.get(TODAY)).toBe(100);
+  });
+
   it("counts consecutive days and keeps the streak while today is still open", () => {
     const log = ["2026-11-16", "2026-11-17", "2026-11-18"];
     expect(currentStreak({ days: everyDay, log }, TODAY)).toBe(3);
