@@ -4,7 +4,6 @@ import { createTask } from "./domain";
 import { emptyData, seedData } from "./seed";
 import { cs } from "./locales/cs";
 import { en } from "./locales/en";
-import { createTask } from "./domain";
 
 const TODAY = "2026-11-19";
 const NOW = new Date(2026, 10, 19, 10);
