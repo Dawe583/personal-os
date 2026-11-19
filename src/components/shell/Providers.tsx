@@ -11,9 +11,9 @@ import { CommandPalette } from "./CommandPalette";
 import { QuickCapture } from "./QuickCapture";
 
 function registerServiceWorker() {
-  if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+  if (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DISABLE_SW === "1" || !("serviceWorker" in navigator)) return;
   navigator.serviceWorker.register("/sw.js").catch(() => {
-    // Some hosts (previews behind an auth proxy) cannot serve a worker; the app still works online.
+    // Without a worker the app still works; it just needs the network to load.
   });
 }
 

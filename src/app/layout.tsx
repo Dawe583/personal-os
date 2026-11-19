@@ -36,6 +36,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="cs" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* With credentials, so the manifest also loads on hosts that sit behind a sign-in (previews). */}
+        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
       </head>
       <body className="antialiased">
         <Providers>
