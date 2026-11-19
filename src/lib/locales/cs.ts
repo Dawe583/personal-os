@@ -153,6 +153,8 @@ export const cs: Record<MessageKey, string> = {
   "notes.bodyPlaceholder": "Piš v Markdownu… [[Odkaz]] na jinou poznámku.",
   "notes.emptyBody": "Prázdná poznámka",
   "notes.urlPlaceholder": "Webová adresa záložky (volitelné)",
+  "notes.invalidUrl": "Zadejte platnou webovou adresu http nebo https.",
+  "notes.storageReadError": "Uložená data se nepodařilo načíst. Obnovte stránku; ukládání je vypnuté, aby byly vaše poznámky v bezpečí.",
   "notes.addTag": "+ štítek",
   "notes.removeTag": "Odebrat štítek",
   "notes.backlinks": "Odkazují sem",

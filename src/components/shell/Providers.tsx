@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { Toaster } from "sonner";
+import { toast, Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/overlays";
 import { TaskDialog } from "@/features/tasks/TaskDialog";
 import { isTypingTarget } from "@/lib/hooks";
 import { resolveTheme, startPersistence, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
+import { translate } from "@/lib/i18n";
 import { CommandPalette } from "./CommandPalette";
 import { QuickCapture } from "./QuickCapture";
 
@@ -23,7 +24,9 @@ export function Providers({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const stop = startPersistence();
-    void useStore.getState().hydrate();
+    void useStore.getState().hydrate().catch(() => {
+      toast.error(translate(useStore.getState().settings.locale, "notes.storageReadError"), { id: "storage-read-error", duration: Infinity });
+    });
     registerServiceWorker();
     return stop;
   }, []);
