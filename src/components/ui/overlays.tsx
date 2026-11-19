@@ -18,6 +18,7 @@ export function Dialog({
   children,
   className,
   hideTitle,
+  onOpenAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -26,6 +27,7 @@ export function Dialog({
   children: ReactNode;
   className?: string;
   hideTitle?: boolean;
+  onOpenAutoFocus?: ComponentProps<typeof D.Content>["onOpenAutoFocus"];
 }) {
   const t = useT();
   return (
@@ -33,6 +35,10 @@ export function Dialog({
       <D.Portal>
         <D.Overlay className={overlayCls} />
         <D.Content
+          onOpenAutoFocus={onOpenAutoFocus}
+          onInteractOutside={(event) => {
+            if (event.target instanceof Element && event.target.closest("[data-sonner-toaster]")) event.preventDefault();
+          }}
           className={cn(
             "glass-strong pop-in fixed z-50 flex max-h-[88dvh] w-full flex-col overflow-hidden outline-none",
             "inset-x-0 bottom-0 rounded-t-[28px] pb-[env(safe-area-inset-bottom)]",

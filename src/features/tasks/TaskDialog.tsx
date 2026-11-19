@@ -11,10 +11,12 @@ import { useStore } from "@/lib/store";
 import type { Priority, TaskStatus } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { useTaskCompletionToast } from "./TaskRow";
 
 export function TaskDialog() {
   const t = useT();
   const today = useToday();
+  const notifyCompletion = useTaskCompletionToast();
   const taskId = useUI((s) => s.taskId);
   const openTask = useUI((s) => s.openTask);
   const task = useStore((s) => s.tasks.find((x) => x.id === taskId));
@@ -27,15 +29,22 @@ export function TaskDialog() {
         <div className="flex flex-col gap-4">
           <Textarea
             aria-label={t("tasks.titleField")}
-            value={task.title}
+            key={task.id}
+            defaultValue={task.title}
             rows={2}
             onChange={(e) => updateTask(task.id, { title: e.target.value.replace(/\n/g, " ") })}
+            onBlur={(e) => {
+              if (!e.target.value.trim()) e.target.value = task.title;
+            }}
             className="border-transparent bg-transparent px-0 py-0 text-xl leading-snug font-semibold tracking-tight focus:border-transparent"
           />
           <Segmented<TaskStatus>
             label={t("tasks.status")}
             value={task.status}
-            onChange={(s) => setStatus(task.id, s)}
+            onChange={(s) => {
+              setStatus(task.id, s);
+              notifyCompletion(task, s);
+            }}
             options={[
               { value: "todo", label: t("status.todo") },
               { value: "doing", label: t("status.doing") },

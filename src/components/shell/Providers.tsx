@@ -40,7 +40,7 @@ export function Providers({ children }: { children: ReactNode }) {
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
-      if (ui.paletteOpen || ui.captureOpen || ui.taskId) return;
+      if (ui.paletteOpen || ui.captureOpen || ui.taskId || document.querySelector('[role="dialog"][data-state="open"]')) return;
       if (e.key === "n" || e.key === "c") {
         e.preventDefault();
         ui.openCapture("task");
@@ -64,6 +64,7 @@ export function Providers({ children }: { children: ReactNode }) {
         </>
       )}
       <Toaster
+        style={{ pointerEvents: "auto" }}
         theme={hydrated ? resolveTheme(theme) : "system"}
         position="top-center"
         offset={16}

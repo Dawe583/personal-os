@@ -100,7 +100,10 @@ export const useStore = create<Store>()((set_, get_) => ({
     set_((s) => ({ tasks: [...s.tasks, task] }));
     return task;
   },
-  updateTask: (id, patch) => set_((s) => ({ tasks: patchById(s.tasks, id, patch) })),
+  updateTask: (id, patch) => {
+    const { title, ...rest } = patch;
+    set_((s) => ({ tasks: patchById(s.tasks, id, title?.trim() ? { ...rest, title } : rest) }));
+  },
   setStatus: (id, status) => set_((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? setTaskStatus(t, status) : t)) })),
   toggleTask: (id) =>
     set_((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? setTaskStatus(t, t.status === "done" ? "todo" : "done") : t)) })),
@@ -112,7 +115,9 @@ export const useStore = create<Store>()((set_, get_) => ({
     return true;
   },
   deleteTask: (id) => set_((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
-  restoreTask: (task) => set_((s) => (s.tasks.some((t) => t.id === task.id) ? s : { tasks: [...s.tasks, task] })),
+  restoreTask: (task) => set_((s) => (s.tasks.some((t) => t.id === task.id) ? s : {
+    tasks: [...s.tasks, { ...task, projectId: s.projects.some((p) => p.id === task.projectId) ? task.projectId : undefined }],
+  })),
 
   addProject: (name, color) => {
     const project: Project = { id: uid(), name: name.trim(), color, createdAt: now() };
@@ -309,6 +314,7 @@ export function startPersistence(): () => void {
   window.addEventListener("pagehide", onPageHide);
   channel?.addEventListener("message", onMessage);
   return () => {
+    onPageHide();
     unsubscribe();
     media.removeEventListener("change", onScheme);
     document.removeEventListener("visibilitychange", onVisibility);
