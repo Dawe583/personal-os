@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { allTags, backlinksOf, completedPerDay, createTask, extractLinks, findNoteByTitle, focusTasks, isAppData, moveTask, parseTags, searchNotes, setTaskStatus, suggestNext, toggleFocus, toggleHabitDay } from "./domain";
+import { allTags, backlinksOf, completedPerDay, createTask, extractLinks, findNoteByTitle, focusTasks, isAppData, moveTask, parseTags, patchGoal, searchNotes, setTaskStatus, suggestNext, toggleFocus, toggleHabitDay } from "./domain";
 import { emptyData, seedData } from "./seed";
-import type { Note, Task } from "./types";
+import type { Goal, Note, Task } from "./types";
 
 const TODAY = "2026-11-19";
 const NOW = new Date(2026, 10, 19, 10);
@@ -91,6 +91,22 @@ describe("habits", () => {
     const on = toggleHabitDay(habit, "2026-11-12");
     expect(on.log).toEqual(["2026-11-10", "2026-11-12", "2026-11-18"]);
     expect(toggleHabitDay(on, "2026-11-12").log).toEqual(habit.log);
+  });
+});
+
+describe("goals", () => {
+  const goal: Goal = { id: "g", title: "Read", target: 10, current: 8, unit: "books", color: "#000", milestones: [], createdAt: NOW.toISOString() };
+
+  it("clamps progress when saving a lower target without mutating the original", () => {
+    expect(patchGoal(goal, { target: 5 })).toMatchObject({ target: 5, current: 5 });
+    expect(goal.current).toBe(8);
+  });
+
+  it("preserves progress for higher targets, unrelated edits, and empty progress", () => {
+    expect(patchGoal(goal, { target: 20 }).current).toBe(8);
+    expect(patchGoal(goal, { title: "Books" }).current).toBe(8);
+    expect(patchGoal({ ...goal, current: 0 }, { target: 5 }).current).toBe(0);
+    expect(patchGoal(goal, {}).current).toBe(8);
   });
 });
 

@@ -30,8 +30,14 @@ export function weekdayOf(key: DayKey): number {
   return fromDayKey(key).getDay();
 }
 
-export function isScheduled(habit: Pick<Habit, "days">, key: DayKey): boolean {
-  return habit.days.includes(weekdayOf(key));
+type HabitSchedule = Pick<Habit, "days"> & Partial<Pick<Habit, "createdAt">>;
+
+export function isHabitActive(habit: Partial<Pick<Habit, "createdAt">>, key: DayKey): boolean {
+  return !habit.createdAt || key >= dayKey(new Date(habit.createdAt));
+}
+
+export function isScheduled(habit: HabitSchedule, key: DayKey): boolean {
+  return isHabitActive(habit, key) && habit.days.includes(weekdayOf(key));
 }
 
 /**
@@ -41,10 +47,12 @@ export function isScheduled(habit: Pick<Habit, "days">, key: DayKey): boolean {
 export function currentStreak(habit: Pick<Habit, "days" | "log">, today: DayKey = dayKey()): number {
   if (habit.days.length === 0) return 0;
   const done = new Set(habit.log);
+  const first = [...done].sort()[0];
+  if (!first) return 0;
   let streak = 0;
   let cursor = today;
   if (!done.has(cursor)) cursor = addDays(cursor, -1);
-  for (let i = 0; i < 3660; i++) {
+  while (cursor >= first) {
     if (isScheduled(habit, cursor)) {
       if (!done.has(cursor)) break;
       streak++;
@@ -75,7 +83,7 @@ export function bestStreak(habit: Pick<Habit, "days" | "log">): number {
 }
 
 /** Share of scheduled days completed across `days`, 0..1. */
-export function completionRate(habits: Pick<Habit, "days" | "log">[], days: DayKey[]): number {
+export function completionRate(habits: (HabitSchedule & Pick<Habit, "log">)[], days: DayKey[]): number {
   let scheduled = 0;
   let done = 0;
   for (const h of habits) {
@@ -87,6 +95,10 @@ export function completionRate(habits: Pick<Habit, "days" | "log">[], days: DayK
     }
   }
   return scheduled === 0 ? 0 : done / scheduled;
+}
+
+export function habitTrend(habits: (HabitSchedule & Pick<Habit, "log">)[], today: DayKey): { day: DayKey; rate: number }[] {
+  return lastNDays(30, today).map((day) => ({ day, rate: Math.round(completionRate(habits, [day]) * 100) }));
 }
 
 export function dueLabelKind(due: DayKey | undefined, today: DayKey = dayKey()): "none" | "overdue" | "today" | "tomorrow" | "later" {

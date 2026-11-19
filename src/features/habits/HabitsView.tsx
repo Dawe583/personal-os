@@ -9,7 +9,7 @@ import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/u
 import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressRing, Stat, Textarea } from "@/components/ui/primitives";
 import { ColorPicker } from "@/features/tasks/TasksView";
 import { PALETTE } from "@/lib/accents";
-import { addDays, bestStreak, completionRate, currentStreak, dayKey, isScheduled, lastNDays } from "@/lib/dates";
+import { addDays, bestStreak, completionRate, currentStreak, dayKey, habitTrend, isHabitActive, isScheduled, lastNDays } from "@/lib/dates";
 import { completedPerDay } from "@/lib/domain";
 import { formatDue, formatShortDay, formatWeekday, weekDays } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -34,13 +34,14 @@ function Heatmap({ habit, today }: { habit: Habit; today: DayKey }) {
       <div className="grid w-max grid-flow-col grid-rows-7 gap-[3px]">
         {days.map((d) => {
           const future = d > today;
-          const done = log.has(d);
+          const active = isHabitActive(habit, d);
+          const done = active && log.has(d);
           return (
             <span
               key={d}
               title={`${formatShortDay(locale, d)}${done ? " ✓" : ""}`}
               className={cn("size-3 rounded-[4px]", future && "opacity-0")}
-              style={{ background: done ? habit.color : isScheduled(habit, d) ? "var(--fill-strong)" : "var(--fill)" }}
+              style={{ background: !active ? "var(--fill)" : done ? habit.color : isScheduled(habit, d) ? "var(--fill-strong)" : "var(--fill)" }}
             />
           );
         })}
@@ -261,7 +262,7 @@ export function HabitsView() {
   const rate7 = completionRate(habits, lastNDays(7, today));
   const rate30 = completionRate(habits, lastNDays(30, today));
   const trend = useMemo(
-    () => lastNDays(30, addDays(today, -1)).map((d) => ({ day: d, label: formatShortDay(locale, d), rate: Math.round(completionRate(habits, [d]) * 100) })),
+    () => habitTrend(habits, today).map((d) => ({ ...d, label: formatShortDay(locale, d.day) })),
     [habits, today, locale],
   );
   const tasksDone = completedPerDay(tasks, week).reduce((n, d) => n + d.count, 0);

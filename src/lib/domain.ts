@@ -1,10 +1,16 @@
 import { dayKey, dueLabelKind } from "./dates";
-import type { AppData, DayKey, Habit, ID, Note, Priority, Task, TaskStatus } from "./types";
+import type { AppData, DayKey, Goal, Habit, ID, Note, Priority, Task, TaskStatus } from "./types";
 import { uid } from "./utils";
 
 /** Pure state transitions. The store and the assistant both go through these, so behaviour stays in one place. */
 
 export const MAX_FOCUS = 3;
+
+export function patchGoal(goal: Goal, patch: Partial<Goal>): Goal {
+  const next = { ...goal, ...patch };
+  if (patch.target !== undefined) next.current = Math.min(next.current, next.target);
+  return next;
+}
 
 export function nextOrder(tasks: Task[], status: TaskStatus): number {
   const inColumn = tasks.filter((t) => t.status === status);

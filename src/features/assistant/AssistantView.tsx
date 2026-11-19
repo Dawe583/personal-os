@@ -7,6 +7,7 @@ import remarkGfm from "remark-gfm";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, Textarea } from "@/components/ui/primitives";
 import { buildContext, localReply, type AssistantReply } from "@/lib/assistant";
+import { isAssistantConfigured } from "@/lib/assistant-client";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -44,7 +45,7 @@ function ActionCard({ action, onApply, onDismiss }: { action: ChatAction; onAppl
   const status = action.status ?? "proposed";
   const Icon = action.type === "add_note" ? FileText : ListTodo;
   return (
-    <div className={cn("glass-soft flex items-center gap-3 rounded-2xl py-2 pr-2 pl-3.5", status === "dismissed" && "opacity-50")}>
+    <div className={cn("glass-soft flex flex-wrap items-center gap-3 rounded-2xl py-2 pr-2 pl-3.5", status === "dismissed" && "opacity-50")}>
       <Icon className="size-4 shrink-0 text-fg-muted" />
       <div className="min-w-0 flex-1">
         <p className={cn("truncate text-[14px] font-medium", status === "dismissed" && "line-through")}>{action.title}</p>
@@ -66,6 +67,14 @@ function ActionCard({ action, onApply, onDismiss }: { action: ChatAction; onAppl
         </>
       ) : (
         <Badge className={status === "applied" ? "bg-success/15 text-success" : undefined}>{status === "applied" ? t("assistant.applied") : t("assistant.dismissed")}</Badge>
+      )}
+      {action.body?.trim() && (
+        <div className="w-full min-w-0 border-t border-hairline pt-2 pb-1 pr-1">
+          <p className="mb-1 text-xs font-medium text-fg-muted">{t(action.type === "add_note" ? "assistant.preview.note" : "assistant.preview.steps")}</p>
+          <div className="prose-note text-sm break-words">
+            <Markdown remarkPlugins={[remarkGfm]}>{action.body}</Markdown>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -92,7 +101,7 @@ export function AssistantView() {
     pushChat({ role: "user", content: prompt });
     setBusy(true);
     const state = useStore.getState();
-    const fromModel = await askModel(state.chat, buildContext(state, today), locale);
+    const fromModel = await isAssistantConfigured() ? await askModel(state.chat, buildContext(state, today), locale) : null;
     const reply = fromModel ?? localReply(prompt, state, today, locale);
     pushChat({ role: "assistant", content: reply.content, actions: reply.actions?.map((a) => ({ ...a, status: "proposed" })), source: fromModel ? "model" : "local" });
     setBusy(false);

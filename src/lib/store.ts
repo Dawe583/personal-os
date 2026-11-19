@@ -4,7 +4,7 @@ import { del, get, set } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
-import { createTask, isAppData, moveTask, setTaskStatus, toggleFocus, toggleHabitDay, type NewTask } from "./domain";
+import { createTask, isAppData, moveTask, patchGoal, setTaskStatus, toggleFocus, toggleHabitDay, type NewTask } from "./domain";
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
 import type { AppData, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Task, TaskStatus } from "./types";
 import { uid } from "./utils";
@@ -137,7 +137,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     set_((s) => ({ goals: [...s.goals, goal] }));
     return goal;
   },
-  updateGoal: (id, patch) => set_((s) => ({ goals: patchById(s.goals, id, patch) })),
+  updateGoal: (id, patch) => set_((s) => ({ goals: s.goals.map((g) => g.id === id ? patchGoal(g, patch) : g) })),
   deleteGoal: (id) => set_((s) => ({ goals: s.goals.filter((g) => g.id !== id) })),
 
   pushChat: (message) => {

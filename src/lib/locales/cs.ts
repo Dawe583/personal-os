@@ -210,6 +210,8 @@ export const cs: Record<MessageKey, string> = {
   "assistant.dismissed": "Zamítnuto",
   "assistant.action.task": "Nový úkol",
   "assistant.action.note": "Nová poznámka",
+  "assistant.preview.note": "Navrhovaný obsah poznámky",
+  "assistant.preview.steps": "Navrhované kroky",
   "assistant.source.local": "Odpověď z tohoto zařízení",
   "assistant.source.model": "Odpověď z napojeného modelu",
   "assistant.prompt.summary": "Shrnutí dne",
