@@ -5,10 +5,11 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { ChartTooltip } from "@/components/ui/charts";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, CheckCircle, EmptyState, Input, ProgressBar, ProgressRing } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircleMark, EmptyState, Input, ProgressBar, ProgressRing } from "@/components/ui/primitives";
 import { TaskRow } from "@/features/tasks/TaskRow";
 import { dailyBrief } from "@/lib/assistant";
 import { completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastNDays } from "@/lib/dates";
@@ -34,7 +35,7 @@ export function TodayView() {
   const goals = useStore((s) => s.goals);
   const name = useStore((s) => s.settings.name);
   const { addTask, toggleHabit, toggleFocus } = useStore.getState();
-  const { openNote, openCapture } = useUI.getState();
+  const { openNote, openCapture, openTask } = useUI.getState();
   const [draft, setDraft] = useState("");
 
   const focus = useMemo(() => focusTasks(tasks, today), [tasks, today]);
@@ -77,7 +78,7 @@ export function TodayView() {
             </div>
           </ProgressRing>
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] leading-relaxed text-fg">{brief.headline}</p>
+            <p className="text-[15px] leading-relaxed wrap-anywhere text-fg">{brief.headline}</p>
             <div className="mt-4 grid grid-cols-3 gap-2.5">
               {[
                 { icon: <CalendarCheck />, value: `${doneToday.length}/${doneToday.length + planned}`, label: t("today.stat.tasks") },
@@ -111,7 +112,7 @@ export function TodayView() {
             {brief.points.slice(0, 4).map((p, i) => (
               <li key={i} className="flex gap-2.5">
                 <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent" />
-                <span>{p}</span>
+                <span className="min-w-0 wrap-anywhere">{p}</span>
               </li>
             ))}
           </ul>
@@ -178,11 +179,12 @@ export function TodayView() {
             onSubmit={(e) => {
               e.preventDefault();
               if (!draft.trim()) return;
-              addTask({ title: draft, due: today });
+              const task = addTask({ title: draft, due: today });
               setDraft("");
+              toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
             }}
           >
-            <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("today.addForToday")} aria-label={t("today.addForToday")} />
+            <Input className="min-w-0" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("today.addForToday")} aria-label={t("today.addForToday")} />
             <Button type="submit" variant="glass" size="icon" aria-label={t("common.add")} disabled={!draft.trim()}>
               <Plus />
             </Button>
@@ -211,8 +213,10 @@ export function TodayView() {
                     <button
                       type="button"
                       onClick={() => toggleHabit(h.id, today)}
-                      aria-pressed={done}
-                      className={cn("flex h-12 w-full items-center gap-3 rounded-2xl px-3 text-left transition-colors", done ? "bg-fill" : "hover:bg-fill")}
+                      role="checkbox"
+                      aria-checked={done}
+                      aria-label={h.name}
+                      className={cn("group/check flex h-12 w-full items-center gap-3 rounded-2xl px-3 text-left transition-colors", done ? "bg-fill" : "hover:bg-fill")}
                     >
                       <span className="text-xl leading-none">{h.emoji}</span>
                       <span className={cn("min-w-0 flex-1 truncate text-[14.5px]", done && "text-fg-muted")}>{h.name}</span>
@@ -222,7 +226,7 @@ export function TodayView() {
                           {streak}
                         </span>
                       )}
-                      <CheckCircle checked={done} onChange={() => toggleHabit(h.id, today)} label={h.name} color={h.color} />
+                      <CheckCircleMark checked={done} color={h.color} />
                     </button>
                   </li>
                 );

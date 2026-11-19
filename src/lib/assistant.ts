@@ -68,6 +68,12 @@ export function dailyBrief(data: Workspace, today: DayKey, locale: Locale): { he
       ),
     );
   }
+  if (dueToday.length > 0) {
+    points.push(pick(locale,
+      `Dnes má termín ${count(locale, dueToday.length, ["úkol", "úkoly", "úkolů"], ["task", "tasks"])}.`,
+      `${count(locale, dueToday.length, ["", "", ""], ["task due", "tasks due"])} today.`,
+    ));
+  }
   if (next && !focus.some((f) => f.id === next.id) && dueLabelKind(next.due, today) !== "overdue") {
     points.push(pick(locale, `Dobrý další krok: „${next.title}“.`, `A good next step: “${next.title}”.`));
   }

@@ -143,18 +143,30 @@ export function CheckCircle({
       className={cn("group/check relative grid shrink-0 place-items-center rounded-full before:absolute before:-inset-2.5", className)}
       style={{ width: size, height: size }}
     >
-      <span
-        className={cn(
-          "grid size-full place-items-center rounded-full border-[1.5px] transition-[background,border-color,transform] duration-200 group-active/check:scale-90",
-          checked ? "border-transparent text-white" : "border-hairline-strong group-hover/check:border-fg-subtle",
-        )}
-        style={checked ? { background: color ?? "var(--accent)" } : color ? { borderColor: `color-mix(in oklab, ${color} 60%, transparent)` } : undefined}
-      >
-        <motion.span initial={false} animate={{ scale: checked ? 1 : 0, opacity: checked ? 1 : 0 }} transition={{ type: "spring", stiffness: 520, damping: 26 }}>
-          <Check strokeWidth={3.2} style={{ width: size * 0.56, height: size * 0.56 }} className={color ? "text-white" : "text-accent-fg"} />
-        </motion.span>
-      </span>
+      <CheckCircleMark checked={checked} color={color} size={size} />
     </button>
+  );
+}
+
+export function CheckCircleMark({ checked, color, size = 22 }: { checked: boolean; color?: string; size?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full border-[1.5px] transition-[background,border-color,transform] duration-200 group-active/check:scale-90",
+        checked ? "border-transparent text-white" : "border-hairline-strong group-hover/check:border-fg-subtle",
+      )}
+      style={{
+        width: size,
+        height: size,
+        background: checked ? color ?? "var(--accent)" : undefined,
+        borderColor: !checked && color ? `color-mix(in oklab, ${color} 60%, transparent)` : undefined,
+      }}
+    >
+      <motion.span initial={false} animate={{ scale: checked ? 1 : 0, opacity: checked ? 1 : 0 }} transition={{ type: "spring", stiffness: 520, damping: 26 }}>
+        <Check strokeWidth={3.2} style={{ width: size * 0.56, height: size * 0.56 }} className={color ? "text-white" : "text-accent-fg"} />
+      </motion.span>
+    </span>
   );
 }
 

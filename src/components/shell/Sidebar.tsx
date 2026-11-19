@@ -82,6 +82,7 @@ export function Sidebar() {
           type="button"
           onClick={() => setPalette(true)}
           aria-label={t("shell.search")}
+          aria-keyshortcuts="Meta+K Control+K"
           className={cn(
             "flex h-10 flex-1 items-center gap-2.5 rounded-xl border border-hairline bg-fill px-3 text-sm text-fg-subtle hover:bg-fill-strong hover:text-fg-muted",
             collapsed && "justify-center px-0",
@@ -91,7 +92,7 @@ export function Sidebar() {
           {!collapsed && (
             <>
               <span className="flex-1 text-left">{t("shell.search")}</span>
-              <Kbd>⌘K</Kbd>
+              <Kbd>⌘/Ctrl+K</Kbd>
             </>
           )}
         </button>

@@ -67,7 +67,7 @@ export function Providers({ children }: { children: ReactNode }) {
         toastOptions={{
           classNames: {
             toast: "glass-strong !rounded-2xl !border-glass-border !text-fg !font-sans",
-            description: "!text-fg-muted",
+            description: "wrap-anywhere !text-fg-muted",
             actionButton: "!bg-accent !text-accent-fg !rounded-lg !font-medium",
           },
         }}

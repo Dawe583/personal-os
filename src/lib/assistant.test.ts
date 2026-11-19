@@ -3,6 +3,7 @@ import { buildContext, dailyBrief, detectIntent, localReply, parseTaskText } fro
 import { emptyData, seedData } from "./seed";
 import { cs } from "./locales/cs";
 import { en } from "./locales/en";
+import { createTask } from "./domain";
 
 const TODAY = "2026-11-19";
 const NOW = new Date(2026, 10, 19, 10);
@@ -89,6 +90,14 @@ describe("local replies", () => {
     expect(dailyBrief(empty, TODAY, "en").headline).toBe("Everything is done. Today is clear.");
     expect(localReply("triage", empty, TODAY, "en").content).toContain("Nothing to triage");
     expect(() => localReply("weekly review", empty, TODAY, "cs")).not.toThrow();
+  });
+
+  it("reports due-today work even if all due tasks are already priorities", () => {
+    const empty = emptyData();
+    const task = createTask([], { title: "Buy milk", due: TODAY, focus: TODAY }, NOW);
+    const workspace = { ...empty, tasks: [task] };
+    expect(dailyBrief(workspace, TODAY, "en").points).toEqual(["1 task due today."]);
+    expect(dailyBrief(workspace, TODAY, "cs").points).toEqual(["Dnes má termín 1 úkol."]);
   });
 });
 
