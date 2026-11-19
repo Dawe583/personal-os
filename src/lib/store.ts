@@ -11,6 +11,8 @@ import { uid } from "./utils";
 
 export const DB_KEY = "personal-os:v1";
 export const THEME_KEY = "personal-os:theme";
+/** Synchronous copy of an unsaved change, written when the page closes before the debounced save ran. */
+export const JOURNAL_KEY = "personal-os:v1:journal";
 
 const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "settings"] as const;
 
@@ -73,17 +75,26 @@ export const useStore = create<Store>()((set_, get_) => ({
   hydrate: async () => {
     if (get_().hydrated) return;
     let data: AppData | undefined;
+    let recovered = false;
     try {
       const stored = await get(DB_KEY);
       if (isAppData(stored)) {
         data = stored;
         knownStamp = (stored as { stamp?: string }).stamp;
       }
+      const journal = readJournal();
+      // Use the journal only if nothing else was saved since it was written; otherwise the saved copy is newer.
+      if (journal && journal.base === knownStamp) {
+        data = journal.data;
+        recovered = true;
+      }
     } catch {
       // Private mode or blocked storage: run in memory.
     }
     if (!data) data = seedData(detectLocale());
     set_({ ...emptyData(), ...data, settings: { ...DEFAULT_SETTINGS, ...data.settings }, hydrated: true });
+    // Hydration schedules a save, which moves a recovered journal into IndexedDB; the journal is cleared after it.
+    if (!recovered) clearJournal();
   },
 
   addTask: (input) => {
@@ -180,6 +191,29 @@ export function applyAppearance(settings: Pick<Settings, "theme" | "accent" | "l
   } catch {}
 }
 
+interface Journal {
+  /** Stamp of the saved copy the unsaved change was based on. */
+  base?: string;
+  data: AppData;
+}
+
+function readJournal(): Journal | undefined {
+  try {
+    const raw = localStorage.getItem(JOURNAL_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as Journal;
+    return isAppData(parsed?.data) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function clearJournal() {
+  try {
+    localStorage.removeItem(JOURNAL_KEY);
+  } catch {}
+}
+
 let persistTimer: ReturnType<typeof setTimeout> | undefined;
 /** Stamp of the copy in IndexedDB this tab last wrote or loaded. A different stamp means another tab saved since. */
 let knownStamp: string | undefined;
@@ -215,8 +249,23 @@ export function startPersistence(): () => void {
     const stamp = uid();
     knownStamp = stamp;
     void set(DB_KEY, { ...snapshot(state), stamp })
-      .then(() => channel?.postMessage(stamp))
+      .then(() => {
+        clearJournal();
+        channel?.postMessage(stamp);
+      })
       .catch(() => {});
+  };
+  // IndexedDB writes are asynchronous and may not finish while the page unloads, so a change that is still
+  // waiting for the debounce is also written synchronously. The next load picks it up.
+  const onPageHide = () => {
+    if (persistTimer === undefined) return;
+    const state = useStore.getState();
+    try {
+      localStorage.setItem(JOURNAL_KEY, JSON.stringify({ base: knownStamp, data: snapshot(state) } satisfies Journal));
+    } catch {
+      // Over quota: fall back to the asynchronous save below.
+    }
+    flushNow();
   };
   const unsubscribe = useStore.subscribe((state, prev) => {
     if (!state.hydrated) return;
@@ -249,7 +298,7 @@ export function startPersistence(): () => void {
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("focus", pullFromStorage);
   window.addEventListener("blur", flushNow);
-  window.addEventListener("pagehide", flushNow);
+  window.addEventListener("pagehide", onPageHide);
   channel?.addEventListener("message", onMessage);
   return () => {
     unsubscribe();
@@ -257,7 +306,7 @@ export function startPersistence(): () => void {
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("focus", pullFromStorage);
     window.removeEventListener("blur", flushNow);
-    window.removeEventListener("pagehide", flushNow);
+    window.removeEventListener("pagehide", onPageHide);
     channel?.close();
   };
 }
