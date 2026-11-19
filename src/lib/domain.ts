@@ -1,6 +1,7 @@
 import { dayKey, dueLabelKind } from "./dates";
 import type { AppData, DayKey, Habit, ID, Note, Priority, Task, TaskStatus } from "./types";
 import { uid } from "./utils";
+import { mapWikiLinks, normalizeTitle } from "./wiki";
 
 /** Pure state transitions. The store and the assistant both go through these, so behaviour stays in one place. */
 
@@ -92,13 +93,16 @@ export function toggleHabitDay(habit: Habit, day: DayKey): Habit {
   return { ...habit, log: has ? habit.log.filter((d) => d !== day) : [...habit.log, day].sort() };
 }
 
-const WIKILINK = /\[\[([^\]\n]+)\]\]/g;
-
 export function extractLinks(body: string): string[] {
-  return [...new Set([...body.matchAll(WIKILINK)].map((m) => m[1].trim()).filter(Boolean))];
+  const links = new Set<string>();
+  mapWikiLinks(body, (title, original) => {
+    if (title) links.add(title);
+    return original;
+  });
+  return [...links];
 }
 
-const norm = (s: string) => s.trim().toLocaleLowerCase();
+const norm = normalizeTitle;
 
 export function findNoteByTitle(notes: Note[], title: string): Note | undefined {
   const key = norm(title);

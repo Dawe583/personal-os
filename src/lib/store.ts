@@ -8,6 +8,7 @@ import { createTask, isAppData, moveTask, setTaskStatus, toggleFocus, toggleHabi
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
 import type { AppData, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Task, TaskStatus } from "./types";
 import { uid } from "./utils";
+import { mapWikiLinks, normalizeTitle } from "./wiki";
 
 export const DB_KEY = "personal-os:v1";
 export const THEME_KEY = "personal-os:theme";
@@ -73,12 +74,8 @@ export const useStore = create<Store>()((set_, get_) => ({
   hydrate: async () => {
     if (get_().hydrated) return;
     let data: AppData | undefined;
-    try {
-      const stored = await get(DB_KEY);
-      if (isAppData(stored)) data = stored;
-    } catch {
-      // Private mode or blocked storage: run in memory.
-    }
+    const stored = await get(DB_KEY);
+    if (isAppData(stored)) data = stored;
     if (!data) data = seedData(detectLocale());
     set_({ ...emptyData(), ...data, settings: { ...DEFAULT_SETTINGS, ...data.settings }, hydrated: true });
   },
@@ -119,7 +116,16 @@ export const useStore = create<Store>()((set_, get_) => ({
     set_((s) => ({ notes: [note, ...s.notes] }));
     return note;
   },
-  updateNote: (id, patch) => set_((s) => ({ notes: patchById(s.notes, id, { ...patch, updatedAt: now() }) })),
+  updateNote: (id, patch) => set_((s) => {
+    const previous = s.notes.find((note) => note.id === id);
+    const renamed = previous && normalizeTitle(previous.title) && patch.title !== undefined && previous.title !== patch.title;
+    return { notes: s.notes.map((note) => {
+      if (note.id === id) return { ...note, ...patch, updatedAt: now() };
+      if (!renamed) return note;
+      const body = mapWikiLinks(note.body, (title, original) => normalizeTitle(title) === normalizeTitle(previous.title) ? `[[${patch.title}]]` : original);
+      return body === note.body ? note : { ...note, body, updatedAt: now() };
+    }) };
+  }),
   deleteNote: (id) => set_((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
   restoreNote: (note) => set_((s) => (s.notes.some((n) => n.id === note.id) ? s : { notes: [note, ...s.notes] })),
 

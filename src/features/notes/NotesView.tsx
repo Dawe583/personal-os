@@ -14,10 +14,10 @@ import { useStore } from "@/lib/store";
 import type { Note } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { withWikiLinks } from "@/lib/wiki";
+import { normalizeBookmarkUrl } from "@/lib/bookmarks";
 
 const WIKI_HREF = "#note:";
-/** Turns [[Title]] into a markdown link the renderer can intercept. */
-const withWikiLinks = (body: string) => body.replace(/\[\[([^\]\n]+)\]\]/g, (_, title: string) => `[${title.trim()}](${WIKI_HREF}${encodeURIComponent(title.trim())})`);
 
 function NoteBody({ note, onOpenTitle }: { note: Note; onOpenTitle: (title: string) => void }) {
   const t = useT();
@@ -54,6 +54,9 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
   const openNote = useUI((s) => s.openNote);
   const [mode, setMode] = useState<"write" | "read">(note.body ? "read" : "write");
   const [tagDraft, setTagDraft] = useState("");
+  const [titleDraft, setTitleDraft] = useState(note.title);
+  const [urlDraft, setUrlDraft] = useState(note.url ?? "");
+  const [urlError, setUrlError] = useState(false);
   const backlinks = useMemo(() => backlinksOf(notes, note), [notes, note]);
 
   const addTags = () => {
@@ -96,8 +99,9 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
       </div>
 
       <input
-        value={note.title}
-        onChange={(e) => updateNote(note.id, { title: e.target.value })}
+        value={titleDraft}
+        onChange={(e) => setTitleDraft(e.target.value)}
+        onBlur={() => { if (titleDraft !== note.title) updateNote(note.id, { title: titleDraft }); }}
         placeholder={t("notes.untitled")}
         aria-label={t("notes.titleField")}
         className="w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-fg-subtle"
@@ -107,7 +111,17 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
         <div className="flex items-center gap-2">
           <Link2 className="size-4 shrink-0 text-fg-subtle" />
           {mode === "write" ? (
-            <Input type="url" inputMode="url" value={note.url ?? ""} onChange={(e) => updateNote(note.id, { url: e.target.value || undefined })} placeholder={t("notes.urlPlaceholder")} aria-label={t("notes.urlPlaceholder")} className="h-9" />
+            <div className="min-w-0 flex-1">
+              <Input type="url" inputMode="url" value={urlDraft} onChange={(e) => { setUrlDraft(e.target.value); setUrlError(false); }} onBlur={() => {
+                try {
+                  const url = normalizeBookmarkUrl(urlDraft);
+                  updateNote(note.id, { url });
+                  setUrlDraft(url ?? "");
+                  setUrlError(false);
+                } catch { setUrlError(true); toast.error(t("notes.invalidUrl")); }
+              }} placeholder={t("notes.urlPlaceholder")} aria-label={t("notes.urlPlaceholder")} aria-invalid={urlError} aria-describedby={urlError ? "bookmark-url-error" : undefined} className="h-9" />
+              {urlError && <p id="bookmark-url-error" role="alert" className="mt-1 text-xs text-danger">{t("notes.invalidUrl")}</p>}
+            </div>
           ) : (
             <a href={/^https?:/i.test(note.url!) ? note.url : undefined} target="_blank" rel="noreferrer noopener" className="flex min-w-0 items-center gap-1.5 text-sm text-accent-text hover:underline">
               <span className="truncate">{note.url}</span>

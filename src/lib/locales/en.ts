@@ -150,6 +150,8 @@ export const en = {
   "notes.bodyPlaceholder": "Write in Markdown… [[Link]] to another note.",
   "notes.emptyBody": "Empty note",
   "notes.urlPlaceholder": "Web address for a bookmark (optional)",
+  "notes.invalidUrl": "Enter a valid http or https web address.",
+  "notes.storageReadError": "Could not read saved data. Reload to retry; saving is disabled to protect your notes.",
   "notes.addTag": "+ tag",
   "notes.removeTag": "Remove tag",
   "notes.backlinks": "Linked from",
