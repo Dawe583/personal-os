@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
+import { MagnifyingGlass, Plus, SidebarSimple } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -8,6 +8,7 @@ import { Kbd } from "@/components/ui/primitives";
 import { Tip } from "@/components/ui/overlays";
 import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { spring } from "@/lib/motion";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
@@ -37,11 +38,11 @@ export function Sidebar() {
         {active && (
           <motion.span
             layoutId="sidebar-active"
-            className="absolute inset-0 rounded-xl bg-glass-strong shadow-[0_1px_3px_rgb(0_0_0/0.08),0_0_0_0.5px_var(--hairline-strong)]"
-            transition={{ type: "spring", stiffness: 480, damping: 38 }}
+            className="glass-pill absolute inset-0 rounded-xl"
+            transition={spring.indicator}
           />
         )}
-        <n.icon className={cn("relative size-[18px] shrink-0", active && "text-accent-text")} strokeWidth={active ? 2.2 : 1.9} />
+        <n.icon weight={active ? "duotone" : "regular"} className={cn("relative size-5 shrink-0", active && "text-accent-text")} />
         {!collapsed && <span className="relative flex-1 truncate">{t(n.label)}</span>}
         {!collapsed && badge ? <span className="tabular relative text-xs text-fg-subtle">{badge}</span> : null}
       </Link>
@@ -58,7 +59,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "glass fixed top-3 bottom-3 left-3 z-30 hidden flex-col rounded-[26px] p-3 transition-[width] duration-200 lg:flex",
+        "glass-strong fixed top-3 bottom-3 left-3 z-30 hidden flex-col rounded-[26px] p-3 transition-[width] duration-300 ease-[cubic-bezier(0.3,1.2,0.4,1)] lg:flex",
         collapsed ? "w-[68px]" : "w-(--sidebar-w)",
       )}
     >
@@ -72,7 +73,7 @@ export function Sidebar() {
             aria-label={t("shell.collapse")}
             className="grid size-8 place-items-center rounded-lg text-fg-subtle hover:bg-fill hover:text-fg"
           >
-            <PanelLeftClose className="size-4" />
+            <SidebarSimple className="size-[18px]" />
           </button>
         )}
       </div>
@@ -88,7 +89,7 @@ export function Sidebar() {
             collapsed && "justify-center px-0",
           )}
         >
-          <Search className="size-4 shrink-0" />
+          <MagnifyingGlass weight="bold" className="size-4 shrink-0" />
           {!collapsed && (
             <>
               <span className="flex-1 text-left">{t("shell.search")}</span>
@@ -96,14 +97,16 @@ export function Sidebar() {
             </>
           )}
         </button>
-        <button
+        <motion.button
           type="button"
           onClick={() => openCapture()}
           aria-label={t("capture.title")}
-          className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-fg shadow-[0_6px_16px_-8px_var(--accent)] transition-transform hover:brightness-105 active:scale-95"
+          whileTap={{ scale: 0.92 }}
+          transition={spring.snappy}
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-fg shadow-[0_1px_0_rgb(255_255_255/0.28)_inset,0_6px_16px_-8px_var(--accent)] hover:brightness-105"
         >
-          <Plus className="size-[18px]" strokeWidth={2.4} />
-        </button>
+          <Plus weight="bold" className="size-[18px]" />
+        </motion.button>
       </div>
 
       <nav aria-label={t("shell.navigation")} className="mt-4 flex flex-1 flex-col gap-0.5 overflow-y-auto scrollbar-none">
@@ -119,7 +122,7 @@ export function Sidebar() {
               aria-label={t("shell.expand")}
               className="grid h-10 place-items-center rounded-xl text-fg-subtle hover:bg-fill hover:text-fg"
             >
-              <PanelLeftOpen className="size-[18px]" />
+              <SidebarSimple weight="fill" className="size-[18px]" />
             </button>
           </Tip>
         )}

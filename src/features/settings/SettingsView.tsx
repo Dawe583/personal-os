@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Database, Download, HardDriveDownload, Languages, Monitor, Moon, Palette, RotateCcw, Share, Smartphone, Sun, Trash2, Upload, User, WifiOff } from "lucide-react";
+import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Export, HardDrives, Moon, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@phosphor-icons/react";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -69,7 +69,7 @@ export function SettingsView() {
               value={settings.theme}
               onChange={(theme) => setSettings({ theme })}
               options={[
-                { value: "system", label: t("settings.theme.system"), icon: <Monitor /> },
+                { value: "system", label: t("settings.theme.system"), icon: <Desktop /> },
                 { value: "light", label: t("settings.theme.light"), icon: <Sun /> },
                 { value: "dark", label: t("settings.theme.dark"), icon: <Moon /> },
               ]}
@@ -89,7 +89,7 @@ export function SettingsView() {
                   className="grid size-8 place-items-center rounded-full text-white transition-transform hover:scale-110"
                   style={{ background: ACCENTS[id].swatch }}
                 >
-                  {settings.accent === id && <Check className="size-4" strokeWidth={3} />}
+                  {settings.accent === id && <Check className="size-4" weight="bold" />}
                 </button>
               ))}
             </div>
@@ -101,7 +101,7 @@ export function SettingsView() {
           <Row label={t("settings.name")} hint={t("settings.nameHint")}>
             <Input value={settings.name} onChange={(e) => setSettings({ name: e.target.value })} placeholder={t("settings.namePlaceholder")} aria-label={t("settings.name")} className="sm:w-56" />
           </Row>
-          <Row label={<span className="flex items-center gap-2"><Languages className="size-4 text-fg-muted" />{t("settings.language")}</span>}>
+          <Row label={<span className="flex items-center gap-2"><Translate className="size-4 text-fg-muted" />{t("settings.language")}</span>}>
             <Segmented<Locale>
               label={t("settings.language")}
               value={settings.locale}
@@ -126,21 +126,21 @@ export function SettingsView() {
         </Card>
 
         <Card>
-          <CardHeader icon={<Smartphone />} title={t("settings.install")} />
+          <CardHeader icon={<DeviceMobile />} title={t("settings.install")} />
           <Row
             label={install === "installed" ? t("settings.installed") : t("settings.installApp")}
-            hint={install === "ios" ? <span className="inline-flex flex-wrap items-center gap-1">{t("settings.installIos")} <Share className="inline size-3.5" /></span> : install === "unavailable" ? t("settings.installUnavailable") : t("settings.installHint")}
+            hint={install === "ios" ? <span className="inline-flex flex-wrap items-center gap-1">{t("settings.installIos")} <Export className="inline size-3.5" /></span> : install === "unavailable" ? t("settings.installUnavailable") : t("settings.installHint")}
           >
             {install === "available" && (
               <Button variant="primary" onClick={() => void promptInstall()}>
-                <HardDriveDownload />
+                <HardDrives />
                 {t("settings.installButton")}
               </Button>
             )}
             {install === "installed" && <Check className="size-5 text-success" />}
           </Row>
           <Row label={t("settings.offlineTitle")} hint={t("settings.offlineHint")}>
-            <WifiOff className={cn("size-5", online ? "text-fg-subtle" : "text-warning")} />
+            <WifiSlash className={cn("size-5", online ? "text-fg-subtle" : "text-warning")} />
           </Row>
         </Card>
 
@@ -149,11 +149,11 @@ export function SettingsView() {
           <Row label={t("settings.export")} hint={t("settings.exportHint")}>
             <div className="flex gap-2">
               <Button onClick={exportData}>
-                <Download />
+                <DownloadSimple />
                 {t("settings.exportButton")}
               </Button>
               <Button onClick={() => fileRef.current?.click()}>
-                <Upload />
+                <UploadSimple />
                 {t("settings.importButton")}
               </Button>
               <input
@@ -171,13 +171,13 @@ export function SettingsView() {
           </Row>
           <Row label={t("settings.sample")} hint={t("settings.sampleHint")}>
             <Button onClick={() => setConfirm("sample")}>
-              <RotateCcw />
+              <ArrowCounterClockwise />
               {t("settings.sampleButton")}
             </Button>
           </Row>
           <Row label={t("settings.clear")} hint={t("settings.clearHint")}>
             <Button variant="danger" onClick={() => setConfirm("clear")} className="border border-danger/25">
-              <Trash2 />
+              <Trash />
               {t("settings.clearButton")}
             </Button>
           </Row>

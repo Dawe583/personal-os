@@ -1,12 +1,12 @@
 "use client";
 
-import { ChartSpline, Ellipsis, Flame, Minus, Pencil, Plus, Target, Trash2, Trophy } from "lucide-react";
+import { ChartLine, DotsThree, Flame, Minus, PencilSimple, Plus, Target, Trash, Trophy } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Page } from "@/components/shell/Page";
-import { ChartTooltip } from "@/components/ui/charts";
+import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressRing, Stat, Textarea } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressRing, Stagger, Stat, Textarea } from "@/components/ui/primitives";
 import { ColorPicker } from "@/features/tasks/TasksView";
 import { PALETTE } from "@/lib/accents";
 import { addDays, bestStreak, completionRate, currentStreak, dayKey, habitTrend, isHabitActive, isScheduled, lastNDays } from "@/lib/dates";
@@ -185,16 +185,16 @@ function GoalCard({ goal, today, onEdit }: { goal: Goal; today: DayKey; onEdit: 
         <Menu>
           <MenuTrigger asChild>
             <Button variant="ghost" size="icon-sm" aria-label={t("common.more")} className="-mt-1 -mr-1.5">
-              <Ellipsis />
+              <DotsThree />
             </Button>
           </MenuTrigger>
           <MenuContent align="end">
             <MenuItem onSelect={onEdit}>
-              <Pencil />
+              <PencilSimple />
               {t("common.edit")}
             </MenuItem>
             <MenuItem danger onSelect={() => deleteGoal(goal.id)}>
-              <Trash2 />
+              <Trash />
               {t("common.delete")}
             </MenuItem>
           </MenuContent>
@@ -221,7 +221,7 @@ function GoalCard({ goal, today, onEdit }: { goal: Goal; today: DayKey; onEdit: 
             />
             <span className={cn("min-w-0 flex-1 text-[14px]", m.done && "text-fg-subtle line-through")}>{m.title}</span>
             <button type="button" aria-label={t("common.delete")} onClick={() => updateGoal(goal.id, { milestones: goal.milestones.filter((x) => x.id !== m.id) })} className="grid size-7 place-items-center rounded-lg text-fg-subtle hover:bg-fill hover:text-danger sm:opacity-0 sm:group-hover/ms:opacity-100 sm:focus-visible:opacity-100">
-              <Trash2 className="size-3.5" />
+              <Trash className="size-3.5" />
             </button>
           </li>
         ))}
@@ -265,6 +265,8 @@ export function HabitsView() {
     () => habitTrend(habits, today).map((d) => ({ ...d, label: formatShortDay(locale, d.day) })),
     [habits, today, locale],
   );
+  const tracked = trend.filter((d) => d.rate !== null);
+  const trendAverage = tracked.length > 1 ? Math.round(tracked.reduce((n, d) => n + (d.rate ?? 0), 0) / tracked.length) : null;
   const tasksDone = completedPerDay(tasks, week).reduce((n, d) => n + d.count, 0);
   const notesTouched = notes.filter((n) => dayKey(new Date(n.updatedAt)) >= week[0]).length;
   const bestCurrent = Math.max(0, ...habits.map((h) => currentStreak(h, today)));
@@ -280,7 +282,7 @@ export function HabitsView() {
         </Button>
       }
     >
-      <div className="grid gap-4 lg:grid-cols-3">
+      <Stagger className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader icon={<Target />} title={t("habits.thisWeek")} />
           {habits.length === 0 ? (
@@ -335,16 +337,16 @@ export function HabitsView() {
                     <Menu>
                       <MenuTrigger asChild>
                         <Button variant="ghost" size="icon-sm" aria-label={t("common.more")}>
-                          <Ellipsis />
+                          <DotsThree />
                         </Button>
                       </MenuTrigger>
                       <MenuContent align="end">
                         <MenuItem onSelect={() => setHabitDialog({ habit: h })}>
-                          <Pencil />
+                          <PencilSimple />
                           {t("common.edit")}
                         </MenuItem>
                         <MenuItem danger onSelect={() => deleteHabit(h.id)}>
-                          <Trash2 />
+                          <Trash />
                           {t("common.delete")}
                         </MenuItem>
                       </MenuContent>
@@ -367,21 +369,32 @@ export function HabitsView() {
         </Card>
 
         <Card className="lg:col-span-3">
-          <CardHeader icon={<ChartSpline />} title={t("habits.trend")} />
+          <CardHeader icon={<ChartLine />} title={t("habits.trend")} />
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trend} margin={{ top: 6, right: 4, bottom: 0, left: -22 }}>
+              <AreaChart data={trend} margin={{ top: 8, right: 8, bottom: 0, left: -22 }}>
                 <defs>
                   <linearGradient id="habit-trend" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="var(--accent)" stopOpacity={0.35} />
+                    <stop offset="0" stopColor="var(--accent)" stopOpacity={0.38} />
                     <stop offset="1" stopColor="var(--accent)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="var(--hairline)" />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--fg-subtle)" }} interval="preserveStartEnd" minTickGap={36} />
-                <YAxis domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--fg-subtle)" }} />
-                <Tooltip cursor={{ stroke: "var(--hairline-strong)" }} content={<ChartTooltip formatValue={(v) => `${v}%`} />} />
-                <Area type="monotone" dataKey="rate" name={t("habits.completion")} connectNulls={false} stroke="var(--accent)" strokeWidth={2} fill="url(#habit-trend)" />
+                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={AXIS_TICK} interval="preserveStartEnd" minTickGap={36} />
+                <YAxis domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} tick={AXIS_TICK} />
+                <Tooltip cursor={{ stroke: "var(--accent)", strokeOpacity: 0.35, strokeDasharray: "3 4" }} animationDuration={160} content={<ChartTooltip formatValue={(v) => `${v}%`} />} />
+                {trendAverage !== null && <ReferenceLine y={trendAverage} stroke="var(--fg-subtle)" strokeOpacity={0.5} strokeDasharray="2 5" ifOverflow="extendDomain" />}
+                <Area
+                  type="monotone"
+                  dataKey="rate"
+                  name={t("habits.completion")}
+                  connectNulls={false}
+                  stroke="var(--accent)"
+                  strokeWidth={2.4}
+                  fill="url(#habit-trend)"
+                  dot={<TrendDot />}
+                  activeDot={ACTIVE_DOT}
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -403,7 +416,7 @@ export function HabitsView() {
             </div>
           </Card>
         )}
-      </div>
+      </Stagger>
 
       <div className="mt-8 mb-4 flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight">{t("goals.heading")}</h2>

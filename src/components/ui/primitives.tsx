@@ -1,16 +1,17 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { motion } from "motion/react";
-import type { ComponentProps, ReactNode } from "react";
+import { Check } from "@phosphor-icons/react";
+import { animate, motion, useMotionValue, useReducedMotion, useTransform, type HTMLMotionProps } from "motion/react";
+import { useEffect, useId, type ComponentProps, type ReactNode } from "react";
+import { rise, spring, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type ButtonVariant = "primary" | "glass" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "icon" | "icon-sm";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-fg shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_6px_16px_-8px_var(--accent)] hover:brightness-105",
-  glass: "bg-fill text-fg hover:bg-fill-strong border border-hairline",
+  primary: "bg-accent text-accent-fg shadow-[0_1px_0_rgb(255_255_255/0.28)_inset,0_6px_16px_-8px_var(--accent)] hover:brightness-105",
+  glass: "bg-fill text-fg hover:bg-fill-strong border border-hairline shadow-[inset_0_1px_0_var(--specular)]",
   ghost: "text-fg-muted hover:text-fg hover:bg-fill",
   danger: "text-danger hover:bg-danger/10",
 };
@@ -27,12 +28,14 @@ export function Button({
   className,
   type = "button",
   ...props
-}: ComponentProps<"button"> & { variant?: ButtonVariant; size?: ButtonSize }) {
+}: HTMLMotionProps<"button"> & { variant?: ButtonVariant; size?: ButtonSize }) {
   return (
-    <button
+    <motion.button
       type={type}
+      whileTap={{ scale: 0.96 }}
+      transition={spring.snappy}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-[background,filter,transform,color] duration-150 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.15em] [&_svg]:shrink-0",
+        "inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-[background,filter,color] duration-150 select-none disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.15em] [&_svg]:shrink-0",
         buttonVariants[variant],
         buttonSizes[size],
         className,
@@ -42,16 +45,21 @@ export function Button({
   );
 }
 
-export function Card({ className, strong, ...props }: ComponentProps<"section"> & { strong?: boolean }) {
-  return <section className={cn(strong ? "glass-strong" : "glass", "min-w-0 rounded-(--radius-card) p-5", className)} {...props} />;
+export function Card({ className, strong, ...props }: HTMLMotionProps<"section"> & { strong?: boolean }) {
+  return <motion.section variants={rise} className={cn(strong ? "glass-strong" : "glass", "min-w-0 rounded-(--radius-card) p-5", className)} {...props} />;
+}
+
+/** Grid whose cards rise in one after another the first time it mounts. */
+export function Stagger({ className, ...props }: HTMLMotionProps<"div">) {
+  return <motion.div variants={stagger} initial="hidden" animate="show" className={className} {...props} />;
 }
 
 export function CardHeader({ title, icon, action, className }: { title: ReactNode; icon?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <header className={cn("mb-3.5 flex min-h-8 items-center justify-between gap-3", className)}>
-      <h2 className="flex items-center gap-2 text-[13px] font-semibold tracking-wide text-fg-muted uppercase [&_svg]:size-4">
-        {icon}
-        {title}
+      <h2 className="flex min-w-0 items-center gap-2.5 text-[13px] font-semibold tracking-[0.04em] text-fg-muted uppercase">
+        {icon && <span className="icon-tile size-7 shrink-0 [&_svg]:size-4">{icon}</span>}
+        <span className="truncate">{title}</span>
       </h2>
       {action}
     </header>
@@ -166,8 +174,8 @@ export function CheckCircleMark({ checked, color, size = 22 }: { checked: boolea
         borderColor: !checked && color ? `color-mix(in oklab, ${color} 60%, transparent)` : undefined,
       }}
     >
-      <motion.span initial={false} animate={{ scale: checked ? 1 : 0, opacity: checked ? 1 : 0 }} transition={{ type: "spring", stiffness: 520, damping: 26 }}>
-        <Check strokeWidth={3.2} style={{ width: size * 0.56, height: size * 0.56 }} className={color ? "text-white" : "text-accent-fg"} />
+      <motion.span className="grid place-items-center" initial={false} animate={{ scale: checked ? 1 : 0, opacity: checked ? 1 : 0, rotate: checked ? 0 : -30 }} transition={spring.bouncy}>
+        <Check weight="bold" size={size * 0.58} className={color ? "text-white" : "text-accent-fg"} />
       </motion.span>
     </span>
   );
@@ -186,6 +194,7 @@ export function Segmented<T extends string>({
   label: string;
   className?: string;
 }) {
+  const id = useId();
   return (
     <div role="radiogroup" aria-label={label} className={cn("inline-flex h-9 items-center gap-0.5 rounded-xl border border-hairline bg-fill p-0.5", className)}>
       {options.map((o) => {
@@ -200,12 +209,15 @@ export function Segmented<T extends string>({
             title={o.title}
             onClick={() => onChange(o.value)}
             className={cn(
-              "inline-flex h-full min-w-8 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-[background,color,box-shadow] [&_svg]:size-4",
-              active ? "bg-glass-strong text-fg shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-fg-muted hover:text-fg",
+              "relative inline-flex h-full min-w-8 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors [&_svg]:size-4",
+              active ? "text-fg" : "text-fg-muted hover:text-fg",
             )}
           >
-            {o.icon}
-            {o.label}
+            {active && <motion.span layoutId={`segmented-${id}`} className="glass-pill absolute inset-0 rounded-[10px]" transition={spring.indicator} />}
+            <span className="relative inline-flex items-center gap-1.5">
+              {o.icon}
+              {o.label}
+            </span>
           </button>
         );
       })}
@@ -257,6 +269,7 @@ export function ProgressRing({
           initial={false}
           animate={{ strokeDashoffset: c * (1 - v) }}
           transition={{ type: "spring", stiffness: 90, damping: 20 }}
+          style={{ filter: `drop-shadow(0 0 5px color-mix(in oklab, ${color} 45%, transparent))` }}
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center">{children}</div>
@@ -276,7 +289,7 @@ export function ProgressBar({ value, color = "var(--accent)", className }: { val
 export function EmptyState({ icon, title, hint, action, className }: { icon: ReactNode; title: ReactNode; hint?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
-      <div className="mb-1 grid size-12 place-items-center rounded-2xl bg-fill text-fg-subtle [&_svg]:size-6">{icon}</div>
+      <div className="glass-soft mb-1 grid size-14 place-items-center rounded-[18px] text-accent-text [&_svg]:size-7">{icon}</div>
       <p className="text-sm font-medium text-fg">{title}</p>
       {hint && <p className="max-w-xs text-[13px] text-fg-muted">{hint}</p>}
       {action && <div className="mt-2">{action}</div>}
@@ -286,6 +299,22 @@ export function EmptyState({ icon, title, hint, action, className }: { icon: Rea
 
 export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-hairline bg-fill px-1.5 font-sans text-[11px] font-medium text-fg-muted">{children}</kbd>;
+}
+
+/** Number that counts up to its value with a spring; jumps straight there under reduced motion. */
+export function AnimatedNumber({ value, format = (n) => String(Math.round(n)) }: { value: number; format?: (n: number) => string }) {
+  const reduce = useReducedMotion();
+  const mv = useMotionValue(value);
+  const text = useTransform(mv, (n) => format(n));
+  useEffect(() => {
+    if (reduce) {
+      mv.set(value);
+      return;
+    }
+    const controls = animate(mv, value, { type: "spring", stiffness: 140, damping: 24 });
+    return () => controls.stop();
+  }, [mv, value, reduce]);
+  return <motion.span>{text}</motion.span>;
 }
 
 export function Stat({ label, value, sub, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; className?: string }) {

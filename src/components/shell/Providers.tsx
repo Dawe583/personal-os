@@ -1,5 +1,7 @@
 "use client";
 
+import { MotionConfig } from "motion/react";
+import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { toast, Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/overlays";
@@ -7,8 +9,9 @@ import { TaskDialog } from "@/features/tasks/TaskDialog";
 import { isTypingTarget } from "@/lib/hooks";
 import { resolveTheme, startPersistence, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
-import { translate } from "@/lib/i18n";
+import { translate, useT } from "@/lib/i18n";
 import { CommandPalette } from "./CommandPalette";
+import { isActive, NAV, SETTINGS_NAV } from "./nav";
 import { QuickCapture } from "./QuickCapture";
 
 function registerServiceWorker() {
@@ -18,8 +21,30 @@ function registerServiceWorker() {
   });
 }
 
+/**
+ * The language is a local setting the server never sees, so route metadata is always English.
+ * Keep the tab title in the chosen language, also after a navigation writes the static one back.
+ */
+function useLocalizedTitle(enabled: boolean) {
+  const pathname = usePathname();
+  const t = useT();
+  useEffect(() => {
+    if (!enabled) return;
+    const item = [...NAV, SETTINGS_NAV].find((n) => n.href !== "/" && isActive(pathname, n.href));
+    const title = item ? `${t(item.label)} · Personal OS` : "Personal OS";
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [enabled, pathname, t]);
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   const hydrated = useStore((s) => s.hydrated);
+  useLocalizedTitle(hydrated);
   const theme = useStore((s) => s.settings.theme);
 
   useEffect(() => {
@@ -54,6 +79,7 @@ export function Providers({ children }: { children: ReactNode }) {
   }, []);
 
   return (
+    <MotionConfig reducedMotion="user">
     <TooltipProvider delayDuration={350}>
       {children}
       {hydrated && (
@@ -72,10 +98,11 @@ export function Providers({ children }: { children: ReactNode }) {
           classNames: {
             toast: "glass-strong !rounded-2xl !border-glass-border !text-fg !font-sans",
             description: "wrap-anywhere !text-fg-muted",
-            actionButton: "!bg-accent !text-accent-fg !rounded-lg !font-medium",
+            actionButton: "!bg-accent !text-accent-fg !rounded-lg !font-medium !h-7 !px-2.5",
           },
         }}
       />
     </TooltipProvider>
+    </MotionConfig>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
-import { X } from "lucide-react";
+import { X } from "@phosphor-icons/react";
 import { Dialog as D, DropdownMenu as M, Switch as S, Tooltip as T } from "radix-ui";
 import type { ComponentProps, ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const overlayCls =
-  "fixed inset-0 z-50 bg-black/30 fade-in dark:bg-black/55";
+  "fixed inset-0 z-50 bg-black/25 backdrop-blur-[3px] fade-in dark:bg-black/55";
 
 /** Centered dialog on desktop, bottom sheet on phones. */
 export function Dialog({
@@ -52,7 +52,7 @@ export function Dialog({
               {description ? <D.Description className="mt-0.5 text-[13px] text-fg-muted">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
             </div>
             <D.Close className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-fill hover:text-fg" aria-label={t("common.close")}>
-              <X className="size-4" />
+              <X weight="bold" className="size-4" />
             </D.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
@@ -120,7 +120,7 @@ export function Switch({ className, ...props }: ComponentProps<typeof S.Root>) {
       className={cn("relative h-[26px] w-[44px] shrink-0 rounded-full bg-fill-strong transition-colors data-[state=checked]:bg-accent", className)}
       {...props}
     >
-      <S.Thumb className="block size-[22px] translate-x-0.5 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25)] transition-transform data-[state=checked]:translate-x-5" />
+      <S.Thumb className="block size-[22px] translate-x-0.5 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.4,0.5,1)] data-[state=checked]:translate-x-5" />
     </S.Root>
   );
 }

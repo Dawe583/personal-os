@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
@@ -28,8 +28,8 @@ export function Page({
     <div className={cn("mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+18px)] sm:px-6 lg:px-8 lg:pt-8", wide ? "max-w-[1400px]" : "max-w-[1180px]", className)}>
       <header className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 lg:mb-7">
         <div className="min-w-0 flex-1">
-          {subtitle && <p className="mb-0.5 text-[13px] font-medium text-fg-muted">{subtitle}</p>}
-          <h1 className="truncate text-[28px] leading-tight font-semibold tracking-[-0.03em] lg:text-[32px]">{title}</h1>
+          {subtitle && <p className="mb-1 text-[13px] font-medium tracking-[-0.005em] text-fg-muted">{subtitle}</p>}
+          <h1 className="truncate text-[28px] leading-[1.15] font-semibold tracking-[-0.032em] lg:text-[34px]">{title}</h1>
         </div>
         <div className="flex items-center gap-2">
           {actions}
@@ -37,9 +37,9 @@ export function Page({
             type="button"
             onClick={() => setPalette(true)}
             aria-label={t("shell.search")}
-            className="glass grid size-10 place-items-center rounded-xl text-fg-muted lg:hidden"
+            className="glass grid size-10 place-items-center rounded-xl text-fg-muted transition-transform active:scale-95 lg:hidden"
           >
-            <Search className="size-[18px]" />
+            <MagnifyingGlass weight="bold" className="size-[18px]" />
           </button>
         </div>
       </header>

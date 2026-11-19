@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Flag, Star } from "lucide-react";
+import { CalendarBlank, Flag, Star } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Badge, CheckCircle } from "@/components/ui/primitives";
 import { dueLabelKind } from "@/lib/dates";
@@ -24,7 +24,7 @@ export function DueBadge({ due, today, done }: { due?: DayKey; today: DayKey; do
   const kind = dueLabelKind(due, today);
   return (
     <Badge className={cn(!done && kind === "overdue" && "bg-danger/10 text-danger", !done && kind === "today" && "bg-accent-soft text-accent-text")}>
-      <CalendarDays />
+      <CalendarBlank />
       {formatDue(locale, due, today)}
     </Badge>
   );
@@ -82,7 +82,7 @@ export function TaskRow({
       <button type="button" onClick={() => openTask(task.id)} className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left sm:flex-row sm:items-center sm:gap-3">
         <span className={cn("min-w-0 max-w-full flex-1 text-[14.5px] leading-snug wrap-anywhere sm:truncate", done && "text-fg-subtle line-through decoration-fg-subtle/50")}>{task.title}</span>
         <span className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
-          {task.priority > 0 && !done && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} fill="currentColor" aria-label={t(`priority.${task.priority}`)} />}
+          {task.priority > 0 && !done && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} weight="fill" aria-label={t(`priority.${task.priority}`)} />}
           {showProject && project && <Badge color={project.color}>{project.name}</Badge>}
           <DueBadge due={task.due} today={today} done={done} />
         </span>
@@ -101,7 +101,7 @@ export function TaskRow({
             focused ? "text-warning" : "text-fg-subtle opacity-100 hover:text-fg sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100",
           )}
         >
-          <Star className="size-4" fill={focused ? "currentColor" : "none"} />
+          <Star className="size-4" weight={focused ? "fill" : "regular"} />
         </button>
       )}
     </div>

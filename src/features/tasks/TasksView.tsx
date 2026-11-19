@@ -3,8 +3,8 @@
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Columns3, Ellipsis, Flag, FolderPlus, Inbox, List, ListTodo, Pencil, Plus, Trash2 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { CheckSquareOffset, DotsThree, Flag, FolderPlus, Kanban, ListBullets, PencilSimple, Plus, Trash, Tray } from "@phosphor-icons/react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
@@ -46,7 +46,7 @@ function BoardCard({ task, today, overlay }: { task: Task; today: DayKey; overla
       <p className={cn("text-[14px] leading-snug", task.status === "done" && "text-fg-subtle line-through")}>{task.title}</p>
       {(task.priority > 0 || project || task.due) && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {task.priority > 0 && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} fill="currentColor" />}
+          {task.priority > 0 && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} weight="fill" />}
           {project && <Badge color={project.color}>{project.name}</Badge>}
           <DueBadge due={task.due} today={today} done={task.status === "done"} />
         </div>
@@ -148,7 +148,7 @@ function ListView({ tasks, today, showProject }: { tasks: Task[]; today: DayKey;
   const done = tasks.filter((x) => x.status === "done").sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
   const sorted = [...open].sort((a, b) => (a.due ?? "~").localeCompare(b.due ?? "~") || b.priority - a.priority || a.order - b.order);
 
-  if (tasks.length === 0) return <EmptyState icon={<ListTodo />} title={t("tasks.empty")} hint={t("tasks.emptyHint")} />;
+  if (tasks.length === 0) return <EmptyState icon={<CheckSquareOffset />} title={t("tasks.empty")} hint={t("tasks.emptyHint")} />;
   return (
     <div className="flex flex-col gap-4">
       {open.length === 0 && <p className="px-2.5 py-2 text-sm text-fg-muted">{t("tasks.allDone")}</p>}
@@ -236,8 +236,9 @@ export function TasksView() {
   const today = useToday();
   const tasks = useStore((s) => s.tasks);
   const projects = useStore((s) => s.projects);
-  const { addTask, deleteProject } = useStore.getState();
-  const [view, setView] = useState<View>("list");
+  const { addTask, deleteProject, restoreProject, setSettings } = useStore.getState();
+  const view = useStore((s) => s.settings.tasksView);
+  const setView = (tasksView: View) => setSettings({ tasksView });
   const [filter, setFilter] = useState<Filter>("all");
   const [draft, setDraft] = useState("");
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; project?: Project }>({ open: false });
@@ -250,6 +251,12 @@ export function TasksView() {
   );
   const openCount = visible.filter((x) => x.status !== "done").length;
   const projectId = activeProject?.id;
+
+  // Quick Capture reads this to file a new task under the project on screen.
+  useEffect(() => {
+    useUI.getState().setActiveProject(projectId ?? null);
+    return () => useUI.getState().setActiveProject(null);
+  }, [projectId]);
   const add = (title: string, status: TaskStatus = "todo") => addTask({ title, status, projectId });
 
   const chip = (id: Filter, label: string, opts: { color?: string; icon?: React.ReactNode; count: number }) => (
@@ -283,15 +290,15 @@ export function TasksView() {
           value={view}
           onChange={setView}
           options={[
-            { value: "list", label: <span className="hidden sm:inline">{t("tasks.view.list")}</span>, icon: <List />, title: t("tasks.view.list") },
-            { value: "board", label: <span className="hidden sm:inline">{t("tasks.view.board")}</span>, icon: <Columns3 />, title: t("tasks.view.board") },
+            { value: "list", label: <span className="hidden sm:inline">{t("tasks.view.list")}</span>, icon: <ListBullets />, title: t("tasks.view.list") },
+            { value: "board", label: <span className="hidden sm:inline">{t("tasks.view.board")}</span>, icon: <Kanban />, title: t("tasks.view.board") },
           ]}
         />
       }
     >
       <div role="tablist" aria-label={t("tasks.projects")} className="scrollbar-none -mx-4 mb-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">
         {chip("all", t("common.all"), { count: countOpen(() => true) })}
-        {chip("inbox", t("tasks.inbox"), { icon: <Inbox />, count: countOpen((x) => !x.projectId) })}
+        {chip("inbox", t("tasks.inbox"), { icon: <Tray />, count: countOpen((x) => !x.projectId) })}
         {projects.map((p) => chip(p.id, p.name, { color: p.color, count: countOpen((x) => x.projectId === p.id) }))}
         <button type="button" onClick={() => setProjectDialog({ open: true })} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-hairline-strong px-3.5 text-[13px] font-medium text-fg-muted hover:border-accent hover:text-accent-text">
           <FolderPlus className="size-3.5" />
@@ -314,23 +321,35 @@ export function TasksView() {
           <Menu>
             <MenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label={t("projects.actions")}>
-                <Ellipsis />
+                <DotsThree />
               </Button>
             </MenuTrigger>
             <MenuContent align="end">
               <MenuItem onSelect={() => setProjectDialog({ open: true, project: activeProject })}>
-                <Pencil />
+                <PencilSimple />
                 {t("common.edit")}
               </MenuItem>
               <MenuItem
                 danger
                 onSelect={() => {
-                  deleteProject(activeProject.id);
+                  const project = activeProject;
+                  const index = projects.indexOf(project);
+                  const taskIds = tasks.filter((x) => x.projectId === project.id).map((x) => x.id);
+                  deleteProject(project.id);
                   setFilter("all");
-                  toast(t("projects.deleted"));
+                  toast(t("projects.deleted"), {
+                    description: project.name,
+                    action: {
+                      label: t("common.undo"),
+                      onClick: () => {
+                        restoreProject(project, taskIds, index);
+                        setFilter(project.id);
+                      },
+                    },
+                  });
                 }}
               >
-                <Trash2 />
+                <Trash />
                 {t("common.delete")}
               </MenuItem>
             </MenuContent>
