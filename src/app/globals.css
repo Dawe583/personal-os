@@ -13,7 +13,7 @@
   --bg-elevated: #fbfbfa;
   --fg: #1c1c1e;
   --fg-muted: #5f6066;
-  --fg-subtle: #8e8e93;
+  --fg-subtle: #66666d;
 
   --glass: rgb(255 255 255 / 0.62);
   --glass-strong: rgb(255 255 255 / 0.78);
@@ -33,7 +33,7 @@
 
   --success: #2f8f5b;
   --warning: #b7791f;
-  --danger: #c2453f;
+  --danger: #ad3732;
 
   --blob-1: oklch(0.9 0.05 var(--accent-h) / 0.7);
   --blob-2: oklch(0.91 0.05 70 / 0.75);
@@ -50,7 +50,7 @@
   --bg-elevated: #1a1b1e;
   --fg: #f2f2f4;
   --fg-muted: #a9aab2;
-  --fg-subtle: #74757d;
+  --fg-subtle: #a0a1aa;
 
   --glass: rgb(44 45 50 / 0.52);
   --glass-strong: rgb(40 41 46 / 0.78);

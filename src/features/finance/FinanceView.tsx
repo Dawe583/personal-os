@@ -6,10 +6,13 @@ import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, Input } from "@/components/ui/primitives";
 import { useT } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/locales/en";
 import { useStore } from "@/lib/store";
 import { DEFAULT_WATCHLIST, normalizeUrl, PLANNED_INDICATORS, type AssetClass } from "./provider";
 
 const CLASS_ICON: Record<AssetClass, typeof Activity> = { index: Landmark, stock: Activity, metal: Gem, fx: CircleDollarSign, crypto: Bitcoin };
+const ASSET_LABEL: Record<string, MessageKey> = { XAUUSD: "finance.asset.XAUUSD", XAGUSD: "finance.asset.XAGUSD", DXY: "finance.asset.DXY" };
+const INDICATOR_LABEL: Record<string, MessageKey> = { "Bollinger Bands": "finance.indicator.bollinger", Stochastic: "finance.indicator.stochastic", Volume: "finance.indicator.volume" };
 
 /** Decorative placeholder line; it carries no market data. */
 function GhostLine({ seed }: { seed: number }) {
@@ -106,7 +109,7 @@ export function FinanceView() {
                       <Icon className="size-[18px]" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14.5px] font-medium">{x.name}</p>
+                      <p className="truncate text-[14.5px] font-medium">{ASSET_LABEL[x.symbol] ? t(ASSET_LABEL[x.symbol]) : x.name}</p>
                       <p className="text-xs text-fg-subtle">
                         {x.symbol} · {t(`finance.class.${x.assetClass}`)}
                       </p>
@@ -124,7 +127,7 @@ export function FinanceView() {
             <div className="flex flex-wrap gap-1.5">
               {PLANNED_INDICATORS.map((x) => (
                 <Badge key={x} className="h-7 px-2.5 text-xs">
-                  {x}
+                  {INDICATOR_LABEL[x] ? t(INDICATOR_LABEL[x]) : x}
                 </Badge>
               ))}
             </div>
