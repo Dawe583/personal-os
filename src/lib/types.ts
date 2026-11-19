@@ -80,6 +80,7 @@ export interface Goal {
 
 export interface ChatAction {
   type: "add_task" | "add_note" | "complete_task" | "check_habit";
+  projectId?: ID;
   title?: string;
   body?: string;
   due?: DayKey;

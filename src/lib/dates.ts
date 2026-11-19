@@ -97,8 +97,8 @@ export function completionRate(habits: (HabitSchedule & Pick<Habit, "log">)[], d
   return scheduled === 0 ? 0 : done / scheduled;
 }
 
-export function habitTrend(habits: (HabitSchedule & Pick<Habit, "log">)[], today: DayKey): { day: DayKey; rate: number }[] {
-  return lastNDays(30, today).map((day) => ({ day, rate: Math.round(completionRate(habits, [day]) * 100) }));
+export function habitTrend(habits: (HabitSchedule & Pick<Habit, "log">)[], today: DayKey): { day: DayKey; rate: number | null }[] {
+  return lastNDays(30, today).map((day) => ({ day, rate: habits.some((h) => isScheduled(h, day)) ? Math.round(completionRate(habits, [day]) * 100) : null }));
 }
 
 export function dueLabelKind(due: DayKey | undefined, today: DayKey = dayKey()): "none" | "overdue" | "today" | "tomorrow" | "later" {

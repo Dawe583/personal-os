@@ -64,8 +64,18 @@ describe("streaks", () => {
     expect(trend.map((d) => d.day)).toEqual(days);
     expect(trend.at(-1)).toEqual({ day: TODAY, rate: 100 });
     expect(trend.slice(0, -1).every((d) => d.rate === 0)).toBe(true);
-    expect(trend.reduce((sum, d) => sum + d.rate, 0) / 30).toBeCloseTo(completionRate([habit], days) * 100);
-    expect(habitTrend([], TODAY).every((d) => d.rate === 0)).toBe(true);
+    expect(trend.reduce((sum, d) => sum + (d.rate ?? 0), 0) / 30).toBeCloseTo(completionRate([habit], days) * 100);
+    expect(habitTrend([], TODAY).every((d) => d.rate === null)).toBe(true);
+  });
+
+  it("leaves gaps before creation and on unscheduled days but keeps missed days at zero", () => {
+    const habit = { days: [1, 3, 4], log: [TODAY], createdAt: new Date(2026, 10, 16, 12).toISOString() };
+    const rates = new Map(habitTrend([habit], TODAY).map((d) => [d.day, d.rate]));
+    expect(rates.get("2026-11-12")).toBeNull();
+    expect(rates.get("2026-11-16")).toBe(0);
+    expect(rates.get("2026-11-17")).toBeNull();
+    expect(rates.get("2026-11-18")).toBe(0);
+    expect(rates.get(TODAY)).toBe(100);
   });
 
   it("counts consecutive days and keeps the streak while today is still open", () => {

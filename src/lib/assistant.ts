@@ -91,7 +91,7 @@ export function dailyBrief(data: Workspace, today: DayKey, locale: Locale): { he
     points.push(
       pick(
         locale,
-        `V inboxu ${csPlural(inbox.length, "čeká", "čekají", "čeká")} ${count(locale, inbox.length, ["úkol", "úkoly", "úkolů"], ["task", "tasks"])} bez termínu a projektu.`,
+        `V doručené poště ${csPlural(inbox.length, "čeká", "čekají", "čeká")} ${count(locale, inbox.length, ["úkol", "úkoly", "úkolů"], ["task", "tasks"])} bez termínu a projektu.`,
         `${count(locale, inbox.length, ["", "", ""], ["task", "tasks"])} in the inbox ${inbox.length === 1 ? "has" : "have"} no date or project.`,
       ),
     );
@@ -186,7 +186,7 @@ export function localReply(prompt: string, data: Workspace, today: DayKey, local
       lines.push("", pick(locale, "Co se povedlo, co brzdilo a jaké tři věci chceš příští týden?", "What went well, what slowed you down, and which three things matter next week?"));
       return {
         content: lines.join("\n"),
-        actions: [{ type: "add_note", title: pick(locale, `Týdenní review ${today}`, `Weekly review ${today}`), body: lines.slice(2, -2).join("\n") }],
+        actions: [{ type: "add_note", title: pick(locale, `Týdenní přehled ${today}`, `Weekly review ${today}`), body: lines.slice(2, -2).join("\n") }],
       };
     }
     case "triage": {
@@ -212,10 +212,10 @@ export function localReply(prompt: string, data: Workspace, today: DayKey, local
       return {
         content: pick(
           locale,
-          `Tady je obecná kostra pro **${subject}**. Bez napojeného modelu neznám detaily, tak kroky uprav podle sebe a schval ty, které chceš přidat.`,
-          `Here is a generic outline for **${subject}**. Without a connected model I do not know the details, so edit the steps and approve the ones you want.`,
+          `Tady je obecná kostra pro **${subject}**. Bez napojeného modelu neznám detaily, tak schval jen kroky, které chceš přidat.`,
+          `Here is a generic outline for **${subject}**. Without a connected model I do not know the details, so approve only the steps you want to add.`,
         ),
-        actions: BREAKDOWN[locale].map((s) => ({ type: "add_task" as const, title: s.replace("{x}", subject) })),
+        actions: BREAKDOWN[locale].map((s) => ({ type: "add_task" as const, title: s.replace("{x}", subject), projectId: project?.id })),
       };
     }
     case "add_task": {
@@ -235,7 +235,7 @@ export function localReply(prompt: string, data: Workspace, today: DayKey, local
       return {
         content: pick(
           locale,
-          "Tohle zatím bez napojeného modelu neumím. Na zařízení zvládnu:\n\n- **shrnutí dne** a navržené pořadí úkolů\n- **týdenní review** z tvých dat\n- **roztřídění** inboxu a poznámek bez štítku\n- **rozložení projektu** na kroky\n- **přidej úkol …** / **poznámka …**\n\nVolné otázky začnou fungovat, jakmile se v nasazení nastaví klíč k modelu.",
+          "Tohle zatím bez napojeného modelu neumím. Na zařízení zvládnu:\n\n- **shrnutí dne** a navržené pořadí úkolů\n- **týdenní přehled** z tvých dat\n- **roztřídění** doručené pošty a poznámek bez štítku\n- **rozložení projektu** na kroky\n- **přidej úkol …** / **poznámka …**\n\nVolné otázky začnou fungovat, jakmile se v nasazení nastaví klíč k modelu.",
           "I cannot answer that without a connected model yet. On this device I can do:\n\n- a **daily summary** with a suggested task order\n- a **weekly review** from your data\n- **triage** of the inbox and untagged notes\n- **breaking a project down** into steps\n- **add task …** / **note …**\n\nFree-form questions will work once a model key is set on the deployment.",
         ),
       };

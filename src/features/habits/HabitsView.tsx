@@ -274,7 +274,7 @@ export function HabitsView() {
       title={t("nav.habits")}
       subtitle={t("habits.todayCount", { done: doneToday, total: scheduledToday.length })}
       actions={
-        <Button variant="primary" onClick={() => setHabitDialog({})}>
+        <Button variant="primary" aria-label={t("habits.new")} onClick={() => setHabitDialog({})}>
           <Plus />
           <span className="hidden sm:inline">{t("habits.new")}</span>
         </Button>
@@ -321,7 +321,8 @@ export function HabitsView() {
                               checked={h.log.includes(d)}
                               color={h.color}
                               label={`${h.name}, ${formatShortDay(locale, d)}`}
-                              onChange={() => !future && toggleHabit(h.id, d)}
+                              disabled={future}
+                              onChange={() => toggleHabit(h.id, d)}
                               className={cn(future && "pointer-events-none opacity-35")}
                             />
                           ) : (
@@ -380,7 +381,7 @@ export function HabitsView() {
                 <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--fg-subtle)" }} interval="preserveStartEnd" minTickGap={36} />
                 <YAxis domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--fg-subtle)" }} />
                 <Tooltip cursor={{ stroke: "var(--hairline-strong)" }} content={<ChartTooltip formatValue={(v) => `${v}%`} />} />
-                <Area type="monotone" dataKey="rate" name={t("habits.completion")} stroke="var(--accent)" strokeWidth={2} fill="url(#habit-trend)" />
+                <Area type="monotone" dataKey="rate" name={t("habits.completion")} connectNulls={false} stroke="var(--accent)" strokeWidth={2} fill="url(#habit-trend)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

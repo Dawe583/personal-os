@@ -208,22 +208,21 @@ export function TodayView() {
                 const streak = currentStreak(h, today);
                 return (
                   <li key={h.id}>
-                    <button
-                      type="button"
-                      onClick={() => toggleHabit(h.id, today)}
-                      aria-pressed={done}
+                    <div
                       className={cn("flex h-12 w-full items-center gap-3 rounded-2xl px-3 text-left transition-colors", done ? "bg-fill" : "hover:bg-fill")}
                     >
-                      <span className="text-xl leading-none">{h.emoji}</span>
-                      <span className={cn("min-w-0 flex-1 truncate text-[14.5px]", done && "text-fg-muted")}>{h.name}</span>
-                      {streak > 0 && (
-                        <span className="tabular flex items-center gap-1 text-xs font-medium text-fg-muted">
-                          <Flame className="size-3.5 text-warning" />
-                          {streak}
-                        </span>
-                      )}
+                      <button type="button" onClick={() => toggleHabit(h.id, today)} aria-pressed={done} className="flex h-full min-w-0 flex-1 items-center gap-3 text-left">
+                        <span className="text-xl leading-none">{h.emoji}</span>
+                        <span className={cn("min-w-0 flex-1 truncate text-[14.5px]", done && "text-fg-muted")}>{h.name}</span>
+                        {streak > 0 && (
+                          <span className="tabular flex items-center gap-1 text-xs font-medium text-fg-muted">
+                            <Flame className="size-3.5 text-warning" />
+                            {streak}
+                          </span>
+                        )}
+                      </button>
                       <CheckCircle checked={done} onChange={() => toggleHabit(h.id, today)} label={h.name} color={h.color} />
-                    </button>
+                    </div>
                   </li>
                 );
               })}
