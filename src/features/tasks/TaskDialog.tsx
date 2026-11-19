@@ -103,7 +103,7 @@ export function TaskDialog() {
               {t("common.delete")}
             </Button>
             <div className="flex gap-2">
-              {task.status !== "done" && (
+              {(task.status !== "done" || task.focus === today) && (
                 <Button
                   size="sm"
                   aria-pressed={task.focus === today}

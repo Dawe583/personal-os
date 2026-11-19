@@ -61,6 +61,18 @@ describe("tasks", () => {
     expect(toggleFocus(tasks, "d", TODAY)).not.toBeNull();
   });
 
+  it("keeps completed priorities in the daily three until explicitly removed", () => {
+    let tasks = [task("a", { focus: TODAY }), task("b", { focus: TODAY }), task("c", { focus: TODAY }), task("d")];
+    tasks = tasks.map((t) => (t.id === "a" ? setTaskStatus(t, "done", NOW) : t));
+    expect(focusTasks(tasks, TODAY)).toHaveLength(3);
+    expect(toggleFocus(tasks, "d", TODAY)).toBeNull();
+
+    const withoutCompleted = toggleFocus(tasks, "a", TODAY)!;
+    const updated = toggleFocus(withoutCompleted, "d", TODAY)!;
+    expect(focusTasks(updated, TODAY).map((t) => t.id)).toEqual(["b", "c", "d"]);
+    expect(updated[0].status).toBe("done");
+  });
+
   it("suggests overdue first, then today, then by priority, and never done tasks", () => {
     const tasks = [
       task("someday", { priority: 3 }),

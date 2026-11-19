@@ -4,7 +4,7 @@ import { Command } from "cmdk";
 import { CircleCheck, FileText, ListPlus, Moon, NotebookPen, Search, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Dialog as D } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Kbd } from "@/components/ui/primitives";
 import { matches, searchNotes } from "@/lib/domain";
 import { useT } from "@/lib/i18n";
@@ -50,10 +50,10 @@ function PaletteBody() {
     <Command shouldFilter={false} loop label={t("shell.search")}>
       <div className="flex h-14 items-center gap-3 border-b border-hairline px-4">
         <Search className="size-[18px] shrink-0 text-fg-subtle" />
-        <Command.Input value={query} onValueChange={setQuery} placeholder={t("palette.placeholder")} className="h-full flex-1 bg-transparent text-base outline-none placeholder:text-fg-subtle" />
-        <Kbd>esc</Kbd>
+        <Command.Input value={query} onValueChange={setQuery} placeholder={t("palette.placeholder")} className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-fg-subtle" />
+        <span className="hidden sm:inline-flex"><Kbd>esc</Kbd></span>
       </div>
-      <Command.List className="max-h-[min(64dvh,520px)] overflow-y-auto p-2">
+      <Command.List label={t("palette.suggestions")} className="max-h-[min(64dvh,520px)] overflow-y-auto p-2">
         <Command.Empty className="px-3 py-8 text-center text-sm text-fg-muted">{t("palette.empty")}</Command.Empty>
         {taskHits.length > 0 && (
           <Command.Group heading={t("nav.tasks")} className={groupCls}>
@@ -113,11 +113,25 @@ export function CommandPalette() {
   const t = useT();
   const open = useUI((s) => s.paletteOpen);
   const setPalette = useUI((s) => s.setPalette);
+  const returnFocus = useRef<HTMLElement | null>(null);
   return (
     <D.Root open={open} onOpenChange={setPalette}>
       <D.Portal>
         <D.Overlay className="fade-in fixed inset-0 z-50 bg-black/30 dark:bg-black/55" />
-        <D.Content className="glass-strong fixed top-[max(env(safe-area-inset-top),12px)] left-1/2 z-50 w-[calc(100%-24px)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[22px] outline-none sm:top-[14vh]" aria-describedby={undefined}>
+        <D.Content
+          className="glass-strong fixed top-[max(env(safe-area-inset-top),12px)] left-1/2 z-50 w-[calc(100%-24px)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[22px] outline-none sm:top-[14vh]"
+          aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            const active = document.activeElement;
+            returnFocus.current = active instanceof HTMLElement ? active : null;
+          }}
+          onCloseAutoFocus={() => {
+            const { captureOpen, taskId } = useUI.getState();
+            if (!captureOpen && !taskId && document.activeElement === document.body) {
+              returnFocus.current?.focus({ preventScroll: true });
+            }
+          }}
+        >
           <D.Title className="sr-only">{t("shell.search")}</D.Title>
           <PaletteBody />
         </D.Content>
