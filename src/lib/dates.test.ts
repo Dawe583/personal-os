@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { addDays, bestStreak, completionRate, currentStreak, dayKey, diffDays, dueLabelKind, lastNDays } from "./dates";
+import { weekDays } from "./format";
+
+const everyDay = [0, 1, 2, 3, 4, 5, 6];
+const TODAY = "2026-11-19"; // a Thursday
+
+describe("day keys", () => {
+  it("formats local dates and moves across month and year ends", () => {
+    expect(dayKey(new Date(2026, 0, 5))).toBe("2026-01-05");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+    expect(diffDays("2026-11-19", "2026-11-12")).toBe(7);
+  });
+
+  it("is stable across daylight saving changes", () => {
+    expect(addDays("2026-03-28", 1)).toBe("2026-03-29");
+    expect(addDays("2026-03-29", 1)).toBe("2026-03-30");
+    expect(diffDays("2026-03-30", "2026-03-28")).toBe(2);
+    expect(lastNDays(3, "2026-10-26")).toEqual(["2026-10-24", "2026-10-25", "2026-10-26"]);
+  });
+
+  it("builds the week from the configured first day", () => {
+    expect(weekDays(TODAY, 1)[0]).toBe("2026-11-16");
+    expect(weekDays(TODAY, 0)[0]).toBe("2026-11-15");
+    expect(weekDays("2026-11-15", 1)).toHaveLength(7);
+    expect(weekDays("2026-11-15", 1)[6]).toBe("2026-11-15");
+  });
+
+  it("classifies due dates", () => {
+    expect(dueLabelKind(undefined, TODAY)).toBe("none");
+    expect(dueLabelKind("2026-11-18", TODAY)).toBe("overdue");
+    expect(dueLabelKind(TODAY, TODAY)).toBe("today");
+    expect(dueLabelKind("2026-11-20", TODAY)).toBe("tomorrow");
+    expect(dueLabelKind("2026-12-01", TODAY)).toBe("later");
+  });
+});
+
+describe("streaks", () => {
+  it("counts consecutive days and keeps the streak while today is still open", () => {
+    const log = ["2026-11-16", "2026-11-17", "2026-11-18"];
+    expect(currentStreak({ days: everyDay, log }, TODAY)).toBe(3);
+    expect(currentStreak({ days: everyDay, log: [...log, TODAY] }, TODAY)).toBe(4);
+  });
+
+  it("breaks on a missed scheduled day", () => {
+    expect(currentStreak({ days: everyDay, log: ["2026-11-15", "2026-11-16", "2026-11-18"] }, TODAY)).toBe(1);
+    expect(currentStreak({ days: everyDay, log: ["2026-11-15"] }, TODAY)).toBe(0);
+  });
+
+  it("skips days the habit is not scheduled on", () => {
+    // Weekdays only: Friday 13th, Monday 16th to Wednesday 18th; the weekend does not break it.
+    const habit = { days: [1, 2, 3, 4, 5], log: ["2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18"] };
+    expect(currentStreak(habit, TODAY)).toBe(4);
+    expect(bestStreak(habit)).toBe(4);
+  });
+
+  it("finds the best run and handles empty habits", () => {
+    expect(bestStreak({ days: everyDay, log: ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-05", "2026-11-06"] })).toBe(3);
+    expect(bestStreak({ days: everyDay, log: [] })).toBe(0);
+    expect(currentStreak({ days: [], log: [TODAY] }, TODAY)).toBe(0);
+  });
+
+  it("computes the completion rate over scheduled days only", () => {
+    const days = lastNDays(7, TODAY); // Fri 13th to Thu 19th: five weekdays
+    expect(completionRate([{ days: [1, 2, 3, 4, 5], log: ["2026-11-16", "2026-11-17", "2026-11-14"] }], days)).toBeCloseTo(2 / 5);
+    expect(completionRate([], days)).toBe(0);
+  });
+});

@@ -1,0 +1,77 @@
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+import { Toaster } from "sonner";
+import { TooltipProvider } from "@/components/ui/overlays";
+import { TaskDialog } from "@/features/tasks/TaskDialog";
+import { isTypingTarget } from "@/lib/hooks";
+import { resolveTheme, startPersistence, useStore } from "@/lib/store";
+import { useUI } from "@/lib/ui";
+import { CommandPalette } from "./CommandPalette";
+import { QuickCapture } from "./QuickCapture";
+
+function registerServiceWorker() {
+  if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.register("/sw.js").catch(() => {
+    // Some hosts (previews behind an auth proxy) cannot serve a worker; the app still works online.
+  });
+}
+
+export function Providers({ children }: { children: ReactNode }) {
+  const hydrated = useStore((s) => s.hydrated);
+  const theme = useStore((s) => s.settings.theme);
+
+  useEffect(() => {
+    const stop = startPersistence();
+    void useStore.getState().hydrate();
+    registerServiceWorker();
+    return stop;
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const ui = useUI.getState();
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        ui.setPalette(!ui.paletteOpen);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (ui.paletteOpen || ui.captureOpen || ui.taskId) return;
+      if (e.key === "n" || e.key === "c") {
+        e.preventDefault();
+        ui.openCapture("task");
+      } else if (e.key === "/") {
+        e.preventDefault();
+        ui.setPalette(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <TooltipProvider delayDuration={350}>
+      {children}
+      {hydrated && (
+        <>
+          <CommandPalette />
+          <QuickCapture />
+          <TaskDialog />
+        </>
+      )}
+      <Toaster
+        theme={hydrated ? resolveTheme(theme) : "system"}
+        position="top-center"
+        offset={16}
+        toastOptions={{
+          classNames: {
+            toast: "glass-strong !rounded-2xl !border-glass-border !text-fg !font-sans",
+            description: "!text-fg-muted",
+            actionButton: "!bg-accent !text-accent-fg !rounded-lg !font-medium",
+          },
+        }}
+      />
+    </TooltipProvider>
+  );
+}

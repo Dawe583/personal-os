@@ -1,0 +1,118 @@
+export type ID = string;
+/** Local calendar day, `YYYY-MM-DD`. Day-based data is stored this way so it never shifts with time zones. */
+export type DayKey = string;
+
+export type Locale = "cs" | "en";
+export type ThemeMode = "system" | "light" | "dark";
+export type AccentId = "blue" | "sage" | "lavender" | "amber" | "rose" | "graphite";
+
+export type TaskStatus = "todo" | "doing" | "done";
+export type Priority = 0 | 1 | 2 | 3; // none, low, medium, high
+
+export interface Project {
+  id: ID;
+  name: string;
+  color: string;
+  note?: string;
+  archived?: boolean;
+  createdAt: string;
+}
+
+export interface Task {
+  id: ID;
+  title: string;
+  note?: string;
+  status: TaskStatus;
+  priority: Priority;
+  projectId?: ID;
+  due?: DayKey;
+  createdAt: string;
+  completedAt?: string;
+  /** Day this task was picked as one of the top three priorities. */
+  focus?: DayKey;
+  /** Manual order inside a board column; lower sorts first. */
+  order: number;
+}
+
+export interface Note {
+  id: ID;
+  title: string;
+  body: string;
+  tags: string[];
+  /** Set for web bookmarks. */
+  url?: string;
+  pinned?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Habit {
+  id: ID;
+  name: string;
+  emoji: string;
+  color: string;
+  /** Weekdays the habit is scheduled on, 0 = Sunday. */
+  days: number[];
+  /** Completed days. */
+  log: DayKey[];
+  archived?: boolean;
+  createdAt: string;
+}
+
+export interface Milestone {
+  id: ID;
+  title: string;
+  done: boolean;
+}
+
+export interface Goal {
+  id: ID;
+  title: string;
+  why?: string;
+  target: number;
+  current: number;
+  unit: string;
+  due?: DayKey;
+  color: string;
+  milestones: Milestone[];
+  createdAt: string;
+}
+
+export interface ChatAction {
+  type: "add_task" | "add_note" | "complete_task" | "check_habit";
+  title?: string;
+  body?: string;
+  due?: DayKey;
+  priority?: Priority;
+  id?: ID;
+  status?: "proposed" | "applied" | "dismissed";
+}
+
+export interface ChatMessage {
+  id: ID;
+  role: "user" | "assistant";
+  content: string;
+  actions?: ChatAction[];
+  source?: "local" | "model";
+  createdAt: string;
+}
+
+export interface Settings {
+  theme: ThemeMode;
+  accent: AccentId;
+  locale: Locale;
+  name: string;
+  weekStartsOn: 0 | 1;
+  openTerminalUrl: string;
+  sidebarCollapsed: boolean;
+}
+
+export interface AppData {
+  projects: Project[];
+  tasks: Task[];
+  notes: Note[];
+  habits: Habit[];
+  goals: Goal[];
+  chat: ChatMessage[];
+  settings: Settings;
+}

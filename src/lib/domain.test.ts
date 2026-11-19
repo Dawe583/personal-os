@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import { allTags, backlinksOf, completedPerDay, createTask, extractLinks, findNoteByTitle, focusTasks, isAppData, moveTask, parseTags, searchNotes, setTaskStatus, suggestNext, toggleFocus, toggleHabitDay } from "./domain";
+import { emptyData, seedData } from "./seed";
+import type { Note, Task } from "./types";
+
+const TODAY = "2026-11-19";
+const NOW = new Date(2026, 10, 19, 10);
+
+function task(id: string, patch: Partial<Task> = {}): Task {
+  return { id, title: id, status: "todo", priority: 0, createdAt: NOW.toISOString(), order: 0, ...patch };
+}
+function note(id: string, title: string, body = "", tags: string[] = []): Note {
+  return { id, title, body, tags, createdAt: NOW.toISOString(), updatedAt: NOW.toISOString() };
+}
+
+describe("tasks", () => {
+  it("creates a trimmed task at the end of its column", () => {
+    const existing = [task("a", { order: 0 }), task("b", { order: 4 }), task("c", { status: "done", order: 9 })];
+    const created = createTask(existing, { title: "  Pay rent  " }, NOW);
+    expect(created).toMatchObject({ title: "Pay rent", status: "todo", priority: 0, order: 5 });
+    expect(created.completedAt).toBeUndefined();
+  });
+
+  it("stamps and clears completion time with status", () => {
+    const done = setTaskStatus(task("a"), "done", NOW);
+    expect(done.completedAt).toBe(NOW.toISOString());
+    expect(setTaskStatus(done, "doing", NOW).completedAt).toBeUndefined();
+    expect(setTaskStatus(done, "done", NOW)).toBe(done);
+  });
+
+  it("moves a task between columns and renumbers the target column", () => {
+    const tasks = [task("a", { order: 0 }), task("b", { order: 1 }), task("c", { status: "doing", order: 0 }), task("d", { status: "doing", order: 1 })];
+    const moved = moveTask(tasks, "a", "doing", 1, NOW);
+    const doing = moved.filter((t) => t.status === "doing").sort((x, y) => x.order - y.order);
+    expect(doing.map((t) => t.id)).toEqual(["c", "a", "d"]);
+    expect(doing.map((t) => t.order)).toEqual([0, 1, 2]);
+    expect(moved.find((t) => t.id === "b")).toEqual(tasks[1]);
+  });
+
+  it("reorders inside a column and clamps the index", () => {
+    const tasks = [task("a", { order: 0 }), task("b", { order: 1 }), task("c", { order: 2 })];
+    const order = (list: Task[]) => [...list].sort((x, y) => x.order - y.order).map((t) => t.id);
+    expect(order(moveTask(tasks, "a", "todo", 2))).toEqual(["b", "c", "a"]);
+    expect(order(moveTask(tasks, "c", "todo", 0))).toEqual(["c", "a", "b"]);
+    expect(order(moveTask(tasks, "a", "todo", 99))).toEqual(["b", "c", "a"]);
+    expect(moveTask(tasks, "missing", "todo", 0)).toBe(tasks);
+  });
+
+  it("marks a task done when it is dropped in the done column", () => {
+    const moved = moveTask([task("a")], "a", "done", 0, NOW);
+    expect(moved[0]).toMatchObject({ status: "done", completedAt: NOW.toISOString() });
+  });
+
+  it("allows at most three priorities per day and lets one be removed", () => {
+    let tasks = [task("a"), task("b"), task("c"), task("d", { focus: "2026-11-18" })];
+    for (const id of ["a", "b", "c"]) tasks = toggleFocus(tasks, id, TODAY)!;
+    expect(focusTasks(tasks, TODAY).map((t) => t.id)).toEqual(["a", "b", "c"]);
+    expect(toggleFocus(tasks, "d", TODAY)).toBeNull();
+    tasks = toggleFocus(tasks, "b", TODAY)!;
+    expect(focusTasks(tasks, TODAY).map((t) => t.id)).toEqual(["a", "c"]);
+    expect(toggleFocus(tasks, "d", TODAY)).not.toBeNull();
+  });
+
+  it("suggests overdue first, then today, then by priority, and never done tasks", () => {
+    const tasks = [
+      task("someday", { priority: 3 }),
+      task("today-low", { due: TODAY, priority: 1 }),
+      task("today-high", { due: TODAY, priority: 3 }),
+      task("overdue", { due: "2026-11-10" }),
+      task("done", { due: "2026-11-01", status: "done" }),
+      task("later", { due: "2026-12-24" }),
+    ];
+    expect(suggestNext(tasks, TODAY, 10).map((t) => t.id)).toEqual(["overdue", "today-high", "today-low", "later", "someday"]);
+    expect(suggestNext(tasks, TODAY, 2)).toHaveLength(2);
+  });
+
+  it("counts completions per local day", () => {
+    const tasks = [
+      task("a", { status: "done", completedAt: new Date(2026, 10, 19, 23, 30).toISOString() }),
+      task("b", { status: "done", completedAt: new Date(2026, 10, 19, 0, 5).toISOString() }),
+      task("c", { status: "done", completedAt: new Date(2026, 10, 17, 12).toISOString() }),
+      task("d"),
+    ];
+    expect(completedPerDay(tasks, ["2026-11-17", "2026-11-18", "2026-11-19"]).map((d) => d.count)).toEqual([1, 0, 2]);
+  });
+});
+
+describe("habits", () => {
+  it("toggles a day and keeps the log sorted", () => {
+    const habit = { id: "h", name: "Read", emoji: "📚", color: "#000", days: [1], log: ["2026-11-10", "2026-11-18"], createdAt: "" };
+    const on = toggleHabitDay(habit, "2026-11-12");
+    expect(on.log).toEqual(["2026-11-10", "2026-11-12", "2026-11-18"]);
+    expect(toggleHabitDay(on, "2026-11-12").log).toEqual(habit.log);
+  });
+});
+
+describe("notes", () => {
+  const notes = [
+    note("1", "Weekly review", "Related to [[Goals 2027]] and [[goals 2027]].", ["review"]),
+    note("2", "Goals 2027", "Launch [[Client portal]].", ["goals"]),
+    note("3", "Příliš žluťoučký kůň", "Úpěl ďábelské ódy", ["review", "česky"]),
+  ];
+
+  it("extracts unique wiki links", () => {
+    expect(extractLinks("[[A]] then [[ B ]] and [[A]] but not [[]] or [single]")).toEqual(["A", "B"]);
+  });
+
+  it("resolves titles case-insensitively and finds backlinks", () => {
+    expect(findNoteByTitle(notes, "  goals 2027 ")?.id).toBe("2");
+    expect(backlinksOf(notes, notes[1]).map((n) => n.id)).toEqual(["1"]);
+    expect(backlinksOf(notes, notes[0])).toEqual([]);
+    expect(backlinksOf(notes, note("x", ""))).toEqual([]);
+  });
+
+  it("searches without diacritics, requires every word and ranks title hits first", () => {
+    expect(searchNotes(notes, "zlutoucky kun").map((n) => n.id)).toEqual(["3"]);
+    expect(searchNotes(notes, "ODY").map((n) => n.id)).toEqual(["3"]);
+    expect(searchNotes(notes, "goals").map((n) => n.id)).toEqual(["2", "1"]);
+    expect(searchNotes(notes, "goals nothing")).toEqual([]);
+    expect(searchNotes(notes, "review").map((n) => n.id)).toEqual(["1", "3"]);
+    expect(searchNotes(notes, "   ")).toBe(notes);
+  });
+
+  it("counts and parses tags", () => {
+    expect(allTags(notes)[0]).toEqual({ tag: "review", count: 2 });
+    expect(parseTags("#Work, ideas  #work česky")).toEqual(["work", "ideas", "česky"]);
+    expect(parseTags("  ")).toEqual([]);
+  });
+});
+
+describe("workspace data", () => {
+  it("validates imported backups", () => {
+    expect(isAppData(emptyData())).toBe(true);
+    expect(isAppData({ ...emptyData(), tasks: undefined })).toBe(false);
+    expect(isAppData({ tasks: [] })).toBe(false);
+    expect(isAppData(null)).toBe(false);
+    expect(isAppData("[]")).toBe(false);
+  });
+
+  it.each(["cs", "en"] as const)("seeds a consistent %s workspace", (locale) => {
+    const data = seedData(locale, NOW);
+    expect(isAppData(data)).toBe(true);
+    expect(data.settings.locale).toBe(locale);
+    const projectIds = new Set(data.projects.map((p) => p.id));
+    expect(data.tasks.every((t) => !t.projectId || projectIds.has(t.projectId))).toBe(true);
+    expect(new Set(data.tasks.map((t) => t.id)).size).toBe(data.tasks.length);
+    expect(focusTasks(data.tasks, TODAY).length).toBeLessThanOrEqual(3);
+    // Sample habits never claim today or the future as done.
+    expect(data.habits.every((h) => h.log.every((d) => d < TODAY))).toBe(true);
+    // Every wiki link in the sample notes resolves to a sample note.
+    for (const n of data.notes) for (const link of extractLinks(n.body)) {
+      if (link === "Název poznámky" || link === "Note title") continue;
+      expect(findNoteByTitle(data.notes, link), `${n.title} → ${link}`).toBeDefined();
+    }
+  });
+});
