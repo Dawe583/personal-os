@@ -15,7 +15,7 @@ const CLASS_ICON: Record<AssetClass, typeof Activity> = { index: Landmark, stock
 function GhostLine({ seed }: { seed: number }) {
   const points = Array.from({ length: 16 }, (_, i) => `${(i / 15) * 100},${14 + Math.sin(i * 0.9 + seed) * 6 + Math.cos(i * 0.37 + seed * 2) * 4}`).join(" ");
   return (
-    <svg viewBox="0 0 100 28" preserveAspectRatio="none" className="h-7 w-20 text-fill-strong sm:w-28" aria-hidden>
+    <svg viewBox="0 0 100 28" preserveAspectRatio="none" className="hidden h-7 w-28 text-fill-strong sm:block" aria-hidden>
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
