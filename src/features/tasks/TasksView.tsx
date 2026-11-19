@@ -1,10 +1,10 @@
 "use client";
 
-import { closestCorners, DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
+import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Columns3, Ellipsis, Flag, FolderPlus, Inbox, List, ListTodo, Pencil, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
@@ -18,7 +18,8 @@ import { useStore } from "@/lib/store";
 import type { DayKey, ID, Project, Task, TaskStatus } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { DueBadge, PRIORITY_COLOR, TaskRow } from "./TaskRow";
+import { DueBadge, PRIORITY_COLOR, TaskRow, useTaskCompletionToast } from "./TaskRow";
+import { boardCollision } from "./collision";
 
 type View = "list" | "board";
 type Filter = "all" | "inbox" | ID;
@@ -91,6 +92,7 @@ function BoardColumn({ status, tasks, today, onAdd }: { status: TaskStatus; task
 
 function Board({ tasks, today, onAdd }: { tasks: Task[]; today: DayKey; onAdd: (title: string, status: TaskStatus) => void }) {
   const moveTask = useStore((s) => s.moveTask);
+  const notifyCompletion = useTaskCompletionToast();
   const [activeId, setActiveId] = useState<ID | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -116,10 +118,12 @@ function Board({ tasks, today, onAdd }: { tasks: Task[]; today: DayKey; onAdd: (
     const from = columns[status].findIndex((x) => x.id === a.id);
     const to = columns[status].findIndex((x) => x.id === overId);
     moveTask(String(a.id), status, from !== -1 && to > from ? index + 1 : index);
+    const task = tasks.find((x) => x.id === a.id);
+    if (task) notifyCompletion(task, status);
   };
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={(e: DragStartEvent) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
+    <DndContext sensors={sensors} collisionDetection={boardCollision} onDragStart={(e: DragStartEvent) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
       <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
         {STATUSES.map((s) => (
           <BoardColumn key={s} status={s} tasks={columns[s]} today={today} onAdd={(title) => onAdd(title, s)} />
@@ -179,11 +183,12 @@ function ListView({ tasks, today, showProject }: { tasks: Task[]; today: DayKey;
 
 function ProjectDialog({ project, open, onClose }: { project?: Project; open: boolean; onClose: () => void }) {
   const t = useT();
+  const nameInput = useRef<HTMLInputElement>(null);
   const { addProject, updateProject } = useStore.getState();
   const [name, setName] = useState(project?.name ?? "");
   const [color, setColor] = useState(project?.color ?? PALETTE[0]);
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={project ? t("projects.edit") : t("projects.new")}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={project ? t("projects.edit") : t("projects.new")} onOpenAutoFocus={(e) => { e.preventDefault(); nameInput.current?.focus(); }}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -195,7 +200,7 @@ function ProjectDialog({ project, open, onClose }: { project?: Project; open: bo
         }}
       >
         <Field label={t("projects.name")}>
-          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("projects.namePlaceholder")} />
+          <Input ref={nameInput} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("projects.namePlaceholder")} />
         </Field>
         <ColorPicker value={color} onChange={setColor} label={t("common.color")} />
         <Button type="submit" variant="primary" disabled={!name.trim()} className="self-end">

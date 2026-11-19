@@ -7,7 +7,7 @@ import { dueLabelKind } from "@/lib/dates";
 import { formatDue } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import type { DayKey, Priority, Task } from "@/lib/types";
+import type { DayKey, Priority, Task, TaskStatus } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -30,17 +30,23 @@ export function DueBadge({ due, today, done }: { due?: DayKey; today: DayKey; do
   );
 }
 
-export function useToggleTask() {
+export function useTaskCompletionToast() {
   const t = useT();
-  const toggleTask = useStore((s) => s.toggleTask);
-  return (task: Task) => {
-    toggleTask(task.id);
-    if (task.status !== "done") {
+  return (task: Task, status: TaskStatus) => {
+    if (status === "done" && task.status !== "done") {
       toast(t("tasks.completed"), {
         description: task.title,
         action: { label: t("common.undo"), onClick: () => useStore.getState().setStatus(task.id, task.status) },
       });
     }
+  };
+}
+
+export function useToggleTask() {
+  const notifyCompletion = useTaskCompletionToast();
+  return (task: Task) => {
+    useStore.getState().toggleTask(task.id);
+    notifyCompletion(task, task.status === "done" ? "todo" : "done");
   };
 }
 

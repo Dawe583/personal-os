@@ -88,7 +88,10 @@ export const useStore = create<Store>()((set_, get_) => ({
     set_((s) => ({ tasks: [...s.tasks, task] }));
     return task;
   },
-  updateTask: (id, patch) => set_((s) => ({ tasks: patchById(s.tasks, id, patch) })),
+  updateTask: (id, patch) => {
+    const { title, ...rest } = patch;
+    set_((s) => ({ tasks: patchById(s.tasks, id, title?.trim() ? { ...rest, title } : rest) }));
+  },
   setStatus: (id, status) => set_((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? setTaskStatus(t, status) : t)) })),
   toggleTask: (id) =>
     set_((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? setTaskStatus(t, t.status === "done" ? "todo" : "done") : t)) })),
@@ -100,7 +103,9 @@ export const useStore = create<Store>()((set_, get_) => ({
     return true;
   },
   deleteTask: (id) => set_((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
-  restoreTask: (task) => set_((s) => (s.tasks.some((t) => t.id === task.id) ? s : { tasks: [...s.tasks, task] })),
+  restoreTask: (task) => set_((s) => (s.tasks.some((t) => t.id === task.id) ? s : {
+    tasks: [...s.tasks, { ...task, projectId: s.projects.some((p) => p.id === task.projectId) ? task.projectId : undefined }],
+  })),
 
   addProject: (name, color) => {
     const project: Project = { id: uid(), name: name.trim(), color, createdAt: now() };
@@ -177,9 +182,7 @@ export function applyAppearance(settings: Pick<Settings, "theme" | "accent" | "l
   } catch {}
 }
 
-let persistTimer: ReturnType<typeof setTimeout> | undefined;
-
-/** Writes every change to IndexedDB (debounced) and keeps the document theme in sync. Returns an unsubscribe. */
+/** Writes every change to IndexedDB and keeps the document theme in sync. Returns an unsubscribe. */
 export function startPersistence(): () => void {
   const flush = () => {
     const state = useStore.getState();
@@ -189,8 +192,7 @@ export function startPersistence(): () => void {
     if (!state.hydrated) return;
     if (state.settings !== prev.settings || !prev.hydrated) applyAppearance(state.settings);
     if (DATA_KEYS.some((k) => state[k] !== prev[k]) || !prev.hydrated) {
-      clearTimeout(persistTimer);
-      persistTimer = setTimeout(flush, 250);
+      flush();
     }
   });
   const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -200,16 +202,18 @@ export function startPersistence(): () => void {
   };
   const onHide = () => {
     if (document.visibilityState === "hidden") {
-      clearTimeout(persistTimer);
       flush();
     }
   };
   media.addEventListener("change", onScheme);
   document.addEventListener("visibilitychange", onHide);
+  window.addEventListener("pagehide", flush);
   return () => {
+    flush();
     unsubscribe();
     media.removeEventListener("change", onScheme);
     document.removeEventListener("visibilitychange", onHide);
+    window.removeEventListener("pagehide", flush);
   };
 }
 
