@@ -61,6 +61,7 @@ export function Providers({ children }: { children: ReactNode }) {
         </>
       )}
       <Toaster
+        style={{ pointerEvents: "auto" }}
         theme={hydrated ? resolveTheme(theme) : "system"}
         position="top-center"
         offset={16}

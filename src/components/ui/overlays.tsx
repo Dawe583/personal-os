@@ -34,6 +34,9 @@ export function Dialog({
         <D.Overlay className={overlayCls} />
         <D.Content
           onOpenAutoFocus={onOpenAutoFocus}
+          onInteractOutside={(event) => {
+            if (event.target instanceof Element && event.target.closest("[data-sonner-toaster]")) event.preventDefault();
+          }}
           className={cn(
             "glass-strong pop-in fixed z-50 flex max-h-[88dvh] w-full flex-col overflow-hidden outline-none",
             "inset-x-0 bottom-0 rounded-t-[28px] pb-[env(safe-area-inset-bottom)]",
