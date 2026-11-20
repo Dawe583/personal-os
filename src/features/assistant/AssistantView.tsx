@@ -1,4 +1,6 @@
 "use client";
+import { readFinanceBackup, usePortfolio } from "@/features/finance/portfolioState";
+import { useQuotes } from "@/features/finance/useMarket";
 
 import { ArrowUp, CalendarCheck, Check, CheckSquareOffset, Cpu, FileText, Sparkle, Trash, Tray, TreeStructure, Trophy, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +20,7 @@ import type { ChatAction, ChatMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const PROMPTS: { label: MessageKey; prompt: MessageKey; icon: typeof Sparkle }[] = [
+  { label: "assistant.prompt.finance", prompt: "assistant.prompt.finance.text", icon: Sparkle },
   { label: "assistant.prompt.summary", prompt: "assistant.prompt.summary.text", icon: CalendarCheck },
   { label: "assistant.prompt.triage", prompt: "assistant.prompt.triage.text", icon: Tray },
   { label: "assistant.prompt.breakdown", prompt: "assistant.prompt.breakdown.text", icon: TreeStructure },
@@ -84,6 +87,8 @@ function ActionCard({ action, onApply, onDismiss }: { action: ChatAction; onAppl
 }
 
 export function AssistantView() {
+  const positions = usePortfolio((s) => s.positions);
+  const { quotes } = useQuotes(positions.map((p) => p.symbol));
   const t = useT();
   const locale = useLocale();
   const today = useToday();
@@ -105,7 +110,7 @@ export function AssistantView() {
     setBusy(true);
     const state = useStore.getState();
     const fromModel = await isAssistantConfigured() ? await askModel(state.chat, buildContext(state, today), locale) : null;
-    const reply = fromModel ?? localReply(prompt, state, today, locale);
+    const reply = fromModel ?? localReply(prompt, { ...state, finance: readFinanceBackup(), quotes }, today, locale);
     pushChat({ role: "assistant", content: reply.content, actions: reply.actions?.map((a) => ({ ...a, status: "proposed" })), source: fromModel ? "model" : "local" });
     setBusy(false);
   };

@@ -1,5 +1,7 @@
 import { addDays, completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, reviewWindow } from "./dates";
 import { focusTasks, matches, suggestNext } from "./domain";
+import { computePortfolio } from "@/features/finance/portfolio";
+import type { FinanceBackup } from "./backup";
 import type { AppData, ChatAction, DayKey, Locale, Priority, Task } from "./types";
 
 /**
@@ -10,14 +12,17 @@ import type { AppData, ChatAction, DayKey, Locale, Priority, Task } from "./type
  * Either way the assistant only *proposes* changes: actions are applied after the user approves them.
  */
 
-type Workspace = Pick<AppData, "tasks" | "habits" | "goals" | "notes"> & Partial<Pick<AppData, "projects">>;
+type Workspace = Pick<AppData, "tasks" | "habits" | "goals" | "notes"> & Partial<Pick<AppData, "projects">> & {
+  finance?: FinanceBackup;
+  quotes?: Record<string, { price: number; currency?: string }>;
+};
 
 export interface AssistantReply {
   content: string;
   actions?: ChatAction[];
 }
 
-export type Intent = "summary" | "week" | "triage" | "breakdown" | "add_task" | "add_note" | "help";
+export type Intent = "finance" | "summary" | "week" | "triage" | "breakdown" | "add_task" | "add_note" | "help";
 
 const pick = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
 
@@ -72,6 +77,8 @@ export function dailyBrief(data: Workspace, today: DayKey, locale: Locale): { he
   }
 
   const points: string[] = [];
+  const triggered = data.finance?.alerts.filter((a) => a.triggeredAt !== null) ?? [];
+  if (triggered.length) points.push(pick(locale, `Spuštěné cenové alerty (${triggered.length}): `, `Triggered price alerts (${triggered.length}): `) + triggered.map((a) => `${a.symbol} ${a.direction === "above" ? "≥" : "≤"} ${a.target} (${a.triggeredPrice ?? "—"})`).join(", "));
   if (overdue.length > 0) {
     points.push(
       pick(
@@ -122,6 +129,7 @@ export function dailyBrief(data: Workspace, today: DayKey, locale: Locale): { he
 export function detectIntent(prompt: string): { intent: Intent; arg: string } {
   const p = prompt.trim();
   const rules: [Intent, RegExp][] = [
+    ["finance", /^(?:portfolio(?:\s+summary)?|finance|shrnutí\s+portfolia|shrnuti\s+portfolia)$/i],
     ["add_task", /^(?:přidej|pridej|přidat|pridat|vytvoř|vytvor|nový|novy|add|create|new)\s+(?:mi\s+)?(?:úkol|ukol|task|todo)\s*:?\s*(.*)$/i],
     ["add_note", /^(?:(?:přidej|pridej|zapiš|zapis|ulož|uloz|add|save|create|new)\s+)?(?:poznámk[au]|poznamk[au]|note)\s*:?\s*(.*)$/i],
     ["breakdown", /(?:rozlož|rozloz|rozděl|rozdel|rozpad|break\s*down|split|plan(?:\s+out)?|naplánuj|naplanuj)\s*(?:mi\s+)?(?:projekt|project|úkol|ukol|task)?\s*:?\s*(.*)$/i],
@@ -173,6 +181,21 @@ export function localReply(prompt: string, data: Workspace, today: DayKey, local
   const open = data.tasks.filter((t) => t.status !== "done");
 
   switch (intent) {
+    case "finance": {
+      const finance = data.finance ?? { positions: [], alerts: [], customTickers: [] };
+      const summary = computePortfolio(finance.positions, data.quotes ?? {});
+      const triggered = finance.alerts.filter((a) => a.triggeredAt !== null).length;
+      const currencies = new Set(finance.positions.flatMap((p) => data.quotes?.[p.symbol]?.currency ?? []));
+      const currency = currencies.size === 1 ? [...currencies][0] : pick(locale, "smíšené jednotky", "mixed units");
+      const number = (n: number) => n.toLocaleString(locale === "cs" ? "cs-CZ" : "en-US", { maximumFractionDigits: 2 });
+      return { content: [
+        pick(locale, "**Shrnutí portfolia**", "**Portfolio summary**"),
+        pick(locale, `Pozice: ${finance.positions.length}`, `Positions: ${finance.positions.length}`),
+        summary.priced ? pick(locale, `Hodnota: ${number(summary.value)} ${currency} · Zisk/ztráta: ${number(summary.pnl)} ${currency}`, `Value: ${number(summary.value)} ${currency} · P&L: ${number(summary.pnl)} ${currency}`) : pick(locale, "Hodnota a zisk/ztráta: ceny nejsou dostupné.", "Value and P&L: prices unavailable."),
+        pick(locale, `Oceněné pozice: ${summary.priced}/${finance.positions.length} (poslední dostupné ceny)`, `Priced positions: ${summary.priced}/${finance.positions.length} (latest available prices)`),
+        pick(locale, `Aktivní alerty: ${finance.alerts.length - triggered} · Spuštěné alerty: ${triggered}`, `Active alerts: ${finance.alerts.length - triggered} · Triggered alerts: ${triggered}`),
+      ].join("\n") };
+    }
     case "summary": {
       const brief = dailyBrief(data, today, locale);
       const next = suggestNext(data.tasks, today, 3);
