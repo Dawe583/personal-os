@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDots, CheckSquareOffset, DotsThree, Flag, FolderPlus, FunnelSimple, FunnelX, Kanban, ListBullets, ListChecks, PencilSimple, Plus, Repeat, Trash, Tray, WarningCircle } from "@phosphor-icons/react";
+import { CalendarDots, CheckSquareOffset, DotsThree, Flag, FolderPlus, FunnelSimple, FunnelX, Kanban, ListBullets, ListChecks, PencilSimple, Plus, Repeat, Trash, Tray, WarningCircle } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";

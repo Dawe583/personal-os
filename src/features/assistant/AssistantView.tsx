@@ -3,7 +3,7 @@ import { readFinanceBackup, usePortfolio } from "@/features/finance/portfolioSta
 import { useQuotes } from "@/features/finance/useMarket";
 import { readFocusHistory } from "@/features/focus/state";
 
-import { ArrowUp, CalendarCheck, Check, CheckSquareOffset, Cpu, FileText, Sparkle, Trash, Tray, TreeStructure, Trophy, X } from "@phosphor-icons/react";
+import { ArrowUp, CalendarCheck, Check, CheckSquareOffset, Cpu, FileText, Sparkle, Trash, Tray, TreeStructure, Trophy, X } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BellRinging, ChartLineUp } from "@phosphor-icons/react";
+import { ArrowRight, BellRinging, ChartLineUp } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo } from "react";

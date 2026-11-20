@@ -2,7 +2,7 @@
 import { readFinanceBackup, restoreFinanceBackup } from "@/features/finance/portfolioState";
 import { readFocusHistory, restoreFocusHistory } from "@/features/focus/state";
 
-import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Export, HardDrives, Keyboard, Moon, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Export, HardDrives, Keyboard, Moon, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";

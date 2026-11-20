@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarBlank, CaretLeft, CaretRight, Plus, Repeat } from "@phosphor-icons/react";
+import { CalendarBlank, CaretLeft, CaretRight, Plus, Repeat } from "@/components/icons";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Card, EmptyState, Input } from "@/components/ui/primitives";

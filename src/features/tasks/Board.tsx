@@ -3,7 +3,7 @@
 import { DndContext, DragOverlay, KeyboardSensor, MeasuringStrategy, MouseSensor, TouchSensor, useDroppable, useSensor, useSensors, type Announcements, type DragEndEvent, type DragOverEvent, type DragStartEvent } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowsLeftRight, CheckCircle, Circle, CircleHalf, Flag, PencilSimple, type Icon } from "@phosphor-icons/react";
+import { ArrowsLeftRight, CheckCircle, Circle, CircleHalf, Flag, PencilSimple, type Icon } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlays";

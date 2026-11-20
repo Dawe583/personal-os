@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowElbowDownLeft, CheckSquareOffset, Notebook } from "@phosphor-icons/react";
+import { ArrowElbowDownLeft, CheckSquareOffset, Notebook } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";

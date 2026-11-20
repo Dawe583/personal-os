@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play } from "@phosphor-icons/react";
+import { Pause, Play } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { WifiSlash } from "@phosphor-icons/react";
+import { WifiSlash } from "@/components/icons";
 import { FocusPill, FocusPillSpacer } from "@/features/focus/FocusPill";
 import { useOnline } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";

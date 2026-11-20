@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowSquareOut, ChartLineUp, LinkSimple, Plugs } from "@phosphor-icons/react";
+import { ArrowSquareOut, ChartLineUp, LinkSimple, Plugs } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button, Card, Input } from "@/components/ui/primitives";

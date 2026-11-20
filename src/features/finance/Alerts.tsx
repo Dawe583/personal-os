@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowCounterClockwise, Bell, BellRinging, DownloadSimple, Plus, Trash, TrendDown, TrendUp } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Bell, BellRinging, DownloadSimple, Plus, Trash, TrendDown, TrendUp } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";

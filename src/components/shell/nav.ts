@@ -1,4 +1,4 @@
-import { ChartLineUp, CheckSquareOffset, GearSix, Notebook, Sparkle, SunHorizon, Target, type Icon } from "@phosphor-icons/react";
+import { ChartLineUp, CheckSquareOffset, GearSix, Notebook, Sparkle, SunHorizon, Target, type Icon } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
 
 export interface NavItem {

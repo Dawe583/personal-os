@@ -1,6 +1,6 @@
 "use client";
 
-import { Browsers, ChartLineUp } from "@phosphor-icons/react";
+import { Browsers, ChartLineUp } from "@/components/icons";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { Page } from "@/components/shell/Page";
