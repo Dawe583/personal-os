@@ -85,9 +85,10 @@ export function AlertsCard({ instruments, quotes, className }: { instruments: In
                 <DownloadSimple />
               </Button>
             )}
-            <Button variant="ghost" size="sm" onClick={() => setAdding(true)} disabled={alerts.length >= MAX_ALERTS}>
+            {/* A phone keeps the heading whole and shows the plus alone. */}
+            <Button variant="ghost" size="sm" onClick={() => setAdding(true)} disabled={alerts.length >= MAX_ALERTS} aria-label={t("finance.alerts.add")}>
               <Plus />
-              {t("finance.alerts.add")}
+              <span className="max-[480px]:hidden">{t("finance.alerts.add")}</span>
             </Button>
           </span>
         }

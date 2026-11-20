@@ -332,7 +332,7 @@ export const en = {
   "habits.currentStreak": "Current streak",
   "habits.bestStreak": "Best streak",
   "habits.rate30Label": "Completion",
-  "habits.last30Lower": "last 30 days",
+  "habits.last30Lower": "30 days",
 
   "goals.heading": "Goals",
   "goals.new": "New goal",

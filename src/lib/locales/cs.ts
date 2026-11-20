@@ -334,7 +334,7 @@ export const cs: Record<MessageKey, string> = {
   "habits.currentStreak": "Aktuální série",
   "habits.bestStreak": "Nejdelší série",
   "habits.rate30Label": "Splněno",
-  "habits.last30Lower": "posledních 30 dní",
+  "habits.last30Lower": "30 dní",
 
   "goals.heading": "Cíle",
   "goals.new": "Nový cíl",
