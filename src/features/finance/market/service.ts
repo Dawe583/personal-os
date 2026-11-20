@@ -38,6 +38,7 @@ const STALE_HISTORY = 24 * 60 * MIN;
 /** Kraken serves at most this many bars per request, whatever the interval. */
 const KRAKEN_MAX_BARS = 720;
 const SPARK_POINTS = 48;
+const VOLUME_SAMPLE = 250;
 
 export interface MarketDeps {
   fetch: typeof fetch;
@@ -292,8 +293,11 @@ async function cnbcHistory(deps: MarketDeps, r: Resolved, range: RangeId, assetC
   const from = plan.lookbackDays === null ? Date.UTC(1970, 0, 1) : deps.now() - plan.lookbackDays * DAY;
   let candles = await cnbcBars(deps, r.feedSymbol, plan.cnbcBar, from, { dropWeekends: !hasSession(assetClass) });
   const daily = plan.cnbcBar === "1D" || plan.cnbcBar === "1W";
-  // Spot markets and indices report a zero volume column; treat it as absent rather than as "no trades".
-  if (!candles.some((c) => (c.volume ?? 0) > 0)) candles = candles.map(({ volume: _volume, ...c }) => c);
+  // Spot markets report a zero volume column and some indices only a sporadic one. Volume is passed on
+  // only when the recent bars carry it consistently; a zero is then a missing value, not "no trades".
+  const recent = candles.slice(-VOLUME_SAMPLE);
+  const reported = recent.filter((c) => (c.volume ?? 0) > 0).length >= recent.length * 0.95;
+  candles = candles.map(({ volume, ...c }) => (reported && volume ? { ...c, volume } : c));
   return { interval: plan.cnbcInterval, candles, ...withVolume(candles, !daily && hasSession(assetClass) && assetClass !== "index"), truncated: false, source: sourceInfo("cnbc", r.feedSymbol, r.venue) };
 }
 

@@ -1,6 +1,6 @@
 # Personal OS
 
-One calm place for the day: tasks and projects, a second brain of linked notes, habits and goals, an assistant that works on your own data, and a finance slot for a market tracker. It is an installable, offline-first PWA built to deploy on Vercel.
+One calm place for the day: tasks and projects, a second brain of linked notes, habits and goals, an assistant that works on your own data, and a live market tracker. It is an installable, offline-first PWA built to deploy on Vercel.
 
 ## What is in it
 
@@ -11,7 +11,7 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **Notes** | Markdown notes, tags, `[[wiki links]]` with backlinks, web bookmarks, diacritics-insensitive full-text search. |
 | **Habits & Goals** | Weekly check-ins, streaks, 30-day trend, 15-week history, measurable goals with milestones, weekly review numbers. |
 | **Assistant** | Daily summary, inbox triage, project breakdown, weekly review. It proposes changes and applies them only after you approve. |
-| **Finance** | Slot for [OpenTerminal](https://github.com/ErTasselli/OpenTerminal): embeds your own deployment today, with the watchlist and data boundary ready for the native port. |
+| **Finance** | Live market tracker inspired by [OpenTerminal](https://github.com/ErTasselli/OpenTerminal): quotes and charts for indices, stocks, spot gold and silver, DXY and crypto, ten technical indicators, your own tickers, and an optional embed of your OpenTerminal deployment. |
 | **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import. |
 
 Everywhere: `⌘K` / `Ctrl+K` command palette, `N` for quick capture, a translucent sidebar on desktop and a glass dock on phones.

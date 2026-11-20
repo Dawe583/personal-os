@@ -122,7 +122,9 @@ describe("Stochastic", () => {
     const flat = Array.from({ length: 5 }, (_, i) => bar(i + 1, 5, 5, 5, 5));
     expect(lastValue(stochastic(flat, 3, 1, 1).k)).toBe(50);
     const out = stochastic(ramp(40));
-    for (const v of out.k) if (v !== null) expect(v).toBeGreaterThanOrEqual(0), expect(v).toBeLessThanOrEqual(100);
+    const defined = out.k.filter((v): v is number => v !== null);
+    expect(defined.length).toBeGreaterThan(0);
+    expect(defined.every((v) => v >= 0 && v <= 100)).toBe(true);
   });
 });
 

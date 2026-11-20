@@ -9,7 +9,7 @@ export type Unit = "ozt" | "pts" | "share" | "coin";
 /** The benchmark an ETF only approximates. Shown as a badge so a proxy is never read as the real thing. */
 export type ProxyTarget = "gold" | "silver" | "dollar";
 /** What `changePct` is measured against. */
-export type ChangeBasis = "24h" | "previousClose" | "dayOpen";
+export type ChangeBasis = "24h" | "previousClose";
 export type MarketState = "open" | "pre" | "post" | "closed" | "24h";
 
 export const RANGES: RangeId[] = ["1D", "1W", "1M", "3M", "1Y", "ALL"];

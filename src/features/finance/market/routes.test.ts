@@ -146,6 +146,14 @@ describe("GET /api/market/history", () => {
     expect(body.candles.length).toBeLessThan(300);
   });
 
+  it("ignores a volume column the feed fills only now and then", async () => {
+    const rows = cnbcDaily.barData.priceBars.map((bar, i) => ({ ...bar, volume: i % 5 === 0 ? 2_800_000_000_000 : 0 }));
+    upstream = () => json({ barData: { priceBars: rows } });
+    const body = (await (await history(get("/api/market/history?symbol=SPX&range=1Y"))).json()) as HistoryResponse;
+    expect(body).toMatchObject({ hasVolume: false, volumeNote: "not_reported", unit: "pts" });
+    expect(body.candles.every((c) => c.volume === undefined)).toBe(true);
+  });
+
   it("uses Kraken's interval for the range and flags a window the venue cannot extend", async () => {
     upstream = () => json({ error: [], result: { XXBTZUSD: krakenRows(720, 604_800), last: 1 } });
     const body = (await (await history(get("/api/market/history?symbol=BTCUSD&range=ALL"))).json()) as HistoryResponse;
