@@ -7,13 +7,13 @@ import { Page } from "@/components/shell/Page";
 import { Dialog } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, Input, Segmented } from "@/components/ui/primitives";
 import { ACCENTS } from "@/lib/accents";
-import { dayKey } from "@/lib/dates";
-import { isAppData } from "@/lib/domain";
+import { backupFileName, BackupParseError, createBackup, parseBackup, summarizeBackup, type Backup, type BackupSummary } from "@/lib/backup";
 import { useOnline } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { promptInstall, useInstallState } from "@/lib/pwa";
 import { snapshot, useStore } from "@/lib/store";
 import type { AccentId, Locale, ThemeMode } from "@/lib/types";
+import type { MessageKey } from "@/lib/locales/en";
 import { cn } from "@/lib/utils";
 
 function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
@@ -37,26 +37,29 @@ export function SettingsView() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirm, setConfirm] = useState<"sample" | "clear" | null>(null);
 
+  const [pending, setPending] = useState<{ file: string; backup: Backup } | null>(null);
+
   const exportData = () => {
-    const blob = new Blob([JSON.stringify({ app: "personal-os", version: 1, exportedAt: new Date().toISOString(), data: snapshot(useStore.getState()) }, null, 2)], { type: "application/json" });
+    const now = new Date();
+    const blob = new Blob([JSON.stringify(createBackup(snapshot(useStore.getState()), now), null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `personal-os-${dayKey()}.json`;
+    a.download = backupFileName(now);
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(a.href), 0);
+    toast.success(t("settings.exported"));
   };
 
   const importData = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text());
-      const data = parsed?.data ?? parsed;
-      if (!isAppData(data)) throw new Error("shape");
-      replaceData(data);
-      toast.success(t("settings.imported"));
-    } catch {
-      toast.error(t("settings.importFailed"));
+      setPending({ file: file.name, backup: parseBackup(await file.text()) });
+    } catch (error) {
+      const reason = error instanceof BackupParseError ? error.reason : "shape";
+      const path = error instanceof BackupParseError ? error.path : undefined;
+      toast.error(t("settings.importFailed"), { description: path ? t("settings.importErrorAt", { path }) : t(`settings.importError.${reason}` as MessageKey) });
     }
   };
+
 
   return (
     <Page title={t("nav.settings")} subtitle={online ? t("settings.subtitle") : t("settings.offline")}>
@@ -203,6 +206,103 @@ export function SettingsView() {
           </Button>
         </div>
       </Dialog>
+      <Dialog
+        open={pending !== null}
+        onOpenChange={(o) => !o && setPending(null)}
+        title={t("settings.restoreTitle")}
+        description={t("settings.restoreHint")}
+        className="sm:max-w-lg"
+      >
+        {pending && (
+          <RestorePreview
+            file={pending.file}
+            exportedAt={pending.backup.exportedAt}
+            incoming={summarizeBackup(pending.backup.data)}
+            current={summarizeBackup(snapshot(useStore.getState()))}
+            locale={pending.backup.data.settings.locale}
+            onExport={exportData}
+            onCancel={() => setPending(null)}
+            onConfirm={() => {
+              replaceData(pending.backup.data);
+              setPending(null);
+              toast.success(t("settings.imported"));
+            }}
+          />
+        )}
+      </Dialog>
     </Page>
+  );
+}
+
+const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals"] as const satisfies readonly (keyof BackupSummary)[];
+
+function RestorePreview({
+  file,
+  exportedAt,
+  incoming,
+  current,
+  locale,
+  onExport,
+  onCancel,
+  onConfirm,
+}: {
+  file: string;
+  exportedAt: string;
+  incoming: BackupSummary;
+  current: BackupSummary;
+  locale: Locale;
+  onExport: () => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const t = useT();
+  const uiLocale = useStore((s) => s.settings.locale);
+  const date = exportedAt ? new Date(exportedAt).toLocaleString(uiLocale === "cs" ? "cs-CZ" : "en-US", { dateStyle: "medium", timeStyle: "short" }) : t("settings.restoreUnknownDate");
+  return (
+    <div className="space-y-4" data-testid="restore-preview">
+      <div className="rounded-xl border border-hairline bg-fill px-3.5 py-2.5 text-[13px]">
+        <p className="truncate font-medium text-fg">{file}</p>
+        <p className="text-fg-muted">{t("settings.restoreExported", { date })}</p>
+      </div>
+      <div className="overflow-hidden rounded-xl border border-hairline">
+        <table className="w-full text-[13px]">
+          <thead className="bg-fill text-left text-[11px] tracking-[0.04em] text-fg-subtle uppercase">
+            <tr>
+              <th className="px-3.5 py-2 font-semibold">{t("settings.restoreWhat")}</th>
+              <th className="px-3.5 py-2 text-right font-semibold">{t("settings.restoreNow")}</th>
+              <th className="px-3.5 py-2 text-right font-semibold">{t("settings.restoreBackup")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SUMMARY_KEYS.map((key) => (
+              <tr key={key} className="border-t border-hairline">
+                <td className="px-3.5 py-1.5 text-fg">{t(`settings.restore.${key}`)}</td>
+                <td className="px-3.5 py-1.5 text-right text-fg-muted tabular-nums">{current[key]}</td>
+                <td className={cn("px-3.5 py-1.5 text-right font-semibold tabular-nums", incoming[key] < current[key] ? "text-danger" : "text-fg")}>{incoming[key]}</td>
+              </tr>
+            ))}
+            <tr className="border-t border-hairline">
+              <td className="px-3.5 py-1.5 text-fg">{t("settings.restore.settings")}</td>
+              <td className="px-3.5 py-1.5" />
+              <td className="px-3.5 py-1.5 text-right text-fg-muted">{locale === "cs" ? "Čeština" : "English"}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[13px] text-fg-muted">{t("settings.restoreWarning")}</p>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <Button variant="ghost" onClick={onExport}>
+          <DownloadSimple />
+          {t("settings.restoreExportFirst")}
+        </Button>
+        <div className="flex gap-2 max-sm:[&>*]:flex-1">
+          <Button onClick={onCancel}>{t("common.cancel")}</Button>
+          <Button variant="primary" className="bg-danger text-white shadow-none" onClick={onConfirm}>
+            <UploadSimple />
+            {t("settings.restoreConfirm")}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
-import { addDays, completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastNDays } from "./dates";
+import { addDays, completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, reviewWindow } from "./dates";
 import { focusTasks, matches, suggestNext } from "./domain";
-import type { AppData, ChatAction, DayKey, Locale, Priority } from "./types";
+import type { AppData, ChatAction, DayKey, Locale, Priority, Task } from "./types";
 
 /**
  * On-device assistant. It reads the workspace and answers a fixed set of intents without any network call,
@@ -27,6 +27,19 @@ function csPlural(n: number, one: string, few: string, many: string) {
 
 function count(locale: Locale, n: number, cs: [string, string, string], en: [string, string]) {
   return `${n} ${locale === "cs" ? csPlural(n, ...cs) : n === 1 ? en[0] : en[1]}`;
+}
+
+/**
+ * Open tasks that need sorting. Inbox tasks (no project) need it when they have no date or are overdue, oldest
+ * first and undated last; tasks already in a project only when they are overdue.
+ */
+export function triageTasks(open: Task[], today: DayKey): { inbox: Task[]; overdueInProjects: Task[] } {
+  const overdue = (t: Task) => dueLabelKind(t.due, today) === "overdue";
+  const byDue = (a: Task, b: Task) => (a.due ?? "9999").localeCompare(b.due ?? "9999");
+  return {
+    inbox: open.filter((t) => !t.projectId && (!t.due || overdue(t))).sort(byDue),
+    overdueInProjects: open.filter((t) => t.projectId && overdue(t)).sort(byDue),
+  };
 }
 
 export function dailyBrief(data: Workspace, today: DayKey, locale: Locale): { headline: string; points: string[] } {
@@ -92,13 +105,13 @@ export function dailyBrief(data: Workspace, today: DayKey, locale: Locale): { he
   if (atRisk && atRisk.s >= 3) {
     points.push(pick(locale, `Série ${atRisk.s} dní u „${atRisk.h.name}“ dnes čeká na pokračování.`, `Your ${atRisk.s}-day streak on “${atRisk.h.name}” is waiting for today.`));
   }
-  const inbox = open.filter((t) => !t.due && !t.projectId);
+  const inbox = triageTasks(open, today).inbox;
   if (inbox.length > 0) {
     points.push(
       pick(
         locale,
-        `V doručené poště ${csPlural(inbox.length, "čeká", "čekají", "čeká")} ${count(locale, inbox.length, ["úkol", "úkoly", "úkolů"], ["task", "tasks"])} bez termínu a projektu.`,
-        `${count(locale, inbox.length, ["", "", ""], ["task", "tasks"])} in the inbox ${inbox.length === 1 ? "has" : "have"} no date or project.`,
+        `V doručené poště ${csPlural(inbox.length, "čeká", "čekají", "čeká")} na roztřídění ${count(locale, inbox.length, ["úkol", "úkoly", "úkolů"], ["task", "tasks"])} bez termínu nebo po termínu.`,
+        `${count(locale, inbox.length, ["", "", ""], ["inbox task", "inbox tasks"])} ${inbox.length === 1 ? "needs" : "need"} triage: undated or overdue.`,
       ),
     );
   }
@@ -170,7 +183,7 @@ export function localReply(prompt: string, data: Workspace, today: DayKey, local
       return { content: lines.join("\n") };
     }
     case "week": {
-      const days = lastNDays(7, today);
+      const days = reviewWindow(today);
       const from = days[0];
       const done = data.tasks.filter((t) => t.completedAt && dayKey(new Date(t.completedAt)) >= from);
       const rate = Math.round(completionRate(data.habits.filter((h) => !h.archived), days) * 100);
@@ -196,15 +209,15 @@ export function localReply(prompt: string, data: Workspace, today: DayKey, local
       };
     }
     case "triage": {
-      const inbox = open.filter((t) => !t.due && !t.projectId);
+      const { inbox, overdueInProjects } = triageTasks(open, today);
       const untagged = data.notes.filter((n) => n.tags.length === 0);
-      const overdue = open.filter((t) => dueLabelKind(t.due, today) === "overdue");
-      if (inbox.length + untagged.length + overdue.length === 0) {
+      if (inbox.length + untagged.length + overdueInProjects.length === 0) {
         return { content: pick(locale, "Není co třídit: žádné úkoly bez termínu, nic po termínu a všechny poznámky mají štítek.", "Nothing to triage: no undated tasks, nothing overdue and every note has a tag.") };
       }
+      const due = (t: Task) => (t.due ? pick(locale, ` · po termínu od ${t.due}`, ` · overdue since ${t.due}`) : pick(locale, " · bez termínu", " · no date"));
       const lines: string[] = [];
-      if (overdue.length) lines.push(pick(locale, `**Po termínu (${overdue.length})**`, `**Overdue (${overdue.length})**`), ...overdue.map((t) => `- ${t.title}`), "");
-      if (inbox.length) lines.push(pick(locale, `**Úkoly bez termínu a projektu (${inbox.length})**`, `**Tasks without a date or project (${inbox.length})**`), ...inbox.map((t) => `- ${t.title}`), "");
+      if (inbox.length) lines.push(pick(locale, `**Doručená pošta: bez termínu nebo po termínu (${inbox.length})**`, `**Inbox: undated or overdue (${inbox.length})**`), ...inbox.map((t) => `- ${t.title}${due(t)}`), "");
+      if (overdueInProjects.length) lines.push(pick(locale, `**Po termínu v projektech (${overdueInProjects.length})**`, `**Overdue in projects (${overdueInProjects.length})**`), ...overdueInProjects.map((t) => `- ${t.title}${due(t)}`), "");
       if (untagged.length) lines.push(pick(locale, `**Poznámky bez štítku (${untagged.length})**`, `**Notes without a tag (${untagged.length})**`), ...untagged.map((n) => `- ${n.title || "—"}`), "");
       lines.push(pick(locale, "Otevři je a dej jim termín, projekt nebo štítek. Co nestojí za to, smaž.", "Open them and give each a date, project or tag. Delete what is not worth doing."));
       return { content: lines.join("\n").trim() };

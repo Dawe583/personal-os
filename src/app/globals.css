@@ -303,3 +303,16 @@
   to { opacity: 1; scale: 1; }
 }
 .spotlight-in { animation: spotlight-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1); }
+
+/* Notes graph: colours come from theme tokens so it follows light and dark mode. */
+.graph-edge-link { stroke: var(--accent); stroke-width: 1.8; stroke-opacity: 0.7; stroke-linecap: round; }
+.graph-edge-tag { stroke: var(--fg-subtle); stroke-width: 1.2; stroke-opacity: 0.55; stroke-dasharray: 3 4; stroke-linecap: round; }
+.graph-node-dot { fill: var(--accent); fill-opacity: 0.85; stroke: var(--bg); stroke-width: 2; transition: fill-opacity 0.15s, r 0.15s; }
+.graph-node[data-bookmark] .graph-node-dot { fill: var(--fg-muted); }
+.graph-node-halo { fill: var(--accent); fill-opacity: 0; transition: fill-opacity 0.15s; }
+.graph-node:hover .graph-node-halo,
+.graph-node:focus-visible .graph-node-halo { fill-opacity: 0.18; }
+.graph-node[data-selected] .graph-node-dot { fill-opacity: 1; stroke: var(--accent-text); stroke-width: 2.5; }
+.graph-node[data-selected] .graph-node-halo { fill-opacity: 0.24; }
+.graph-node-label { fill: var(--fg); font-size: 11.5px; font-weight: 500; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.graph-node:focus-visible .graph-node-label { text-decoration: underline; }

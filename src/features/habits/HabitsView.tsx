@@ -9,7 +9,7 @@ import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/u
 import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressRing, Stagger, Stat, Textarea } from "@/components/ui/primitives";
 import { ColorPicker } from "@/features/tasks/TasksView";
 import { PALETTE } from "@/lib/accents";
-import { addDays, bestStreak, completionRate, currentStreak, dayKey, habitTrend, isHabitActive, isScheduled, lastNDays } from "@/lib/dates";
+import { addDays, bestStreak, completionRate, currentStreak, dayKey, habitTrend, isHabitActive, isScheduled, lastNDays, reviewWindow } from "@/lib/dates";
 import { completedPerDay } from "@/lib/domain";
 import { formatDue, formatShortDay, formatWeekday, weekDays } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -259,7 +259,8 @@ export function HabitsView() {
   const week = useMemo(() => weekDays(today, weekStartsOn), [today, weekStartsOn]);
   const scheduledToday = habits.filter((h) => isScheduled(h, today));
   const doneToday = scheduledToday.filter((h) => h.log.includes(today)).length;
-  const rate7 = completionRate(habits, lastNDays(7, today));
+  const review = useMemo(() => reviewWindow(today), [today]);
+  const rate7 = completionRate(habits, review);
   const rate30 = completionRate(habits, lastNDays(30, today));
   const trend = useMemo(
     () => habitTrend(habits, today).map((d) => ({ ...d, label: formatShortDay(locale, d.day) })),
@@ -267,8 +268,8 @@ export function HabitsView() {
   );
   const tracked = trend.filter((d) => d.rate !== null);
   const trendAverage = tracked.length > 1 ? Math.round(tracked.reduce((n, d) => n + (d.rate ?? 0), 0) / tracked.length) : null;
-  const tasksDone = completedPerDay(tasks, week).reduce((n, d) => n + d.count, 0);
-  const notesTouched = notes.filter((n) => dayKey(new Date(n.updatedAt)) >= week[0]).length;
+  const tasksDone = completedPerDay(tasks, review).reduce((n, d) => n + d.count, 0);
+  const notesTouched = notes.filter((n) => dayKey(new Date(n.updatedAt)) >= review[0]).length;
   const bestCurrent = Math.max(0, ...habits.map((h) => currentStreak(h, today)));
 
   return (
@@ -363,8 +364,8 @@ export function HabitsView() {
           <div className="grid grid-cols-2 gap-x-4 gap-y-5">
             <Stat label={t("habits.rate7")} value={`${Math.round(rate7 * 100)}%`} sub={t("habits.rate30", { n: Math.round(rate30 * 100) })} />
             <Stat label={t("today.stat.streak")} value={bestCurrent} sub={t("habits.daysInRow")} />
-            <Stat label={t("habits.tasksDone")} value={tasksDone} sub={t("habits.thisWeekLower")} />
-            <Stat label={t("habits.notesTouched")} value={notesTouched} sub={t("habits.thisWeekLower")} />
+            <Stat label={t("habits.tasksDone")} value={tasksDone} sub={t("habits.last7Lower")} />
+            <Stat label={t("habits.notesTouched")} value={notesTouched} sub={t("habits.last7Lower")} />
           </div>
         </Card>
 
