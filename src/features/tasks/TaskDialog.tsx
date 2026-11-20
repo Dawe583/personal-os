@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretDown, ListChecks, Repeat, Star, Trash } from "@phosphor-icons/react";
+import { CaretDown, ListChecks, Repeat, Star, Trash } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";

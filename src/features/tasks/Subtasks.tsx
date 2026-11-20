@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, Plus, Repeat, X } from "@phosphor-icons/react";
+import { ListChecks, Plus, Repeat, X } from "@/components/icons";
 import { useState } from "react";
 import { Badge, CheckCircle } from "@/components/ui/primitives";
 import { isRecurring, subtaskProgress } from "@/lib/domain";

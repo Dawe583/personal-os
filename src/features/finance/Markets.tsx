@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsClockwise, WifiSlash } from "@phosphor-icons/react";
+import { ArrowsClockwise, WifiSlash } from "@/components/icons";
 import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/primitives";
 import { useLocale, useT } from "@/lib/i18n";

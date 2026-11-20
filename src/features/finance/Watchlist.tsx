@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Pulse, X } from "@phosphor-icons/react";
+import { Plus, Pulse, X } from "@/components/icons";
 import { Button, Card, CardHeader } from "@/components/ui/primitives";
 import { useLocale, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";

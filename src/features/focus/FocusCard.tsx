@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowCounterClockwise, Brain, CaretDown, Coffee, LinkBreak, LinkSimple, Pause, Play, Timer } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Brain, CaretDown, Coffee, LinkBreak, LinkSimple, Pause, Play, Timer } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo } from "react";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlays";

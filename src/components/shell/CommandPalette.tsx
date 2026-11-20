@@ -27,7 +27,7 @@ import {
   Translate,
   UsersThree,
   type Icon,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { Command } from "cmdk";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";

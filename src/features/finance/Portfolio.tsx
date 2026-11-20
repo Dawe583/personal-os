@@ -1,6 +1,6 @@
 "use client";
 
-import { DownloadSimple, PencilSimple, Plus, Trash, Wallet } from "@phosphor-icons/react";
+import { DownloadSimple, PencilSimple, Plus, Trash, Wallet } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";

@@ -1,6 +1,6 @@
 "use client";
 
-import { MagnifyingGlass, Plus, SidebarSimple } from "@phosphor-icons/react";
+import { MagnifyingGlass, Plus, SidebarSimple } from "@/components/icons";
 import { motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { Kbd } from "@/components/ui/primitives";

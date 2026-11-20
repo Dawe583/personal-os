@@ -1,6 +1,6 @@
 "use client";
 
-import { DotsThreeOutline, Plus } from "@phosphor-icons/react";
+import { DotsThreeOutline, Plus } from "@/components/icons";
 import { motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { Dialog } from "@/components/ui/overlays";

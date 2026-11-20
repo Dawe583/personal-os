@@ -1,6 +1,6 @@
 "use client";
 
-import { MagnifyingGlass } from "@phosphor-icons/react";
+import { MagnifyingGlass } from "@/components/icons";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";

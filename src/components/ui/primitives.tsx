@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "@phosphor-icons/react";
+import { Check } from "@/components/icons";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type HTMLMotionProps } from "motion/react";
 import { useEffect, useId, type ComponentProps, type ReactNode } from "react";
 import { rise, spring, stagger } from "@/lib/motion";

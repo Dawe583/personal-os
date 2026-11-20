@@ -1,6 +1,6 @@
 "use client";
 
-import { Gauge } from "@phosphor-icons/react";
+import { Gauge } from "@/components/icons";
 import { Switch } from "@/components/ui/overlays";
 import { Card, CardHeader } from "@/components/ui/primitives";
 import { useLocale, useT } from "@/lib/i18n";

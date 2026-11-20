@@ -1,6 +1,6 @@
 "use client";
 
-import { Bank, CurrencyBtc, CurrencyCircleDollar, Diamond, Pulse, Stack, Warning } from "@phosphor-icons/react";
+import { Bank, CurrencyBtc, CurrencyCircleDollar, Diamond, Pulse, Stack, Warning } from "@/components/icons";
 import { useId } from "react";
 import { useLocale, useT, type TFunction } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";

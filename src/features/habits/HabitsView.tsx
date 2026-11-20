@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartLine, DotsThree, Flame, GridFour, Minus, PencilSimple, Plus, Target, Trash, Trophy } from "@phosphor-icons/react";
+import { ChartLine, DotsThree, Flame, GridFour, Minus, PencilSimple, Plus, Target, Trash, Trophy } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Page } from "@/components/shell/Page";

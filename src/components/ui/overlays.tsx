@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "@phosphor-icons/react";
+import { X } from "@/components/icons";
 import { Dialog as D, DropdownMenu as M, Switch as S, Tooltip as T } from "radix-ui";
 import type { ComponentProps, ReactNode } from "react";
 import { useT } from "@/lib/i18n";

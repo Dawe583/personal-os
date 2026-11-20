@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDots, Columns, Keyboard, MagnifyingGlass, NotePencil, PlusCircle, Sparkle, type Icon } from "@phosphor-icons/react";
+import { CalendarDots, Columns, Keyboard, MagnifyingGlass, NotePencil, PlusCircle, Sparkle, type Icon } from "@/components/icons";
 import { Dialog } from "@/components/ui/overlays";
 import { Kbd } from "@/components/ui/primitives";
 import { useT } from "@/lib/i18n";

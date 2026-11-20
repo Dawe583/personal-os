@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsClockwise, ChartBar, ChartLine, Warning } from "@phosphor-icons/react";
+import { ArrowsClockwise, ChartBar, ChartLine, Warning } from "@/components/icons";
 import { memo, useState } from "react";
 import { Button, Card, EmptyState, Segmented } from "@/components/ui/primitives";
 import { useLocale, useT } from "@/lib/i18n";

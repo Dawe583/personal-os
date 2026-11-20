@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarBlank, CaretDown, Flag, Star } from "@phosphor-icons/react";
+import { CalendarBlank, CaretDown, Flag, Star } from "@/components/icons";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Badge, CheckCircle } from "@/components/ui/primitives";

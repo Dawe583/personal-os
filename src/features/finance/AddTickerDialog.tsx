@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MagnifyingGlass, Plus } from "@phosphor-icons/react";
+import { Check, MagnifyingGlass, Plus } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";

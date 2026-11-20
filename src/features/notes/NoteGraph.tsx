@@ -1,6 +1,6 @@
 "use client";
 
-import { CornersIn, Graph, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react";
+import { CornersIn, Graph, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@/components/icons";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Button, Card, CardHeader, EmptyState } from "@/components/ui/primitives";
 import { useT } from "@/lib/i18n";
