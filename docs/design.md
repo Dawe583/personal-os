@@ -15,7 +15,7 @@ All tokens are CSS variables in `src/app/globals.css` and are exposed to Tailwin
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| `--bg` | `#f4f4f2` neutral off-white | `#111214` deep graphite |
+| `--bg` | `#f5f5f7` neutral off-white | `#0c0d10` deep graphite |
 | `--fg` / `--fg-muted` / `--fg-subtle` | `#1c1c1e` / `#5f6066` / `#8e8e93` | `#f2f2f4` / `#a9aab2` / `#74757d` |
 | `--glass` | white at 62 % | graphite at 52 % |
 | `--glass-strong` | white at 78 % | graphite at 78 % |
@@ -26,7 +26,7 @@ The accent is defined by hue and chroma (`--accent-h`, `--accent-c`), so one set
 
 Utilities: `glass` (cards, sidebar), `glass-strong` (dock, dialogs, menus, toasts), `glass-soft` (nested tiles). Card radius is 22 px, controls 10 to 12 px.
 
-Type is Inter Variable, bundled with the app so it works offline. Icons are Lucide at 1.8 to 2.2 stroke. Charts are Recharts, coloured from the same tokens.
+Type is Inter Variable, bundled with the app so it works offline. Icons are Phosphor (`@phosphor-icons/react`): `regular` at rest, `duotone` or `fill` for the active item, `bold` for small controls. The Finance module still uses Lucide until its own PR lands. Charts are Recharts, coloured from the same tokens.
 
 ## Accessibility
 
@@ -40,3 +40,15 @@ Type is Inter Variable, bundled with the app so it works offline. Icons are Luci
 `src/components/ui/primitives.tsx`: Button, Card, Input, Textarea, Select, Field, Badge, CheckCircle, Segmented, ProgressRing, ProgressBar, EmptyState, Stat, Kbd.
 `src/components/ui/overlays.tsx`: Dialog (sheet on phones), Menu, Tip, Switch.
 `src/components/shell/`: Sidebar, Dock, Page, CommandPalette, QuickCapture.
+
+## Glass tiers
+
+Two tiers keep blur cheap. `glass` is the card tier: light blur (`--blur-card`), a sheen fading from the top edge. `glass-strong` is the chrome tier for the sidebar, dock, dialogs, Spotlight and toasts: heavy blur (`--blur-chrome`). Both carry a 1px specular top edge (`--specular`, part of `--shadow-glass` and `--shadow-float`) and a hairline rim. `glass-soft` is a nested surface with no blur, so glass never stacks on glass, and `glass-pill` is the raised active item in the sidebar, dock and segmented controls.
+
+## Motion
+
+Spring presets live in `src/lib/motion.ts` (`snappy`, `indicator`, `gentle`, `bouncy`). Active indicators share a `layoutId` (`sidebar-active`, `dock-active`, one per segmented control). `MotionConfig reducedMotion="user"` in `Providers` turns transforms and layout animation off when the system asks for reduced motion.
+
+## Spotlight quick modes
+
+A leading character scopes Cmd/Ctrl+K: `+` adds a task (`!p1` priority, `#project`, trailing `today`/`tomorrow`), `$` jumps to a market (`/finance?symbol=…`), `/` searches notes, `>` runs commands, `?` sends the question to the assistant. Parsing is in `src/lib/spotlight.ts`.

@@ -12,6 +12,12 @@ interface UIState {
   /** Note open in the Notes module. */
   noteId: ID | null;
   moreOpen: boolean;
+  /** Project open in the Tasks module; Quick Capture files new tasks there. */
+  activeProjectId: ID | null;
+  /** Question handed over from Spotlight; the Assistant sends it once it mounts. */
+  pendingPrompt: string | null;
+  setActiveProject: (id: ID | null) => void;
+  askAssistant: (prompt: string | null) => void;
   setPalette: (open: boolean) => void;
   openCapture: (kind?: "task" | "note") => void;
   closeCapture: () => void;
@@ -28,6 +34,10 @@ export const useUI = create<UIState>()((set) => ({
   taskId: null,
   noteId: null,
   moreOpen: false,
+  activeProjectId: null,
+  pendingPrompt: null,
+  setActiveProject: (activeProjectId) => set({ activeProjectId }),
+  askAssistant: (pendingPrompt) => set({ pendingPrompt, paletteOpen: false }),
   setPalette: (paletteOpen) => set({ paletteOpen }),
   openCapture: (kind) => set((s) => ({ captureOpen: true, captureKind: kind ?? s.captureKind, paletteOpen: false })),
   closeCapture: () => set({ captureOpen: false }),

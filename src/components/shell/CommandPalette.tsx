@@ -1,110 +1,301 @@
 "use client";
 
+import {
+  ArrowElbowDownLeft,
+  ArrowsDownUp,
+  ChartLineUp,
+  CheckCircle,
+  CurrencyDollar,
+  Desktop,
+  FileText,
+  MagnifyingGlass,
+  Moon,
+  NotePencil,
+  PlusCircle,
+  SidebarSimple,
+  Sparkle,
+  Sun,
+  TerminalWindow,
+  Translate,
+  type Icon,
+} from "@phosphor-icons/react";
 import { Command } from "cmdk";
-import { CircleCheck, FileText, ListPlus, Moon, NotebookPen, Search, Sun } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { Dialog as D } from "radix-ui";
 import { useRef, useState, type ReactNode } from "react";
-import { Kbd } from "@/components/ui/primitives";
+import { toast } from "sonner";
+import { Badge, Kbd } from "@/components/ui/primitives";
 import { matches, searchNotes } from "@/lib/domain";
-import { useT } from "@/lib/i18n";
+import { formatDue } from "@/lib/format";
+import { useToday } from "@/lib/hooks";
+import { translate, useLocale, useT } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/locales/en";
+import { spring } from "@/lib/motion";
+import { parseCapture, parseSpotlight, searchMarkets, SPOTLIGHT_PREFIXES, type SpotlightMode, type SpotlightPrefix } from "@/lib/spotlight";
 import { resolveTheme, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { NAV, SETTINGS_NAV } from "./nav";
 
 const itemCls =
-  "flex h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm outline-none select-none data-[selected=true]:bg-fill-strong [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-muted";
-const groupCls = "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-fg-subtle [&_[cmdk-group-heading]]:uppercase";
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-1.5 text-sm outline-none select-none transition-colors data-[selected=true]:bg-fill-strong [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-fg-muted data-[selected=true]:[&_svg]:text-accent-text";
+const groupCls = "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-[0.04em] [&_[cmdk-group-heading]]:text-fg-subtle [&_[cmdk-group-heading]]:uppercase";
+
+const MODES: Record<Exclude<SpotlightMode, "search">, { prefix: SpotlightPrefix; icon: Icon; label: MessageKey; placeholder: MessageKey }> = {
+  task: { prefix: "+", icon: PlusCircle, label: "palette.mode.task", placeholder: "palette.placeholder.task" },
+  finance: { prefix: "$", icon: CurrencyDollar, label: "palette.mode.finance", placeholder: "palette.placeholder.finance" },
+  note: { prefix: "/", icon: NotePencil, label: "palette.mode.note", placeholder: "palette.placeholder.note" },
+  command: { prefix: ">", icon: TerminalWindow, label: "palette.mode.command", placeholder: "palette.placeholder.command" },
+  assistant: { prefix: "?", icon: Sparkle, label: "palette.mode.assistant", placeholder: "palette.placeholder.assistant" },
+};
+const MODE_ORDER = Object.keys(MODES) as (keyof typeof MODES)[];
+
+interface Row {
+  key: string;
+  icon: ReactNode;
+  label: ReactNode;
+  meta?: ReactNode;
+  run: () => void;
+}
 
 function PaletteBody() {
   const t = useT();
+  const locale = useLocale();
+  const today = useToday();
   const router = useRouter();
-  const [query, setQuery] = useState("");
+  const [input, setInput] = useState("");
   const tasks = useStore((s) => s.tasks);
   const notes = useStore((s) => s.notes);
+  const projects = useStore((s) => s.projects);
   const theme = useStore((s) => s.settings.theme);
-  const { setPalette, openCapture, openTask, openNote } = useUI.getState();
+  const { setPalette, openCapture, openTask, openNote, askAssistant } = useUI.getState();
 
-  const q = query.trim();
-  const run = (fn: () => void) => () => {
+  const { mode, query: q } = parseSpotlight(input);
+  const close = (fn: () => void) => () => {
     setPalette(false);
     fn();
   };
   const show = (label: string) => !q || matches(label, q);
-  const taskHits = q ? tasks.filter((x) => matches(x.title, q)).slice(0, 6) : [];
-  const noteHits = q ? searchNotes(notes, q).slice(0, 6) : [];
-  const dark = resolveTheme(theme) === "dark";
+  const go = (href: string) => close(() => router.push(href));
+  const goNote = (id: string) => () => {
+    openNote(id);
+    router.push("/notes");
+  };
+  // The Finance module owns its labels; fall back to the plain name if a key is missing.
+  const marketName = (symbol: string, fallback: string) => {
+    const key = `finance.asset.${symbol}`;
+    const label = translate(locale, key as MessageKey);
+    return label === key ? fallback : label;
+  };
 
-  const actions: { label: string; icon: ReactNode; run: () => void }[] = [
-    { label: t("palette.newTask"), icon: <ListPlus />, run: () => openCapture("task") },
-    { label: t("palette.newNote"), icon: <NotebookPen />, run: () => openCapture("note") },
-    {
-      label: dark ? t("palette.lightMode") : t("palette.darkMode"),
-      icon: dark ? <Sun /> : <Moon />,
-      run: run(() => useStore.getState().setSettings({ theme: dark ? "light" : "dark" })),
-    },
-  ].filter((a) => show(a.label));
-  const nav = [...NAV, SETTINGS_NAV].filter((n) => show(t(n.label)));
+  const taskRows = (list: typeof tasks): Row[] =>
+    list.map((x) => ({
+      key: `task-${x.id}`,
+      icon: <CheckCircle weight={x.status === "done" ? "fill" : "regular"} />,
+      label: <span className={x.status === "done" ? "truncate text-fg-subtle line-through" : "truncate"}>{x.title}</span>,
+      run: () => openTask(x.id),
+    }));
+  const noteRows = (list: typeof notes): Row[] =>
+    list.map((n) => ({
+      key: `note-${n.id}`,
+      icon: <FileText />,
+      label: <span className="truncate">{n.title || t("notes.untitled")}</span>,
+      meta: n.tags.length > 0 ? `#${n.tags[0]}` : undefined,
+      run: goNote(n.id),
+    }));
+  const marketRows = (query: string): Row[] =>
+    searchMarkets(query).map((m) => ({
+      key: `market-${m.symbol}`,
+      icon: <ChartLineUp />,
+      label: <span className="truncate">{marketName(m.symbol, m.name)}</span>,
+      meta: <span className="font-mono">{m.symbol}</span>,
+      run: go(`/finance?symbol=${m.symbol}`),
+    }));
+
+  const dark = resolveTheme(theme) === "dark";
+  const setTheme = (next: "light" | "dark" | "system") => close(() => useStore.getState().setSettings({ theme: next }));
+  const otherLocale = locale === "cs" ? "en" : "cs";
+  const commandRows = (all: boolean): Row[] => [
+    { key: "new-task", icon: <PlusCircle />, label: t("palette.newTask"), run: () => openCapture("task") },
+    { key: "new-note", icon: <NotePencil />, label: t("palette.newNote"), run: () => openCapture("note") },
+    ...(all || !dark ? [{ key: "theme-dark", icon: <Moon />, label: t("palette.darkMode"), run: setTheme("dark") }] : []),
+    ...(all || dark ? [{ key: "theme-light", icon: <Sun />, label: t("palette.lightMode"), run: setTheme("light") }] : []),
+    ...(all
+      ? [
+          { key: "theme-system", icon: <Desktop />, label: t("palette.systemTheme"), run: setTheme("system") },
+          {
+            key: "sidebar",
+            icon: <SidebarSimple />,
+            label: t("palette.toggleSidebar"),
+            run: close(() => useStore.getState().setSettings({ sidebarCollapsed: !useStore.getState().settings.sidebarCollapsed })),
+          },
+          {
+            key: "language",
+            icon: <Translate />,
+            label: t("palette.switchLanguage", { language: otherLocale === "cs" ? "Čeština" : "English" }),
+            run: close(() => useStore.getState().setSettings({ locale: otherLocale })),
+          },
+        ]
+      : []),
+  ];
+  const navRows = (): Row[] => [...NAV, SETTINGS_NAV].map((n) => ({ key: `nav-${n.href}`, icon: <n.icon />, label: t(n.label), run: go(n.href) }));
+  const byLabel = (rows: Row[]) => rows.filter((r) => typeof r.label !== "string" || show(r.label));
+
+  const groups: { heading: string; rows: Row[] }[] = [];
+  if (mode === "search") {
+    if (!q) {
+      groups.push({
+        heading: t("palette.modes"),
+        rows: MODE_ORDER.map((m) => {
+          const M = MODES[m];
+          return { key: `mode-${m}`, icon: <M.icon />, label: t(M.label), meta: <Kbd>{M.prefix}</Kbd>, run: () => setInput(`${M.prefix} `) };
+        }),
+      });
+    } else {
+      groups.push({ heading: t("nav.tasks"), rows: taskRows(tasks.filter((x) => matches(x.title, q)).slice(0, 6)) });
+      groups.push({ heading: t("nav.notes"), rows: noteRows(searchNotes(notes, q).slice(0, 6)) });
+      groups.push({ heading: t("palette.markets"), rows: marketRows(q).slice(0, 4) });
+    }
+    groups.push({ heading: t("palette.actions"), rows: byLabel(commandRows(false)) });
+    groups.push({ heading: t("palette.goTo"), rows: byLabel(navRows()) });
+  } else if (mode === "task") {
+    const parsed = parseCapture(q, today);
+    const norm = (s: string) => s.toLocaleLowerCase().replace(/[\s_-]+/g, "");
+    const tagged = parsed.tags.map((tag) => ({ tag, project: projects.find((p) => norm(p.name) === norm(tag)) }));
+    const activeId = useUI.getState().activeProjectId;
+    const project = tagged.find((x) => x.project)?.project ?? projects.find((p) => p.id === activeId);
+    // A tag that names no project stays part of the title.
+    const title = [parsed.title, ...tagged.filter((x) => !x.project).map((x) => `#${x.tag}`)].filter(Boolean).join(" ");
+    const rows: Row[] = [];
+    if (title) {
+      rows.push({
+        key: "add-task",
+        icon: <PlusCircle weight="fill" />,
+        label: <span className="truncate">{t("palette.addTask", { title })}</span>,
+        meta: (
+          <span className="flex items-center gap-1.5">
+            {parsed.due && <Badge>{formatDue(locale, parsed.due, today)}</Badge>}
+            {parsed.priority > 0 && <Badge>{t(`priority.${parsed.priority}`)}</Badge>}
+            {project && <Badge color={project.color}>{project.name}</Badge>}
+          </span>
+        ),
+        run: close(() => {
+          const task = useStore.getState().addTask({ title, priority: parsed.priority, due: parsed.due, projectId: project?.id });
+          toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
+        }),
+      });
+    }
+    rows.push({ key: "open-capture", icon: <NotePencil />, label: t("palette.openCapture"), run: () => openCapture("task") });
+    groups.push({ heading: t("palette.mode.task"), rows });
+  } else if (mode === "note") {
+    const hits = q ? searchNotes(notes, q) : [...notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    groups.push({ heading: t("nav.notes"), rows: noteRows(hits.slice(0, 8)) });
+    if (q) {
+      groups.push({
+        heading: t("palette.actions"),
+        rows: [{ key: "create-note", icon: <NotePencil />, label: <span className="truncate">{t("palette.createNote", { title: q })}</span>, run: () => goNote(useStore.getState().addNote({ title: q }).id)() }],
+      });
+    }
+  } else if (mode === "finance") {
+    groups.push({ heading: t("palette.markets"), rows: marketRows(q) });
+  } else if (mode === "command") {
+    groups.push({ heading: t("palette.actions"), rows: byLabel(commandRows(true)) });
+    groups.push({ heading: t("palette.goTo"), rows: byLabel(navRows()) });
+  } else {
+    groups.push({
+      heading: t("nav.assistant"),
+      rows: [
+        q
+          ? {
+              key: "ask",
+              icon: <Sparkle weight="fill" />,
+              label: <span className="truncate">{t("palette.ask", { prompt: q })}</span>,
+              run: () => {
+                askAssistant(q);
+                router.push("/assistant");
+              },
+            }
+          : { key: "open-assistant", icon: <Sparkle />, label: t("palette.openAssistant"), run: go("/assistant") },
+      ],
+    });
+  }
+
+  const active = mode === "search" ? null : MODES[mode];
+  const ModeIcon = active?.icon ?? MagnifyingGlass;
 
   return (
     <Command shouldFilter={false} loop label={t("shell.search")}>
       <div className="flex h-14 items-center gap-3 border-b border-hairline px-4">
-        <Search className="size-[18px] shrink-0 text-fg-subtle" />
-        <Command.Input value={query} onValueChange={setQuery} placeholder={t("palette.placeholder")} className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-fg-subtle" />
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={mode}
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.6, opacity: 0 }}
+            transition={spring.snappy}
+            className={active ? "icon-tile size-7 shrink-0" : "grid size-7 shrink-0 place-items-center text-fg-subtle"}
+          >
+            <ModeIcon weight={active ? "fill" : "bold"} className="size-[18px]" />
+          </motion.span>
+        </AnimatePresence>
+        <Command.Input
+          value={input}
+          onValueChange={setInput}
+          placeholder={active ? `${active.prefix} ${t(active.placeholder)}` : t("palette.placeholder")}
+          className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-fg-subtle"
+        />
+        {active && <Badge className="hidden bg-accent-soft text-accent-text sm:inline-flex">{t(active.label)}</Badge>}
         <span className="hidden sm:inline-flex"><Kbd>esc</Kbd></span>
       </div>
-      <Command.List label={t("palette.suggestions")} className="max-h-[min(64dvh,520px)] overflow-y-auto p-2">
+      <Command.List label={t("palette.suggestions")} className="max-h-[min(60dvh,480px)] overflow-y-auto p-2">
         <Command.Empty className="px-3 py-8 text-center text-sm text-fg-muted">{t("palette.empty")}</Command.Empty>
-        {taskHits.length > 0 && (
-          <Command.Group heading={t("nav.tasks")} className={groupCls}>
-            {taskHits.map((x) => (
-              <Command.Item key={x.id} value={`task-${x.id}`} onSelect={() => openTask(x.id)} className={itemCls}>
-                <CircleCheck />
-                <span className={x.status === "done" ? "truncate text-fg-subtle line-through" : "truncate"}>{x.title}</span>
-              </Command.Item>
-            ))}
-          </Command.Group>
-        )}
-        {noteHits.length > 0 && (
-          <Command.Group heading={t("nav.notes")} className={groupCls}>
-            {noteHits.map((n) => (
-              <Command.Item
-                key={n.id}
-                value={`note-${n.id}`}
-                onSelect={() => {
-                  openNote(n.id);
-                  router.push("/notes");
-                }}
-                className={itemCls}
-              >
-                <FileText />
-                <span className="truncate">{n.title || t("notes.untitled")}</span>
-                {n.tags.length > 0 && <span className="ml-auto truncate text-xs text-fg-subtle">#{n.tags[0]}</span>}
-              </Command.Item>
-            ))}
-          </Command.Group>
-        )}
-        {actions.length > 0 && (
-          <Command.Group heading={t("palette.actions")} className={groupCls}>
-            {actions.map((a) => (
-              <Command.Item key={a.label} value={`action-${a.label}`} onSelect={a.run} className={itemCls}>
-                {a.icon}
-                {a.label}
-              </Command.Item>
-            ))}
-          </Command.Group>
-        )}
-        {nav.length > 0 && (
-          <Command.Group heading={t("palette.goTo")} className={groupCls}>
-            {nav.map((n) => (
-              <Command.Item key={n.href} value={`nav-${n.href}`} onSelect={run(() => router.push(n.href))} className={itemCls}>
-                <n.icon />
-                {t(n.label)}
-              </Command.Item>
-            ))}
-          </Command.Group>
-        )}
+        {groups
+          .filter((g) => g.rows.length > 0)
+          .map((g) => (
+            <Command.Group key={g.heading} heading={g.heading} className={groupCls}>
+              {g.rows.map((r) => (
+                <Command.Item key={r.key} value={r.key} onSelect={r.run} className={itemCls}>
+                  {r.icon}
+                  <span className="flex min-w-0 flex-1 items-center">{r.label}</span>
+                  {r.meta && <span className="ml-auto shrink-0 text-xs text-fg-subtle">{r.meta}</span>}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          ))}
       </Command.List>
+      <div className="flex h-10 items-center gap-4 border-t border-hairline px-4 text-[11px] text-fg-subtle">
+        <span className="hidden items-center gap-1.5 sm:flex [&_svg]:size-3.5">
+          <ArrowElbowDownLeft weight="bold" />
+          {t("palette.hint.select")}
+        </span>
+        <span className="hidden items-center gap-1.5 sm:flex [&_svg]:size-3.5">
+          <ArrowsDownUp weight="bold" />
+          {t("palette.hint.navigate")}
+        </span>
+        {/* The prefixes double as tap targets, so phones get the quick modes without typing symbols. */}
+        <span className="flex items-center gap-1 sm:ml-auto" role="group" aria-label={t("palette.modes")}>
+          {(Object.keys(SPOTLIGHT_PREFIXES) as SpotlightPrefix[]).map((p) => {
+            const m = SPOTLIGHT_PREFIXES[p];
+            return (
+              <button
+                key={p}
+                type="button"
+                title={t(MODES[m].label)}
+                aria-label={t(MODES[m].label)}
+                aria-pressed={mode === m}
+                onClick={() => setInput(mode === m ? "" : `${p} `)}
+                className={
+                  mode === m
+                    ? "grid h-6 min-w-6 place-items-center rounded-md bg-accent-soft px-1.5 font-mono text-xs font-semibold text-accent-text"
+                    : "grid h-6 min-w-6 place-items-center rounded-md border border-hairline bg-fill px-1.5 font-mono text-xs font-medium text-fg-muted hover:bg-fill-strong"
+                }
+              >
+                {p}
+              </button>
+            );
+          })}
+        </span>
+      </div>
     </Command>
   );
 }
@@ -117,9 +308,9 @@ export function CommandPalette() {
   return (
     <D.Root open={open} onOpenChange={setPalette}>
       <D.Portal>
-        <D.Overlay className="fade-in fixed inset-0 z-50 bg-black/30 dark:bg-black/55" />
+        <D.Overlay className="fade-in fixed inset-0 z-50 bg-black/25 backdrop-blur-[3px] dark:bg-black/55" />
         <D.Content
-          className="glass-strong fixed top-[max(env(safe-area-inset-top),12px)] left-1/2 z-50 w-[calc(100%-24px)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[22px] outline-none sm:top-[14vh]"
+          className="glass-strong spotlight-in fixed top-[max(env(safe-area-inset-top),12px)] left-1/2 z-50 w-[calc(100%-24px)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-[22px] outline-none sm:top-[14vh]"
           aria-describedby={undefined}
           onOpenAutoFocus={() => {
             const active = document.activeElement;

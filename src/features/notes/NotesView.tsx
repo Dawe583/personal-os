@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Bookmark, ExternalLink, Eye, FileText, Link2, NotebookPen, Pencil, Pin, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowSquareOut, BookmarkSimple, Eye, FileText, LinkSimple, MagnifyingGlass, Notebook, PencilSimple, Plus, PushPin, Trash } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -77,12 +77,12 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
           onChange={setMode}
           options={[
             { value: "read", label: t("notes.read"), icon: <Eye /> },
-            { value: "write", label: t("notes.write"), icon: <Pencil /> },
+            { value: "write", label: t("notes.write"), icon: <PencilSimple /> },
           ]}
         />
         <span className="ml-auto hidden text-xs text-fg-subtle sm:block">{formatRelativeTime(locale, note.updatedAt)}</span>
         <Button variant="ghost" size="icon-sm" aria-pressed={!!note.pinned} aria-label={note.pinned ? t("notes.unpin") : t("notes.pin")} onClick={() => updateNote(note.id, { pinned: !note.pinned })} className={cn("ml-auto sm:ml-0", note.pinned && "text-accent-text")}>
-          <Pin fill={note.pinned ? "currentColor" : "none"} />
+          <PushPin weight={note.pinned ? "fill" : "regular"} />
         </Button>
         <Button
           variant="ghost"
@@ -94,7 +94,7 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
             toast(t("notes.deleted"), { action: { label: t("common.undo"), onClick: () => restoreNote(note) } });
           }}
         >
-          <Trash2 />
+          <Trash />
         </Button>
       </div>
 
@@ -109,7 +109,7 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
 
       {(mode === "write" || note.url) && (
         <div className="flex items-center gap-2">
-          <Link2 className="size-4 shrink-0 text-fg-subtle" />
+          <LinkSimple className="size-4 shrink-0 text-fg-subtle" />
           {mode === "write" ? (
             <div className="min-w-0 flex-1">
               <Input type="url" inputMode="url" value={urlDraft} onChange={(e) => drafts.setUrl(e.target.value)} onBlur={drafts.commitUrl} placeholder={t("notes.urlPlaceholder")} aria-label={t("notes.urlPlaceholder")} aria-invalid={urlError} aria-describedby={urlError ? "bookmark-url-error" : undefined} className="h-9" />
@@ -118,7 +118,7 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
           ) : (
             <a href={/^https?:/i.test(note.url!) ? note.url : undefined} target="_blank" rel="noreferrer noopener" className="flex min-w-0 items-center gap-1.5 text-sm text-accent-text hover:underline">
               <span className="truncate">{note.url}</span>
-              <ExternalLink className="size-3.5 shrink-0" />
+              <ArrowSquareOut className="size-3.5 shrink-0" />
             </a>
           )}
         </div>
@@ -220,7 +220,7 @@ export function NotesView() {
       <div className="grid gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className={cn("flex min-w-0 flex-col gap-3", selected && "hidden lg:flex")}>
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-fg-subtle" />
+            <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-fg-subtle" />
             <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("notes.search")} aria-label={t("notes.search")} className="glass h-11 pl-10" />
           </div>
           {tags.length > 0 && (
@@ -241,7 +241,7 @@ export function NotesView() {
           <Card className="p-2">
             {list.length === 0 ? (
               <EmptyState
-                icon={<NotebookPen />}
+                icon={<Notebook />}
                 title={query || activeTag ? t("notes.noResults") : t("notes.empty")}
                 hint={query || activeTag ? undefined : t("notes.emptyHint")}
                 action={
@@ -262,9 +262,9 @@ export function NotesView() {
                       className={cn("flex w-full flex-col gap-1 rounded-2xl px-3.5 py-3 text-left transition-colors", n.id === noteId ? "bg-fill-strong" : "hover:bg-fill")}
                     >
                       <span className="flex items-center gap-2">
-                        {n.url && <Bookmark className="size-3.5 shrink-0 text-accent-text" />}
+                        {n.url && <BookmarkSimple className="size-3.5 shrink-0 text-accent-text" />}
                         <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium">{n.title || t("notes.untitled")}</span>
-                        {n.pinned && <Pin className="size-3.5 shrink-0 text-fg-subtle" fill="currentColor" />}
+                        {n.pinned && <PushPin className="size-3.5 shrink-0 text-fg-subtle" weight="fill" />}
                       </span>
                       <span className="line-clamp-2 text-[13px] leading-snug text-fg-muted">{preview(n)}</span>
                       <span className="flex items-center gap-2 text-[11.5px] text-fg-subtle">

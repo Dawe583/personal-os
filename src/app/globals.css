@@ -3,28 +3,37 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Design tokens: Apple-style adaptive glass. Light is neutral off-white, dark is deep graphite. */
+/*
+ * Design tokens: Apple-style adaptive glass. Light is neutral off-white (#F5F5F7), dark is deep graphite (#0C0D10).
+ * Two glass tiers: `glass` is the card tier (light blur, cheap to repeat), `glass-strong` is the chrome tier
+ * (sidebar, dock, dialogs, Spotlight, toasts: heavy blur). Both carry a 1px specular top edge and a hairline rim.
+ */
 :root {
   color-scheme: light;
   --accent-h: 252;
   --accent-c: 0.1;
 
-  --bg: #f4f4f2;
-  --bg-elevated: #fbfbfa;
-  --fg: #1c1c1e;
-  --fg-muted: #5f6066;
-  --fg-subtle: #66666d;
+  --bg: #f5f5f7;
+  --bg-elevated: #fcfcfd;
+  --fg: #1d1d1f;
+  --fg-muted: #55565c;
+  --fg-subtle: #63646b;
 
-  --glass: rgb(255 255 255 / 0.62);
-  --glass-strong: rgb(255 255 255 / 0.78);
-  --glass-soft: rgb(255 255 255 / 0.4);
-  --glass-border: rgb(255 255 255 / 0.75);
+  --glass: rgb(255 255 255 / 0.6);
+  --glass-strong: rgb(255 255 255 / 0.76);
+  --glass-soft: rgb(255 255 255 / 0.42);
+  --glass-border: rgb(255 255 255 / 0.6);
+  --specular: rgb(255 255 255 / 0.95);
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 42%);
   --hairline: rgb(20 20 25 / 0.08);
   --hairline-strong: rgb(20 20 25 / 0.14);
   --fill: rgb(30 30 40 / 0.05);
   --fill-strong: rgb(30 30 40 / 0.09);
-  --shadow-glass: 0 1px 1px rgb(0 0 0 / 0.02), 0 8px 28px -12px rgb(30 35 60 / 0.14);
-  --shadow-float: 0 2px 4px rgb(0 0 0 / 0.04), 0 24px 60px -20px rgb(30 35 60 / 0.28);
+  --shadow-glass: inset 0 1px 0 var(--specular), 0 1px 2px rgb(0 0 0 / 0.03), 0 10px 30px -14px rgb(30 35 60 / 0.16);
+  --shadow-float: inset 0 1px 0 var(--specular), 0 2px 6px rgb(0 0 0 / 0.05), 0 28px 64px -22px rgb(30 35 60 / 0.3);
+  --shadow-pill: inset 0 1px 0 var(--specular), 0 1px 3px rgb(0 0 0 / 0.1), 0 0 0 0.5px var(--hairline-strong);
+  --blur-card: 18px;
+  --blur-chrome: 44px;
 
   --accent: oklch(0.56 var(--accent-c) var(--accent-h));
   --accent-fg: #ffffff;
@@ -46,22 +55,25 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111214;
-  --bg-elevated: #1a1b1e;
-  --fg: #f2f2f4;
-  --fg-muted: #a9aab2;
-  --fg-subtle: #a0a1aa;
+  --bg: #0c0d10;
+  --bg-elevated: #17181c;
+  --fg: #f5f5f7;
+  --fg-muted: #b0b1ba;
+  --fg-subtle: #a3a4ae;
 
-  --glass: rgb(44 45 50 / 0.52);
-  --glass-strong: rgb(40 41 46 / 0.78);
-  --glass-soft: rgb(50 51 57 / 0.32);
-  --glass-border: rgb(255 255 255 / 0.09);
+  --glass: rgb(38 40 47 / 0.5);
+  --glass-strong: rgb(30 32 38 / 0.74);
+  --glass-soft: rgb(48 50 58 / 0.3);
+  --glass-border: rgb(255 255 255 / 0.07);
+  --specular: rgb(255 255 255 / 0.13);
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0) 38%);
   --hairline: rgb(255 255 255 / 0.07);
   --hairline-strong: rgb(255 255 255 / 0.13);
   --fill: rgb(255 255 255 / 0.055);
   --fill-strong: rgb(255 255 255 / 0.1);
-  --shadow-glass: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -14px rgb(0 0 0 / 0.55);
-  --shadow-float: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 28px 70px -20px rgb(0 0 0 / 0.75);
+  --shadow-glass: inset 0 1px 0 var(--specular), 0 14px 34px -16px rgb(0 0 0 / 0.6);
+  --shadow-float: inset 0 1px 0 var(--specular), 0 30px 72px -20px rgb(0 0 0 / 0.8);
+  --shadow-pill: inset 0 1px 0 var(--specular), 0 1px 3px rgb(0 0 0 / 0.35), 0 0 0 0.5px var(--hairline-strong);
 
   --accent: oklch(0.72 var(--accent-c) var(--accent-h));
   --accent-fg: #101114;
@@ -72,9 +84,9 @@
   --warning: #e5b567;
   --danger: #f08a84;
 
-  --blob-1: oklch(0.42 0.07 var(--accent-h) / 0.42);
-  --blob-2: oklch(0.36 0.04 60 / 0.3);
-  --blob-3: oklch(0.36 0.05 320 / 0.28);
+  --blob-1: oklch(0.4 0.08 var(--accent-h) / 0.44);
+  --blob-2: oklch(0.34 0.045 60 / 0.3);
+  --blob-3: oklch(0.34 0.06 320 / 0.3);
 }
 
 @theme inline {
@@ -103,6 +115,7 @@
   --radius-card: var(--radius-card);
   --shadow-glass: var(--shadow-glass);
   --shadow-float: var(--shadow-float);
+  --shadow-pill: var(--shadow-pill);
 }
 
 @layer base {
@@ -121,6 +134,9 @@
     font-family: var(--font-sans);
     font-feature-settings: "cv11", "ss01", "calt";
     letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     overscroll-behavior-y: none;
   }
   ::selection {
@@ -144,23 +160,40 @@
   }
 }
 
+/* Card tier: light blur, sheen fading from the top edge, specular line, hairline rim. */
 @utility glass {
-  background: var(--glass);
+  background: var(--glass-sheen), var(--glass);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-glass), 0 0 0 0.5px var(--hairline);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
-  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--blur-card)) saturate(160%);
+  backdrop-filter: blur(var(--blur-card)) saturate(160%);
 }
+/* Chrome tier: sidebar, dock, dialogs, Spotlight and toasts. Heavy blur, so keep it to a few surfaces. */
 @utility glass-strong {
-  background: var(--glass-strong);
+  background: var(--glass-sheen), var(--glass-strong);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-float), 0 0 0 0.5px var(--hairline-strong);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
-  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(180%);
+  backdrop-filter: blur(var(--blur-chrome)) saturate(180%);
 }
+/* Nested surface inside a card: no blur of its own, so glass never stacks on glass. */
 @utility glass-soft {
   background: var(--glass-soft);
   border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 var(--specular);
+}
+/* Raised pill for the active item in the sidebar, dock and segmented controls. */
+@utility glass-pill {
+  background: var(--glass-strong);
+  box-shadow: var(--shadow-pill);
+}
+@utility icon-tile {
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 1px 0 var(--specular);
 }
 @utility tabular {
   font-variant-numeric: tabular-nums;
@@ -245,7 +278,7 @@
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root { --glass: var(--bg-elevated); --glass-strong: var(--bg-elevated); --glass-soft: var(--bg-elevated); }
+  :root { --glass: var(--bg-elevated); --glass-strong: var(--bg-elevated); --glass-soft: var(--bg-elevated); --glass-sheen: none; --blur-card: 0px; --blur-chrome: 0px; }
 }
 
 @keyframes pop-in {
@@ -265,3 +298,8 @@
   .pop-in { animation: pop-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1); }
 }
 .fade-in { animation: fade-in 0.18s ease-out; }
+@keyframes spotlight-in {
+  from { opacity: 0; scale: 0.98; }
+  to { opacity: 1; scale: 1; }
+}
+.spotlight-in { animation: spotlight-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1); }

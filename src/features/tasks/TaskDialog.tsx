@@ -1,6 +1,6 @@
 "use client";
 
-import { Star, Trash2 } from "lucide-react";
+import { Star, Trash } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
 import { Button, Field, Input, Segmented, Select, Textarea } from "@/components/ui/primitives";
@@ -108,7 +108,7 @@ export function TaskDialog() {
                 toast(t("tasks.deleted"), { action: { label: t("common.undo"), onClick: () => restoreTask(task) } });
               }}
             >
-              <Trash2 />
+              <Trash />
               {t("common.delete")}
             </Button>
             <div className="flex gap-2">
@@ -121,7 +121,7 @@ export function TaskDialog() {
                   }}
                   className={cn(task.focus === today && "text-warning")}
                 >
-                  <Star fill={task.focus === today ? "currentColor" : "none"} />
+                  <Star weight={task.focus === today ? "fill" : "regular"} />
                   {t("today.priorityShort")}
                 </Button>
               )}

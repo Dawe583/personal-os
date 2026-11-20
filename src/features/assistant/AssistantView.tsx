@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, CalendarCheck, Check, Cpu, FileText, Inbox, ListTree, ListTodo, Sparkles, Trash2, Trophy, X } from "lucide-react";
+import { ArrowUp, CalendarCheck, Check, CheckSquareOffset, Cpu, FileText, Sparkle, Trash, Tray, TreeStructure, Trophy, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -13,13 +13,14 @@ import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
 import { useStore } from "@/lib/store";
+import { useUI } from "@/lib/ui";
 import type { ChatAction, ChatMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const PROMPTS: { label: MessageKey; prompt: MessageKey; icon: typeof Sparkles }[] = [
+const PROMPTS: { label: MessageKey; prompt: MessageKey; icon: typeof Sparkle }[] = [
   { label: "assistant.prompt.summary", prompt: "assistant.prompt.summary.text", icon: CalendarCheck },
-  { label: "assistant.prompt.triage", prompt: "assistant.prompt.triage.text", icon: Inbox },
-  { label: "assistant.prompt.breakdown", prompt: "assistant.prompt.breakdown.text", icon: ListTree },
+  { label: "assistant.prompt.triage", prompt: "assistant.prompt.triage.text", icon: Tray },
+  { label: "assistant.prompt.breakdown", prompt: "assistant.prompt.breakdown.text", icon: TreeStructure },
   { label: "assistant.prompt.week", prompt: "assistant.prompt.week.text", icon: Trophy },
 ];
 
@@ -44,7 +45,7 @@ function ActionCard({ action, onApply, onDismiss }: { action: ChatAction; onAppl
   const today = useToday();
   const status = action.status ?? "proposed";
   const project = useStore((s) => s.projects.find((p) => p.id === action.projectId));
-  const Icon = action.type === "add_note" ? FileText : ListTodo;
+  const Icon = action.type === "add_note" ? FileText : CheckSquareOffset;
   return (
     <div className={cn("glass-soft flex flex-wrap items-center gap-3 rounded-2xl py-2 pr-2 pl-3.5", status === "dismissed" && "opacity-50")}>
       <Icon className="size-4 shrink-0 text-fg-muted" />
@@ -109,6 +110,20 @@ export function AssistantView() {
     setBusy(false);
   };
 
+  // A question typed into Spotlight (`? …`) arrives here and is sent once.
+  const pending = useUI((s) => s.pendingPrompt);
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+  useEffect(() => {
+    // Take the prompt from the store, not the render: a repeated effect run must find it already taken.
+    const prompt = useUI.getState().pendingPrompt;
+    if (!prompt) return;
+    useUI.getState().askAssistant(null);
+    void sendRef.current(prompt);
+  }, [pending]);
+
   const setAction = (message: ChatMessage, index: number, status: ChatAction["status"]) => {
     const action = message.actions?.[index];
     if (!action || action.status !== "proposed") return;
@@ -126,7 +141,7 @@ export function AssistantView() {
       actions={
         chat.length > 0 ? (
           <Button variant="ghost" onClick={clearChat}>
-            <Trash2 />
+            <Trash />
             <span className="hidden sm:inline">{t("assistant.clear")}</span>
           </Button>
         ) : undefined
@@ -136,7 +151,7 @@ export function AssistantView() {
         {chat.length === 0 && (
           <Card className="flex flex-col items-center gap-3 py-10 text-center">
             <div className="grid size-14 place-items-center rounded-[20px] bg-accent-soft text-accent-text">
-              <Sparkles className="size-7" />
+              <Sparkle className="size-7" />
             </div>
             <h2 className="text-xl font-semibold tracking-tight">{t("assistant.welcome")}</h2>
             <p className="max-w-md text-sm text-fg-muted">{t("assistant.welcomeHint")}</p>
@@ -209,7 +224,7 @@ export function AssistantView() {
               className="max-h-40 min-h-10 flex-1 [field-sizing:content] border-transparent bg-transparent px-0 py-2 text-[15px] focus:border-transparent"
             />
             <Button type="submit" variant="primary" size="icon" disabled={!input.trim() || busy} aria-label={t("assistant.send")} className="rounded-full">
-              <ArrowUp strokeWidth={2.4} />
+              <ArrowUp weight="bold" />
             </Button>
           </form>
         </div>

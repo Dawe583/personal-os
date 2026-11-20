@@ -106,6 +106,8 @@ export interface Settings {
   weekStartsOn: 0 | 1;
   openTerminalUrl: string;
   sidebarCollapsed: boolean;
+  /** Layout last used in Tasks, so it survives a reload. */
+  tasksView: "list" | "board";
 }
 
 export interface AppData {
