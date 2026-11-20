@@ -41,10 +41,10 @@ export function IndicatorReadouts({ history, readouts, className }: { history: H
   };
 
   return (
-    <Card className={cn("@container", className)}>
+    <Card className={className}>
       <CardHeader icon={<Gauge />} title={t("finance.readouts")} />
       <p className="-mt-2 mb-3.5 text-[12.5px] text-fg-muted">{history ? t("finance.readoutsHint", { interval: t(`finance.interval.${history.interval}`).toLocaleLowerCase(locale) }) : t("finance.loading")}</p>
-      <ul className="grid grid-cols-1 gap-2.5 @[17rem]:grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-5">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2.5">
         {ORDER.map((id) => {
           const readout = readouts?.[id];
           const noVolume = (id === "volume" || id === "vwap") && history !== null && !history.hasVolume;
