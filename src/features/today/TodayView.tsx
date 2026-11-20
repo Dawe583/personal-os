@@ -132,7 +132,7 @@ export function TodayView() {
               {focus.map((task, i) => (
                 <motion.li key={task.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="glass-soft flex items-center gap-2 rounded-2xl pl-3.5">
                   <span className="tabular w-3 text-sm font-semibold text-fg-subtle">{i + 1}</span>
-                  <TaskRow task={task} today={today} className="min-w-0 flex-1 hover:bg-transparent" />
+                  <TaskRow task={task} today={today} stacked className="min-w-0 flex-1 hover:bg-transparent" />
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -173,7 +173,7 @@ export function TodayView() {
           <div className="-mx-2.5 flex flex-col">
             {agenda.length === 0 && <p className="px-2.5 py-3 text-sm text-fg-muted">{t("today.agendaEmpty")}</p>}
             {agenda.slice(0, 6).map((task) => (
-              <TaskRow key={task.id} task={task} today={today} />
+              <TaskRow key={task.id} task={task} today={today} stacked />
             ))}
             {agenda.length > 6 && (
               <Link href="/tasks" className="px-2.5 py-2 text-[13px] font-medium text-accent-text hover:underline">
