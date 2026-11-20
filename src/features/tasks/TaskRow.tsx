@@ -1,15 +1,18 @@
 "use client";
 
-import { CalendarBlank, Flag, Star } from "@phosphor-icons/react";
+import { CalendarBlank, CaretDown, Flag, Star } from "@phosphor-icons/react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Badge, CheckCircle } from "@/components/ui/primitives";
 import { dueLabelKind } from "@/lib/dates";
+import { subtaskProgress } from "@/lib/domain";
 import { formatDue } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { DayKey, Priority, Task, TaskStatus } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { RecurrenceBadge, SubtaskChecklist, SubtaskCount } from "./Subtasks";
 
 export const PRIORITY_COLOR: Record<Priority, string> = {
   0: "var(--fg-subtle)",
@@ -32,11 +35,13 @@ export function DueBadge({ due, today, done }: { due?: DayKey; today: DayKey; do
 
 export function useTaskCompletionToast() {
   const t = useT();
-  return (task: Task, status: TaskStatus) => {
+  const locale = useLocale();
+  /** `task` is the task before the change; `next` is the occurrence the change filed for a repeating task. */
+  return (task: Task, status: TaskStatus, next?: Task) => {
     if (status === "done" && task.status !== "done") {
       toast(t("tasks.completed"), {
-        description: task.title,
-        action: { label: t("common.undo"), onClick: () => useStore.getState().setStatus(task.id, task.status) },
+        description: next?.due ? `${task.title} · ${t("tasks.nextOccurrence", { date: formatDue(locale, next.due) })}` : task.title,
+        action: { label: t("common.undo"), onClick: () => useStore.getState().undoCompletion(task, next?.id) },
       });
     }
   };
@@ -45,8 +50,8 @@ export function useTaskCompletionToast() {
 export function useToggleTask() {
   const notifyCompletion = useTaskCompletionToast();
   return (task: Task) => {
-    useStore.getState().toggleTask(task.id);
-    notifyCompletion(task, task.status === "done" ? "todo" : "done");
+    const next = useStore.getState().toggleTask(task.id);
+    notifyCompletion(task, task.status === "done" ? "todo" : "done", next);
   };
 }
 
@@ -73,40 +78,56 @@ export function TaskRow({
   const toggle = useToggleTask();
   const done = task.status === "done";
   const focused = task.focus === today;
+  const progress = subtaskProgress(task);
+  const [expanded, setExpanded] = useState(false);
+  const checklistId = useId();
 
   return (
-    <div
-      className={cn(
-        "group/row flex min-h-12 items-center gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-fill",
-        className,
-      )}
-    >
-      <CheckCircle checked={done} onChange={() => toggle(task)} label={done ? t("tasks.markTodo") : t("tasks.markDone")} color={task.priority >= 2 ? PRIORITY_COLOR[task.priority] : undefined} />
-      <button type="button" onClick={() => openTask(task.id)} className={cn("flex min-w-0 flex-1 flex-col items-start gap-1 text-left", !stacked && "sm:flex-row sm:items-center sm:gap-3")}>
-        <span className={cn("min-w-0 max-w-full flex-1 text-[14.5px] leading-snug wrap-anywhere", !stacked && "sm:truncate", done && "text-fg-subtle line-through decoration-fg-subtle/50")}>{task.title}</span>
-        <span className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
-          {task.priority > 0 && !done && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} weight="fill" aria-label={t(`priority.${task.priority}`)} />}
-          {showProject && project && <Badge color={project.color}>{project.name}</Badge>}
-          <DueBadge due={task.due} today={today} done={done} />
-        </span>
-      </button>
-      {showFocus && (!done || focused) && (
-        <button
-          type="button"
-          aria-pressed={focused}
-          aria-label={focused ? t("today.unfocus") : t("today.focus")}
-          title={focused ? t("today.unfocus") : t("today.focus")}
-          onClick={() => {
-            if (!toggleFocus(task.id)) toast(t("today.focusFull"));
-          }}
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-lg transition-[opacity,color] hover:bg-fill-strong",
-            focused ? "text-warning" : "text-fg-subtle opacity-100 hover:text-fg sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100",
-          )}
-        >
-          <Star className="size-4" weight={focused ? "fill" : "regular"} />
+    <div className={cn("group/row rounded-xl transition-colors hover:bg-fill", className)}>
+      <div className="flex min-h-12 items-center gap-3 px-2.5 py-2">
+        <CheckCircle checked={done} onChange={() => toggle(task)} label={done ? t("tasks.markTodo") : t("tasks.markDone")} color={task.priority >= 2 ? PRIORITY_COLOR[task.priority] : undefined} />
+        <button type="button" onClick={() => openTask(task.id)} className={cn("flex min-w-0 flex-1 flex-col items-start gap-1 text-left", !stacked && "sm:flex-row sm:items-center sm:gap-3")}>
+          <span className={cn("min-w-0 max-w-full flex-1 text-[14.5px] leading-snug wrap-anywhere", !stacked && "sm:truncate", done && "text-fg-subtle line-through decoration-fg-subtle/50")}>{task.title}</span>
+          <span className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
+            {task.priority > 0 && !done && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} weight="fill" aria-label={t(`priority.${task.priority}`)} />}
+            {showProject && project && <Badge color={project.color}>{project.name}</Badge>}
+            <DueBadge due={task.due} today={today} done={done} />
+            <RecurrenceBadge task={task} />
+          </span>
         </button>
-      )}
+        {progress && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={checklistId}
+            aria-label={expanded ? t("tasks.subtasksHide") : t("tasks.subtasksShow")}
+            title={expanded ? t("tasks.subtasksHide") : t("tasks.subtasksShow")}
+            onClick={() => setExpanded((v) => !v)}
+            className={cn("flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11.5px] font-medium text-fg-muted transition-colors hover:bg-fill-strong hover:text-fg", expanded && "bg-fill-strong text-fg")}
+          >
+            <SubtaskCount task={task} />
+            <CaretDown className={cn("size-3 transition-transform", expanded && "rotate-180")} />
+          </button>
+        )}
+        {showFocus && (!done || focused) && (
+          <button
+            type="button"
+            aria-pressed={focused}
+            aria-label={focused ? t("today.unfocus") : t("today.focus")}
+            title={focused ? t("today.unfocus") : t("today.focus")}
+            onClick={() => {
+              if (!toggleFocus(task.id)) toast(t("today.focusFull"));
+            }}
+            className={cn(
+              "grid size-8 shrink-0 place-items-center rounded-lg transition-[opacity,color] hover:bg-fill-strong",
+              focused ? "text-warning" : "text-fg-subtle opacity-100 hover:text-fg sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100",
+            )}
+          >
+            <Star className="size-4" weight={focused ? "fill" : "regular"} />
+          </button>
+        )}
+      </div>
+      {progress && expanded && <SubtaskChecklist task={task} id={checklistId} className="pr-2.5 pb-2 pl-[46px]" />}
     </div>
   );
 }

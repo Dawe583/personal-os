@@ -1,4 +1,4 @@
-import type { DayKey, Habit } from "./types";
+import type { DayKey, Habit, Recurrence } from "./types";
 
 export function dayKey(d: Date = new Date()): DayKey {
   const y = d.getFullYear();
@@ -16,6 +16,35 @@ export function addDays(key: DayKey, n: number): DayKey {
   const d = fromDayKey(key);
   d.setDate(d.getDate() + n);
   return dayKey(d);
+}
+
+/** Same day of the month `n` months later, or that month's last day when it is shorter. */
+export function addMonthsClamped(key: DayKey, n: number): DayKey {
+  const [y, m, d] = key.split("-").map(Number);
+  const lastDay = new Date(y, m - 1 + n + 1, 0).getDate();
+  return dayKey(new Date(y, m - 1 + n, Math.min(d, lastDay)));
+}
+
+/**
+ * Due date of the occurrence that follows a repeating task completed on `today`.
+ * It keeps the rhythm of the old due date (same weekday, same day of the month) and always lands after `today`,
+ * so finishing a long-overdue task does not file another overdue one.
+ */
+export function nextDue(recurrence: Recurrence | null | undefined, due: DayKey | undefined, today: DayKey = dayKey()): DayKey | undefined {
+  if (!recurrence || recurrence === "none") return undefined;
+  const base = due ?? today;
+  if (recurrence === "monthly") {
+    let n = 1;
+    while (addMonthsClamped(base, n) <= today) n++;
+    return addMonthsClamped(base, n);
+  }
+  if (recurrence === "weekly") {
+    const behind = base < today ? Math.floor(diffDays(today, base) / 7) * 7 : 0;
+    return addDays(base, behind + 7);
+  }
+  let next = addDays(base < today ? today : base, 1);
+  if (recurrence === "weekdays") while (weekdayOf(next) === 0 || weekdayOf(next) === 6) next = addDays(next, 1);
+  return next;
 }
 
 export function diffDays(a: DayKey, b: DayKey): number {

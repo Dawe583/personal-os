@@ -29,6 +29,19 @@ public/                   service worker, web app manifest, icons
 - Several open tabs stay consistent: a tab saves at once when it loses focus and announces the save on a `BroadcastChannel`; the other tabs reload the saved copy before they can edit a stale one. This is last-write-wins on the whole workspace, not a merge, which is enough for one person switching tabs and is what the sync layer will replace.
 - Backups are a single JSON file (Settings → Backup); imports are validated before they replace anything.
 
+## Subtasks and repeating tasks
+
+- A task may carry `subtasks` (`{ id, title, done }`) and a `recurrence` (`daily`, `weekdays`, `weekly`, `monthly`; missing or `none` means it does not repeat). Both are optional, so workspaces and backups written before they existed load unchanged.
+- Completing a repeating task, from a checkbox, the task dialog or a board drop, goes through `rollOver` in `lib/domain.ts`: it files the next occurrence (same title, note, priority, project and recurrence, checklist cleared) and the finished one stops repeating, so reopening and completing it again cannot file a duplicate. Undo in the completion toast restores the task and removes the occurrence it filed.
+- `nextDue` in `lib/dates.ts` keeps the rhythm of the old due date (same weekday, same day of the month, clamped to shorter months) and always lands after today, so finishing a long-overdue task does not file another overdue one.
+- Backup version 4 validates both fields per task; versions 1 to 3 still restore.
+
+## Note templates, link autocomplete and export
+
+- `features/notes/templates.ts` holds the four templates in Czech and English. A day has one daily note, so picking that template again opens it; the others get a title no note has yet, which keeps `[[links]]` unambiguous.
+- `features/notes/wikilink.ts` finds the unfinished `[[link` at the caret (never inside code), ranks the notes to offer and inserts `[[Title]]`. `caret.ts` measures where the popover goes.
+- `features/notes/export.ts` writes one note as Markdown with YAML frontmatter (`title`, `tags`, `updatedAt`, and `url` for a bookmark).
+
 ## Focus timer and calendar
 
 - `lib/focus.ts` holds the timer rules as pure functions (25 / 5 / 15 minute presets, start, pause, reset, finishing a session, the long break after every fourth one). The clock counts down from a stored deadline, so it stays right across reloads and sleeping tabs.

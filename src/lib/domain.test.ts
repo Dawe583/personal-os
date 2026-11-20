@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allTags, backlinksOf, completedPerDay, createTask, extractLinks, findNoteByTitle, focusTasks, isAppData, moveTask, parseTags, patchGoal, searchNotes, setTaskStatus, suggestNext, toggleFocus, toggleHabitDay } from "./domain";
+import { addSubtask, allTags, backlinksOf, changeStatus, completedPerDay, createTask, extractLinks, findNoteByTitle, focusTasks, isAppData, isRecurring, moveTask, nextOccurrence, parseTags, patchGoal, patchSubtask, removeSubtask, rollOver, searchNotes, setTaskStatus, subtaskProgress, suggestNext, toggleFocus, toggleHabitDay, undoCompletion } from "./domain";
 import { emptyData, seedData } from "./seed";
 import type { Goal, Note, Task } from "./types";
 
@@ -180,5 +180,89 @@ describe("workspace data", () => {
       if (link === "Název poznámky" || link === "Note title") continue;
       expect(findNoteByTitle(data.notes, link), `${n.title} → ${link}`).toBeDefined();
     }
+  });
+});
+
+describe("subtasks", () => {
+  it("adds, renames, toggles and removes checklist items and counts progress", () => {
+    let t = task("a");
+    expect(subtaskProgress(t)).toBeNull();
+    expect(addSubtask(t, "   ")).toBe(t);
+    t = addSubtask(addSubtask(t, "  Buy milk "), "Call Jana");
+    expect(t.subtasks?.map((s) => [s.title, s.done])).toEqual([["Buy milk", false], ["Call Jana", false]]);
+    const [first, second] = t.subtasks!;
+    t = patchSubtask(patchSubtask(t, first.id, { done: true }), second.id, { title: "Call Petr" });
+    expect(subtaskProgress(t)).toEqual({ done: 1, total: 2 });
+    expect(t.subtasks?.[1]).toEqual({ id: second.id, title: "Call Petr", done: false });
+    t = removeSubtask(t, first.id);
+    expect(subtaskProgress(t)).toEqual({ done: 0, total: 1 });
+    expect(removeSubtask(t, second.id).subtasks).toBeUndefined();
+  });
+});
+
+describe("repeating tasks", () => {
+  const repeating = task("r", {
+    title: "Water the plants",
+    note: "Balcony too",
+    priority: 2,
+    projectId: "home",
+    due: TODAY,
+    focus: TODAY,
+    recurrence: "weekly",
+    subtasks: [{ id: "s1", title: "Ficus", done: true }, { id: "s2", title: "Basil", done: false }],
+  });
+
+  it("treats a missing recurrence and \"none\" the same", () => {
+    expect(isRecurring(task("a"))).toBe(false);
+    expect(isRecurring(task("a", { recurrence: "none" }))).toBe(false);
+    expect(isRecurring(repeating)).toBe(true);
+    expect(nextOccurrence([], task("a", { recurrence: "none" }), NOW)).toBeUndefined();
+  });
+
+  it("files the next occurrence with the next due date and a cleared checklist", () => {
+    const { tasks, next } = changeStatus([task("x", { order: 3 }), repeating], "r", "done", NOW);
+    expect(next).toMatchObject({ title: "Water the plants", note: "Balcony too", priority: 2, projectId: "home", status: "todo", due: "2026-11-26", recurrence: "weekly", order: 4 });
+    expect(next?.id).not.toBe("r");
+    expect(next?.focus).toBeUndefined();
+    expect(next?.completedAt).toBeUndefined();
+    expect(next?.subtasks?.map((s) => [s.title, s.done])).toEqual([["Ficus", false], ["Basil", false]]);
+    expect(next?.subtasks?.some((s) => s.id === "s1" || s.id === "s2")).toBe(false);
+    expect(tasks).toHaveLength(3);
+    // The finished occurrence keeps its checklist as it was and stops repeating.
+    const done = tasks.find((t) => t.id === "r")!;
+    expect(done).toMatchObject({ status: "done", completedAt: NOW.toISOString(), subtasks: repeating.subtasks });
+    expect(isRecurring(done)).toBe(false);
+  });
+
+  it("does not file a second occurrence when a finished task is reopened and completed again", () => {
+    const first = changeStatus([repeating], "r", "done", NOW);
+    const reopened = changeStatus(first.tasks, "r", "todo", NOW);
+    expect(reopened.next).toBeUndefined();
+    const again = changeStatus(reopened.tasks, "r", "done", NOW);
+    expect(again.next).toBeUndefined();
+    expect(again.tasks).toHaveLength(2);
+  });
+
+  it("leaves ordinary tasks and other status changes alone", () => {
+    expect(changeStatus([task("a")], "a", "done", NOW).tasks).toHaveLength(1);
+    const started = changeStatus([repeating], "r", "doing", NOW);
+    expect(started.next).toBeUndefined();
+    expect(started.tasks).toEqual([{ ...repeating, status: "doing" }]);
+    expect(changeStatus([repeating], "missing", "done", NOW)).toEqual({ tasks: [repeating] });
+  });
+
+  it("rolls over when a board move completes the task", () => {
+    const before = [repeating, task("d", { status: "done", order: 0 })];
+    const { tasks, next } = rollOver(moveTask(before, "r", "done", 0, NOW), repeating, NOW);
+    expect(next?.due).toBe("2026-11-26");
+    expect(tasks.filter((t) => t.status === "done").sort((a, b) => a.order - b.order).map((t) => t.id)).toEqual(["r", "d"]);
+    expect(tasks.at(-1)).toBe(next);
+  });
+
+  it("undoes a completion together with the occurrence it filed", () => {
+    const { tasks, next } = changeStatus([task("x"), repeating], "r", "done", NOW);
+    expect(undoCompletion(tasks, repeating, next?.id)).toEqual([task("x"), repeating]);
+    const plain = task("p", { status: "doing" });
+    expect(undoCompletion(changeStatus([plain], "p", "done", NOW).tasks, plain)).toEqual([plain]);
   });
 });

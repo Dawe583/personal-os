@@ -1,11 +1,12 @@
 "use client";
 
-import { CalendarBlank, CaretLeft, CaretRight, Plus } from "@phosphor-icons/react";
+import { CalendarBlank, CaretLeft, CaretRight, Plus, Repeat } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Card, EmptyState, Input } from "@/components/ui/primitives";
 import { addMonths, isOverdueDay, monthGrid, monthOf, moveDay, tasksByDue, type MonthKey } from "@/lib/calendar";
 import { fromDayKey } from "@/lib/dates";
+import { isRecurring } from "@/lib/domain";
 import { formatDayMonth, formatLongDate, formatMonth, formatWeekday } from "@/lib/format";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
@@ -79,7 +80,8 @@ function DayCell({
                 className={cn("flex h-[19px] items-center gap-1.5 rounded-md px-1.5 text-[11px] leading-none", late ? "bg-danger/10 text-danger" : "bg-fill text-fg", done && "text-fg-subtle line-through")}
               >
                 <span className="size-1.5 shrink-0 rounded-full" style={{ background: taskTone(x, late, projects) }} />
-                <span className="truncate">{x.title}</span>
+                <span className="min-w-0 flex-1 truncate">{x.title}</span>
+                {isRecurring(x) && <Repeat className="size-2.5 shrink-0 opacity-70" aria-hidden />}
               </span>
             );
           })}

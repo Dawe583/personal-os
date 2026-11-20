@@ -184,3 +184,34 @@ describe("persistence lifecycle", () => {
     expect(useStore.getState().settings.tasksView).toBe(data.settings.tasksView);
   });
 });
+
+describe("repeating tasks and subtasks", () => {
+  it("files the next occurrence from every way of completing a task, and undo removes it", () => {
+    const store = useStore.getState();
+    const ids = ["toggle", "status", "move"].map((title) => store.addTask({ title, due: "2026-11-19", recurrence: "daily" }).id);
+    const next = [store.toggleTask(ids[0]), store.setStatus(ids[1], "done"), store.moveTask(ids[2], "done", 0)];
+    expect(next.map((t) => t?.title)).toEqual(["toggle", "status", "move"]);
+    expect(next.every((t) => t?.status === "todo" && t.recurrence === "daily" && t.due! > "2026-11-19")).toBe(true);
+    expect(useStore.getState().tasks).toHaveLength(6);
+    expect(store.toggleTask(ids[0])).toBeUndefined();
+    expect(store.toggleTask(ids[0])).toBeUndefined();
+    expect(useStore.getState().tasks).toHaveLength(6);
+
+    const original = { ...useStore.getState().tasks.find((t) => t.id === ids[1])!, status: "todo" as const, completedAt: undefined, recurrence: "daily" as const };
+    store.undoCompletion(original, next[1]!.id);
+    const state = useStore.getState();
+    expect(state.tasks).toHaveLength(5);
+    expect(state.tasks.find((t) => t.id === ids[1])).toMatchObject({ status: "todo", recurrence: "daily" });
+  });
+
+  it("edits a task's checklist", () => {
+    const store = useStore.getState();
+    const task = store.addTask({ title: "Pack" });
+    store.addSubtask(task.id, "Passport");
+    store.addSubtask(task.id, "Charger");
+    const [passport, charger] = useStore.getState().tasks[0].subtasks!;
+    store.updateSubtask(task.id, passport.id, { done: true });
+    store.deleteSubtask(task.id, charger.id);
+    expect(useStore.getState().tasks[0].subtasks).toEqual([{ id: passport.id, title: "Passport", done: true }]);
+  });
+});

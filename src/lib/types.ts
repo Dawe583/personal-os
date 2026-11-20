@@ -9,6 +9,14 @@ export type AccentId = "blue" | "sage" | "lavender" | "amber" | "rose" | "graphi
 export type TaskStatus = "todo" | "doing" | "done";
 export type Priority = 0 | 1 | 2 | 3; // none, low, medium, high
 
+export type Recurrence = "none" | "daily" | "weekdays" | "weekly" | "monthly";
+
+export interface Subtask {
+  id: ID;
+  title: string;
+  done: boolean;
+}
+
 export interface Project {
   id: ID;
   name: string;
@@ -32,6 +40,9 @@ export interface Task {
   focus?: DayKey;
   /** Manual order inside a board column; lower sorts first. */
   order: number;
+  subtasks?: Subtask[];
+  /** Completing a repeating task files its next occurrence. Missing means `"none"`. */
+  recurrence?: Recurrence;
 }
 
 export interface Note {

@@ -1,5 +1,5 @@
-import { dayKey, dueLabelKind } from "./dates";
-import type { AppData, DayKey, Goal, Habit, ID, Note, Priority, Task, TaskStatus } from "./types";
+import { dayKey, dueLabelKind, nextDue } from "./dates";
+import type { AppData, DayKey, Goal, Habit, ID, Note, Priority, Recurrence, Subtask, Task, TaskStatus } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
 
@@ -26,6 +26,8 @@ export interface NewTask {
   projectId?: ID;
   due?: DayKey;
   focus?: DayKey;
+  subtasks?: Subtask[];
+  recurrence?: Recurrence;
 }
 
 export function createTask(tasks: Task[], input: NewTask, now: Date = new Date()): Task {
@@ -42,7 +44,77 @@ export function createTask(tasks: Task[], input: NewTask, now: Date = new Date()
     createdAt: now.toISOString(),
     completedAt: status === "done" ? now.toISOString() : undefined,
     order: nextOrder(tasks, status),
+    ...(input.subtasks?.length ? { subtasks: input.subtasks } : {}),
+    ...(isRecurring(input) ? { recurrence: input.recurrence } : {}),
   };
+}
+
+export function isRecurring(task: Pick<Task, "recurrence">): boolean {
+  return !!task.recurrence && task.recurrence !== "none";
+}
+
+/** Finished and total subtasks, or `null` for a task without a checklist. */
+export function subtaskProgress(task: Pick<Task, "subtasks">): { done: number; total: number } | null {
+  const total = task.subtasks?.length ?? 0;
+  return total === 0 ? null : { done: task.subtasks!.filter((s) => s.done).length, total };
+}
+
+export function addSubtask(task: Task, title: string): Task {
+  const clean = title.trim();
+  return clean ? { ...task, subtasks: [...(task.subtasks ?? []), { id: uid(), title: clean, done: false }] } : task;
+}
+
+export function patchSubtask(task: Task, id: ID, patch: Partial<Pick<Subtask, "title" | "done">>): Task {
+  return { ...task, subtasks: (task.subtasks ?? []).map((s) => (s.id === id ? { ...s, ...patch } : s)) };
+}
+
+export function removeSubtask(task: Task, id: ID): Task {
+  const subtasks = (task.subtasks ?? []).filter((s) => s.id !== id);
+  return { ...task, subtasks: subtasks.length ? subtasks : undefined };
+}
+
+/** The occurrence that follows a repeating task finished on `now`: same task, next due date, checklist cleared. */
+export function nextOccurrence(tasks: Task[], task: Task, now: Date = new Date()): Task | undefined {
+  if (!isRecurring(task)) return undefined;
+  return createTask(
+    tasks,
+    {
+      title: task.title,
+      note: task.note,
+      priority: task.priority,
+      projectId: task.projectId,
+      due: nextDue(task.recurrence, task.due, dayKey(now)),
+      recurrence: task.recurrence,
+      subtasks: task.subtasks?.map((s) => ({ id: uid(), title: s.title, done: false })),
+    },
+    now,
+  );
+}
+
+/**
+ * Finishes the bookkeeping after task `before` changed status inside `tasks`. When a repeating task was just
+ * completed, the series moves on: the next occurrence is appended and the finished one stops repeating, so
+ * reopening and completing it again cannot file a duplicate. Returns the list and the new occurrence, if any.
+ */
+export function rollOver(tasks: Task[], before: Task | undefined, now: Date = new Date()): { tasks: Task[]; next?: Task } {
+  const after = before && tasks.find((t) => t.id === before.id);
+  if (!before || !after || before.status === "done" || after.status !== "done") return { tasks };
+  const next = nextOccurrence(tasks, before, now);
+  if (!next) return { tasks };
+  return { tasks: [...tasks.map((t) => (t.id === before.id ? { ...t, recurrence: undefined } : t)), next], next };
+}
+
+/** Sets a task's status; completing a repeating task also files its next occurrence. */
+export function changeStatus(tasks: Task[], id: ID, status: TaskStatus, now: Date = new Date()): { tasks: Task[]; next?: Task } {
+  const before = tasks.find((t) => t.id === id);
+  return rollOver(tasks.map((t) => (t.id === id ? setTaskStatus(t, status, now) : t)), before, now);
+}
+
+/** Undo for a completion: puts `previous` back as it was and removes the occurrence the completion filed. */
+export function undoCompletion(tasks: Task[], previous: Task, nextId?: ID): Task[] {
+  return tasks
+    .filter((t) => t.id !== nextId)
+    .map((t) => (t.id === previous.id ? { ...t, status: previous.status, completedAt: previous.completedAt, recurrence: previous.recurrence } : t));
 }
 
 export function setTaskStatus(task: Task, status: TaskStatus, now: Date = new Date()): Task {
@@ -127,7 +199,7 @@ export function allTags(notes: Note[]): { tag: string; count: number }[] {
   return [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
 
-const fold = (s: string) => s.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+export const fold = (s: string) => s.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 /** Diacritics-insensitive full-text search over title, body, tags and URL; every query word must match. */
 export function searchNotes(notes: Note[], query: string): Note[] {

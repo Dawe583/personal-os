@@ -4,12 +4,15 @@ import { DEFAULT_INSTRUMENTS, normalizeId, unitFor, proxyTarget } from "@/featur
 import type { Instrument } from "@/features/finance/market/types";
 import type { FocusHistory } from "./focus";
 import { DEFAULT_SETTINGS, emptyData } from "./seed";
-import type { AppData, ChatMessage, Goal, Habit, Milestone, Note, Project, Settings, Task } from "./types";
+import type { AppData, ChatMessage, Goal, Habit, Milestone, Note, Project, Settings, Subtask, Task } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks. */
+const SUPPORTED_VERSIONS = [1, 2, 3, BACKUP_VERSION];
+export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
   positions: Position[];
@@ -122,6 +125,12 @@ const project = (p: Obj, at: string): Project => {
   return p as unknown as Project;
 };
 
+const subtask = (s: Obj, at: string): Subtask => {
+  expectField(isStr(s.title), `${at}.title`);
+  expectField(typeof s.done === "boolean", `${at}.done`);
+  return { id: s.id as string, title: s.title as string, done: s.done as boolean };
+};
+
 const task = (t: Obj, at: string): Task => {
   expectField(isStr(t.title), `${at}.title`);
   expectField(oneOf(["todo", "doing", "done"] as const)(t.status), `${at}.status`);
@@ -133,7 +142,16 @@ const task = (t: Obj, at: string): Task => {
   expectField(optional(t.completedAt, isDate), `${at}.completedAt`);
   expectField(optional(t.projectId, isStr), `${at}.projectId`);
   expectField(optional(t.note, isStr), `${at}.note`);
-  return t as unknown as Task;
+  expectField(optional(t.recurrence, oneOf(["none", "daily", "weekdays", "weekly", "monthly"] as const)), `${at}.recurrence`);
+  // Backups older than version 4 have neither field. An empty checklist and "none" are dropped, as the app stores them.
+  const { subtasks: rawSubtasks, recurrence, ...rest } = t;
+  const subtasks = rawSubtasks === undefined || rawSubtasks === null ? [] : list(rawSubtasks, `${at}.subtasks`, subtask);
+  expectField(subtasks.length <= MAX_SUBTASKS, `${at}.subtasks`);
+  return {
+    ...(rest as unknown as Task),
+    ...(subtasks.length ? { subtasks } : {}),
+    ...(recurrence && recurrence !== "none" ? { recurrence: recurrence as Task["recurrence"] } : {}),
+  };
 };
 
 const note = (n: Obj, at: string): Note => {
@@ -209,7 +227,7 @@ export function parseBackup(text: string): Backup {
   const wrapped = "data" in parsed;
   if (wrapped) {
     if (parsed.app !== BACKUP_APP) throw new BackupParseError("app");
-    if (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== BACKUP_VERSION) throw new BackupParseError("version");
+    if (!SUPPORTED_VERSIONS.includes(parsed.version as number)) throw new BackupParseError("version");
   }
   const raw = wrapped ? parsed.data : parsed;
   if (!isObj(raw)) throw new BackupParseError("shape", "data");

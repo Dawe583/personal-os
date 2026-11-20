@@ -11,6 +11,7 @@ import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/u
 import { Badge, Button, Card, EmptyState, Field, Input, ProgressBar, Segmented } from "@/components/ui/primitives";
 import { PALETTE } from "@/lib/accents";
 import { dueLabelKind } from "@/lib/dates";
+import { isRecurring, subtaskProgress } from "@/lib/domain";
 import { useToday } from "@/lib/hooks";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
@@ -19,6 +20,7 @@ import type { DayKey, ID, Project, Settings, Task, TaskStatus } from "@/lib/type
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { CalendarView } from "./CalendarView";
+import { RecurrenceBadge, SubtaskBadge } from "./Subtasks";
 import { DueBadge, PRIORITY_COLOR, TaskRow, useTaskCompletionToast } from "./TaskRow";
 import { boardCollision } from "./collision";
 
@@ -45,11 +47,13 @@ function BoardCard({ task, today, overlay }: { task: Task; today: DayKey; overla
       )}
     >
       <p className={cn("text-[14px] leading-snug", task.status === "done" && "text-fg-subtle line-through")}>{task.title}</p>
-      {(task.priority > 0 || project || task.due) && (
+      {(task.priority > 0 || project || task.due || isRecurring(task) || subtaskProgress(task)) && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {task.priority > 0 && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} weight="fill" />}
           {project && <Badge color={project.color}>{project.name}</Badge>}
           <DueBadge due={task.due} today={today} done={task.status === "done"} />
+          <RecurrenceBadge task={task} />
+          <SubtaskBadge task={task} />
         </div>
       )}
     </div>
@@ -118,9 +122,9 @@ function Board({ tasks, today, onAdd }: { tasks: Task[]; today: DayKey; onAdd: (
     const index = overId.startsWith("col-") ? all.length : Math.max(0, all.findIndex((x) => x.id === overId));
     const from = columns[status].findIndex((x) => x.id === a.id);
     const to = columns[status].findIndex((x) => x.id === overId);
-    moveTask(String(a.id), status, from !== -1 && to > from ? index + 1 : index);
     const task = tasks.find((x) => x.id === a.id);
-    if (task) notifyCompletion(task, status);
+    const next = moveTask(String(a.id), status, from !== -1 && to > from ? index + 1 : index);
+    if (task) notifyCompletion(task, status, next);
   };
 
   return (
