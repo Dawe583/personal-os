@@ -130,13 +130,14 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
     updateNote(note.id, { body: next.text });
   };
   const [wiki, setWiki] = useState<WikiPopover | null>(null);
-  // Escape closes the popover for the link being typed; it comes back with the next `[[`.
-  const dismissedWiki = useRef<number | null>(null);
+  // Escape closes the popover while the same link is typed further; it comes back with the next `[[` or a changed query.
+  const dismissedWiki = useRef<{ from: number; query: string } | null>(null);
   const suggestions = useMemo(() => (wiki ? suggestLinks(notes, wiki.query, note.id) : []), [notes, wiki, note.id]);
   const activeSuggestion = wiki && suggestions.length > 0 ? Math.min(wiki.active, suggestions.length - 1) : -1;
   const syncWiki = (el: HTMLTextAreaElement) => {
     const found = el.selectionStart === el.selectionEnd ? wikiQueryAt(el.value, el.selectionStart) : null;
-    if (!found || dismissedWiki.current === found.from) {
+    const dismissed = dismissedWiki.current;
+    if (!found || (dismissed && dismissed.from === found.from && found.query.startsWith(dismissed.query))) {
       if (!found) dismissedWiki.current = null;
       setWiki(null);
       return;
@@ -174,7 +175,7 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        dismissedWiki.current = wiki.from;
+        dismissedWiki.current = { from: wiki.from, query: wiki.query };
         setWiki(null);
         return;
       }

@@ -59,14 +59,14 @@ const TEMPLATES: Record<TemplateId, Record<Locale, (day: DayKey) => NoteDraft>> 
         "**Direction:** long / short",
         "**Timeframe:** ",
         "",
-        "## Setup",
+        "## Setup and reason to enter",
         "",
         "",
         "## Plan",
         "| | Price |",
         "| --- | --- |",
         "| Entry | |",
-        "| Stop | |",
+        "| Stop-loss | |",
         "| Target | |",
         "",
         "**Risk:** ",
@@ -84,24 +84,24 @@ const TEMPLATES: Record<TemplateId, Record<Locale, (day: DayKey) => NoteDraft>> 
     }),
     cs: (day) => ({
       title: `Obchodní deník ${day}`,
-      tags: ["trading"],
+      tags: ["obchodování"],
       body: [
         `**Datum:** ${day}`,
         "**Instrument:** ",
-        "**Směr:** long / short",
-        "**Timeframe:** ",
+        "**Směr:** nákup / prodej",
+        "**Časový rámec:** ",
         "",
-        "## Setup",
+        "## Situace a důvod vstupu",
         "",
         "",
         "## Plán",
         "| | Cena |",
         "| --- | --- |",
         "| Vstup | |",
-        "| Stop | |",
+        "| Stop-loss | |",
         "| Cíl | |",
         "",
-        "**Risk:** ",
+        "**Riziko:** ",
         "**Velikost pozice:** ",
         "",
         "## Výsledek",
@@ -129,12 +129,15 @@ export function uniqueTitle(notes: Note[], title: string): string {
   return `${title} (${n})`;
 }
 
+const LOCALES: Locale[] = ["cs", "en"];
+
 /**
- * What picking a template does. There is one daily note per day, so picking it again opens today's;
- * every other template starts a new note under a title no other note has.
+ * What picking a template does. There is one daily note per day, so picking it again opens today's, also when it
+ * was started in the other language; every other template starts a new note under a title no other note has.
  */
 export function fromTemplate(notes: Note[], id: TemplateId, locale: Locale, day: DayKey): { existing: Note } | { draft: NoteDraft } {
   const draft = buildTemplate(id, locale, day);
-  const existing = id === "daily" ? findNoteByTitle(notes, draft.title) : undefined;
+  const dailyTitles = [draft.title, ...LOCALES.map((l) => buildTemplate("daily", l, day).title)];
+  const existing = id === "daily" ? dailyTitles.map((title) => findNoteByTitle(notes, title)).find(Boolean) : undefined;
   return existing ? { existing } : { draft: { ...draft, title: uniqueTitle(notes, draft.title) } };
 }
