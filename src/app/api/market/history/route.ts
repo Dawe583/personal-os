@@ -1,9 +1,15 @@
+import { connection } from "next/server";
 import { badRequest, marketError, marketJson } from "@/features/finance/market/http";
 import { isRange, normalizeId } from "@/features/finance/market/instruments";
 import { getHistory, RANGE_PLAN } from "@/features/finance/market/service";
 
+/** Seconds the host may give one request; upstream calls give up long before that. */
+export const maxDuration = 30;
+
 /** `GET /api/market/history?symbol=AAPL&range=3M` — OHLCV bars for one instrument, with indicator warm-up before `visibleFrom`. */
 export async function GET(request: Request) {
+  // Always answered per request, never prerendered at build time (what `dynamic = "force-dynamic"` did before Cache Components).
+  await connection();
   const params = new URL(request.url).searchParams;
   const id = normalizeId(params.get("symbol") ?? "");
   const range = params.get("range") ?? "3M";

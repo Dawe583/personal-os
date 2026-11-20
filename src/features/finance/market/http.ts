@@ -2,7 +2,7 @@ import { MarketFailure } from "./normalize";
 import { toMarketError } from "./service";
 import type { MarketError } from "./types";
 
-const STATUS: Record<MarketError["code"], number> = { bad_request: 400, unknown_symbol: 404, no_data: 404, rate_limited: 503, timeout: 504, upstream: 502 };
+const STATUS: Record<MarketError["code"], number> = { bad_request: 400, unknown_symbol: 404, no_data: 404, rate_limited: 503, timeout: 504, upstream: 502, blocked: 502 };
 
 /** A successful market response the CDN may reuse for `seconds`, so many clients cost the providers one request. */
 export function marketJson(body: unknown, seconds: number): Response {

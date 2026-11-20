@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Plus, X } from "lucide-react";
+import { Plus, Pulse, X } from "@phosphor-icons/react";
 import { Button, Card, CardHeader } from "@/components/ui/primitives";
 import { useLocale, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -46,7 +46,7 @@ export function Watchlist({
     <Card className={cn("flex flex-col p-0", className)}>
       <div className="px-5 pt-5">
         <CardHeader
-          icon={<Activity />}
+          icon={<Pulse />}
           title={t("finance.watchlist")}
           action={
             <Button size="sm" onClick={onAdd}>

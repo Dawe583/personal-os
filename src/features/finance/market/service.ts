@@ -55,21 +55,32 @@ export function clearMarketCache(): void {
   defaults.cache.clear();
 }
 
+/**
+ * One upstream call may take this long. A request tries at most two sources in a row for a symbol,
+ * which stays well inside the `maxDuration` the market routes ask the host for.
+ */
+export const UPSTREAM_TIMEOUT_MS = 8000;
+
+/** Statuses a feed uses to refuse a caller outright, as public feeds do with some datacenter addresses. */
+const REFUSED = new Set([401, 403, 451]);
+
 async function getJson(deps: MarketDeps, url: string, label: string): Promise<unknown> {
   let res: Response;
   try {
-    res = await deps.fetch(url, { headers: { accept: "application/json", "user-agent": USER_AGENT }, signal: AbortSignal.timeout(9000), cache: "no-store" });
+    res = await deps.fetch(url, { headers: { accept: "application/json", "user-agent": USER_AGENT }, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS), cache: "no-store" });
   } catch (error) {
     const name = error instanceof Error ? error.name : "";
     throw new MarketFailure(name === "TimeoutError" || name === "AbortError" ? "timeout" : "upstream", `${label}: ${name || "network error"}`);
   }
   if (res.status === 429) throw new MarketFailure("rate_limited", `${label}: rate limited`);
+  if (REFUSED.has(res.status)) throw new MarketFailure("blocked", `${label}: refused this server (HTTP ${res.status})`);
   if (!res.ok) throw new MarketFailure("upstream", `${label}: HTTP ${res.status}`);
   try {
     return await res.json();
   } catch {
-    // A challenge page or an HTML error is not market data.
-    throw new MarketFailure("upstream", `${label}: response was not JSON`);
+    // A bot challenge or an HTML error page is not market data.
+    const html = (res.headers.get("content-type") ?? "").includes("html");
+    throw new MarketFailure(html ? "blocked" : "upstream", `${label}: ${html ? "answered with a web page instead of data" : "response was not JSON"}`);
   }
 }
 
@@ -116,7 +127,7 @@ function nasdaqCovers(r: Resolved, assetClass: AssetClass): boolean {
   return r.provider === "cnbc" && (assetClass === "stock" || assetClass === "etf" || r.id === "NDX") && /^[A-Z]{1,5}$/.test(r.id);
 }
 
-const retryable = (error: unknown) => error instanceof MarketFailure && (error.code === "upstream" || error.code === "timeout" || error.code === "rate_limited");
+const retryable = (error: unknown) => error instanceof MarketFailure && (error.code === "upstream" || error.code === "blocked" || error.code === "timeout" || error.code === "rate_limited");
 
 /* ---------- Quotes ---------- */
 

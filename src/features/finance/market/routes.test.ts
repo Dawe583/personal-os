@@ -5,6 +5,9 @@ import { GET as search } from "@/app/api/market/search/route";
 import { clearMarketCache } from "./service";
 import type { HistoryResponse, QuotesResponse, SearchResponse } from "./types";
 
+// The handlers wait for `connection()`, which only exists inside a Next.js request.
+vi.mock("next/server", () => ({ connection: async () => undefined }));
+
 const NOW = Date.parse("2026-11-20T00:00:00Z");
 const get = (path: string) => new Request(`http://localhost${path}`);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -108,6 +111,20 @@ describe("GET /api/market/quotes", () => {
     expect(body.errors).toEqual([{ id: "XAUUSD", code: "upstream", message: "CNBC quote: HTTP 503" }]);
   });
 
+  it("names a feed that refuses the server, and still falls back where a second source exists", async () => {
+    const page = () => new Response("<html>Access denied</html>", { status: 403, headers: { "content-type": "text/html" } });
+    upstream = page;
+    const refused = (await (await quotes(get("/api/market/quotes?symbols=XAUUSD"))).json()) as QuotesResponse;
+    expect(refused.quotes).toEqual([]);
+    expect(refused.errors).toEqual([{ id: "XAUUSD", code: "blocked", message: "CNBC quote: refused this server (HTTP 403)" }]);
+
+    clearMarketCache();
+    upstream = (url) =>
+      url.includes("api.nasdaq.com") ? json({ data: { symbol: "AAPL", companyName: "Apple Inc. Common Stock", exchange: "NASDAQ-GS", marketStatus: "Closed", primaryData: { lastSalePrice: "$350.00", netChange: "-1.00", percentageChange: "-0.28%", lastTradeTimestamp: "Nov 19, 2026 4:00 PM ET", volume: "1,000" } } }) : page();
+    const body = (await (await quotes(get("/api/market/quotes?symbols=AAPL"))).json()) as QuotesResponse;
+    expect(body.quotes[0]).toMatchObject({ id: "AAPL", price: 350, source: { provider: "nasdaq" } });
+  });
+
   it("rejects bad input with a JSON error", async () => {
     for (const path of ["/api/market/quotes", "/api/market/quotes?symbols=", "/api/market/quotes?symbols=http://evil.test/x", `/api/market/quotes?symbols=${Array.from({ length: 41 }, (_, i) => `S${i}`).join(",")}`]) {
       const res = await quotes(get(path));
@@ -198,6 +215,9 @@ describe("GET /api/market/history", () => {
     expect(await unknown.json()).toEqual({ error: { code: "unknown_symbol", message: "Unknown symbol ZZZZ" } });
     upstream = () => new Response("<html>challenge</html>", { status: 200 });
     expect((await history(get("/api/market/history?symbol=MSFT&range=1M"))).status).toBe(502);
+    upstream = () => new Response("<html>Just a moment...</html>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+    const challenged = await history(get("/api/market/history?symbol=ETHUSD&range=1M"));
+    expect([challenged.status, challenged.headers.get("cache-control"), ((await challenged.json()) as { error: { code: string } }).error.code]).toEqual([502, "no-store", "blocked"]);
     upstream = () => json({}, 429);
     const limited = await history(get("/api/market/history?symbol=NVDA&range=1M"));
     expect([limited.status, limited.headers.get("retry-after")]).toEqual([503, "30"]);

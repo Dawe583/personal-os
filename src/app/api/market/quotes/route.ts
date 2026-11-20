@@ -1,11 +1,17 @@
+import { connection } from "next/server";
 import { badRequest, marketError, marketJson } from "@/features/finance/market/http";
 import { normalizeId } from "@/features/finance/market/instruments";
 import { getQuotes } from "@/features/finance/market/service";
 
 const MAX_SYMBOLS = 40;
 
+/** Seconds the host may give one request; upstream calls give up long before that. */
+export const maxDuration = 30;
+
 /** `GET /api/market/quotes?symbols=SPX,XAUUSD,BTCUSD[&spark=0]` — live quotes with source metadata and sparkline closes. */
 export async function GET(request: Request) {
+  // Always answered per request, never prerendered at build time (what `dynamic = "force-dynamic"` did before Cache Components).
+  await connection();
   const params = new URL(request.url).searchParams;
   const raw = (params.get("symbols") ?? "").split(",").filter((x) => x.trim());
   if (raw.length === 0) return badRequest("symbols is required");

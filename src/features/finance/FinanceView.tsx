@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartCandlestick, PanelsTopLeft } from "lucide-react";
+import { Browsers, ChartLineUp } from "@phosphor-icons/react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { Page } from "@/components/shell/Page";
@@ -41,8 +41,8 @@ export function FinanceView() {
       value={mode}
       onChange={setMode}
       options={[
-        { value: "markets", label: t("finance.tab.markets"), icon: <ChartCandlestick /> },
-        { value: "embed", label: t("finance.tab.embed"), icon: <PanelsTopLeft /> },
+        { value: "markets", label: t("finance.tab.markets"), icon: <ChartLineUp /> },
+        { value: "embed", label: t("finance.tab.embed"), icon: <Browsers /> },
       ]}
       className="max-sm:w-full"
     />

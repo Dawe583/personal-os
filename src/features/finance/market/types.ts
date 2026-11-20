@@ -79,7 +79,7 @@ export interface MarketQuote {
 }
 
 export interface MarketError {
-  code: "bad_request" | "unknown_symbol" | "upstream" | "timeout" | "rate_limited" | "no_data";
+  code: "bad_request" | "unknown_symbol" | "upstream" | "blocked" | "timeout" | "rate_limited" | "no_data";
   message: string;
 }
 

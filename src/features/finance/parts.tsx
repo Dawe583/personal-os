@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Bitcoin, CircleDollarSign, Gem, Landmark, Layers, TriangleAlert } from "lucide-react";
+import { Bank, CurrencyBtc, CurrencyCircleDollar, Diamond, Pulse, Stack, Warning } from "@phosphor-icons/react";
 import { useId } from "react";
 import { useLocale, useT, type TFunction } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
@@ -9,7 +9,7 @@ import type { Tone } from "./analysis";
 import { formatPercent } from "./format";
 import type { AssetClass, ChangeBasis, Instrument, ProxyTarget } from "./market/types";
 
-export const CLASS_ICON: Record<AssetClass, typeof Activity> = { index: Landmark, stock: Activity, etf: Layers, metal: Gem, fx: CircleDollarSign, crypto: Bitcoin };
+export const CLASS_ICON: Record<AssetClass, typeof Pulse> = { index: Bank, stock: Pulse, etf: Stack, metal: Diamond, fx: CurrencyCircleDollar, crypto: CurrencyBtc };
 
 const ASSET_LABEL: Record<string, MessageKey> = { XAUUSD: "finance.asset.XAUUSD", XAGUSD: "finance.asset.XAGUSD", DXY: "finance.asset.DXY" };
 
@@ -49,7 +49,7 @@ export function ProxyBadge({ target, className }: { target: ProxyTarget; classNa
   const t = useT();
   return (
     <span title={t(`finance.proxy.${target}`)} className={cn("inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full bg-warning/14 px-1.5 text-[10.5px] font-semibold tracking-wide text-warning uppercase", className)}>
-      <TriangleAlert className="size-2.5" aria-hidden />
+      <Warning className="size-2.5" aria-hidden />
       {t("finance.proxy.badge")}
     </span>
   );
