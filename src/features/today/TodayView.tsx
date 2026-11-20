@@ -130,7 +130,7 @@ export function TodayView() {
           <ol className="flex flex-col gap-2">
             <AnimatePresence initial={false} mode="popLayout">
               {focus.map((task, i) => (
-                <motion.li key={task.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="glass-soft flex items-center gap-2 rounded-2xl pl-3.5">
+                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="glass-soft flex items-center gap-2 rounded-2xl pl-3.5">
                   <span className="tabular w-3 text-sm font-semibold text-fg-subtle">{i + 1}</span>
                   <TaskRow task={task} today={today} stacked className="min-w-0 flex-1 hover:bg-transparent" />
                 </motion.li>
