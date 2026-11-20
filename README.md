@@ -62,7 +62,7 @@ Set these under **Project → Settings → Environment Variables** and redeploy.
 
 All data is stored in the browser on the device. The workspace (tasks, notes, habits, goals, settings) lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Nothing is sent anywhere unless a model is configured, in which case the assistant sends a compact summary of open tasks, habits, goals and note titles with each question. Holdings and alerts never leave the browser: the server only sees which symbols are being quoted.
 
-Use **Settings → Backup** to export or move the workspace. Finance holdings and alerts are not part of that file yet. Sync across devices is on the roadmap.
+Use **Settings → Backup** to export or move the workspace, including Finance holdings, price alerts and custom watchlist tickers. Version 1 backups still restore without changing Finance data. Backup files contain your financial data; keep them safe. Sync across devices is on the roadmap.
 
 Price alerts are checked each time quotes refresh (every 20 seconds while the app is open on Today or Finance). They do not run in the background.
 

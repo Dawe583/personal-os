@@ -3,6 +3,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { uid } from "@/lib/utils";
+import type { FinanceBackup } from "@/lib/backup";
+import { useFinance } from "./state";
 import { cleanAlerts, cleanPositions, MAX_ALERTS, MAX_POSITIONS, mergePosition, type AlertDirection, type Position, type PriceAlert } from "./portfolio";
 
 interface PortfolioState {
@@ -63,3 +65,14 @@ export const usePortfolio = create<PortfolioState>()(
 
 /** Alerts that fired and are still waiting to be re-armed or removed. */
 export const useTriggeredCount = (): number => usePortfolio((s) => s.alerts.reduce((n, a) => n + (a.triggeredAt === null ? 0 : 1), 0));
+
+export function readFinanceBackup(): FinanceBackup {
+  const { positions, alerts } = usePortfolio.getState();
+  return { positions, alerts, customTickers: useFinance.getState().custom };
+}
+
+export function restoreFinanceBackup(finance?: FinanceBackup): void {
+  if (!finance) return;
+  usePortfolio.setState({ positions: finance.positions, alerts: finance.alerts });
+  useFinance.setState({ custom: finance.customTickers });
+}
