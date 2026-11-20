@@ -1,6 +1,5 @@
 "use client";
 
-import { DotsThreeOutline, Plus } from "@/components/icons";
 import { motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { Dialog } from "@/components/ui/overlays";
@@ -8,6 +7,7 @@ import { useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { Logo } from "./Logo";
 import { ShellLink } from "./ShellLink";
 import { isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
 
@@ -20,7 +20,7 @@ function ActivePill() {
 export function Dock() {
   const t = useT();
   const pathname = usePathname();
-  const { moreOpen, setMore, openCapture } = useUI();
+  const { moreOpen, setMore } = useUI();
   const primary = NAV.filter((n) => n.primary);
   const secondary = [...NAV.filter((n) => !n.primary), SETTINGS_NAV];
   const moreActive = secondary.some((n) => isActive(pathname, n.href));
@@ -47,25 +47,22 @@ export function Dock() {
         style={{ bottom: "calc(env(safe-area-inset-bottom) + 10px)" }}
       >
         {primary.slice(0, half).map(link)}
-        {/* Capture sits in the centre of the dock, so it never covers page content. */}
+        {/* The app mark sits in the centre of the dock and opens the full menu. */}
         <div className="grid w-14 shrink-0 place-items-center">
           <motion.button
             type="button"
-            onClick={() => openCapture()}
-            aria-label={t("capture.title")}
+            onClick={() => setMore(true)}
+            aria-label={t("nav.more")}
+            aria-haspopup="dialog"
             whileTap={{ scale: 0.88 }}
             transition={spring.bouncy}
-            className="grid size-12 place-items-center rounded-full bg-accent text-accent-fg shadow-[0_1px_0_rgb(255_255_255/0.32)_inset,0_10px_22px_-8px_var(--accent)]"
+            className="relative grid size-12 place-items-center rounded-full shadow-[0_1px_0_rgb(255_255_255/0.32)_inset,0_10px_22px_-8px_var(--accent)]"
           >
-            <Plus weight="bold" className="size-[22px]" />
+            {moreActive && <ActivePill />}
+            <Logo className="size-12" />
           </motion.button>
         </div>
         {primary.slice(half).map(link)}
-        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className={cn(cell, moreActive ? "text-accent-text" : "text-fg-muted")}>
-          {moreActive && <ActivePill />}
-          <DotsThreeOutline weight={moreActive ? "fill" : "regular"} className="relative size-[22px]" />
-          <span className="relative max-w-full truncate px-0.5">{t("nav.more")}</span>
-        </button>
       </nav>
 
       <Dialog open={moreOpen} onOpenChange={setMore} title={t("nav.more")}>
