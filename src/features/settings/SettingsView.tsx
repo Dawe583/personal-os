@@ -1,7 +1,8 @@
 "use client";
 import { readFinanceBackup, restoreFinanceBackup } from "@/features/finance/portfolioState";
+import { readFocusHistory, restoreFocusHistory } from "@/features/focus/state";
 
-import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Export, HardDrives, Moon, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Export, HardDrives, Keyboard, Moon, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@phosphor-icons/react";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -15,6 +16,7 @@ import { promptInstall, useInstallState } from "@/lib/pwa";
 import { snapshot, useStore } from "@/lib/store";
 import type { AccentId, Locale, ThemeMode } from "@/lib/types";
 import type { MessageKey } from "@/lib/locales/en";
+import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
@@ -42,7 +44,7 @@ export function SettingsView() {
 
   const exportData = () => {
     const now = new Date();
-    const blob = new Blob([JSON.stringify(createBackup(snapshot(useStore.getState()), now, readFinanceBackup()), null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(createBackup(snapshot(useStore.getState()), now, readFinanceBackup(), readFocusHistory()), null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = backupFileName(now);
@@ -126,6 +128,12 @@ export function SettingsView() {
                 { value: "0", label: t("settings.sunday") },
               ]}
             />
+          </Row>
+          <Row label={t("shortcuts.title")}>
+            <Button onClick={(event) => useUI.getState().openShortcuts(event.currentTarget)}>
+              <Keyboard aria-hidden />
+              {t("shortcuts.open")}
+            </Button>
           </Row>
         </Card>
 
@@ -218,14 +226,16 @@ export function SettingsView() {
           <RestorePreview
             file={pending.file}
             exportedAt={pending.backup.exportedAt}
-            incoming={summarizeBackup(pending.backup.data, pending.backup.finance ?? readFinanceBackup())}
-            current={summarizeBackup(snapshot(useStore.getState()), readFinanceBackup())}
+            incoming={summarizeBackup(pending.backup.data, pending.backup.finance ?? readFinanceBackup(), pending.backup.focus)}
+            current={summarizeBackup(snapshot(useStore.getState()), readFinanceBackup(), readFocusHistory())}
+            keepsFocusHistory={!pending.backup.focus}
             locale={pending.backup.data.settings.locale}
             onExport={exportData}
             onCancel={() => setPending(null)}
             onConfirm={() => {
               replaceData(pending.backup.data);
               restoreFinanceBackup(pending.backup.finance);
+              restoreFocusHistory(pending.backup.focus);
               setPending(null);
               toast.success(t("settings.imported"));
             }}
@@ -236,13 +246,14 @@ export function SettingsView() {
   );
 }
 
-const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "positions", "alerts", "customTickers"] as const satisfies readonly (keyof BackupSummary)[];
+const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "focusDays", "focusSessions", "positions", "alerts", "customTickers"] as const satisfies readonly (keyof BackupSummary)[];
 
 function RestorePreview({
   file,
   exportedAt,
   incoming,
   current,
+  keepsFocusHistory,
   locale,
   onExport,
   onCancel,
@@ -252,6 +263,7 @@ function RestorePreview({
   exportedAt: string;
   incoming: BackupSummary;
   current: BackupSummary;
+  keepsFocusHistory: boolean;
   locale: Locale;
   onExport: () => void;
   onCancel: () => void;
@@ -276,13 +288,18 @@ function RestorePreview({
             </tr>
           </thead>
           <tbody>
-            {SUMMARY_KEYS.map((key) => (
-              <tr key={key} className="border-t border-hairline">
-                <td className="px-3.5 py-1.5 text-fg">{t(`settings.restore.${key}`)}</td>
-                <td className="px-3.5 py-1.5 text-right text-fg-muted tabular-nums">{current[key]}</td>
-                <td className={cn("px-3.5 py-1.5 text-right font-semibold tabular-nums", incoming[key] < current[key] ? "text-danger" : "text-fg")}>{incoming[key]}</td>
-              </tr>
-            ))}
+            {SUMMARY_KEYS.map((key) => {
+              const unchanged = keepsFocusHistory && (key === "focusDays" || key === "focusSessions");
+              return (
+                <tr key={key} className="border-t border-hairline">
+                  <th scope="row" className="px-3.5 py-1.5 text-left font-normal text-fg">{t(`settings.restore.${key}`)}</th>
+                  <td className="px-3.5 py-1.5 text-right text-fg-muted tabular-nums">{current[key]}</td>
+                  <td className={cn("px-3.5 py-1.5 text-right tabular-nums", unchanged ? "text-fg-muted" : incoming[key] < current[key] ? "font-semibold text-danger" : "font-semibold text-fg")}>
+                    {unchanged ? t("settings.restore.unchanged") : incoming[key]}
+                  </td>
+                </tr>
+              );
+            })}
             <tr className="border-t border-hairline">
               <td className="px-3.5 py-1.5 text-fg">{t("settings.restore.settings")}</td>
               <td className="px-3.5 py-1.5" />

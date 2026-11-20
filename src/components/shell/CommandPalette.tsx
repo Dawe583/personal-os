@@ -7,7 +7,9 @@ import {
   CheckCircle,
   CurrencyDollar,
   Desktop,
+  DownloadSimple,
   FileText,
+  Keyboard,
   MagnifyingGlass,
   Moon,
   NotePencil,
@@ -32,6 +34,7 @@ import { useToday } from "@/lib/hooks";
 import { translate, useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
 import { spring } from "@/lib/motion";
+import { promptInstall, useInstallState } from "@/lib/pwa";
 import { parseCapture, parseSpotlight, searchMarkets, SPOTLIGHT_PREFIXES, type SpotlightMode, type SpotlightPrefix } from "@/lib/spotlight";
 import { resolveTheme, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
@@ -58,11 +61,12 @@ interface Row {
   run: () => void;
 }
 
-function PaletteBody() {
+function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
   const t = useT();
   const locale = useLocale();
   const today = useToday();
   const router = useRouter();
+  const install = useInstallState();
   const [input, setInput] = useState("");
   const tasks = useStore((s) => s.tasks);
   const notes = useStore((s) => s.notes);
@@ -118,6 +122,8 @@ function PaletteBody() {
   const commandRows = (all: boolean): Row[] => [
     { key: "new-task", icon: <PlusCircle />, label: t("palette.newTask"), run: () => openCapture("task") },
     { key: "new-note", icon: <NotePencil />, label: t("palette.newNote"), run: () => openCapture("note") },
+    { key: "shortcuts", icon: <Keyboard />, label: t("shortcuts.title"), run: openShortcuts, meta: <Kbd>?</Kbd> },
+    ...(install === "available" ? [{ key: "install", icon: <DownloadSimple />, label: t("settings.installApp"), run: close(() => void promptInstall()) }] : []),
     ...(all || !dark ? [{ key: "theme-dark", icon: <Moon />, label: t("palette.darkMode"), run: setTheme("dark") }] : []),
     ...(all || dark ? [{ key: "theme-light", icon: <Sun />, label: t("palette.lightMode"), run: setTheme("light") }] : []),
     ...(all
@@ -316,15 +322,19 @@ export function CommandPalette() {
             const active = document.activeElement;
             returnFocus.current = active instanceof HTMLElement ? active : null;
           }}
-          onCloseAutoFocus={() => {
-            const { captureOpen, taskId } = useUI.getState();
+          onCloseAutoFocus={(event) => {
+            const { captureOpen, taskId, shortcutsOpen } = useUI.getState();
+            if (shortcutsOpen) {
+              event.preventDefault();
+              return;
+            }
             if (!captureOpen && !taskId && document.activeElement === document.body) {
               returnFocus.current?.focus({ preventScroll: true });
             }
           }}
         >
           <D.Title className="sr-only">{t("shell.search")}</D.Title>
-          <PaletteBody />
+          <PaletteBody openShortcuts={() => useUI.getState().openShortcuts(returnFocus.current)} />
         </D.Content>
       </D.Portal>
     </D.Root>

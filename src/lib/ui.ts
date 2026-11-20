@@ -3,8 +3,16 @@
 import { create } from "zustand";
 import type { ID } from "./types";
 
+let shortcutsReturnFocus: HTMLElement | null = null;
+
+export function restoreShortcutsFocus() {
+  shortcutsReturnFocus?.focus({ preventScroll: true });
+  shortcutsReturnFocus = null;
+}
+
 interface UIState {
   paletteOpen: boolean;
+  shortcutsOpen: boolean;
   captureOpen: boolean;
   captureKind: "task" | "note";
   /** Task open in the editor dialog. */
@@ -19,6 +27,8 @@ interface UIState {
   setActiveProject: (id: ID | null) => void;
   askAssistant: (prompt: string | null) => void;
   setPalette: (open: boolean) => void;
+  openShortcuts: (returnFocus?: HTMLElement | null) => void;
+  closeShortcuts: () => void;
   openCapture: (kind?: "task" | "note") => void;
   closeCapture: () => void;
   setCaptureKind: (kind: "task" | "note") => void;
@@ -29,6 +39,7 @@ interface UIState {
 
 export const useUI = create<UIState>()((set) => ({
   paletteOpen: false,
+  shortcutsOpen: false,
   captureOpen: false,
   captureKind: "task",
   taskId: null,
@@ -39,6 +50,11 @@ export const useUI = create<UIState>()((set) => ({
   setActiveProject: (activeProjectId) => set({ activeProjectId }),
   askAssistant: (pendingPrompt) => set({ pendingPrompt, paletteOpen: false }),
   setPalette: (paletteOpen) => set({ paletteOpen }),
+  openShortcuts: (returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null) => {
+    shortcutsReturnFocus = returnFocus;
+    set({ shortcutsOpen: true, paletteOpen: false });
+  },
+  closeShortcuts: () => set({ shortcutsOpen: false }),
   openCapture: (kind) => set((s) => ({ captureOpen: true, captureKind: kind ?? s.captureKind, paletteOpen: false })),
   closeCapture: () => set({ captureOpen: false }),
   setCaptureKind: (captureKind) => set({ captureKind }),

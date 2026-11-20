@@ -2,6 +2,7 @@ import { addDays, completionRate, currentStreak, dayKey, dueLabelKind, isSchedul
 import { focusTasks, matches, suggestNext } from "./domain";
 import { computePortfolio } from "@/features/finance/portfolio";
 import type { FinanceBackup } from "./backup";
+import { sessionsOn, type FocusHistory } from "./focus";
 import type { AppData, ChatAction, DayKey, Locale, Priority, Task } from "./types";
 
 /**
@@ -14,6 +15,7 @@ import type { AppData, ChatAction, DayKey, Locale, Priority, Task } from "./type
 
 type Workspace = Pick<AppData, "tasks" | "habits" | "goals" | "notes"> & Partial<Pick<AppData, "projects">> & {
   finance?: FinanceBackup;
+  focus?: FocusHistory;
   quotes?: Record<string, { price: number; currency?: string }>;
 };
 
@@ -198,6 +200,10 @@ export function localReply(prompt: string, data: Workspace, today: DayKey, local
     }
     case "summary": {
       const brief = dailyBrief(data, today, locale);
+      if (data.focus) {
+        const { sessions } = sessionsOn(data.focus, today);
+        brief.points.push(pick(locale, `Dnes dokončené bloky soustředění: ${sessions}.`, `Completed focus sessions today: ${sessions}.`));
+      }
       const next = suggestNext(data.tasks, today, 3);
       const lines = [brief.headline, "", ...brief.points.map((p) => `- ${p}`)];
       if (next.length > 0) {

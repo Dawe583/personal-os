@@ -14,7 +14,7 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **Finance** | Live market tracker inspired by [OpenTerminal](https://github.com/ErTasselli/OpenTerminal): quotes and charts for indices, stocks, spot gold and silver, DXY and crypto, ten technical indicators, your own tickers, a portfolio with live value and profit and loss, price alerts, and an optional embed of your OpenTerminal deployment. |
 | **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import. |
 
-Everywhere: `⌘K` / `Ctrl+K` command palette, `N` for quick capture, a translucent sidebar on desktop and a glass dock on phones.
+Everywhere: `⌘K` / `Ctrl+K` for Spotlight, `N` for quick capture, and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
 
 ## Run it
 
@@ -62,7 +62,7 @@ Set these under **Project → Settings → Environment Variables** and redeploy.
 
 All data is stored in the browser on the device. The workspace (tasks, notes, habits, goals, settings) lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Nothing is sent anywhere unless a model is configured, in which case the assistant sends a compact summary of open tasks, habits, goals and note titles with each question. Holdings and alerts never leave the browser: the server only sees which symbols are being quoted.
 
-Use **Settings → Backup** to export or move the workspace, including Finance holdings, price alerts and custom watchlist tickers. Version 1 backups still restore without changing Finance data. Backup files contain your financial data; keep them safe. Sync across devices is on the roadmap.
+Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Version 1 and 2 backups still restore and leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe. Sync across devices is on the roadmap.
 
 Price alerts are checked each time quotes refresh (every 20 seconds while the app is open on Today or Finance). They do not run in the background.
 

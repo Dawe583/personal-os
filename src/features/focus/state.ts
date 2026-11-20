@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { dayKey } from "@/lib/dates";
-import { complete, initialTimer, pause, reset, sanitizeTimer, setMode, start, type Completion, type FocusMode, type FocusTimer } from "@/lib/focus";
+import { complete, initialTimer, pause, reset, sanitizeTimer, setMode, start, type Completion, type FocusHistory, type FocusMode, type FocusTimer } from "@/lib/focus";
 import type { ID } from "@/lib/types";
 
 export const FOCUS_KEY = "personal-os:focus:v1";
@@ -53,6 +53,14 @@ export const useFocus = create<FocusState>()(
     },
   ),
 );
+
+export function readFocusHistory(): FocusHistory {
+  return { log: useFocus.getState().log };
+}
+
+export function restoreFocusHistory(history?: FocusHistory) {
+  if (history) useFocus.setState({ log: history.log });
+}
 
 /** Current time for the countdown. Kept out of the persisted store so a tick is not a write to `localStorage`. */
 export const useFocusClock = create<{ now: number }>()(() => ({ now: typeof window === "undefined" ? 0 : Date.now() }));

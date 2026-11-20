@@ -8,6 +8,7 @@ interface InstallPromptEvent extends Event {
 }
 
 let deferred: InstallPromptEvent | null = null;
+let installed = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -18,6 +19,7 @@ if (typeof window !== "undefined") {
     emit();
   });
   window.addEventListener("appinstalled", () => {
+    installed = true;
     deferred = null;
     emit();
   });
@@ -26,7 +28,7 @@ if (typeof window !== "undefined") {
 export type InstallState = "installed" | "available" | "ios" | "unavailable";
 
 function getState(): InstallState {
-  if (window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone) return "installed";
+  if (installed || window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone) return "installed";
   if (deferred) return "available";
   if (/iphone|ipad|ipod/i.test(navigator.userAgent)) return "ios";
   return "unavailable";
@@ -44,10 +46,14 @@ export function useInstallState(): InstallState {
 }
 
 export async function promptInstall(): Promise<boolean> {
-  if (!deferred) return false;
-  await deferred.prompt();
-  const { outcome } = await deferred.userChoice;
+  const event = deferred;
+  if (!event) return false;
   deferred = null;
   emit();
-  return outcome === "accepted";
+  try {
+    await event.prompt();
+    return (await event.userChoice).outcome === "accepted";
+  } catch {
+    return false;
+  }
 }
