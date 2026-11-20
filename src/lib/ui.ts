@@ -19,6 +19,8 @@ interface UIState {
   taskId: ID | null;
   /** Note open in the Notes module. */
   noteId: ID | null;
+  /** Note just created from a template; its editor opens ready to write instead of in preview. */
+  draftingNoteId: ID | null;
   moreOpen: boolean;
   /** Project open in the Tasks module; Quick Capture files new tasks there. */
   activeProjectId: ID | null;
@@ -34,6 +36,8 @@ interface UIState {
   setCaptureKind: (kind: "task" | "note") => void;
   openTask: (id: ID | null) => void;
   openNote: (id: ID | null) => void;
+  /** Opens a freshly created note in writing mode. */
+  startNote: (id: ID) => void;
   setMore: (open: boolean) => void;
 }
 
@@ -44,6 +48,7 @@ export const useUI = create<UIState>()((set) => ({
   captureKind: "task",
   taskId: null,
   noteId: null,
+  draftingNoteId: null,
   moreOpen: false,
   activeProjectId: null,
   pendingPrompt: null,
@@ -60,5 +65,6 @@ export const useUI = create<UIState>()((set) => ({
   setCaptureKind: (captureKind) => set({ captureKind }),
   openTask: (taskId) => set({ taskId, paletteOpen: false }),
   openNote: (noteId) => set({ noteId, paletteOpen: false }),
+  startNote: (noteId) => set({ noteId, draftingNoteId: noteId, paletteOpen: false }),
   setMore: (moreOpen) => set({ moreOpen }),
 }));

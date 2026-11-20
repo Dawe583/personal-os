@@ -74,8 +74,15 @@ export const MARKETS: { symbol: string; name: string; aliases: string[] }[] = [
   { symbol: "ETHUSD", name: "Ethereum", aliases: ["eth"] },
 ];
 
-export function searchMarkets(query: string) {
+export interface MarketHit {
+  symbol: string;
+  name: string;
+}
+
+/** Built-in tickers first, then the user's own (`extra`), filtered by symbol, name or alias. */
+export function searchMarkets(query: string, extra: MarketHit[] = []): MarketHit[] {
   const q = query.trim().toLocaleLowerCase();
-  if (!q) return MARKETS;
-  return MARKETS.filter((m) => [m.symbol, m.name, ...m.aliases].some((s) => s.toLocaleLowerCase().includes(q)));
+  const known = new Set(MARKETS.map((m) => m.symbol));
+  const all = [...MARKETS, ...extra.filter((m) => !known.has(m.symbol)).map((m) => ({ ...m, aliases: [] as string[] }))];
+  return all.filter((m) => !q || [m.symbol, m.name, ...m.aliases].some((s) => s.toLocaleLowerCase().includes(q))).map(({ symbol, name }) => ({ symbol, name }));
 }

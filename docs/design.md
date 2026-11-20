@@ -30,7 +30,7 @@ Type is Inter Variable, bundled with the app so it works offline. Icons are Phos
 
 ## Accessibility
 
-- Visible focus ring on every control; all actions reachable by keyboard, including the board (dnd-kit keyboard sensor).
+- Visible focus ring on every control; all actions reachable by keyboard, including the board: Space picks a card up and the arrows move it (dnd-kit keyboard sensor), `Shift+←` / `Shift+→` or the move menu on a card send it to the next column without dragging. Moves are announced through a live region in the app's language.
 - Dialogs, menus, tooltips and switches are Radix primitives with correct roles and focus handling.
 - `prefers-reduced-motion` turns animation off; `prefers-reduced-transparency` swaps glass for solid surfaces.
 - Touch targets are at least 40 px; small checks extend their hit area.
@@ -55,3 +55,5 @@ Spring presets live in `src/lib/motion.ts` (`snappy`, `indicator`, `gentle`, `bo
 ## Spotlight quick modes
 
 A leading character scopes Cmd/Ctrl+K: `+` adds a task (`!p1` priority, `#project`, trailing `today`/`tomorrow`), `$` jumps to a market (`/finance?symbol=…`), `/` searches notes, `>` runs commands, `?` sends the question to the assistant. Parsing is in `src/lib/spotlight.ts`.
+
+Without a prefix the list opens on instant actions: new task, new note, start, pause or resume a 25-minute focus session, light or dark theme, the other language, and "Roll unfinished to tomorrow" when something is left from today. Note templates appear once something is typed (or under `/` and `>`), and the watchlist, including the user's own tickers, is listed for a direct jump to `/finance?symbol=…`.

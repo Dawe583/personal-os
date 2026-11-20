@@ -38,6 +38,7 @@ const groups: { title: MessageKey; icon: Icon; shortcuts: Shortcut[] }[] = [
     ["shortcuts.boardMove", "←", "↑", "↓", "→"],
     ["shortcuts.boardDrop", "Space", "Enter", "Tab"],
     ["shortcuts.boardCancel", "Esc"],
+    ["shortcuts.boardShift", "Shift+←", "Shift+→"],
   ] },
   { title: "nav.notes", icon: NotePencil, shortcuts: [
     ["notes.fmt.bold", "⌘+B", "Ctrl+B"],

@@ -6,15 +6,15 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 
 | Module | What it does |
 | --- | --- |
-| **Today** | Greeting, day progress, top 3 priorities, what is due, a markets glance (S&P 500, gold, DXY, bitcoin), today's habits, the last 7 days, goals and recent notes. |
-| **Tasks & Projects** | Inbox, projects, list grouped by due date, drag-and-drop board, calendar, priorities, due dates, subtask checklists, and tasks that repeat daily, on weekdays, weekly or monthly. |
+| **Today** | Greeting, day progress, top 3 priorities, what is due with a one-click "Roll unfinished to tomorrow" (and Undo), a markets glance (S&P 500, gold, DXY, bitcoin), today's habits, the last 7 days, goals and recent notes. |
+| **Tasks & Projects** | Inbox, projects, list grouped by due date, drag-and-drop board (mouse, touch, keyboard, or a move menu on each card), calendar, quick filters (high priority, recurring, has subtasks, overdue), priorities, due dates, subtask checklists, and tasks that repeat daily, on weekdays, weekly or monthly. |
 | **Notes** | Markdown notes, tags, `[[wiki links]]` with autocomplete and backlinks, templates (daily note, meeting note, project brief, trade journal), web bookmarks, diacritics-insensitive full-text search, export of a note as a `.md` file. |
 | **Habits & Goals** | Weekly check-ins, current and best streaks, 30-day completion and trend, a 12-week activity heatmap, 15-week history per habit, measurable goals with one-click milestones, weekly review numbers. |
 | **Assistant** | Daily summary, inbox triage, project breakdown, weekly review. It proposes changes and applies them only after you approve. |
 | **Finance** | Live market tracker inspired by [OpenTerminal](https://github.com/ErTasselli/OpenTerminal): quotes and charts for indices, stocks, spot gold and silver, DXY and crypto, ten technical indicators, your own tickers, a portfolio with live value, profit and loss, an allocation donut with unrealized profit and loss per asset class, price alerts, CSV export of holdings and alerts, and an optional embed of your OpenTerminal deployment. |
 | **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import. |
 
-Everywhere: `⌘K` / `Ctrl+K` for Spotlight, `N` for quick capture, and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
+Everywhere: `⌘K` / `Ctrl+K` for Spotlight (search plus instant actions: new task or note, note templates, start or pause a 25-minute focus session, light and dark theme, Czech and English, jump to a market), `N` for quick capture, and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
 
 ## Run it
 

@@ -317,12 +317,13 @@ export function AnimatedNumber({ value, format = (n) => String(Math.round(n)) }:
   return <motion.span>{text}</motion.span>;
 }
 
-export function Stat({ label, value, sub, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; className?: string }) {
+/** `wrapSub` lets the line under the number run onto a second line instead of ending in an ellipsis. */
+export function Stat({ label, value, sub, wrapSub, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; wrapSub?: boolean; className?: string }) {
   return (
     <div className={cn("min-w-0", className)}>
       <p className="truncate text-xs font-medium text-fg-muted">{label}</p>
       <p className="tabular mt-1 text-2xl font-semibold tracking-tight">{value}</p>
-      {sub && <p className="mt-0.5 truncate text-xs text-fg-subtle">{sub}</p>}
+      {sub && <p className={cn("mt-0.5 text-xs text-fg-subtle", wrapSub ? "line-clamp-2 leading-snug wrap-anywhere" : "truncate")}>{sub}</p>}
     </div>
   );
 }

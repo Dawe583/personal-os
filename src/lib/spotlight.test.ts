@@ -53,4 +53,13 @@ describe("searchMarkets", () => {
     expect(searchMarkets("zlato").map((m) => m.symbol)).toEqual(["XAUUSD"]);
     expect(searchMarkets("nope")).toEqual([]);
   });
+
+  it("adds the user's own tickers after the built-in ones, without duplicates", async () => {
+    const { MARKETS, searchMarkets } = await import("./spotlight");
+    const own = [{ symbol: "AAPL", name: "Apple Inc." }, { symbol: "BTCUSD", name: "Bitcoin again" }];
+    expect(searchMarkets("", own).map((m) => m.symbol)).toEqual([...MARKETS.map((m) => m.symbol), "AAPL"]);
+    expect(searchMarkets("apple", own)).toEqual([{ symbol: "AAPL", name: "Apple Inc." }]);
+    expect(searchMarkets("aap", own).map((m) => m.symbol)).toEqual(["AAPL"]);
+    expect(searchMarkets("btc", own)).toEqual([{ symbol: "BTCUSD", name: "Bitcoin" }]);
+  });
 });

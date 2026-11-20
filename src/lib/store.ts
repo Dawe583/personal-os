@@ -4,7 +4,7 @@ import { del, get, set } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
-import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, rollOver, toggleFocus, toggleHabitDay, undoCompletion, type NewTask } from "./domain";
+import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
 import type { AppData, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus } from "./types";
 import { uid } from "./utils";
@@ -38,6 +38,9 @@ interface Actions {
   moveTask: (id: ID, status: TaskStatus, index: number) => Task | undefined;
   /** Undo for a completion: restores `previous` and removes the occurrence it filed. */
   undoCompletion: (previous: Task, nextId?: ID) => void;
+  /** Moves unfinished tasks due today or earlier to tomorrow; returns the changes for `restoreDue`. */
+  rollUnfinished: (today?: DayKey) => DueChange[];
+  restoreDue: (moved: DueChange[]) => void;
   addSubtask: (taskId: ID, title: string) => void;
   updateSubtask: (taskId: ID, subtaskId: ID, patch: Partial<Pick<Subtask, "title" | "done">>) => void;
   deleteSubtask: (taskId: ID, subtaskId: ID) => void;
@@ -140,6 +143,12 @@ export const useStore = create<Store>()((set_, get_) => ({
     return next;
   },
   undoCompletion: (previous, nextId) => set_((s) => ({ tasks: undoCompletion(s.tasks, previous, nextId) })),
+  rollUnfinished: (today = dayKey()) => {
+    const { tasks, moved } = rollToTomorrow(get_().tasks, today);
+    if (moved.length > 0) set_({ tasks });
+    return moved;
+  },
+  restoreDue: (moved) => set_((s) => ({ tasks: restoreDue(s.tasks, moved) })),
   addSubtask: (taskId, title) => set_((s) => ({ tasks: s.tasks.map((t) => (t.id === taskId ? addSubtask(t, title) : t)) })),
   updateSubtask: (taskId, subtaskId, patch) => set_((s) => ({ tasks: s.tasks.map((t) => (t.id === taskId ? patchSubtask(t, subtaskId, patch) : t)) })),
   deleteSubtask: (taskId, subtaskId) => set_((s) => ({ tasks: s.tasks.map((t) => (t.id === taskId ? removeSubtask(t, subtaskId) : t)) })),
