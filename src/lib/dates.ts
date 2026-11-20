@@ -145,3 +145,32 @@ export function dueLabelKind(due: DayKey | undefined, today: DayKey = dayKey()):
   if (d === 1) return "tomorrow";
   return "later";
 }
+
+export interface DayActivity {
+  day: DayKey;
+  /** Habits completed that day, out of the `total` scheduled. */
+  done: number;
+  total: number;
+}
+
+/** Completed and scheduled habit counts for each of `days`. */
+export function habitActivity(habits: (HabitSchedule & Pick<Habit, "log">)[], days: DayKey[]): DayActivity[] {
+  const logs = habits.map((h) => new Set(h.log));
+  return days.map((day) => {
+    let done = 0;
+    let total = 0;
+    habits.forEach((h, i) => {
+      if (!isScheduled(h, day)) return;
+      total++;
+      if (logs[i].has(day)) done++;
+    });
+    return { day, done, total };
+  });
+}
+
+/** Heatmap intensity: 0 for nothing done, 4 for every scheduled habit done. Any progress shows as at least 1. */
+export function activityLevel(done: number, total: number): 0 | 1 | 2 | 3 | 4 {
+  if (total <= 0 || done <= 0) return 0;
+  if (done >= total) return 4;
+  return Math.min(3, 1 + Math.floor((done / total) * 3)) as 1 | 2 | 3;
+}

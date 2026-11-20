@@ -1,13 +1,14 @@
 "use client";
 
-import { ChartLine, DotsThree, Flame, Minus, PencilSimple, Plus, Target, Trash, Trophy } from "@phosphor-icons/react";
+import { ChartLine, DotsThree, Flame, GridFour, Minus, PencilSimple, Plus, Target, Trash, Trophy } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Page } from "@/components/shell/Page";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressRing, Stagger, Stat, Textarea } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressBar, ProgressRing, Stagger, Stat, Textarea } from "@/components/ui/primitives";
 import { ColorPicker } from "@/features/tasks/TasksView";
+import { ACTIVITY_WEEKS, ActivityHeatmap } from "./ActivityHeatmap";
 import { PALETTE } from "@/lib/accents";
 import { addDays, bestStreak, completionRate, currentStreak, dayKey, habitTrend, isHabitActive, isScheduled, lastNDays, reviewWindow } from "@/lib/dates";
 import { completedPerDay } from "@/lib/domain";
@@ -168,6 +169,7 @@ function GoalCard({ goal, today, onEdit }: { goal: Goal; today: DayKey; onEdit: 
   const [draft, setDraft] = useState("");
   const pct = goal.target ? goal.current / goal.target : 0;
   const step = (d: number) => updateGoal(goal.id, { current: Math.max(0, Math.min(goal.target, goal.current + d)) });
+  const milestonesDone = goal.milestones.filter((m) => m.done).length;
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-start gap-4">
@@ -210,6 +212,14 @@ function GoalCard({ goal, today, onEdit }: { goal: Goal; today: DayKey; onEdit: 
         </Button>
       </div>
       <ul className="flex flex-col gap-0.5 border-t border-hairline pt-3">
+        {goal.milestones.length > 0 && (
+          <li className="mb-1.5 flex items-center gap-3">
+            <span className="tabular shrink-0 text-xs font-medium text-fg-muted" aria-live="polite">
+              {t("goals.milestones", { done: milestonesDone, total: goal.milestones.length })}
+            </span>
+            <ProgressBar value={milestonesDone / goal.milestones.length} color={goal.color} />
+          </li>
+        )}
         {goal.milestones.map((m) => (
           <li key={m.id} className="group/ms flex min-h-9 items-center gap-2.5">
             <CheckCircle
@@ -271,6 +281,10 @@ export function HabitsView() {
   const tasksDone = completedPerDay(tasks, review).reduce((n, d) => n + d.count, 0);
   const notesTouched = notes.filter((n) => dayKey(new Date(n.updatedAt)) >= review[0]).length;
   const bestCurrent = Math.max(0, ...habits.map((h) => currentStreak(h, today)));
+  const topStreak = (length: (h: Habit) => number) => habits.reduce<{ habit: Habit; n: number } | null>((top, habit) => (length(habit) > (top?.n ?? 0) ? { habit, n: length(habit) } : top), null);
+  const current = topStreak((h) => currentStreak(h, today));
+  const best = topStreak(bestStreak);
+  const streakSub = (top: { habit: Habit } | null) => (top ? `${top.habit.emoji} ${top.habit.name}` : t("habits.daysInRow"));
 
   return (
     <Page
@@ -369,9 +383,11 @@ export function HabitsView() {
           </div>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <Card className="flex flex-col lg:col-span-2">
           <CardHeader icon={<ChartLine />} title={t("habits.trend")} />
-          <div className="h-44">
+          {/* Fills the row beside the activity card; the absolute box gives the chart a definite height to measure. */}
+          <div className="relative min-h-44 flex-1">
+            <div className="absolute inset-0">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trend} margin={{ top: 8, right: 8, bottom: 0, left: -22 }}>
                 <defs>
@@ -398,7 +414,18 @@ export function HabitsView() {
                 />
               </AreaChart>
             </ResponsiveContainer>
+            </div>
           </div>
+        </Card>
+
+        <Card>
+          <CardHeader icon={<GridFour />} title={t("habits.activity", { n: ACTIVITY_WEEKS })} />
+          <div className="mb-4 grid grid-cols-3 gap-x-3">
+            <Stat label={t("habits.currentStreak")} value={current?.n ?? 0} sub={streakSub(current)} />
+            <Stat label={t("habits.bestStreak")} value={best?.n ?? 0} sub={streakSub(best)} />
+            <Stat label={t("habits.rate30Label")} value={`${Math.round(rate30 * 100)}%`} sub={t("habits.last30Lower")} />
+          </div>
+          <ActivityHeatmap habits={habits} today={today} />
         </Card>
 
         {habits.length > 0 && (

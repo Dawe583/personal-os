@@ -1,17 +1,19 @@
 "use client";
 
-import { ArrowCounterClockwise, Bell, BellRinging, Plus, Trash, TrendDown, TrendUp } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Bell, BellRinging, DownloadSimple, Plus, Trash, TrendDown, TrendUp } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, EmptyState, Field, Input, Segmented, Select } from "@/components/ui/primitives";
+import { downloadCsv } from "@/lib/csv";
+import { dayKey } from "@/lib/dates";
 import { useLocale, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { formatAsOf, formatPrice } from "./format";
 import type { Instrument, MarketQuote } from "./market/types";
 import { displaySymbol, instrumentName, Pill } from "./parts";
 import { lookupInstrument, RowButton, usePortfolioDefault } from "./Portfolio";
-import { alertHit, dueAlerts, MAX_ALERTS, parseAmount, type AlertDirection } from "./portfolio";
+import { alertHit, alertsCsv, dueAlerts, MAX_ALERTS, parseAmount, type AlertDirection } from "./portfolio";
 import { usePortfolio, useTriggeredCount } from "./portfolioState";
 
 /**
@@ -53,6 +55,15 @@ export function AlertsCard({ instruments, quotes, className }: { instruments: In
   // Triggered first, then the newest.
   const rows = [...alerts].sort((a, b) => Number(b.triggeredAt !== null) - Number(a.triggeredAt !== null) || (b.triggeredAt ?? b.createdAt) - (a.triggeredAt ?? a.createdAt));
 
+  const exportCsv = () => {
+    const fileName = `personal-os-alerts-${dayKey()}.csv`;
+    downloadCsv(
+      fileName,
+      alertsCsv(rows, (symbol) => lookupInstrument(instruments, symbol, quotes[symbol])),
+    );
+    toast.success(t("finance.alerts.exported"), { description: fileName });
+  };
+
   return (
     <Card id="finance-alerts" className={cn("scroll-mt-4", className)}>
       <CardHeader
@@ -68,10 +79,18 @@ export function AlertsCard({ instruments, quotes, className }: { instruments: In
           </span>
         }
         action={
-          <Button variant="ghost" size="sm" onClick={() => setAdding(true)} disabled={alerts.length >= MAX_ALERTS}>
-            <Plus />
-            {t("finance.alerts.add")}
-          </Button>
+          <span className="flex shrink-0 items-center gap-0.5">
+            {alerts.length > 0 && (
+              <Button variant="ghost" size="icon-sm" onClick={exportCsv} aria-label={t("finance.alerts.exportCsv")} title={t("finance.alerts.exportCsv")}>
+                <DownloadSimple />
+              </Button>
+            )}
+            {/* A phone keeps the heading whole and shows the plus alone. */}
+            <Button variant="ghost" size="sm" onClick={() => setAdding(true)} disabled={alerts.length >= MAX_ALERTS} aria-label={t("finance.alerts.add")}>
+              <Plus />
+              <span className="max-[480px]:hidden">{t("finance.alerts.add")}</span>
+            </Button>
+          </span>
         }
       />
 

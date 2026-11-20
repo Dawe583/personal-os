@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonthsClamped, bestStreak, completionRate, currentStreak, dayKey, diffDays, dueLabelKind, habitTrend, isHabitActive, isScheduled, lastNDays, nextDue } from "./dates";
+import { addDays, addMonthsClamped, bestStreak, completionRate, currentStreak, dayKey, diffDays, dueLabelKind, activityLevel, habitActivity, habitTrend, isHabitActive, isScheduled, lastNDays, nextDue } from "./dates";
 import { weekDays } from "./format";
 
 const everyDay = [0, 1, 2, 3, 4, 5, 6];
@@ -140,5 +140,38 @@ describe("repeating due dates", () => {
     expect(nextDue("weekly", "2026-11-03", TODAY)).toBe("2026-11-24"); // stays on Tuesday
     expect(nextDue("monthly", "2026-08-31", TODAY)).toBe("2026-11-30");
     expect(nextDue("monthly", "2026-10-19", TODAY)).toBe("2026-12-19");
+  });
+});
+
+describe("habit activity", () => {
+  const daily = { days: [0, 1, 2, 3, 4, 5, 6], log: ["2026-11-16", "2026-11-17"], createdAt: "2026-11-01T08:00:00" };
+  const weekdays = { days: [1, 2, 3, 4, 5], log: ["2026-11-16"], createdAt: "2026-11-17T08:00:00" };
+
+  it("counts completed against scheduled habits per day", () => {
+    expect(habitActivity([daily, weekdays], ["2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18"])).toEqual([
+      { day: "2026-11-15", done: 0, total: 1 },
+      // The second habit did not exist yet, so its early check-in does not count.
+      { day: "2026-11-16", done: 1, total: 1 },
+      { day: "2026-11-17", done: 1, total: 2 },
+      { day: "2026-11-18", done: 0, total: 2 },
+    ]);
+  });
+
+  it("covers 84 days for the 12-week heatmap", () => {
+    const days = lastNDays(84, "2026-11-22");
+    expect(days[0]).toBe("2026-08-31");
+    expect(habitActivity([daily], days)).toHaveLength(84);
+  });
+
+  it("maps a day to one of five intensity levels", () => {
+    expect(activityLevel(0, 0)).toBe(0);
+    expect(activityLevel(0, 4)).toBe(0);
+    expect(activityLevel(1, 10)).toBe(1);
+    expect(activityLevel(1, 4)).toBe(1);
+    expect(activityLevel(2, 4)).toBe(2);
+    expect(activityLevel(3, 4)).toBe(3);
+    expect(activityLevel(9, 10)).toBe(3);
+    expect(activityLevel(4, 4)).toBe(4);
+    expect(activityLevel(1, 1)).toBe(4);
   });
 });

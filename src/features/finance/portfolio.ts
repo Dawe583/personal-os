@@ -1,4 +1,6 @@
+import { toCsv } from "@/lib/csv";
 import { normalizeId } from "./market/instruments";
+import type { AssetClass } from "./market/types";
 
 /** Holdings and price alerts. Pure logic; `portfolioState.ts` persists it in the browser. */
 
@@ -96,6 +98,72 @@ export function computePortfolio(positions: Position[], quotes: Record<string, P
     dayChange: priced.reduce((sum, r) => sum + (r.dayChange ?? 0), 0),
     priced: priced.length,
   };
+}
+
+/** The four groups the allocation chart splits holdings into. */
+export type AllocationClass = "equities" | "metals" | "crypto" | "other";
+export const ALLOCATION_CLASSES: AllocationClass[] = ["equities", "metals", "crypto", "other"];
+
+/** Stocks, ETFs and indices are equities; currencies and anything unknown land in "other". */
+export function allocationClassOf(assetClass: AssetClass | undefined): AllocationClass {
+  if (assetClass === "stock" || assetClass === "etf" || assetClass === "index") return "equities";
+  if (assetClass === "metal") return "metals";
+  if (assetClass === "crypto") return "crypto";
+  return "other";
+}
+
+export interface ClassAllocation {
+  key: AllocationClass;
+  /** Priced positions in this group. */
+  count: number;
+  value: number;
+  cost: number;
+  /** Unrealized profit or loss: value minus what was paid. */
+  pnl: number;
+  pnlPct: number | null;
+  /** Share of the priced portfolio value, 0 to 1. */
+  weight: number;
+}
+
+/** Value and unrealized profit and loss per asset class. Covers priced positions only, like the portfolio totals; empty groups are left out. */
+export function allocationByClass(rows: PositionRow[], classOf: (symbol: string) => AssetClass | undefined): ClassAllocation[] {
+  const groups = new Map<AllocationClass, { count: number; value: number; cost: number }>();
+  for (const row of rows) {
+    if (row.value === null) continue;
+    const key = allocationClassOf(classOf(row.symbol));
+    const g = groups.get(key) ?? { count: 0, value: 0, cost: 0 };
+    groups.set(key, { count: g.count + 1, value: g.value + row.value, cost: g.cost + row.cost });
+  }
+  const total = [...groups.values()].reduce((sum, g) => sum + g.value, 0);
+  return ALLOCATION_CLASSES.flatMap((key) => {
+    const g = groups.get(key);
+    if (!g) return [];
+    return [{ key, ...g, pnl: g.value - g.cost, pnlPct: g.cost > 0 ? (g.value / g.cost - 1) * 100 : null, weight: total > 0 ? g.value / total : 0 }];
+  });
+}
+
+/* ---------- CSV export ---------- */
+
+type Described = { name: string; assetClass?: AssetClass; currency?: string | null };
+const round = (n: number | null, digits: number) => (n === null ? null : Number(n.toFixed(digits)));
+
+/** Holdings as CSV. Numbers are plain (dot decimal, no grouping) so any spreadsheet reads them; a position without a quote leaves its price columns empty. */
+export function holdingsCsv(rows: PositionRow[], describe: (symbol: string) => Described): string {
+  const header = ["Symbol", "Name", "Asset class", "Quantity", "Average cost", "Price", "Value", "Cost basis", "Unrealized P&L", "Unrealized P&L %", "Weight %", "Currency"];
+  return toCsv([
+    header,
+    ...rows.map((r) => {
+      const x = describe(r.symbol);
+      return [r.symbol, x.name, allocationClassOf(x.assetClass), r.quantity, r.avgCost, r.price, round(r.value, 2), round(r.cost, 2), round(r.pnl, 2), round(r.pnlPct, 2), r.value === null ? null : round(r.weight * 100, 2), x.currency ?? null];
+    }),
+  ]);
+}
+
+/** Price alerts as CSV, with times in ISO 8601 (UTC). */
+export function alertsCsv(alerts: PriceAlert[], describe: (symbol: string) => Described): string {
+  const header = ["Symbol", "Name", "Direction", "Target", "Status", "Created", "Triggered at", "Triggered price"];
+  const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
+  return toCsv([header, ...alerts.map((a) => [a.symbol, describe(a.symbol).name, a.direction, a.target, a.triggeredAt === null ? "armed" : "triggered", iso(a.createdAt), iso(a.triggeredAt), a.triggeredPrice])]);
 }
 
 /** Buying more of a held instrument keeps one position with a quantity-weighted average cost. */

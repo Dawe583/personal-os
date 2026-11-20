@@ -57,21 +57,22 @@ function useFocusTicker() {
   }, []);
 }
 
-function usePillVisible() {
+/** True while the floating timer pill is on screen. */
+export function useFocusPillVisible() {
   const pathname = usePathname();
   return useFocus((s) => s.status !== "idle") && pathname !== "/";
 }
 
 /** Room at the end of a page so the last control can scroll clear of the pill above the phone dock. */
 export function FocusPillSpacer() {
-  return usePillVisible() ? <div className="h-16 lg:hidden" aria-hidden /> : null;
+  return useFocusPillVisible() ? <div className="h-16 lg:hidden" aria-hidden /> : null;
 }
 
 /** Compact timer that floats over every route but Today while a session is running or paused. */
 export function FocusPill() {
   useFocusTicker();
   const t = useT();
-  const visible = usePillVisible();
+  const visible = useFocusPillVisible();
   const timer = useFocus();
   const now = useFocusClock((s) => s.now);
   const task = useStore((s) => s.tasks.find((x) => x.id === timer.taskId && x.status !== "done"));

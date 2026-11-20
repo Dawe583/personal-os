@@ -22,6 +22,11 @@ export function formatMonth(locale: Locale, month: string) {
   return s.charAt(0).toLocaleUpperCase(tag(locale)) + s.slice(1);
 }
 
+/** `lis` / `Nov` for a `YYYY-MM` month. */
+export function formatMonthShort(locale: Locale, month: string) {
+  return fmt(locale, { month: "short" }).format(fromDayKey(`${month}-01`));
+}
+
 /** `20. listopadu` / `20 November`. */
 export function formatDayMonth(locale: Locale, key: DayKey) {
   return fmt(locale, { day: "numeric", month: "long" }).format(fromDayKey(key));
