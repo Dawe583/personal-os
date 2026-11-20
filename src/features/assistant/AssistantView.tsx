@@ -117,9 +117,11 @@ export function AssistantView() {
     sendRef.current = send;
   });
   useEffect(() => {
-    if (!pending) return;
+    // Take the prompt from the store, not the render: a repeated effect run must find it already taken.
+    const prompt = useUI.getState().pendingPrompt;
+    if (!prompt) return;
     useUI.getState().askAssistant(null);
-    void sendRef.current(pending);
+    void sendRef.current(prompt);
   }, [pending]);
 
   const setAction = (message: ChatMessage, index: number, status: ChatAction["status"]) => {
