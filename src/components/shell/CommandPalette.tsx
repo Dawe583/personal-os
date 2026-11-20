@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  ArrowBendUpRight,
+  ArrowCounterClockwise,
   ArrowElbowDownLeft,
   ArrowsDownUp,
   ChartLineUp,
@@ -13,12 +15,17 @@ import {
   MagnifyingGlass,
   Moon,
   NotePencil,
+  Pause,
+  Play,
   PlusCircle,
+  Rocket,
   SidebarSimple,
   Sparkle,
   Sun,
+  SunHorizon,
   TerminalWindow,
   Translate,
+  UsersThree,
   type Icon,
 } from "@phosphor-icons/react";
 import { Command } from "cmdk";
@@ -28,7 +35,12 @@ import { Dialog as D } from "radix-ui";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge, Kbd } from "@/components/ui/primitives";
-import { matches, searchNotes } from "@/lib/domain";
+import { useFinance } from "@/features/finance/state";
+import { useFocus, useFocusClock } from "@/features/focus/state";
+import { fromTemplate, TEMPLATE_IDS, type TemplateId } from "@/features/notes/templates";
+import { useRollUnfinished } from "@/features/today/rollover";
+import { matches, searchNotes, unfinishedToday } from "@/lib/domain";
+import { FOCUS_MINUTES, focusToggle, formatClock, remainingMs } from "@/lib/focus";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { translate, useLocale, useT } from "@/lib/i18n";
@@ -53,11 +65,15 @@ const MODES: Record<Exclude<SpotlightMode, "search">, { prefix: SpotlightPrefix;
 };
 const MODE_ORDER = Object.keys(MODES) as (keyof typeof MODES)[];
 
+const TEMPLATE_ICONS: Record<TemplateId, Icon> = { daily: SunHorizon, meeting: UsersThree, project: Rocket, trade: ChartLineUp };
+
 interface Row {
   key: string;
   icon: ReactNode;
   label: ReactNode;
   meta?: ReactNode;
+  /** Extra words the row answers to besides its label. */
+  keywords?: string;
   run: () => void;
 }
 
@@ -72,7 +88,11 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
   const notes = useStore((s) => s.notes);
   const projects = useStore((s) => s.projects);
   const theme = useStore((s) => s.settings.theme);
-  const { setPalette, openCapture, openTask, openNote, askAssistant } = useUI.getState();
+  const customTickers = useFinance((s) => s.custom);
+  const focusMode = useFocus((s) => s.mode);
+  const focusStatus = useFocus((s) => s.status);
+  const rollUnfinished = useRollUnfinished();
+  const { setPalette, openCapture, openTask, openNote, startNote, askAssistant } = useUI.getState();
 
   const { mode, query: q } = parseSpotlight(input);
   const close = (fn: () => void) => () => {
@@ -110,7 +130,7 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
       run: goNote(n.id),
     }));
   const marketRows = (query: string): Row[] =>
-    searchMarkets(query).map((m) => ({
+    searchMarkets(query, customTickers.map((x) => ({ symbol: x.id, name: x.name }))).map((m) => ({
       key: `market-${m.symbol}`,
       icon: <ChartLineUp />,
       label: <span className="truncate">{marketName(m.symbol, m.name)}</span>,
@@ -118,16 +138,73 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
       run: go(`/finance?symbol=${m.symbol}`),
     }));
 
+  const templateRows = (): Row[] =>
+    TEMPLATE_IDS.map((id) => {
+      const TemplateIcon = TEMPLATE_ICONS[id];
+      return {
+        key: `template-${id}`,
+        icon: <TemplateIcon />,
+        label: t("palette.fromTemplate", { template: t(`notes.template.${id}`) }),
+        keywords: t("palette.templates"),
+        run: () => {
+          const result = fromTemplate(useStore.getState().notes, id, locale, today);
+          if ("existing" in result) openNote(result.existing.id);
+          else startNote(useStore.getState().addNote(result.draft).id);
+          router.push("/notes");
+        },
+      };
+    });
+
+  // One row drives the focus timer: it pauses a running clock, resumes a paused session or starts a fresh 25 minutes.
+  const toggle = focusToggle({ mode: focusMode, status: focusStatus });
+  const focusRows = (all: boolean): Row[] => [
+    {
+      key: `focus-${toggle}`,
+      icon: toggle === "pause" ? <Pause /> : <Play />,
+      label: toggle === "start" ? t("palette.focusStart", { n: FOCUS_MINUTES.focus }) : t(`palette.focus.${toggle}`),
+      keywords: `${t("focus.title")} pomodoro`,
+      run: close(() => {
+        const focus = useFocus.getState();
+        if (toggle === "pause") {
+          focus.pause();
+          toast(t("palette.focusPaused"), { description: formatClock(remainingMs(useFocus.getState(), Date.now())) });
+          return;
+        }
+        if (toggle === "start" && focus.mode !== "focus") focus.setMode("focus");
+        useFocus.getState().start();
+        const timer = useFocus.getState();
+        toast(t(toggle === "resume" ? "palette.focusResumed" : "palette.focusStarted"), { description: formatClock(remainingMs(timer, useFocusClock.getState().now)) });
+      }),
+    },
+    ...(all && focusStatus !== "idle"
+      ? [{ key: "focus-reset", icon: <ArrowCounterClockwise />, label: t("focus.reset"), keywords: "pomodoro", run: close(() => useFocus.getState().reset()) }]
+      : []),
+  ];
+  const leftToday = unfinishedToday(tasks, today).length;
+
   const dark = resolveTheme(theme) === "dark";
   const setTheme = (next: "light" | "dark" | "system") => close(() => useStore.getState().setSettings({ theme: next }));
   const otherLocale = locale === "cs" ? "en" : "cs";
   const commandRows = (all: boolean): Row[] => [
     { key: "new-task", icon: <PlusCircle />, label: t("palette.newTask"), run: () => openCapture("task") },
     { key: "new-note", icon: <NotePencil />, label: t("palette.newNote"), run: () => openCapture("note") },
+    // Templates stay out of the first screen; they show up as soon as something is typed.
+    ...(all || q ? templateRows() : []),
+    ...focusRows(all),
+    ...(leftToday > 0
+      ? [{ key: "roll-over", icon: <ArrowBendUpRight />, label: t("today.rollOver"), meta: <span className="tabular">{leftToday}</span>, run: close(() => rollUnfinished(today)) }]
+      : []),
+    ...(all || !dark ? [{ key: "theme-dark", icon: <Moon />, label: t("palette.darkMode"), keywords: t("settings.theme"), run: setTheme("dark") }] : []),
+    ...(all || dark ? [{ key: "theme-light", icon: <Sun />, label: t("palette.lightMode"), keywords: t("settings.theme"), run: setTheme("light") }] : []),
+    {
+      key: "language",
+      icon: <Translate />,
+      label: t("palette.switchLanguage", { language: otherLocale === "cs" ? "Čeština" : "English" }),
+      keywords: "language jazyk english čeština czech",
+      run: close(() => useStore.getState().setSettings({ locale: otherLocale })),
+    },
     { key: "shortcuts", icon: <Keyboard />, label: t("shortcuts.title"), run: openShortcuts, meta: <Kbd>?</Kbd> },
     ...(install === "available" ? [{ key: "install", icon: <DownloadSimple />, label: t("settings.installApp"), run: close(() => void promptInstall()) }] : []),
-    ...(all || !dark ? [{ key: "theme-dark", icon: <Moon />, label: t("palette.darkMode"), run: setTheme("dark") }] : []),
-    ...(all || dark ? [{ key: "theme-light", icon: <Sun />, label: t("palette.lightMode"), run: setTheme("light") }] : []),
     ...(all
       ? [
           { key: "theme-system", icon: <Desktop />, label: t("palette.systemTheme"), run: setTheme("system") },
@@ -137,20 +214,20 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
             label: t("palette.toggleSidebar"),
             run: close(() => useStore.getState().setSettings({ sidebarCollapsed: !useStore.getState().settings.sidebarCollapsed })),
           },
-          {
-            key: "language",
-            icon: <Translate />,
-            label: t("palette.switchLanguage", { language: otherLocale === "cs" ? "Čeština" : "English" }),
-            run: close(() => useStore.getState().setSettings({ locale: otherLocale })),
-          },
         ]
       : []),
   ];
   const navRows = (): Row[] => [...NAV, SETTINGS_NAV].map((n) => ({ key: `nav-${n.href}`, icon: <n.icon />, label: t(n.label), run: go(n.href) }));
-  const byLabel = (rows: Row[]) => rows.filter((r) => typeof r.label !== "string" || show(r.label));
+  const byLabel = (rows: Row[]) => rows.filter((r) => typeof r.label !== "string" || show(r.keywords ? `${r.label} ${r.keywords}` : r.label));
 
   const groups: { heading: string; rows: Row[] }[] = [];
   if (mode === "search") {
+    if (q) {
+      groups.push({ heading: t("nav.tasks"), rows: taskRows(tasks.filter((x) => matches(x.title, q)).slice(0, 6)) });
+      groups.push({ heading: t("nav.notes"), rows: noteRows(searchNotes(notes, q).slice(0, 6)) });
+      groups.push({ heading: t("palette.markets"), rows: marketRows(q).slice(0, 4) });
+    }
+    groups.push({ heading: t("palette.actions"), rows: byLabel(commandRows(false)) });
     if (!q) {
       groups.push({
         heading: t("palette.modes"),
@@ -159,12 +236,9 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
           return { key: `mode-${m}`, icon: <M.icon />, label: t(M.label), meta: <Kbd>{M.prefix}</Kbd>, run: () => setInput(`${M.prefix} `) };
         }),
       });
-    } else {
-      groups.push({ heading: t("nav.tasks"), rows: taskRows(tasks.filter((x) => matches(x.title, q)).slice(0, 6)) });
-      groups.push({ heading: t("nav.notes"), rows: noteRows(searchNotes(notes, q).slice(0, 6)) });
-      groups.push({ heading: t("palette.markets"), rows: marketRows(q).slice(0, 4) });
+      // With nothing typed the watchlist is one keystroke away; a query lists its matches above instead.
+      groups.push({ heading: t("palette.markets"), rows: marketRows("") });
     }
-    groups.push({ heading: t("palette.actions"), rows: byLabel(commandRows(false)) });
     groups.push({ heading: t("palette.goTo"), rows: byLabel(navRows()) });
   } else if (mode === "task") {
     const parsed = parseCapture(q, today);
@@ -204,6 +278,7 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
         rows: [{ key: "create-note", icon: <NotePencil />, label: <span className="truncate">{t("palette.createNote", { title: q })}</span>, run: () => goNote(useStore.getState().addNote({ title: q }).id)() }],
       });
     }
+    groups.push({ heading: t("palette.templates"), rows: byLabel(templateRows()) });
   } else if (mode === "finance") {
     groups.push({ heading: t("palette.markets"), rows: marketRows(q) });
   } else if (mode === "command") {

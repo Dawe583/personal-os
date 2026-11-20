@@ -1,4 +1,4 @@
-import { dayKey, dueLabelKind, nextDue } from "./dates";
+import { addDays, dayKey, dueLabelKind, nextDue } from "./dates";
 import type { AppData, DayKey, Goal, Habit, ID, Note, Priority, Recurrence, Subtask, Task, TaskStatus } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
@@ -137,6 +137,36 @@ export function moveTask(tasks: Task[], id: ID, status: TaskStatus, index: numbe
   column.splice(at, 0, setTaskStatus(task, status, now));
   const renumbered = new Map(column.map((t, i) => [t.id, { ...t, order: i }]));
   return tasks.map((t) => renumbered.get(t.id) ?? t);
+}
+
+/** Open tasks due today or earlier: what is left of the day's plan. */
+export function unfinishedToday(tasks: Task[], today: DayKey = dayKey()): Task[] {
+  return tasks.filter((t) => t.status !== "done" && !!t.due && t.due <= today);
+}
+
+/** A due date changed by rolling the day over, kept so the change can be undone. */
+export interface DueChange {
+  id: ID;
+  from: DayKey;
+  to: DayKey;
+}
+
+/** Moves every unfinished task due today or earlier to tomorrow. Returns the list and what was changed. */
+export function rollToTomorrow(tasks: Task[], today: DayKey = dayKey()): { tasks: Task[]; moved: DueChange[] } {
+  const to = addDays(today, 1);
+  const moved: DueChange[] = unfinishedToday(tasks, today).map((t) => ({ id: t.id, from: t.due!, to }));
+  if (moved.length === 0) return { tasks, moved };
+  const ids = new Set(moved.map((m) => m.id));
+  return { tasks: tasks.map((t) => (ids.has(t.id) ? { ...t, due: to } : t)), moved };
+}
+
+/** Undo for `rollToTomorrow`: puts the old due dates back, except on tasks whose date was changed again since. */
+export function restoreDue(tasks: Task[], moved: DueChange[]): Task[] {
+  const byId = new Map(moved.map((m) => [m.id, m]));
+  return tasks.map((t) => {
+    const change = byId.get(t.id);
+    return change && t.due === change.to ? { ...t, due: change.from } : t;
+  });
 }
 
 export function focusTasks(tasks: Task[], today: DayKey = dayKey()): Task[] {

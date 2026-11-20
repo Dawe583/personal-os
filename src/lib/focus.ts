@@ -66,6 +66,14 @@ export function setMode(timer: FocusTimer, mode: FocusMode): FocusTimer {
   return reset({ ...timer, mode });
 }
 
+/** What one "start or pause" control does to this timer: pause a running clock, resume a paused focus session, or start a fresh one. */
+export type FocusToggle = "start" | "pause" | "resume";
+
+export function focusToggle(timer: Pick<FocusTimer, "mode" | "status">): FocusToggle {
+  if (timer.status === "running") return "pause";
+  return timer.status === "paused" && timer.mode === "focus" ? "resume" : "start";
+}
+
 export function sessionsOn(timer: FocusHistory, day: DayKey): FocusDay {
   return timer.log[day] ?? { sessions: 0, minutes: 0 };
 }

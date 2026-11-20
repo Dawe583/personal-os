@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarCheck, ChartBar, Flame, Notebook, Plus, Sparkle, Star, Target, Trophy } from "@phosphor-icons/react";
+import { ArrowBendUpRight, ArrowRight, CalendarCheck, ChartBar, Flame, Notebook, Plus, Sparkle, Star, Target, Trophy } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -15,13 +15,15 @@ import { FocusCard } from "@/features/focus/FocusCard";
 import { TaskRow } from "@/features/tasks/TaskRow";
 import { dailyBrief } from "@/lib/assistant";
 import { completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastNDays } from "@/lib/dates";
-import { completedPerDay, focusTasks, MAX_FOCUS, suggestNext } from "@/lib/domain";
+import { completedPerDay, focusTasks, MAX_FOCUS, suggestNext, unfinishedToday } from "@/lib/domain";
 import { formatLongDate, formatRelativeTime, formatWeekday } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
+import { spring } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { useRollUnfinished } from "./rollover";
 
 function greetingKey(hour: number) {
   return hour < 5 ? "today.greeting.night" : hour < 11 ? "today.greeting.morning" : hour < 18 ? "today.greeting.afternoon" : "today.greeting.evening";
@@ -39,13 +41,13 @@ export function TodayView() {
   const { addTask, toggleHabit, toggleFocus } = useStore.getState();
   const { openNote, openCapture, openTask } = useUI.getState();
   const [draft, setDraft] = useState("");
+  const rollUnfinished = useRollUnfinished();
 
   const focus = useMemo(() => focusTasks(tasks, today), [tasks, today]);
   const suggestions = useMemo(() => suggestNext(tasks.filter((x) => x.focus !== today), today, 6), [tasks, today]);
   const agenda = useMemo(
     () =>
-      tasks
-        .filter((x) => x.status !== "done" && x.due && x.due <= today)
+      unfinishedToday(tasks, today)
         .sort((a, b) => a.due!.localeCompare(b.due!) || b.priority - a.priority || a.order - b.order),
     [tasks, today],
   );
@@ -128,9 +130,9 @@ export function TodayView() {
           <ol className="flex flex-col gap-2">
             <AnimatePresence initial={false} mode="popLayout">
               {focus.map((task, i) => (
-                <motion.li key={task.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="glass-soft flex items-center gap-2 rounded-2xl pl-3.5">
+                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="glass-soft flex items-center gap-2 rounded-2xl pl-3.5">
                   <span className="tabular w-3 text-sm font-semibold text-fg-subtle">{i + 1}</span>
-                  <TaskRow task={task} today={today} className="min-w-0 flex-1 hover:bg-transparent" />
+                  <TaskRow task={task} today={today} stacked className="min-w-0 flex-1 hover:bg-transparent" />
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -171,7 +173,7 @@ export function TodayView() {
           <div className="-mx-2.5 flex flex-col">
             {agenda.length === 0 && <p className="px-2.5 py-3 text-sm text-fg-muted">{t("today.agendaEmpty")}</p>}
             {agenda.slice(0, 6).map((task) => (
-              <TaskRow key={task.id} task={task} today={today} />
+              <TaskRow key={task.id} task={task} today={today} stacked />
             ))}
             {agenda.length > 6 && (
               <Link href="/tasks" className="px-2.5 py-2 text-[13px] font-medium text-accent-text hover:underline">
@@ -179,6 +181,22 @@ export function TodayView() {
               </Link>
             )}
           </div>
+          <AnimatePresence initial={false}>
+            {agenda.length > 0 && (
+              <motion.div key="roll" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={spring.gentle} className="overflow-hidden">
+                <button
+                  type="button"
+                  data-testid="roll-unfinished"
+                  onClick={() => rollUnfinished(today)}
+                  className="mt-2 flex h-10 w-full items-center gap-2.5 rounded-xl border border-dashed border-hairline-strong px-3 text-[13px] font-medium text-fg-muted transition-colors hover:border-accent hover:text-accent-text [&_svg]:size-4 [&_svg]:shrink-0"
+                >
+                  <ArrowBendUpRight />
+                  <span className="min-w-0 flex-1 truncate text-left">{t("today.rollOver")}</span>
+                  <span className="tabular text-xs text-fg-subtle">{agenda.length}</span>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <form
             className="mt-2 flex gap-2"
             onSubmit={(e) => {

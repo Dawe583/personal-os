@@ -394,14 +394,13 @@ export function NotesView() {
   }
 
   // A note started from a template opens ready to fill in instead of in preview.
-  const [draftingId, setDraftingId] = useState<string | null>(null);
+  const draftingId = useUI((s) => s.draftingNoteId);
   const create = (title = "") => openNote(addNote({ title, tags: activeTag ? [activeTag] : [] }).id);
   const createFromTemplate = (id: TemplateId) => {
     const result = fromTemplate(notes, id, locale, today);
     if ("existing" in result) return openNote(result.existing.id);
     const created = addNote({ ...result.draft, tags: [...new Set([...result.draft.tags, ...(activeTag ? [activeTag] : [])])] });
-    setDraftingId(created.id);
-    openNote(created.id);
+    useUI.getState().startNote(created.id);
   };
   // The menu hands focus back to its button when it closes. After it created a note, focus goes to the note's title
   // instead, unless the user is already somewhere else (the hand-back runs a moment after the menu is gone).
@@ -419,6 +418,19 @@ export function NotesView() {
 
   const preview = (n: Note): ReactNode => n.body.replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/[#>*`_]|- \[.\]/g, "").trim() || n.url || t("notes.emptyBody");
 
+  const switcher = (
+    <Segmented
+      label={t("notes.graphTitle")}
+      value={view}
+      onChange={setView}
+      options={[
+        { value: "list", label: t("notes.viewNotes"), icon: <ListBullets /> },
+        { value: "graph", label: t("notes.viewGraph"), icon: <Graph /> },
+      ]}
+      className="max-sm:w-full"
+    />
+  );
+
   return (
     <Page
       wide
@@ -426,15 +438,7 @@ export function NotesView() {
       subtitle={t("notes.count", { n: notes.length })}
       actions={
         <div className="flex items-center gap-2">
-          <Segmented
-            label={t("notes.graphTitle")}
-            value={view}
-            onChange={setView}
-            options={[
-              { value: "list", label: <span className="max-sm:sr-only">{t("notes.viewNotes")}</span>, icon: <ListBullets /> },
-              { value: "graph", label: <span className="max-sm:sr-only">{t("notes.viewGraph")}</span>, icon: <Graph /> },
-            ]}
-          />
+          <div className="max-sm:hidden">{switcher}</div>
           <Menu>
             <MenuTrigger asChild>
               <Button size="icon" aria-label={t("notes.newFromTemplate")} title={t("notes.newFromTemplate")}>
@@ -471,6 +475,8 @@ export function NotesView() {
         </div>
       }
     >
+      {/* On a phone the switch gets its own row so the page title keeps its width. */}
+      <div className="mb-3 sm:hidden">{switcher}</div>
       {view === "graph" ? (
         <NoteGraph
           notes={notes}

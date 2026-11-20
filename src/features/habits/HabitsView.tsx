@@ -421,8 +421,8 @@ export function HabitsView() {
         <Card>
           <CardHeader icon={<GridFour />} title={t("habits.activity", { n: ACTIVITY_WEEKS })} />
           <div className="mb-4 grid grid-cols-3 gap-x-3">
-            <Stat label={t("habits.currentStreak")} value={current?.n ?? 0} sub={streakSub(current)} />
-            <Stat label={t("habits.bestStreak")} value={best?.n ?? 0} sub={streakSub(best)} />
+            <Stat label={t("habits.currentStreak")} value={current?.n ?? 0} sub={streakSub(current)} wrapSub />
+            <Stat label={t("habits.bestStreak")} value={best?.n ?? 0} sub={streakSub(best)} wrapSub />
             <Stat label={t("habits.rate30Label")} value={`${Math.round(rate30 * 100)}%`} sub={t("habits.last30Lower")} />
           </div>
           <ActivityHeatmap habits={habits} today={today} />

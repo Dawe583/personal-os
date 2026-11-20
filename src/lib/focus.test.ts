@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { complete, durationMs, formatClock, initialTimer, nextMode, pause, progress, remainingMs, reset, sanitizeTimer, sessionsOn, setMode, start } from "./focus";
+import { complete, durationMs, focusToggle, formatClock, initialTimer, nextMode, pause, progress, remainingMs, reset, sanitizeTimer, sessionsOn, setMode, start } from "./focus";
 
 const T0 = new Date(2026, 10, 20, 9, 0, 0).getTime();
 const MIN = 60_000;
@@ -87,5 +87,22 @@ describe("focus timer", () => {
     // A deadline further away than a full session means the device clock changed: start over.
     expect(sanitizeTimer({ ...running, endsAt: T0 + 90 * MIN }, T0).status).toBe("idle");
     expect(sanitizeTimer({ mode: "short", status: "paused", remainingMs: 99 * MIN }, T0)).toMatchObject({ mode: "short", status: "paused", remainingMs: 5 * MIN });
+  });
+});
+
+describe("focus toggle", () => {
+  it("pauses whatever is running", () => {
+    expect(focusToggle({ mode: "focus", status: "running" })).toBe("pause");
+    expect(focusToggle({ mode: "short", status: "running" })).toBe("pause");
+  });
+
+  it("resumes a paused focus session", () => {
+    expect(focusToggle({ mode: "focus", status: "paused" })).toBe("resume");
+  });
+
+  it("starts a fresh focus session from an idle clock or a break", () => {
+    expect(focusToggle({ mode: "focus", status: "idle" })).toBe("start");
+    expect(focusToggle({ mode: "long", status: "idle" })).toBe("start");
+    expect(focusToggle({ mode: "short", status: "paused" })).toBe("start");
   });
 });

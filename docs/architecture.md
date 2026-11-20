@@ -33,6 +33,9 @@ public/                   service worker, web app manifest, icons
 
 - A task may carry `subtasks` (`{ id, title, done }`) and a `recurrence` (`daily`, `weekdays`, `weekly`, `monthly`; missing or `none` means it does not repeat). Both are optional, so workspaces and backups written before they existed load unchanged.
 - Completing a repeating task, from a checkbox, the task dialog or a board drop, goes through `rollOver` in `lib/domain.ts`: it files the next occurrence (same title, note, priority, project and recurrence, checklist cleared) and the finished one stops repeating, so reopening and completing it again cannot file a duplicate. Undo in the completion toast restores the task and removes the occurrence it filed.
+- The board (`features/tasks/Board.tsx`) shows a working copy of the columns while a card is in the air: `hoverLayout` in `features/tasks/board.ts` moves the card into the column it hovers, and the drop writes that position once through `moveTask`. A project or a quick filter may hide tasks, so `dropTarget` places the card next to its visible neighbour in the full column instead of by its index on screen. Mouse and touch use separate sensors; a single pointer sensor claims a finger first and then loses it to scrolling.
+- Quick filters (`features/tasks/filters.ts`) narrow the project on screen in the list, board and calendar. They are view state and are not stored.
+- "Roll unfinished to tomorrow" is `rollToTomorrow` in `lib/domain.ts`: open tasks due today or earlier get tomorrow's date. It returns the changed dates, and `restoreDue` puts them back unless a date was edited again in the meantime.
 - `nextDue` in `lib/dates.ts` keeps the rhythm of the old due date (same weekday, same day of the month, clamped to shorter months) and always lands after today, so finishing a long-overdue task does not file another overdue one.
 - Backup version 4 validates both fields per task; versions 1 to 3 still restore.
 

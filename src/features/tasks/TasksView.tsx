@@ -1,143 +1,37 @@
 "use client";
 
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { CalendarDots, CheckSquareOffset, DotsThree, Flag, FolderPlus, Kanban, ListBullets, PencilSimple, Plus, Trash, Tray } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDots, CheckSquareOffset, DotsThree, Flag, FolderPlus, FunnelSimple, FunnelX, Kanban, ListBullets, ListChecks, PencilSimple, Plus, Repeat, Trash, Tray, WarningCircle } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
-import { Badge, Button, Card, EmptyState, Field, Input, ProgressBar, Segmented } from "@/components/ui/primitives";
+import { Button, Card, EmptyState, Field, Input, ProgressBar, Segmented } from "@/components/ui/primitives";
 import { PALETTE } from "@/lib/accents";
 import { dueLabelKind } from "@/lib/dates";
-import { isRecurring, subtaskProgress } from "@/lib/domain";
 import { useToday } from "@/lib/hooks";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
+import { spring } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import type { DayKey, ID, Project, Settings, Task, TaskStatus } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { Board } from "./Board";
 import { CalendarView } from "./CalendarView";
-import { RecurrenceBadge, SubtaskBadge } from "./Subtasks";
-import { DueBadge, PRIORITY_COLOR, TaskRow, useTaskCompletionToast } from "./TaskRow";
-import { boardCollision } from "./collision";
+import { TaskRow } from "./TaskRow";
+import { matchesQuickFilter, QUICK_FILTERS, quickFilterCounts, type QuickFilter } from "./filters";
 
 type View = Settings["tasksView"];
 type Filter = "all" | "inbox" | ID;
 
-const STATUSES: TaskStatus[] = ["todo", "doing", "done"];
-
-function BoardCard({ task, today, overlay }: { task: Task; today: DayKey; overlay?: boolean }) {
-  const project = useStore((s) => (task.projectId ? s.projects.find((p) => p.id === task.projectId) : undefined));
-  const openTask = useUI((s) => s.openTask);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id, data: { status: task.status } });
-  return (
-    <div
-      ref={overlay ? undefined : setNodeRef}
-      style={overlay ? undefined : { transform: CSS.Transform.toString(transform), transition }}
-      {...(overlay ? {} : attributes)}
-      {...(overlay ? {} : listeners)}
-      onClick={() => openTask(task.id)}
-      className={cn(
-        "glass-strong cursor-grab touch-manipulation rounded-2xl p-3 text-left !shadow-(--shadow-glass) select-none active:cursor-grabbing",
-        isDragging && !overlay && "opacity-30",
-        overlay && "rotate-[1.5deg] !shadow-(--shadow-float)",
-      )}
-    >
-      <p className={cn("text-[14px] leading-snug", task.status === "done" && "text-fg-subtle line-through")}>{task.title}</p>
-      {(task.priority > 0 || project || task.due || isRecurring(task) || subtaskProgress(task)) && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {task.priority > 0 && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} weight="fill" />}
-          {project && <Badge color={project.color}>{project.name}</Badge>}
-          <DueBadge due={task.due} today={today} done={task.status === "done"} />
-          <RecurrenceBadge task={task} />
-          <SubtaskBadge task={task} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-function BoardColumn({ status, tasks, today, onAdd }: { status: TaskStatus; tasks: Task[]; today: DayKey; onAdd: (title: string) => void }) {
-  const t = useT();
-  const { setNodeRef, isOver } = useDroppable({ id: `col-${status}`, data: { status } });
-  const [draft, setDraft] = useState("");
-  return (
-    <section className={cn("glass flex w-[78vw] max-w-[340px] shrink-0 snap-center flex-col rounded-(--radius-card) p-3 transition-colors md:w-auto md:max-w-none md:shrink", isOver && "!border-accent")}>
-      <header className="flex h-8 items-center justify-between px-1.5">
-        <h2 className="text-[13px] font-semibold tracking-wide text-fg-muted uppercase">{t(`status.${status}`)}</h2>
-        <span className="tabular text-xs text-fg-subtle">{tasks.length}</span>
-      </header>
-      <SortableContext items={tasks.map((x) => x.id)} strategy={verticalListSortingStrategy}>
-        <div ref={setNodeRef} className="mt-2 flex min-h-24 flex-1 flex-col gap-2">
-          {tasks.map((x) => (
-            <BoardCard key={x.id} task={x} today={today} />
-          ))}
-          {tasks.length === 0 && <p className="grid flex-1 place-items-center rounded-2xl border border-dashed border-hairline-strong py-6 text-xs text-fg-subtle">{t("tasks.dropHere")}</p>}
-        </div>
-      </SortableContext>
-      {status !== "done" && (
-        <form
-          className="mt-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!draft.trim()) return;
-            onAdd(draft);
-            setDraft("");
-          }}
-        >
-          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("tasks.addPlaceholder")} aria-label={t("tasks.addPlaceholder")} className="h-9 text-[13px]" />
-        </form>
-      )}
-    </section>
-  );
-}
-
-function Board({ tasks, today, onAdd }: { tasks: Task[]; today: DayKey; onAdd: (title: string, status: TaskStatus) => void }) {
-  const moveTask = useStore((s) => s.moveTask);
-  const notifyCompletion = useTaskCompletionToast();
-  const [activeId, setActiveId] = useState<ID | null>(null);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
-  const columns = useMemo(
-    () => Object.fromEntries(STATUSES.map((s) => [s, tasks.filter((x) => x.status === s).sort((a, b) => a.order - b.order)])) as Record<TaskStatus, Task[]>,
-    [tasks],
-  );
-  const active = tasks.find((x) => x.id === activeId);
-
-  const onDragEnd = (e: DragEndEvent) => {
-    setActiveId(null);
-    const { active: a, over } = e;
-    if (!over || a.id === over.id) return;
-    const status = over.data.current?.status as TaskStatus | undefined;
-    if (!status) return;
-    const overId = String(over.id);
-    // Indexes are positions within the visible (filtered) column; map them onto the full column order.
-    const all = useStore.getState().tasks.filter((x) => x.status === status && x.id !== a.id).sort((x, y) => x.order - y.order);
-    const index = overId.startsWith("col-") ? all.length : Math.max(0, all.findIndex((x) => x.id === overId));
-    const from = columns[status].findIndex((x) => x.id === a.id);
-    const to = columns[status].findIndex((x) => x.id === overId);
-    const task = tasks.find((x) => x.id === a.id);
-    const next = moveTask(String(a.id), status, from !== -1 && to > from ? index + 1 : index);
-    if (task) notifyCompletion(task, status, next);
-  };
-
-  return (
-    <DndContext sensors={sensors} collisionDetection={boardCollision} onDragStart={(e: DragStartEvent) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
-      <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
-        {STATUSES.map((s) => (
-          <BoardColumn key={s} status={s} tasks={columns[s]} today={today} onAdd={(title) => onAdd(title, s)} />
-        ))}
-      </div>
-      <DragOverlay dropAnimation={{ duration: 180 }}>{active && <BoardCard task={active} today={today} overlay />}</DragOverlay>
-    </DndContext>
-  );
-}
+const QUICK_ICON: Record<QuickFilter, ReactNode> = {
+  all: null,
+  high: <Flag weight="fill" className="text-danger" />,
+  recurring: <Repeat />,
+  subtasks: <ListChecks />,
+  overdue: <WarningCircle />,
+};
 
 const GROUPS: { id: string; label: MessageKey; match: (kind: ReturnType<typeof dueLabelKind>) => boolean }[] = [
   { id: "overdue", label: "tasks.group.overdue", match: (k) => k === "overdue" },
@@ -244,16 +138,21 @@ export function TasksView() {
   const { addTask, deleteProject, restoreProject, setSettings } = useStore.getState();
   const view = useStore((s) => s.settings.tasksView);
   const [filter, setFilter] = useState<Filter>("all");
+  const [quick, setQuick] = useState<QuickFilter>("all");
   const [draft, setDraft] = useState("");
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; project?: Project }>({ open: false });
 
   const activeProject = projects.find((p) => p.id === filter);
   const effective: Filter = filter === "all" || filter === "inbox" || activeProject ? filter : "all";
-  const visible = useMemo(
+  /** Tasks of the project on screen. The quick filter narrows these further into `visible`. */
+  const scoped = useMemo(
     () => tasks.filter((x) => (effective === "all" ? true : effective === "inbox" ? !x.projectId : x.projectId === effective)),
     [tasks, effective],
   );
+  const visible = useMemo(() => (quick === "all" ? scoped : scoped.filter((x) => matchesQuickFilter(x, quick, today))), [scoped, quick, today]);
+  const quickCounts = useMemo(() => quickFilterCounts(scoped, today), [scoped, today]);
   const openCount = visible.filter((x) => x.status !== "done").length;
+  const scopedOpen = scoped.filter((x) => x.status !== "done").length;
   const projectId = activeProject?.id;
 
   // Quick Capture reads this to file a new task under the project on screen.
@@ -302,7 +201,7 @@ export function TasksView() {
         />
       }
     >
-      <div role="tablist" aria-label={t("tasks.projects")} className="scrollbar-none -mx-4 mb-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">
+      <div role="tablist" aria-label={t("tasks.projects")} className="scrollbar-none -mx-4 mb-2 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">
         {chip("all", t("common.all"), { count: countOpen(() => true) })}
         {chip("inbox", t("tasks.inbox"), { icon: <Tray />, count: countOpen((x) => !x.projectId) })}
         {projects.map((p) => chip(p.id, p.name, { color: p.color, count: countOpen((x) => x.projectId === p.id) }))}
@@ -312,6 +211,33 @@ export function TasksView() {
         </button>
       </div>
 
+      <div role="group" aria-label={t("tasks.filter")} className="scrollbar-none -mx-4 mb-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">
+        <FunnelSimple aria-hidden className="mr-0.5 size-4 shrink-0 text-fg-subtle" />
+        {QUICK_FILTERS.map((id) => {
+          const on = quick === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={on}
+              data-filter={id}
+              onClick={() => setQuick(on ? "all" : id)}
+              className={cn(
+                "relative flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors [&_svg]:size-3.5",
+                on ? "border-transparent text-accent-text" : "border-hairline text-fg-muted hover:bg-fill hover:text-fg",
+              )}
+            >
+              {on && <motion.span layoutId="tasks-quick-filter" aria-hidden className="absolute inset-0 rounded-full bg-accent-soft shadow-[inset_0_1px_0_var(--specular)]" transition={spring.indicator} />}
+              <span className="relative flex items-center gap-1.5">
+                {QUICK_ICON[id]}
+                {t(`tasks.filter.${id}`)}
+                <span className={cn("tabular text-[11.5px]", on ? "opacity-80" : "text-fg-subtle")}>{quickCounts[id]}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {activeProject && (
         <Card className="mb-4 flex items-center gap-4 py-4">
           <span className="size-3 shrink-0 rounded-full" style={{ background: activeProject.color }} />
@@ -319,10 +245,10 @@ export function TasksView() {
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
               <span className="font-medium text-fg-muted">{t("projects.progress")}</span>
               <span className="tabular text-fg-subtle">
-                {visible.length - openCount}/{visible.length}
+                {scoped.length - scopedOpen}/{scoped.length}
               </span>
             </div>
-            <ProgressBar value={visible.length ? (visible.length - openCount) / visible.length : 0} color={activeProject.color} />
+            <ProgressBar value={scoped.length ? (scoped.length - scopedOpen) / scoped.length : 0} color={activeProject.color} />
           </div>
           <Menu>
             <MenuTrigger asChild>
@@ -363,29 +289,50 @@ export function TasksView() {
         </Card>
       )}
 
-      {view === "list" ? (
-        <Card className="px-2.5 sm:px-4">
-          <form
-            className="mb-3 flex gap-2 px-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!draft.trim()) return;
-              add(draft);
-              setDraft("");
-            }}
-          >
-            <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("tasks.addPlaceholder")} aria-label={t("tasks.addPlaceholder")} />
-            <Button type="submit" variant="primary" size="icon" aria-label={t("common.add")} disabled={!draft.trim()}>
-              <Plus />
-            </Button>
-          </form>
-          <ListView tasks={visible} today={today} showProject={!activeProject} />
-        </Card>
-      ) : view === "board" ? (
-        <Board tasks={visible} today={today} onAdd={add} />
-      ) : (
-        <CalendarView tasks={visible} today={today} showProject={!activeProject} onAdd={(title, due) => addTask({ title, due, projectId })} />
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        {quick !== "all" && visible.length === 0 ? (
+          <motion.div key="no-match" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={spring.gentle}>
+            <Card data-testid="tasks-no-match">
+              <EmptyState
+                icon={<FunnelX />}
+                title={t("tasks.filter.empty")}
+                hint={t("tasks.filter.emptyHint", { filter: t(`tasks.filter.${quick}`) })}
+                action={
+                  <Button variant="primary" size="sm" onClick={() => setQuick("all")}>
+                    {t("tasks.filter.reset")}
+                  </Button>
+                }
+              />
+            </Card>
+          </motion.div>
+        ) : (
+          <motion.div key="tasks" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
+            {view === "list" ? (
+            <Card className="px-2.5 sm:px-4">
+              <form
+                className="mb-3 flex gap-2 px-1"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!draft.trim()) return;
+                  add(draft);
+                  setDraft("");
+                }}
+              >
+                <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("tasks.addPlaceholder")} aria-label={t("tasks.addPlaceholder")} />
+                <Button type="submit" variant="primary" size="icon" aria-label={t("common.add")} disabled={!draft.trim()}>
+                  <Plus />
+                </Button>
+              </form>
+              <ListView tasks={visible} today={today} showProject={!activeProject} />
+            </Card>
+          ) : view === "board" ? (
+            <Board tasks={visible} today={today} onAdd={add} />
+          ) : (
+            <CalendarView tasks={visible} today={today} showProject={!activeProject} onAdd={(title, due) => addTask({ title, due, projectId })} />
+          )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {projectDialog.open && <ProjectDialog key={projectDialog.project?.id ?? "new"} open project={projectDialog.project} onClose={() => setProjectDialog({ open: false })} />}
     </Page>

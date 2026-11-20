@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addSubtask, allTags, backlinksOf, changeStatus, completedPerDay, createTask, extractLinks, findNoteByTitle, focusTasks, isAppData, isRecurring, moveTask, nextOccurrence, parseTags, patchGoal, patchSubtask, removeSubtask, rollOver, searchNotes, setTaskStatus, subtaskProgress, suggestNext, toggleFocus, toggleHabitDay, undoCompletion } from "./domain";
+import { addSubtask, allTags, backlinksOf, changeStatus, completedPerDay, createTask, extractLinks, findNoteByTitle, focusTasks, isAppData, isRecurring, moveTask, nextOccurrence, parseTags, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, searchNotes, setTaskStatus, subtaskProgress, suggestNext, toggleFocus, toggleHabitDay, undoCompletion, unfinishedToday } from "./domain";
 import { emptyData, seedData } from "./seed";
 import type { Goal, Note, Task } from "./types";
 
@@ -264,5 +264,54 @@ describe("repeating tasks", () => {
     expect(undoCompletion(tasks, repeating, next?.id)).toEqual([task("x"), repeating]);
     const plain = task("p", { status: "doing" });
     expect(undoCompletion(changeStatus([plain], "p", "done", NOW).tasks, plain)).toEqual([plain]);
+  });
+});
+
+describe("rolling the day over", () => {
+  const tasks = [
+    task("late", { due: "2026-11-17" }),
+    task("today", { due: TODAY, recurrence: "weekly", focus: TODAY }),
+    task("tomorrow", { due: "2026-11-20" }),
+    task("someday"),
+    task("finished", { due: TODAY, status: "done" }),
+  ];
+
+  it("finds open tasks due today or earlier", () => {
+    expect(unfinishedToday(tasks, TODAY).map((t) => t.id)).toEqual(["late", "today"]);
+  });
+
+  it("moves them to tomorrow and reports the old dates", () => {
+    const { tasks: rolled, moved } = rollToTomorrow(tasks, TODAY);
+    expect(moved).toEqual([
+      { id: "late", from: "2026-11-17", to: "2026-11-20" },
+      { id: "today", from: TODAY, to: "2026-11-20" },
+    ]);
+    expect(rolled.map((t) => t.due)).toEqual(["2026-11-20", "2026-11-20", "2026-11-20", undefined, TODAY]);
+    // Nothing else about the task changes.
+    expect(rolled[1]).toEqual({ ...tasks[1], due: "2026-11-20" });
+    expect(unfinishedToday(rolled, TODAY)).toEqual([]);
+  });
+
+  it("returns the same list when there is nothing to move", () => {
+    const calm = tasks.filter((t) => t.id !== "late" && t.id !== "today");
+    const result = rollToTomorrow(calm, TODAY);
+    expect(result.tasks).toBe(calm);
+    expect(result.moved).toEqual([]);
+  });
+
+  it("crosses a month boundary", () => {
+    expect(rollToTomorrow([task("a", { due: "2026-11-30" })], "2026-11-30").tasks[0].due).toBe("2026-12-01");
+  });
+
+  it("undoes the move, leaving tasks edited or deleted since alone", () => {
+    const { tasks: rolled, moved } = rollToTomorrow(tasks, TODAY);
+    expect(restoreDue(rolled, moved)).toEqual(tasks);
+    const edited = rolled.filter((t) => t.id !== "late").map((t) => (t.id === "today" ? { ...t, due: "2026-11-25" } : t));
+    expect(restoreDue(edited, moved).map((t) => [t.id, t.due])).toEqual([
+      ["today", "2026-11-25"],
+      ["tomorrow", "2026-11-20"],
+      ["someday", undefined],
+      ["finished", TODAY],
+    ]);
   });
 });
