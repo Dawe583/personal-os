@@ -1,17 +1,20 @@
 "use client";
 
-import { RefreshCw, WifiOff } from "lucide-react";
+import { ArrowsClockwise, WifiSlash } from "@phosphor-icons/react";
 import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/primitives";
 import { useLocale, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AddTickerDialog } from "./AddTickerDialog";
+import { AlertsCard, usePriceAlertWatcher } from "./Alerts";
 import { analyze, readouts } from "./analysis";
 import { ChartPanel } from "./ChartPanel";
 import { formatAsOf } from "./format";
 import { IndicatorReadouts } from "./IndicatorReadouts";
 import { OVERVIEW_IDS } from "./market/instruments";
 import { OverviewCards } from "./OverviewCards";
+import { PortfolioCard } from "./Portfolio";
+import { usePortfolio } from "./portfolioState";
 import { useFinance, useInstruments } from "./state";
 import { useHistory, useQuotes } from "./useMarket";
 import { Watchlist } from "./Watchlist";
@@ -27,13 +30,26 @@ export function Markets() {
   const [adding, setAdding] = useState(false);
 
   const instrument = instruments.find((x) => x.id === selectedId) ?? instruments[0];
-  const ids = useMemo(() => instruments.map((x) => x.id), [instruments]);
-  const listed = useMemo(() => new Set(ids), [ids]);
+  const positions = usePortfolio((s) => s.positions);
+  const alerts = usePortfolio((s) => s.alerts);
+  const listed = useMemo(() => new Set(instruments.map((x) => x.id)), [instruments]);
+  // Holdings and alerts keep their quotes even after their ticker leaves the watchlist.
+  const ids = useMemo(() => [...new Set([...listed, ...positions.map((p) => p.symbol), ...alerts.map((a) => a.symbol)])], [listed, positions, alerts]);
   const live = useQuotes(ids);
   const history = useHistory(instrument.id, range);
   const analysis = useMemo(() => (history.data ? analyze(history.data.candles, history.data.interval) : null), [history.data]);
   const current = history.data !== null && history.data.id === instrument.id && history.data.range === range;
   const latest = useMemo(() => (history.data && analysis && current ? readouts(history.data.candles, analysis) : null), [history.data, analysis, current]);
+  // The portfolio sits below the chart on every screen, so picking a position always brings the chart back.
+  const onSelectPosition = useCallback(
+    (id: string) => {
+      select(id);
+      document.getElementById("finance-chart")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    },
+    [select],
+  );
+  const showAlerts = useCallback(() => document.getElementById("finance-alerts")?.scrollIntoView({ behavior: "smooth", block: "start" }), []);
+  usePriceAlertWatcher(live.quotes, showAlerts);
   const overview = OVERVIEW_IDS.flatMap((id) => instruments.find((x) => x.id === id) ?? []);
 
   const onSelect = useCallback(
@@ -51,7 +67,7 @@ export function Markets() {
         <p className="flex items-center gap-2" role="status">
           {live.unreachable ? (
             <>
-              <WifiOff className="size-3.5 text-warning" aria-hidden />
+              <WifiSlash className="size-3.5 text-warning" aria-hidden />
               <span className="text-warning">{t("finance.unreachable")}</span>
             </>
           ) : live.updatedAt ? (
@@ -68,7 +84,7 @@ export function Markets() {
           )}
         </p>
         <Button variant="ghost" size="sm" onClick={live.refresh}>
-          <RefreshCw className={cn(live.loading && "animate-spin")} />
+          <ArrowsClockwise className={cn(live.loading && "animate-spin")} />
           {t(live.unreachable ? "finance.retry" : "finance.refresh")}
         </Button>
       </div>
@@ -87,6 +103,11 @@ export function Markets() {
           className="lg:sticky lg:top-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-48px)]"
         />
         <IndicatorReadouts history={current ? history.data : null} readouts={latest} className="lg:col-start-2 lg:row-start-2" />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-5 lg:items-start">
+        <PortfolioCard instruments={instruments} quotes={live.quotes} loading={live.loading} onSelect={onSelectPosition} className="lg:col-span-3" />
+        <AlertsCard instruments={instruments} quotes={live.quotes} className="lg:col-span-2" />
       </div>
 
       <p className="px-1 pb-2 text-[11.5px] leading-relaxed text-fg-subtle">{t("finance.attribution")}</p>

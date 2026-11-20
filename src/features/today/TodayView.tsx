@@ -10,6 +10,7 @@ import { Page } from "@/components/shell/Page";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, CheckCircleMark, EmptyState, Input, ProgressBar, ProgressRing, Stagger } from "@/components/ui/primitives";
+import { MarketsGlance } from "@/features/finance/MarketsGlance";
 import { TaskRow } from "@/features/tasks/TaskRow";
 import { dailyBrief } from "@/lib/assistant";
 import { completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastNDays } from "@/lib/dates";
@@ -201,6 +202,8 @@ export function TodayView() {
             </Button>
           </form>
         </Card>
+
+        <MarketsGlance className="lg:col-span-6" />
 
         <Card className="lg:col-span-2">
           <CardHeader

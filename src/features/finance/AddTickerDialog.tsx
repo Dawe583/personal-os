@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Plus, Search } from "lucide-react";
+import { Check, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
@@ -57,7 +57,7 @@ export function AddTickerDialog({ open, onOpenChange, listed }: { open: boolean;
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={t("finance.addTitle")} description={t("finance.addHint")}>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-subtle" />
+        <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-subtle" />
         <Input type="search" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={text} onChange={(e) => setText(e.target.value.slice(0, 40))} placeholder={t("finance.searchPlaceholder")} aria-label={t("finance.searchPlaceholder")} className="pl-10" />
       </div>
       <div className="mt-3 min-h-[220px]" aria-live="polite">

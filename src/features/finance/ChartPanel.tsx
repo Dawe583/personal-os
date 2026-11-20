@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartArea, ChartCandlestick, RefreshCw, TriangleAlert } from "lucide-react";
+import { ArrowsClockwise, ChartBar, ChartLine, Warning } from "@phosphor-icons/react";
 import { memo, useState } from "react";
 import { Button, Card, EmptyState, Segmented } from "@/components/ui/primitives";
 import { useLocale, useT } from "@/lib/i18n";
@@ -144,7 +144,7 @@ export function ChartPanel({
 
       {instrument.proxyFor && (
         <p className="mx-5 mt-3 flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2 text-[12.5px] leading-snug text-warning">
-          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+          <Warning className="mt-px size-3.5 shrink-0" aria-hidden />
           {t(`finance.proxy.${instrument.proxyFor}`)}
         </p>
       )}
@@ -167,8 +167,8 @@ export function ChartPanel({
           value={chartType}
           onChange={setChartType}
           options={[
-            { value: "candles", label: <span className="max-sm:sr-only">{t("finance.chart.candles")}</span>, icon: <ChartCandlestick />, title: t("finance.chart.candles") },
-            { value: "area", label: <span className="max-sm:sr-only">{t("finance.chart.area")}</span>, icon: <ChartArea />, title: t("finance.chart.area") },
+            { value: "candles", label: <span className="max-sm:sr-only">{t("finance.chart.candles")}</span>, icon: <ChartBar />, title: t("finance.chart.candles") },
+            { value: "area", label: <span className="max-sm:sr-only">{t("finance.chart.area")}</span>, icon: <ChartLine />, title: t("finance.chart.area") },
           ]}
         />
         {current && <span className="ml-auto text-xs text-fg-subtle">{t(`finance.interval.${history.interval}`)}</span>}
@@ -253,11 +253,11 @@ export function ChartPanel({
         {error && !current && (
           <EmptyState
             className={cn("h-[320px] sm:h-[420px]", history && "absolute inset-0 h-auto sm:h-auto")}
-            icon={<TriangleAlert />}
+            icon={<Warning />}
             title={t(`finance.error.${error.code}`)}
             action={
               <Button onClick={onRetry} disabled={loading}>
-                <RefreshCw />
+                <ArrowsClockwise />
                 {t("finance.retry")}
               </Button>
             }

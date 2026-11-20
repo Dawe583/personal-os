@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/assistant/route";
 
+// The handler waits for `connection()`, which only exists inside a Next.js request.
+vi.mock("next/server", () => ({ connection: async () => undefined }));
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();

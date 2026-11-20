@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartCandlestick, ExternalLink, Link2, Unplug } from "lucide-react";
+import { ArrowSquareOut, ChartLineUp, LinkSimple, Plugs } from "@phosphor-icons/react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button, Card, Input } from "@/components/ui/primitives";
@@ -23,7 +23,7 @@ function ConnectForm() {
       }}
     >
       <div className="relative flex-1">
-        <Link2 className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-subtle" />
+        <LinkSimple className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-subtle" />
         <Input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={value} onChange={(e) => setValue(e.target.value)} placeholder="https://openterminal.vercel.app" aria-label={t("finance.urlLabel")} className="pl-10" />
       </div>
       <Button type="submit" variant="primary" disabled={!value.trim()}>
@@ -44,7 +44,7 @@ export function EmbedPanel() {
       <Card>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
           <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent-text">
-            <ChartCandlestick className="size-6" />
+            <ChartLineUp className="size-6" />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-[17px] font-semibold tracking-tight">{t("finance.connectTitle")}</h2>
@@ -62,11 +62,11 @@ export function EmbedPanel() {
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={() => setSettings({ openTerminalUrl: "" })}>
-          <Unplug />
+          <Plugs />
           {t("finance.disconnect")}
         </Button>
         <Button size="sm" onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>
-          <ExternalLink />
+          <ArrowSquareOut />
           {t("finance.openTab")}
         </Button>
       </div>

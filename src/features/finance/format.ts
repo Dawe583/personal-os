@@ -26,6 +26,22 @@ export function formatChange(locale: Locale, change: number, price: number): str
   return nf(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, signDisplay: "exceptZero" }).format(change);
 }
 
+/** An amount of money. Falls back to a plain number when the holdings mix currencies. */
+export function formatMoney(locale: Locale, value: number, currency: string | null, signed = false): string {
+  const digits = Math.abs(value) >= 100_000 ? 0 : 2;
+  const base: Intl.NumberFormatOptions = { minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: signed ? "exceptZero" : "auto" };
+  try {
+    return nf(locale, currency ? { ...base, style: "currency", currency, currencyDisplay: "narrowSymbol" } : base).format(value);
+  } catch {
+    return nf(locale, base).format(value);
+  }
+}
+
+/** A held quantity: whole shares stay whole, fractions keep up to six decimals. */
+export function formatQuantity(locale: Locale, value: number): string {
+  return nf(locale, { maximumFractionDigits: 6 }).format(value);
+}
+
 export function formatPercent(locale: Locale, percent: number, signed = true): string {
   return nf(locale, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: signed ? "exceptZero" : "auto" }).format(percent / 100);
 }
