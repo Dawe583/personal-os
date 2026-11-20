@@ -16,11 +16,22 @@ export function formatLongDate(locale: Locale, d: Date = new Date()) {
   return s.charAt(0).toLocaleUpperCase(tag(locale)) + s.slice(1);
 }
 
+/** `listopad 2026` / `November 2026` for a `YYYY-MM` month. */
+export function formatMonth(locale: Locale, month: string) {
+  const s = fmt(locale, { month: "long", year: "numeric" }).format(fromDayKey(`${month}-01`));
+  return s.charAt(0).toLocaleUpperCase(tag(locale)) + s.slice(1);
+}
+
+/** `20. listopadu` / `20 November`. */
+export function formatDayMonth(locale: Locale, key: DayKey) {
+  return fmt(locale, { day: "numeric", month: "long" }).format(fromDayKey(key));
+}
+
 export function formatShortDay(locale: Locale, key: DayKey) {
   return fmt(locale, { day: "numeric", month: "short" }).format(fromDayKey(key));
 }
 
-export function formatWeekday(locale: Locale, key: DayKey, width: "short" | "narrow" = "short") {
+export function formatWeekday(locale: Locale, key: DayKey, width: "short" | "narrow" | "long" = "short") {
   return fmt(locale, { weekday: width }).format(fromDayKey(key));
 }
 

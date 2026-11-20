@@ -29,6 +29,13 @@ public/                   service worker, web app manifest, icons
 - Several open tabs stay consistent: a tab saves at once when it loses focus and announces the save on a `BroadcastChannel`; the other tabs reload the saved copy before they can edit a stale one. This is last-write-wins on the whole workspace, not a merge, which is enough for one person switching tabs and is what the sync layer will replace.
 - Backups are a single JSON file (Settings → Backup); imports are validated before they replace anything.
 
+## Focus timer and calendar
+
+- `lib/focus.ts` holds the timer rules as pure functions (25 / 5 / 15 minute presets, start, pause, reset, finishing a session, the long break after every fourth one). The clock counts down from a stored deadline, so it stays right across reloads and sleeping tabs.
+- `features/focus/state.ts` keeps the timer, the linked task and the per-day session count in `localStorage` (`personal-os:focus:v1`), apart from the workspace: it is device state and is not part of a backup. Open tabs follow each other through the `storage` event, so a session is counted once.
+- `FocusCard` is the control on Today; `FocusPill` floats over the other routes while a session runs or is paused, and also drives the tick and the completion toast.
+- `lib/calendar.ts` builds the month grid for the Tasks calendar (whole weeks from `settings.weekStartsOn`) and groups tasks by due date. Whether Tasks last showed the calendar is a device preference (`personal-os:tasks:view:v1`); `settings.tasksView` keeps the last list or board layout.
+
 ## Rendering
 
 The app uses Cache Components. The server prerenders only the shell; modules render after the store has hydrated from IndexedDB, which also keeps `new Date()` out of the prerender. A small inline script applies the saved theme and accent before first paint.

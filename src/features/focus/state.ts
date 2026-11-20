@@ -1,0 +1,58 @@
+"use client";
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { dayKey } from "@/lib/dates";
+import { complete, initialTimer, pause, reset, sanitizeTimer, setMode, start, type Completion, type FocusMode, type FocusTimer } from "@/lib/focus";
+import type { ID } from "@/lib/types";
+
+export const FOCUS_KEY = "personal-os:focus:v1";
+
+interface FocusState extends FocusTimer {
+  start: () => void;
+  pause: () => void;
+  reset: () => void;
+  setMode: (mode: FocusMode) => void;
+  linkTask: (id: ID | null) => void;
+  /** Ends the session once its time is up and returns what finished; `null` while there is nothing to end. */
+  finish: () => Completion | null;
+}
+
+const timerOf = ({ mode, status, endsAt, remainingMs, taskId, log }: FocusTimer): FocusTimer => ({ mode, status, endsAt, remainingMs, taskId, log });
+
+/**
+ * Focus timer and the daily session count. Lives in `localStorage`, apart from the workspace: a running clock is
+ * device state, and it has to survive a reload without waiting for IndexedDB.
+ */
+export const useFocus = create<FocusState>()(
+  persist(
+    (set, get) => ({
+      ...initialTimer(),
+      start: () => {
+        const now = Date.now();
+        useFocusClock.setState({ now });
+        set(start(timerOf(get()), now));
+      },
+      pause: () => set(pause(timerOf(get()), Date.now())),
+      reset: () => set(reset(timerOf(get()))),
+      setMode: (mode) => set(setMode(timerOf(get()), mode)),
+      linkTask: (taskId) => set({ taskId }),
+      finish: () => {
+        const timer = timerOf(get());
+        if (timer.endsAt === null) return null;
+        // Counted for the day the session ended on, also when the app was closed at that moment.
+        const done = complete(timer, Date.now(), dayKey(new Date(timer.endsAt)));
+        if (done) set(done.timer);
+        return done;
+      },
+    }),
+    {
+      name: FOCUS_KEY,
+      partialize: (state) => timerOf(state),
+      merge: (persisted, current) => ({ ...current, ...sanitizeTimer(persisted, Date.now()) }),
+    },
+  ),
+);
+
+/** Current time for the countdown. Kept out of the persisted store so a tick is not a write to `localStorage`. */
+export const useFocusClock = create<{ now: number }>()(() => ({ now: typeof window === "undefined" ? 0 : Date.now() }));

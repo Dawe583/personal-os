@@ -3,7 +3,7 @@
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CheckSquareOffset, DotsThree, Flag, FolderPlus, Kanban, ListBullets, PencilSimple, Plus, Trash, Tray } from "@phosphor-icons/react";
+import { CalendarDots, CheckSquareOffset, DotsThree, Flag, FolderPlus, Kanban, ListBullets, PencilSimple, Plus, Trash, Tray } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -18,10 +18,12 @@ import { useStore } from "@/lib/store";
 import type { DayKey, ID, Project, Task, TaskStatus } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { CalendarView } from "./CalendarView";
 import { DueBadge, PRIORITY_COLOR, TaskRow, useTaskCompletionToast } from "./TaskRow";
 import { boardCollision } from "./collision";
+import { useTasksView } from "./viewState";
 
-type View = "list" | "board";
+type View = "list" | "board" | "calendar";
 type Filter = "all" | "inbox" | ID;
 
 const STATUSES: TaskStatus[] = ["todo", "doing", "done"];
@@ -237,8 +239,13 @@ export function TasksView() {
   const tasks = useStore((s) => s.tasks);
   const projects = useStore((s) => s.projects);
   const { addTask, deleteProject, restoreProject, setSettings } = useStore.getState();
-  const view = useStore((s) => s.settings.tasksView);
-  const setView = (tasksView: View) => setSettings({ tasksView });
+  const layout = useStore((s) => s.settings.tasksView);
+  const calendar = useTasksView((s) => s.calendar);
+  const view: View = calendar ? "calendar" : layout;
+  const setView = (next: View) => {
+    useTasksView.getState().setCalendar(next === "calendar");
+    if (next !== "calendar") setSettings({ tasksView: next });
+  };
   const [filter, setFilter] = useState<Filter>("all");
   const [draft, setDraft] = useState("");
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; project?: Project }>({ open: false });
@@ -281,7 +288,7 @@ export function TasksView() {
 
   return (
     <Page
-      wide={view === "board"}
+      wide={view !== "list"}
       title={activeProject?.name ?? (effective === "inbox" ? t("tasks.inbox") : t("nav.tasks"))}
       subtitle={`${openCount} ${plural(locale, openCount, [t("tasks.open.one"), t("tasks.open.few"), t("tasks.open.many")])}`}
       actions={
@@ -289,9 +296,11 @@ export function TasksView() {
           label={t("tasks.view")}
           value={view}
           onChange={setView}
+          className="[&>button]:flex-none"
           options={[
             { value: "list", label: <span className="hidden sm:inline">{t("tasks.view.list")}</span>, icon: <ListBullets />, title: t("tasks.view.list") },
             { value: "board", label: <span className="hidden sm:inline">{t("tasks.view.board")}</span>, icon: <Kanban />, title: t("tasks.view.board") },
+            { value: "calendar", label: <span className="hidden sm:inline">{t("tasks.view.calendar")}</span>, icon: <CalendarDots />, title: t("tasks.view.calendar") },
           ]}
         />
       }
@@ -375,8 +384,10 @@ export function TasksView() {
           </form>
           <ListView tasks={visible} today={today} showProject={!activeProject} />
         </Card>
-      ) : (
+      ) : view === "board" ? (
         <Board tasks={visible} today={today} onAdd={add} />
+      ) : (
+        <CalendarView tasks={visible} today={today} showProject={!activeProject} onAdd={(title, due) => addTask({ title, due, projectId })} />
       )}
 
       {projectDialog.open && <ProjectDialog key={projectDialog.project?.id ?? "new"} open project={projectDialog.project} onClose={() => setProjectDialog({ open: false })} />}

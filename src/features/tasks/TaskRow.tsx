@@ -55,12 +55,15 @@ export function TaskRow({
   today,
   showProject = true,
   showFocus = true,
+  stacked = false,
   className,
 }: {
   task: Task;
   today: DayKey;
   showProject?: boolean;
   showFocus?: boolean;
+  /** Keep the title on its own line above the badges at every width, for narrow columns. */
+  stacked?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -79,8 +82,8 @@ export function TaskRow({
       )}
     >
       <CheckCircle checked={done} onChange={() => toggle(task)} label={done ? t("tasks.markTodo") : t("tasks.markDone")} color={task.priority >= 2 ? PRIORITY_COLOR[task.priority] : undefined} />
-      <button type="button" onClick={() => openTask(task.id)} className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left sm:flex-row sm:items-center sm:gap-3">
-        <span className={cn("min-w-0 max-w-full flex-1 text-[14.5px] leading-snug wrap-anywhere sm:truncate", done && "text-fg-subtle line-through decoration-fg-subtle/50")}>{task.title}</span>
+      <button type="button" onClick={() => openTask(task.id)} className={cn("flex min-w-0 flex-1 flex-col items-start gap-1 text-left", !stacked && "sm:flex-row sm:items-center sm:gap-3")}>
+        <span className={cn("min-w-0 max-w-full flex-1 text-[14.5px] leading-snug wrap-anywhere", !stacked && "sm:truncate", done && "text-fg-subtle line-through decoration-fg-subtle/50")}>{task.title}</span>
         <span className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
           {task.priority > 0 && !done && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} weight="fill" aria-label={t(`priority.${task.priority}`)} />}
           {showProject && project && <Badge color={project.color}>{project.name}</Badge>}
