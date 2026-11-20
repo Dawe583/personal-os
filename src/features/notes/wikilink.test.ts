@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { extractLinks } from "@/lib/domain";
 import type { Note } from "@/lib/types";
-import { insertWikiLink, suggestLinks, wikiQueryAt } from "./wikilink";
+import { insertWikiLink, staysDismissed, suggestLinks, wikiQueryAt, type WikiQuery } from "./wikilink";
 
 const note = (id: string, title: string, updatedAt = "2026-11-20T08:00:00.000Z", url?: string): Note => ({ id, title, body: "", tags: [], url, createdAt: updatedAt, updatedAt });
 const at = (text: string) => wikiQueryAt(text.replace("|", ""), text.indexOf("|"));
@@ -91,5 +91,34 @@ describe("inserting a link", () => {
     const { text } = insert("- [[kun|", "Příliš žluťoučký kůň");
     expect(extractLinks(text)).toEqual(["Příliš žluťoučký kůň"]);
     expect(wikiQueryAt(text, text.length)).toBeNull();
+  });
+});
+
+describe("dismissing with Escape", () => {
+  /** Types through `steps` after Escape was pressed at `start`, as the editor does, and reports where the popover is open. */
+  const open = (start: WikiQuery, steps: (WikiQuery | null)[]) => {
+    let dismissed: WikiQuery | null = start;
+    return steps.map((found) => {
+      const closed = staysDismissed(dismissed, found);
+      dismissed = closed ? found : null;
+      return !!found && !closed;
+    });
+  };
+  const q = (query: string, from = 0): WikiQuery => ({ from, query });
+
+  it("stays closed while the link is typed further", () => {
+    expect(open(q(""), [q("w"), q("we"), q("wee")])).toEqual([false, false, false]);
+    expect(open(q("we"), [q("we"), q("wee")])).toEqual([false, false]);
+  });
+
+  it("comes back when the query is shortened, also after Escape on a bare [[", () => {
+    expect(open(q(""), [q("w"), q("we"), q("wee"), q("we"), q("wee")])).toEqual([false, false, false, true, true]);
+    expect(open(q("wee"), [q("we")])).toEqual([true]);
+  });
+
+  it("comes back when the query is replaced or another link is started", () => {
+    expect(open(q("wee"), [q("rev")])).toEqual([true]);
+    expect(open(q("wee"), [q("wee", 12)])).toEqual([true]);
+    expect(open(q("wee"), [null, q("wee")])).toEqual([false, true]);
   });
 });

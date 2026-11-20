@@ -23,7 +23,7 @@ import { noteFileName, noteToMarkdown } from "./export";
 import { applyFormat, type FormatKind } from "./format";
 import { NoteGraph } from "./NoteGraph";
 import { fromTemplate, TEMPLATE_IDS, type TemplateId } from "./templates";
-import { insertWikiLink, suggestLinks, wikiQueryAt } from "./wikilink";
+import { insertWikiLink, staysDismissed, suggestLinks, wikiQueryAt, type WikiQuery } from "./wikilink";
 
 const WIKI_HREF = "#note:";
 /** Width of the `[[` suggestions popover, in pixels; it is kept inside the editor. */
@@ -130,19 +130,18 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
     updateNote(note.id, { body: next.text });
   };
   const [wiki, setWiki] = useState<WikiPopover | null>(null);
-  // Escape closes the popover while the same link is typed further; it comes back with the next `[[` or a changed query.
-  const dismissedWiki = useRef<{ from: number; query: string } | null>(null);
+  // Set by Escape, then follows the typing: the popover stays closed until the query is shortened or another `[[` starts.
+  const dismissedWiki = useRef<WikiQuery | null>(null);
   const suggestions = useMemo(() => (wiki ? suggestLinks(notes, wiki.query, note.id) : []), [notes, wiki, note.id]);
   const activeSuggestion = wiki && suggestions.length > 0 ? Math.min(wiki.active, suggestions.length - 1) : -1;
   const syncWiki = (el: HTMLTextAreaElement) => {
     const found = el.selectionStart === el.selectionEnd ? wikiQueryAt(el.value, el.selectionStart) : null;
-    const dismissed = dismissedWiki.current;
-    if (!found || (dismissed && dismissed.from === found.from && found.query.startsWith(dismissed.query))) {
-      if (!found) dismissedWiki.current = null;
+    const closed = staysDismissed(dismissedWiki.current, found);
+    dismissedWiki.current = closed ? found : null;
+    if (!found || closed) {
       setWiki(null);
       return;
     }
-    dismissedWiki.current = null;
     // Anchored to the `[[`, so the popover stays put while the title is typed.
     const caret = caretPosition(el, found.from);
     const viewport = window.visualViewport?.height ?? window.innerHeight;
@@ -251,6 +250,7 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
         onBlur={drafts.commitTitle}
         placeholder={t("notes.untitled")}
         aria-label={t("notes.titleField")}
+        data-note-title
         className="w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-fg-subtle"
       />
 
@@ -403,6 +403,13 @@ export function NotesView() {
     setDraftingId(created.id);
     openNote(created.id);
   };
+  // The menu hands focus back to its button when it closes. After it created a note, focus goes to the note's title
+  // instead, unless the user is already somewhere else (the hand-back runs a moment after the menu is gone).
+  const createdFromMenu = useRef(false);
+  const fromMenu = (action: () => void) => () => {
+    createdFromMenu.current = true;
+    action();
+  };
   const templateItems = TEMPLATE_IDS.map((id) => ({ id, icon: TEMPLATE_ICONS[id], label: t(`notes.template.${id}`) }));
   const openTitle = (title: string) => {
     const hit = findNoteByTitle(notes, title);
@@ -434,16 +441,24 @@ export function NotesView() {
                 <Stack />
               </Button>
             </MenuTrigger>
-            <MenuContent align="end">
+            <MenuContent
+              align="end"
+              onCloseAutoFocus={(e) => {
+                if (!createdFromMenu.current) return;
+                createdFromMenu.current = false;
+                e.preventDefault();
+                if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLInputElement>("[data-note-title]")?.focus();
+              }}
+            >
               <MenuLabel>{t("notes.newFromTemplate")}</MenuLabel>
               {templateItems.map((x) => (
-                <MenuItem key={x.id} onSelect={() => createFromTemplate(x.id)}>
+                <MenuItem key={x.id} onSelect={fromMenu(() => createFromTemplate(x.id))}>
                   {x.icon}
                   {x.label}
                 </MenuItem>
               ))}
               <MenuSeparator />
-              <MenuItem onSelect={() => create()}>
+              <MenuItem onSelect={fromMenu(() => create())}>
                 <FileText />
                 {t("notes.blank")}
               </MenuItem>

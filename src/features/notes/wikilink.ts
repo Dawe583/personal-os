@@ -27,6 +27,14 @@ export function wikiQueryAt(text: string, caret: number): WikiQuery | null {
   return { from, query };
 }
 
+/**
+ * After Escape the popover stays closed while the same link is typed further. It returns once the query is
+ * shortened or replaced, the caret moves back, or another `[[` is started. `dismissed` is the last query seen while closed.
+ */
+export function staysDismissed(dismissed: WikiQuery | null, found: WikiQuery | null): boolean {
+  return !!dismissed && !!found && dismissed.from === found.from && found.query.startsWith(dismissed.query);
+}
+
 /** Notes to offer for `query`: titles that start with it first, then word starts, then any match; newest first. */
 export function suggestLinks(notes: Note[], query: string, currentId?: string, limit = 6): Note[] {
   const q = fold(query.trim());
