@@ -26,6 +26,13 @@ export function lastNDays(n: number, end: DayKey = dayKey()): DayKey[] {
   return Array.from({ length: n }, (_, i) => addDays(end, i - (n - 1)));
 }
 
+/** The seven days ending today. Every weekly review (Habits and Assistant) counts this same window. */
+export const REVIEW_DAYS = 7;
+
+export function reviewWindow(today: DayKey = dayKey()): DayKey[] {
+  return lastNDays(REVIEW_DAYS, today);
+}
+
 export function weekdayOf(key: DayKey): number {
   return fromDayKey(key).getDay();
 }

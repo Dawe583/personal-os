@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildContext, dailyBrief, detectIntent, localReply, parseTaskText } from "./assistant";
+import { buildContext, dailyBrief, detectIntent, localReply, parseTaskText, triageTasks } from "./assistant";
 import { createTask } from "./domain";
 import { emptyData, seedData } from "./seed";
 import { cs } from "./locales/cs";
@@ -133,5 +133,35 @@ describe("translations", () => {
       expect(cs[key], key).toBeTruthy();
       expect(vars(cs[key]), key).toBe(vars(en[key]));
     }
+  });
+});
+
+describe("inbox triage", () => {
+  const task = (title: string, extra: Partial<Parameters<typeof createTask>[1]> = {}) => createTask([], { title, ...extra }, NOW);
+
+  it("lists undated and overdue inbox tasks, and overdue project tasks separately", () => {
+    const data = {
+      ...emptyData(),
+      projects: [{ id: "p1", name: "Launch", color: "#000", createdAt: NOW.toISOString() }],
+      tasks: [
+        task("Undated inbox"),
+        task("Overdue inbox", { due: "2026-11-10" }),
+        task("Later inbox", { due: "2026-12-01" }),
+        task("Overdue project", { due: "2026-11-15", projectId: "p1" }),
+        task("Undated project", { projectId: "p1" }),
+      ],
+    };
+    const { inbox, overdueInProjects } = triageTasks(data.tasks, TODAY);
+    expect(inbox.map((t) => t.title)).toEqual(["Overdue inbox", "Undated inbox"]);
+    expect(overdueInProjects.map((t) => t.title)).toEqual(["Overdue project"]);
+
+    const content = localReply("triage", data, TODAY, "en").content;
+    expect(content).toContain("**Inbox: undated or overdue (2)**");
+    expect(content).toContain("- Overdue inbox · overdue since 2026-11-10");
+    expect(content).toContain("- Undated inbox · no date");
+    expect(content).toContain("**Overdue in projects (1)**");
+    expect(content).not.toContain("Later inbox");
+    expect(content).not.toContain("Undated project");
+    expect(dailyBrief(data, TODAY, "en").points.join(" ")).toContain("2 inbox tasks need triage");
   });
 });
