@@ -1,12 +1,34 @@
 "use client";
 
 import { ChartCandlestick, PanelsTopLeft } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
 import { Page } from "@/components/shell/Page";
 import { Segmented } from "@/components/ui/primitives";
 import { useT } from "@/lib/i18n";
 import { EmbedPanel } from "./EmbedPanel";
 import { Markets } from "./Markets";
-import { useFinance, type FinanceMode } from "./state";
+import { normalizeId } from "./market/instruments";
+import { useFinance, useInstruments, type FinanceMode } from "./state";
+
+/** `/finance?symbol=BTCUSD` (used by Spotlight) opens the markets tab on that instrument when it is in the watchlist. */
+function SymbolFromUrl() {
+  const requested = useSearchParams().get("symbol");
+  const instruments = useInstruments();
+  const select = useFinance((s) => s.select);
+  const setMode = useFinance((s) => s.setMode);
+  useEffect(() => {
+    const id = requested ? normalizeId(requested) : null;
+    // `BTC` and `XAU` are accepted as short forms of the USD pairs.
+    const match = id ? instruments.find((x) => x.id === id || x.id === `${id}USD`) : undefined;
+    if (!match) return;
+    setMode("markets");
+    select(match.id);
+    // Runs when the address changes, not on every watchlist edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requested]);
+  return null;
+}
 
 export function FinanceView() {
   const t = useT();
@@ -30,6 +52,9 @@ export function FinanceView() {
     <Page wide title={t("nav.finance")} subtitle={t("finance.subtitle")} actions={<div className="max-sm:hidden">{switcher}</div>}>
       {/* On a phone the switch gets its own row so the page title keeps its width. */}
       <div className="mb-3 sm:hidden">{switcher}</div>
+      <Suspense fallback={null}>
+        <SymbolFromUrl />
+      </Suspense>
       {mode === "markets" ? <Markets /> : <EmbedPanel />}
     </Page>
   );
