@@ -4,9 +4,9 @@ import { del, get, set } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
-import { createTask, findNoteByTitle, isAppData, moveTask, patchGoal, setTaskStatus, toggleFocus, toggleHabitDay, type NewTask } from "./domain";
+import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, rollOver, toggleFocus, toggleHabitDay, undoCompletion, type NewTask } from "./domain";
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
-import type { AppData, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Task, TaskStatus } from "./types";
+import type { AppData, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
 
@@ -32,9 +32,15 @@ interface Actions {
 
   addTask: (input: NewTask) => Task;
   updateTask: (id: ID, patch: Partial<Task>) => void;
-  setStatus: (id: ID, status: TaskStatus) => void;
-  toggleTask: (id: ID) => void;
-  moveTask: (id: ID, status: TaskStatus, index: number) => void;
+  /** These three return the next occurrence when the change completed a repeating task. */
+  setStatus: (id: ID, status: TaskStatus) => Task | undefined;
+  toggleTask: (id: ID) => Task | undefined;
+  moveTask: (id: ID, status: TaskStatus, index: number) => Task | undefined;
+  /** Undo for a completion: restores `previous` and removes the occurrence it filed. */
+  undoCompletion: (previous: Task, nextId?: ID) => void;
+  addSubtask: (taskId: ID, title: string) => void;
+  updateSubtask: (taskId: ID, subtaskId: ID, patch: Partial<Pick<Subtask, "title" | "done">>) => void;
+  deleteSubtask: (taskId: ID, subtaskId: ID) => void;
   /** Returns false when today's three priorities are already taken. */
   toggleFocus: (id: ID) => boolean;
   deleteTask: (id: ID) => void;
@@ -118,10 +124,25 @@ export const useStore = create<Store>()((set_, get_) => ({
     const { title, ...rest } = patch;
     set_((s) => ({ tasks: patchById(s.tasks, id, title?.trim() ? { ...rest, title } : rest) }));
   },
-  setStatus: (id, status) => set_((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? setTaskStatus(t, status) : t)) })),
-  toggleTask: (id) =>
-    set_((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? setTaskStatus(t, t.status === "done" ? "todo" : "done") : t)) })),
-  moveTask: (id, status, index) => set_((s) => ({ tasks: moveTask(s.tasks, id, status, index) })),
+  setStatus: (id, status) => {
+    const { tasks, next } = changeStatus(get_().tasks, id, status);
+    set_({ tasks });
+    return next;
+  },
+  toggleTask: (id) => {
+    const task = get_().tasks.find((t) => t.id === id);
+    return task ? get_().setStatus(id, task.status === "done" ? "todo" : "done") : undefined;
+  },
+  moveTask: (id, status, index) => {
+    const before = get_().tasks;
+    const { tasks, next } = rollOver(moveTask(before, id, status, index), before.find((t) => t.id === id));
+    set_({ tasks });
+    return next;
+  },
+  undoCompletion: (previous, nextId) => set_((s) => ({ tasks: undoCompletion(s.tasks, previous, nextId) })),
+  addSubtask: (taskId, title) => set_((s) => ({ tasks: s.tasks.map((t) => (t.id === taskId ? addSubtask(t, title) : t)) })),
+  updateSubtask: (taskId, subtaskId, patch) => set_((s) => ({ tasks: s.tasks.map((t) => (t.id === taskId ? patchSubtask(t, subtaskId, patch) : t)) })),
+  deleteSubtask: (taskId, subtaskId) => set_((s) => ({ tasks: s.tasks.map((t) => (t.id === taskId ? removeSubtask(t, subtaskId) : t)) })),
   toggleFocus: (id) => {
     const next = toggleFocus(get_().tasks, id, dayKey());
     if (!next) return false;

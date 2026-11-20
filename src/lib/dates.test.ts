@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, bestStreak, completionRate, currentStreak, dayKey, diffDays, dueLabelKind, habitTrend, isHabitActive, isScheduled, lastNDays } from "./dates";
+import { addDays, addMonthsClamped, bestStreak, completionRate, currentStreak, dayKey, diffDays, dueLabelKind, habitTrend, isHabitActive, isScheduled, lastNDays, nextDue } from "./dates";
 import { weekDays } from "./format";
 
 const everyDay = [0, 1, 2, 3, 4, 5, 6];
@@ -106,5 +106,39 @@ describe("streaks", () => {
     const days = lastNDays(7, TODAY); // Fri 13th to Thu 19th: five weekdays
     expect(completionRate([{ days: [1, 2, 3, 4, 5], log: ["2026-11-16", "2026-11-17", "2026-11-14"] }], days)).toBeCloseTo(2 / 5);
     expect(completionRate([], days)).toBe(0);
+  });
+});
+
+describe("repeating due dates", () => {
+  it("has no next date without a recurrence", () => {
+    expect(nextDue(undefined, TODAY, TODAY)).toBeUndefined();
+    expect(nextDue("none", TODAY, TODAY)).toBeUndefined();
+  });
+
+  it("steps one day, skipping the weekend for weekdays", () => {
+    expect(nextDue("daily", TODAY, TODAY)).toBe("2026-11-20");
+    expect(nextDue("daily", "2026-11-21", TODAY)).toBe("2026-11-22"); // done early: still the day after its due date
+    expect(nextDue("daily", undefined, TODAY)).toBe("2026-11-20");
+    expect(nextDue("weekdays", "2026-11-20", "2026-11-20")).toBe("2026-11-23"); // Friday to Monday
+    expect(nextDue("weekdays", "2026-11-21", "2026-11-21")).toBe("2026-11-23"); // Saturday to Monday
+    expect(nextDue("weekdays", TODAY, TODAY)).toBe("2026-11-20");
+  });
+
+  it("keeps the weekday for weekly and the day of the month for monthly", () => {
+    expect(nextDue("weekly", TODAY, TODAY)).toBe("2026-11-26");
+    expect(nextDue("monthly", TODAY, TODAY)).toBe("2026-12-19");
+    expect(nextDue("monthly", "2026-12-19", "2026-12-19")).toBe("2027-01-19");
+    expect(addMonthsClamped("2027-01-31", 1)).toBe("2027-02-28");
+    expect(addMonthsClamped("2028-01-31", 1)).toBe("2028-02-29");
+    expect(nextDue("monthly", "2027-01-31", "2027-01-31")).toBe("2027-02-28");
+  });
+
+  it("always lands after today when the task was overdue", () => {
+    expect(nextDue("daily", "2026-11-10", TODAY)).toBe("2026-11-20");
+    expect(nextDue("weekdays", "2026-11-10", "2026-11-21")).toBe("2026-11-23");
+    expect(nextDue("weekly", "2026-11-05", TODAY)).toBe("2026-11-26"); // both Thursdays
+    expect(nextDue("weekly", "2026-11-03", TODAY)).toBe("2026-11-24"); // stays on Tuesday
+    expect(nextDue("monthly", "2026-08-31", TODAY)).toBe("2026-11-30");
+    expect(nextDue("monthly", "2026-10-19", TODAY)).toBe("2026-12-19");
   });
 });

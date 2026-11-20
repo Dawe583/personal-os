@@ -130,7 +130,7 @@ describe("focus backups", () => {
     const data = emptyData();
     data.settings = { ...data.settings, tasksView: "calendar" };
     const backup = createBackup(data, NOW, undefined, focus);
-    expect(backup.version).toBe(3);
+    expect(backup.version).toBe(4);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed.data.settings.tasksView).toBe("calendar");
     expect(parsed.focus).toEqual(focus);
@@ -161,5 +161,52 @@ describe("focus backups", () => {
     [{ log: { "2026-11-19": { sessions: 1, minutes: -25 } } }, "focus.log.2026-11-19.minutes"],
   ])("rejects malformed Focus data: %j", (invalid, path) => {
     expect(reason(JSON.stringify({ ...createBackup(emptyData(), NOW), focus: invalid }))).toEqual(["shape", path]);
+  });
+});
+
+describe("subtasks and repeating tasks in backups", () => {
+  const base = { id: "t1", title: "Weekly review", status: "todo", priority: 1, order: 0, createdAt: NOW.toISOString(), due: "2026-11-20" };
+  const withTask = (task: Record<string, unknown>, version = 4) => JSON.stringify({ app: "personal-os", version, exportedAt: NOW.toISOString(), data: { ...emptyData(), tasks: [task] } });
+
+  it("round-trips a checklist and a recurrence in version 4", () => {
+    const data = emptyData();
+    data.tasks = [{ ...base, status: "todo", priority: 1, recurrence: "weekly", subtasks: [{ id: "s1", title: "Inbox zero", done: true }, { id: "s2", title: "Plan the week", done: false }] }];
+    const backup = createBackup(data, NOW);
+    expect(backup.version).toBe(4);
+    expect(parseBackup(JSON.stringify(backup)).data).toEqual(data);
+  });
+
+  it.each([1, 2, 3])("restores version %i tasks, which have neither field", (version) => {
+    const [task] = parseBackup(withTask(base, version)).data.tasks;
+    expect(task).toEqual(base);
+    expect("subtasks" in task).toBe(false);
+    expect("recurrence" in task).toBe(false);
+  });
+
+  it("restores a bare workspace and the seeded sample unchanged", () => {
+    expect(parseBackup(JSON.stringify({ ...emptyData(), tasks: [base] })).data.tasks).toEqual([base]);
+    const seed = seedData("cs", NOW);
+    expect(parseBackup(JSON.stringify({ app: "personal-os", version: 3, data: seed })).data.tasks).toEqual(seed.tasks);
+  });
+
+  it("drops an empty checklist, \"none\" and nulls, and strips unknown subtask fields", () => {
+    expect(parseBackup(withTask({ ...base, subtasks: [], recurrence: "none" })).data.tasks).toEqual([base]);
+    expect(parseBackup(withTask({ ...base, subtasks: null, recurrence: null })).data.tasks).toEqual([base]);
+    const [task] = parseBackup(withTask({ ...base, subtasks: [{ id: "s1", title: "A", done: false, extra: 1 }] })).data.tasks;
+    expect(task.subtasks).toEqual([{ id: "s1", title: "A", done: false }]);
+  });
+
+  it.each([
+    [{ recurrence: "yearly" }, "tasks[0].recurrence"],
+    [{ recurrence: 7 }, "tasks[0].recurrence"],
+    [{ subtasks: {} }, "tasks[0].subtasks"],
+    [{ subtasks: ["Buy milk"] }, "tasks[0].subtasks[0]"],
+    [{ subtasks: [{ title: "No id", done: false }] }, "tasks[0].subtasks[0].id"],
+    [{ subtasks: [{ id: "s1", title: 3, done: false }] }, "tasks[0].subtasks[0].title"],
+    [{ subtasks: [{ id: "s1", title: "A", done: "yes" }] }, "tasks[0].subtasks[0].done"],
+    [{ subtasks: [{ id: "s1", title: "A", done: false }, { id: "s1", title: "B", done: false }] }, "tasks[0].subtasks[1].id"],
+    [{ subtasks: Array.from({ length: 201 }, (_, i) => ({ id: `s${i}`, title: "A", done: false })) }, "tasks[0].subtasks"],
+  ])("rejects malformed task extras: %j", (extra, path) => {
+    expect(reason(withTask({ ...base, ...extra }))).toEqual(["shape", path]);
   });
 });

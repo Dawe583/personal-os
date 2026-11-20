@@ -1,25 +1,50 @@
 "use client";
 
-import { ArrowLeft, ArrowSquareOut, BookmarkSimple, BracketsSquare, CheckSquare, Code, Eye, FileText, Graph, LinkSimple, ListBullets, MagnifyingGlass, Notebook, PencilSimple, Plus, PushPin, TextB, TextH, TextItalic, Trash } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowSquareOut, BookmarkSimple, BracketsSquare, ChartLineUp, CheckSquare, Code, Eye, FileMd, FileText, Graph, LinkSimple, ListBullets, MagnifyingGlass, Notebook, PencilSimple, Plus, PushPin, Rocket, Stack, Sun, TextB, TextH, TextItalic, Trash, UsersThree } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlays";
 import { Badge, Button, Card, EmptyState, Input, Segmented, Textarea } from "@/components/ui/primitives";
 import { allTags, backlinksOf, findNoteByTitle, parseTags, searchNotes } from "@/lib/domain";
 import { formatRelativeTime } from "@/lib/format";
+import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Note } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { withWikiLinks } from "@/lib/wiki";
+import { caretPosition } from "./caret";
 import { createNoteDrafts } from "./drafts";
+import { noteFileName, noteToMarkdown } from "./export";
 import { applyFormat, type FormatKind } from "./format";
 import { NoteGraph } from "./NoteGraph";
+import { fromTemplate, TEMPLATE_IDS, type TemplateId } from "./templates";
+import { insertWikiLink, staysDismissed, suggestLinks, wikiQueryAt, type WikiQuery } from "./wikilink";
 
 const WIKI_HREF = "#note:";
+/** Width of the `[[` suggestions popover, in pixels; it is kept inside the editor. */
+const SUGGEST_WIDTH = 264;
+const SUGGEST_ROOM = 280;
+
+const TEMPLATE_ICONS: Record<TemplateId, ReactNode> = {
+  daily: <Sun />,
+  meeting: <UsersThree />,
+  project: <Rocket />,
+  trade: <ChartLineUp />,
+};
+
+interface WikiPopover {
+  from: number;
+  query: string;
+  top: number;
+  left: number;
+  above: boolean;
+  active: number;
+}
 
 function NoteBody({ note, onOpenTitle }: { note: Note; onOpenTitle: (title: string) => void }) {
   const t = useT();
@@ -79,13 +104,13 @@ function FormatToolbar({ onFormat }: { onFormat: (kind: FormatKind) => void }) {
   );
 }
 
-function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void; onOpenTitle: (title: string) => void }) {
+function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; startWriting?: boolean; onBack: () => void; onOpenTitle: (title: string) => void }) {
   const t = useT();
   const locale = useLocale();
   const notes = useStore((s) => s.notes);
   const { updateNote, deleteNote, restoreNote } = useStore.getState();
   const openNote = useUI((s) => s.openNote);
-  const [mode, setMode] = useState<"write" | "read">(note.body ? "read" : "write");
+  const [mode, setMode] = useState<"write" | "read">(note.body && !startWriting ? "read" : "write");
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const pendingSelection = useRef<[number, number] | null>(null);
   // Restores the caret once the formatted body has rendered.
@@ -104,7 +129,56 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
     pendingSelection.current = [next.start, next.end];
     updateNote(note.id, { body: next.text });
   };
+  const [wiki, setWiki] = useState<WikiPopover | null>(null);
+  // Set by Escape, then follows the typing: the popover stays closed until the query is shortened or another `[[` starts.
+  const dismissedWiki = useRef<WikiQuery | null>(null);
+  const suggestions = useMemo(() => (wiki ? suggestLinks(notes, wiki.query, note.id) : []), [notes, wiki, note.id]);
+  const activeSuggestion = wiki && suggestions.length > 0 ? Math.min(wiki.active, suggestions.length - 1) : -1;
+  const syncWiki = (el: HTMLTextAreaElement) => {
+    const found = el.selectionStart === el.selectionEnd ? wikiQueryAt(el.value, el.selectionStart) : null;
+    const closed = staysDismissed(dismissedWiki.current, found);
+    dismissedWiki.current = closed ? found : null;
+    if (!found || closed) {
+      setWiki(null);
+      return;
+    }
+    // Anchored to the `[[`, so the popover stays put while the title is typed.
+    const caret = caretPosition(el, found.from);
+    const viewport = window.visualViewport?.height ?? window.innerHeight;
+    const above = el.getBoundingClientRect().top + caret.top + caret.lineHeight + SUGGEST_ROOM > viewport && caret.top > SUGGEST_ROOM / 2;
+    const top = el.offsetTop + caret.top + (above ? -6 : caret.lineHeight + 6);
+    const left = Math.max(0, Math.min(el.offsetLeft + caret.left, el.offsetLeft + el.clientWidth - SUGGEST_WIDTH));
+    setWiki((prev) => ({ ...found, top, left, above, active: prev && prev.from === found.from && prev.query === found.query ? prev.active : 0 }));
+  };
+  const pickSuggestion = (title: string) => {
+    const el = bodyRef.current;
+    if (!el || !wiki) return;
+    const next = insertWikiLink(el.value, wiki, el.selectionStart, title);
+    pendingSelection.current = [next.start, next.end];
+    setWiki(null);
+    updateNote(note.id, { body: next.text });
+  };
   const onBodyKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (wiki && activeSuggestion !== -1 && !e.nativeEvent.isComposing) {
+      const move = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+      if (move) {
+        e.preventDefault();
+        setWiki({ ...wiki, active: (activeSuggestion + move + suggestions.length) % suggestions.length });
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        pickSuggestion(suggestions[activeSuggestion].title);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        dismissedWiki.current = { from: wiki.from, query: wiki.query };
+        setWiki(null);
+        return;
+      }
+    }
     if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
     const kind = ({ b: "bold", i: "italic" } as const)[e.key.toLowerCase() as "b" | "i"];
     if (!kind) return;
@@ -116,6 +190,17 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
   const { title: titleDraft, url: urlDraft, urlError } = useSyncExternalStore(drafts.subscribe, drafts.getSnapshot, drafts.getSnapshot);
   useEffect(() => drafts.connect(), [drafts]);
   const backlinks = useMemo(() => backlinksOf(notes, note), [notes, note]);
+
+  const exportMarkdown = () => {
+    drafts.commitTitle();
+    const current = useStore.getState().notes.find((n) => n.id === note.id) ?? note;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([noteToMarkdown(current)], { type: "text/markdown;charset=utf-8" }));
+    a.download = noteFileName(current, t("notes.untitled"));
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 0);
+    toast.success(t("notes.exported"), { description: a.download });
+  };
 
   const addTags = () => {
     const tags = parseTags(tagDraft);
@@ -139,7 +224,10 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
           ]}
         />
         <span className="ml-auto hidden text-xs text-fg-subtle sm:block">{formatRelativeTime(locale, note.updatedAt)}</span>
-        <Button variant="ghost" size="icon-sm" aria-pressed={!!note.pinned} aria-label={note.pinned ? t("notes.unpin") : t("notes.pin")} onClick={() => updateNote(note.id, { pinned: !note.pinned })} className={cn("ml-auto sm:ml-0", note.pinned && "text-accent-text")}>
+        <Button variant="ghost" size="icon-sm" aria-label={t("notes.export")} title={t("notes.export")} onClick={exportMarkdown} className="ml-auto sm:ml-0">
+          <FileMd />
+        </Button>
+        <Button variant="ghost" size="icon-sm" aria-pressed={!!note.pinned} aria-label={note.pinned ? t("notes.unpin") : t("notes.pin")} onClick={() => updateNote(note.id, { pinned: !note.pinned })} className={cn(note.pinned && "text-accent-text")}>
           <PushPin weight={note.pinned ? "fill" : "regular"} />
         </Button>
         <Button
@@ -162,6 +250,7 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
         onBlur={drafts.commitTitle}
         placeholder={t("notes.untitled")}
         aria-label={t("notes.titleField")}
+        data-note-title
         className="w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-fg-subtle"
       />
 
@@ -208,15 +297,52 @@ function Editor({ note, onBack, onOpenTitle }: { note: Note; onBack: () => void;
         {mode === "write" ? (
           <>
             <FormatToolbar onFormat={format} />
-            <Textarea
-              ref={bodyRef}
-              onKeyDown={onBodyKeyDown}
-              value={note.body}
-              onChange={(e) => updateNote(note.id, { body: e.target.value })}
-              placeholder={t("notes.bodyPlaceholder")}
-              aria-label={t("notes.bodyField")}
-              className="h-full min-h-[40dvh] border-transparent bg-transparent px-0 py-0 font-mono text-[14px] leading-relaxed focus:border-transparent"
-            />
+            <div className="relative">
+              <Textarea
+                ref={bodyRef}
+                onKeyDown={onBodyKeyDown}
+                value={note.body}
+                onChange={(e) => {
+                  updateNote(note.id, { body: e.target.value });
+                  syncWiki(e.target);
+                }}
+                onSelect={(e) => syncWiki(e.currentTarget)}
+                onBlur={() => setWiki(null)}
+                placeholder={t("notes.bodyPlaceholder")}
+                aria-label={t("notes.bodyField")}
+                aria-autocomplete="list"
+                aria-controls={activeSuggestion !== -1 ? "wikilink-suggestions" : undefined}
+                aria-activedescendant={activeSuggestion !== -1 ? `wikilink-option-${activeSuggestion}` : undefined}
+                className="h-full min-h-[40dvh] border-transparent bg-transparent px-0 py-0 font-mono text-[14px] leading-relaxed focus:border-transparent"
+              />
+              {wiki && activeSuggestion !== -1 && (
+                <ul
+                  id="wikilink-suggestions"
+                  role="listbox"
+                  aria-label={t("notes.linkSuggestions")}
+                  style={{ top: wiki.top, left: wiki.left, width: SUGGEST_WIDTH }}
+                  className={cn("glass-strong pop-in absolute z-20 max-w-full rounded-2xl p-1.5 !shadow-(--shadow-float)", wiki.above && "-translate-y-full")}
+                >
+                  {suggestions.map((n, i) => (
+                    <li
+                      key={n.id}
+                      id={`wikilink-option-${i}`}
+                      role="option"
+                      aria-selected={i === activeSuggestion}
+                      // Keep focus and the caret in the textarea while picking.
+                      onPointerDown={(e) => e.preventDefault()}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onMouseMove={() => i !== activeSuggestion && setWiki({ ...wiki, active: i })}
+                      onClick={() => pickSuggestion(n.title)}
+                      className={cn("flex h-9 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-sm select-none", i === activeSuggestion && "bg-accent-soft text-accent-text")}
+                    >
+                      {n.url ? <BookmarkSimple className="size-4 shrink-0 opacity-70" /> : <FileText className="size-4 shrink-0 opacity-70" />}
+                      <span className="truncate">{n.title.trim()}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </>
         ) : (
           <NoteBody note={note} onOpenTitle={onOpenTitle} />
@@ -244,6 +370,7 @@ export function NotesView() {
   const t = useT();
   const locale = useLocale();
   const notes = useStore((s) => s.notes);
+  const today = useToday();
   const { addNote } = useStore.getState();
   const noteId = useUI((s) => s.noteId);
   const openNote = useUI((s) => s.openNote);
@@ -266,7 +393,24 @@ export function NotesView() {
     if (noteId) setView("list");
   }
 
+  // A note started from a template opens ready to fill in instead of in preview.
+  const [draftingId, setDraftingId] = useState<string | null>(null);
   const create = (title = "") => openNote(addNote({ title, tags: activeTag ? [activeTag] : [] }).id);
+  const createFromTemplate = (id: TemplateId) => {
+    const result = fromTemplate(notes, id, locale, today);
+    if ("existing" in result) return openNote(result.existing.id);
+    const created = addNote({ ...result.draft, tags: [...new Set([...result.draft.tags, ...(activeTag ? [activeTag] : [])])] });
+    setDraftingId(created.id);
+    openNote(created.id);
+  };
+  // The menu hands focus back to its button when it closes. After it created a note, focus goes to the note's title
+  // instead, unless the user is already somewhere else (the hand-back runs a moment after the menu is gone).
+  const createdFromMenu = useRef(false);
+  const fromMenu = (action: () => void) => () => {
+    createdFromMenu.current = true;
+    action();
+  };
+  const templateItems = TEMPLATE_IDS.map((id) => ({ id, icon: TEMPLATE_ICONS[id], label: t(`notes.template.${id}`) }));
   const openTitle = (title: string) => {
     const hit = findNoteByTitle(notes, title);
     if (hit) openNote(hit.id);
@@ -291,6 +435,35 @@ export function NotesView() {
               { value: "graph", label: <span className="max-sm:sr-only">{t("notes.viewGraph")}</span>, icon: <Graph /> },
             ]}
           />
+          <Menu>
+            <MenuTrigger asChild>
+              <Button size="icon" aria-label={t("notes.newFromTemplate")} title={t("notes.newFromTemplate")}>
+                <Stack />
+              </Button>
+            </MenuTrigger>
+            <MenuContent
+              align="end"
+              onCloseAutoFocus={(e) => {
+                if (!createdFromMenu.current) return;
+                createdFromMenu.current = false;
+                e.preventDefault();
+                if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLInputElement>("[data-note-title]")?.focus();
+              }}
+            >
+              <MenuLabel>{t("notes.newFromTemplate")}</MenuLabel>
+              {templateItems.map((x) => (
+                <MenuItem key={x.id} onSelect={fromMenu(() => createFromTemplate(x.id))}>
+                  {x.icon}
+                  {x.label}
+                </MenuItem>
+              ))}
+              <MenuSeparator />
+              <MenuItem onSelect={fromMenu(() => create())}>
+                <FileText />
+                {t("notes.blank")}
+              </MenuItem>
+            </MenuContent>
+          </Menu>
           <Button variant="primary" aria-label={t("notes.new")} onClick={() => create()}>
             <Plus />
             <span className="hidden sm:inline">{t("notes.new")}</span>
@@ -374,10 +547,24 @@ export function NotesView() {
 
           <div className={cn("min-w-0", !selected && "hidden lg:block")}>
             {selected ? (
-              <Editor key={selected.id} note={selected} onBack={() => openNote(null)} onOpenTitle={openTitle} />
+              <Editor key={selected.id} note={selected} startWriting={selected.id === draftingId} onBack={() => openNote(null)} onOpenTitle={openTitle} />
             ) : (
               <Card className="grid min-h-[60dvh] place-items-center">
-                <EmptyState icon={<FileText />} title={t("notes.pick")} hint={t("notes.pickHint")} />
+                <EmptyState
+                  icon={<FileText />}
+                  title={t("notes.pick")}
+                  hint={t("notes.pickHint")}
+                  action={
+                    <div className="flex max-w-md flex-wrap justify-center gap-2">
+                      {templateItems.map((x) => (
+                        <Button key={x.id} size="sm" onClick={() => createFromTemplate(x.id)}>
+                          {x.icon}
+                          {x.label}
+                        </Button>
+                      ))}
+                    </div>
+                  }
+                />
               </Card>
             )}
           </div>

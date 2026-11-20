@@ -7,8 +7,8 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | Module | What it does |
 | --- | --- |
 | **Today** | Greeting, day progress, top 3 priorities, what is due, a markets glance (S&P 500, gold, DXY, bitcoin), today's habits, the last 7 days, goals and recent notes. |
-| **Tasks & Projects** | Inbox, projects, list grouped by due date, drag-and-drop board, priorities, due dates. |
-| **Notes** | Markdown notes, tags, `[[wiki links]]` with backlinks, web bookmarks, diacritics-insensitive full-text search. |
+| **Tasks & Projects** | Inbox, projects, list grouped by due date, drag-and-drop board, calendar, priorities, due dates, subtask checklists, and tasks that repeat daily, on weekdays, weekly or monthly. |
+| **Notes** | Markdown notes, tags, `[[wiki links]]` with autocomplete and backlinks, templates (daily note, meeting note, project brief, trade journal), web bookmarks, diacritics-insensitive full-text search, export of a note as a `.md` file. |
 | **Habits & Goals** | Weekly check-ins, streaks, 30-day trend, 15-week history, measurable goals with milestones, weekly review numbers. |
 | **Assistant** | Daily summary, inbox triage, project breakdown, weekly review. It proposes changes and applies them only after you approve. |
 | **Finance** | Live market tracker inspired by [OpenTerminal](https://github.com/ErTasselli/OpenTerminal): quotes and charts for indices, stocks, spot gold and silver, DXY and crypto, ten technical indicators, your own tickers, a portfolio with live value and profit and loss, price alerts, and an optional embed of your OpenTerminal deployment. |
@@ -62,7 +62,7 @@ Set these under **Project → Settings → Environment Variables** and redeploy.
 
 All data is stored in the browser on the device. The workspace (tasks, notes, habits, goals, settings) lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Nothing is sent anywhere unless a model is configured, in which case the assistant sends a compact summary of open tasks, habits, goals and note titles with each question. Holdings and alerts never leave the browser: the server only sees which symbols are being quoted.
 
-Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Version 1 and 2 backups still restore and leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe. Sync across devices is on the roadmap.
+Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe. Sync across devices is on the roadmap.
 
 Price alerts are checked each time quotes refresh (every 20 seconds while the app is open on Today or Finance). They do not run in the background.
 

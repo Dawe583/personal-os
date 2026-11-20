@@ -37,10 +37,14 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
   ];
 
   const tasks: AppData["tasks"] = [
-    { id: "t1", title: t("Projít si moduly Personal OS", "Tour the Personal OS modules"), status: "doing", priority: 3, projectId: "p-os", due: today, focus: today, createdAt: iso(-2), order: 0 },
+    { id: "t1", title: t("Projít si moduly Personal OS", "Tour the Personal OS modules"), status: "doing", priority: 3, projectId: "p-os", due: today, focus: today, createdAt: iso(-2), order: 0, subtasks: [
+      { id: "t1-s1", title: t("Dnes a Úkoly", "Today and Tasks"), done: true },
+      { id: "t1-s2", title: t("Poznámky a šablony", "Notes and templates"), done: false },
+      { id: "t1-s3", title: t("Návyky a Finance", "Habits and Finance"), done: false },
+    ] },
     { id: "t2", title: t("Nainstalovat appku na plochu (PWA)", "Install the app to the home screen (PWA)"), status: "todo", priority: 2, projectId: "p-os", due: today, focus: today, createdAt: iso(-2), order: 0 },
     { id: "t3", title: t("Napojit OpenTerminal do Financí", "Connect OpenTerminal in Finance"), status: "todo", priority: 2, projectId: "p-os", due: addDays(today, 2), createdAt: iso(-1), order: 1 },
-    { id: "t4", title: t("Zaplatit pojištění", "Pay the insurance"), status: "todo", priority: 3, projectId: "p-home", due: addDays(today, -1), createdAt: iso(-5), order: 2 },
+    { id: "t4", title: t("Zaplatit pojištění", "Pay the insurance"), status: "todo", priority: 3, projectId: "p-home", due: addDays(today, -1), createdAt: iso(-5), order: 2, recurrence: "monthly" },
     { id: "t5", title: t("Objednat servis kola", "Book a bike service"), status: "todo", priority: 1, projectId: "p-home", due: addDays(today, 5), createdAt: iso(-3), order: 3 },
     { id: "t6", title: t("Sepsat nápady na týdenní review", "Write down ideas for the weekly review"), status: "todo", priority: 0, createdAt: iso(-1), order: 4 },
     { id: "t7", title: t("Návrh datového modelu portálu", "Draft the portal data model"), status: "todo", priority: 1, projectId: "p-portal", due: addDays(today, 9), createdAt: iso(-4), order: 5 },

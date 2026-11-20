@@ -1,27 +1,35 @@
 "use client";
 
-import { Star, Trash } from "@phosphor-icons/react";
+import { CaretDown, ListChecks, Repeat, Star, Trash } from "@phosphor-icons/react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
-import { Button, Field, Input, Segmented, Select, Textarea } from "@/components/ui/primitives";
-import { addDays } from "@/lib/dates";
+import { Button, Field, Input, ProgressBar, Segmented, Select, Textarea } from "@/components/ui/primitives";
+import { addDays, nextDue } from "@/lib/dates";
+import { isRecurring, subtaskProgress } from "@/lib/domain";
+import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import type { Priority, TaskStatus } from "@/lib/types";
+import type { Priority, Recurrence, TaskStatus } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { RECURRENCES, SubtaskChecklist } from "./Subtasks";
 import { useTaskCompletionToast } from "./TaskRow";
 
 export function TaskDialog() {
   const t = useT();
+  const locale = useLocale();
   const today = useToday();
+  const [subtasksOpen, setSubtasksOpen] = useState(true);
   const notifyCompletion = useTaskCompletionToast();
   const taskId = useUI((s) => s.taskId);
   const openTask = useUI((s) => s.openTask);
   const task = useStore((s) => s.tasks.find((x) => x.id === taskId));
   const projects = useStore((s) => s.projects);
   const { updateTask, setStatus, deleteTask, toggleFocus, restoreTask } = useStore.getState();
+  const progress = task && subtaskProgress(task);
+  const upcoming = task && task.status !== "done" ? nextDue(task.recurrence, task.due, today) : undefined;
 
   return (
     <Dialog open={!!task} onOpenChange={(o) => !o && openTask(null)} title={t("tasks.edit")} hideTitle>
@@ -42,8 +50,7 @@ export function TaskDialog() {
             label={t("tasks.status")}
             value={task.status}
             onChange={(s) => {
-              setStatus(task.id, s);
-              notifyCompletion(task, s);
+              notifyCompletion(task, s, setStatus(task.id, s));
             }}
             options={[
               { value: "todo", label: t("status.todo") },
@@ -56,12 +63,18 @@ export function TaskDialog() {
             <Field label={t("tasks.due")}>
               <Input type="date" value={task.due ?? ""} onChange={(e) => updateTask(task.id, { due: e.target.value || undefined })} />
             </Field>
-            <Field label={t("tasks.project")}>
-              <Select value={task.projectId ?? ""} onChange={(e) => updateTask(task.id, { projectId: e.target.value || undefined })}>
-                <option value="">{t("tasks.noProject")}</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
+            <Field label={t("tasks.recurrence")}>
+              <Select
+                value={isRecurring(task) ? task.recurrence : "none"}
+                onChange={(e) => {
+                  const recurrence = e.target.value as Recurrence;
+                  // A repeating task needs a date to repeat from; today is the natural start.
+                  updateTask(task.id, { recurrence: recurrence === "none" ? undefined : recurrence, ...(recurrence !== "none" && !task.due ? { due: today } : {}) });
+                }}
+              >
+                {RECURRENCES.map((r) => (
+                  <option key={r} value={r}>
+                    {t(`recurrence.${r}`)}
                   </option>
                 ))}
               </Select>
@@ -86,6 +99,22 @@ export function TaskDialog() {
               </button>
             ))}
           </div>
+          {upcoming && (
+            <p className="-mt-1 flex items-center gap-1.5 text-xs text-fg-muted" data-recurrence-hint>
+              <Repeat className="size-3.5 shrink-0 text-accent-text" />
+              {t("tasks.recurrenceHint", { date: formatDue(locale, upcoming, today) })}
+            </p>
+          )}
+          <Field label={t("tasks.project")}>
+            <Select value={task.projectId ?? ""} onChange={(e) => updateTask(task.id, { projectId: e.target.value || undefined })}>
+              <option value="">{t("tasks.noProject")}</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <Field label={t("tasks.priority")}>
             <Segmented<`${Priority}`>
               label={t("tasks.priority")}
@@ -95,6 +124,20 @@ export function TaskDialog() {
               className="w-full"
             />
           </Field>
+          <section className="rounded-2xl border border-hairline px-3 py-2.5">
+            <button type="button" aria-expanded={subtasksOpen} aria-controls="task-subtasks" onClick={() => setSubtasksOpen((v) => !v)} className="flex w-full items-center gap-2 text-xs font-medium text-fg-muted hover:text-fg">
+              <ListChecks className="size-4" />
+              {t("tasks.subtasks")}
+              {progress && (
+                <span className={cn("tabular", progress.done === progress.total && "text-success")}>
+                  {progress.done}/{progress.total}
+                </span>
+              )}
+              <CaretDown className={cn("ml-auto size-3.5 transition-transform", subtasksOpen && "rotate-180")} />
+            </button>
+            {progress && <ProgressBar value={progress.done / progress.total} color={progress.done === progress.total ? "var(--success)" : undefined} className="mt-2.5" />}
+            {subtasksOpen && <SubtaskChecklist task={task} id="task-subtasks" className="mt-1.5" />}
+          </section>
           <Field label={t("tasks.note")}>
             <Textarea rows={3} value={task.note ?? ""} placeholder={t("tasks.notePlaceholder")} onChange={(e) => updateTask(task.id, { note: e.target.value || undefined })} />
           </Field>
