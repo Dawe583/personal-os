@@ -132,7 +132,7 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
               const rowTone = row.pnl === null ? "neutral" : toneOf(row.pnl);
               return (
                 <li key={row.id} className="group flex items-center gap-1 rounded-2xl pr-1 transition-colors hover:bg-fill">
-                  <button type="button" onClick={() => onSelect(row.symbol)} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-2 text-left">
+                  <button type="button" onClick={() => onSelect(row.symbol)} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-2 text-left max-[480px]:gap-2.5">
                     <span className="relative grid size-9 shrink-0 place-items-center rounded-xl bg-fill text-fg-muted">
                       <Icon className="size-[18px]" />
                       <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-(--bg)" style={{ background: colorOf(row.symbol) }} aria-hidden />
@@ -148,8 +148,15 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
                       <span className="flex shrink-0 flex-col items-end gap-1">
                         <span className={cn("tabular text-[14.5px] leading-tight font-semibold", quote?.stale && "text-fg-muted")}>{formatMoney(locale, row.value, quote?.currency ?? null)}</span>
                         <span className={cn("tabular text-xs font-medium", TONE_TEXT[rowTone])}>
-                          {formatMoney(locale, row.pnl, null, true)}
-                          {row.pnlPct !== null && <span className="opacity-80"> ({formatPercent(locale, row.pnlPct)})</span>}
+                          {/* A phone shows the percentage alone, so the name and the quantity keep their room. */}
+                          <span className={cn(row.pnlPct !== null && "max-[480px]:hidden")}>{formatMoney(locale, row.pnl, null, true)} </span>
+                          {row.pnlPct !== null && (
+                            <span className="min-[481px]:opacity-80">
+                              <span className="max-[480px]:hidden">(</span>
+                              {formatPercent(locale, row.pnlPct)}
+                              <span className="max-[480px]:hidden">)</span>
+                            </span>
+                          )}
                         </span>
                       </span>
                     ) : loading ? (
@@ -194,7 +201,7 @@ export function RowButton({ label, danger, className, ...props }: React.Componen
       type="button"
       aria-label={label}
       title={label}
-      className={cn("grid size-9 shrink-0 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-fill-strong", danger ? "hover:text-danger" : "hover:text-fg", className)}
+      className={cn("grid size-9 shrink-0 place-items-center rounded-full max-[480px]:size-8 text-fg-subtle transition-colors hover:bg-fill-strong", danger ? "hover:text-danger" : "hover:text-fg", className)}
       {...props}
     />
   );

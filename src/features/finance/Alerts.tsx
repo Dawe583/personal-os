@@ -101,7 +101,8 @@ export function AlertsCard({ instruments, quotes, className }: { instruments: In
                 <li key={a.id} className={cn("flex min-h-[60px] items-center gap-3 rounded-2xl py-2 pr-1 pl-2", fired && "bg-warning/8")}>
                   <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", fired ? "bg-warning/16 text-warning" : "bg-fill text-fg-muted")}>{fired ? <BellRinging weight="fill" className="size-[18px]" /> : <Direction className="size-[18px]" />}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14.5px] leading-tight font-medium">
+                    {/* Wraps instead of cutting off: the target is the one thing this row must always show in full. */}
+                    <span className="block text-[14.5px] leading-tight font-medium wrap-anywhere">
                       {displaySymbol(x)} <span className="font-normal text-fg-muted">{t(`finance.alerts.${a.direction}`).toLowerCase()}</span> <span className="tabular">{formatPrice(locale, a.target)}</span>
                     </span>
                     <span className="tabular mt-1 block truncate text-xs text-fg-subtle">
