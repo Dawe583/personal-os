@@ -2,13 +2,14 @@ import { ACCENTS } from "./accents";
 import { cleanAlerts, cleanPositions, MAX_ALERTS, MAX_POSITIONS, type Position, type PriceAlert } from "@/features/finance/portfolio";
 import { DEFAULT_INSTRUMENTS, normalizeId, unitFor, proxyTarget } from "@/features/finance/market/instruments";
 import type { Instrument } from "@/features/finance/market/types";
+import type { FocusHistory } from "./focus";
 import { DEFAULT_SETTINGS, emptyData } from "./seed";
 import type { AppData, ChatMessage, Goal, Habit, Milestone, Note, Project, Settings, Task } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 export interface FinanceBackup {
   positions: Position[];
@@ -22,6 +23,7 @@ export interface Backup {
   exportedAt: string;
   data: AppData;
   finance?: FinanceBackup;
+  focus?: FocusHistory;
 }
 
 export interface BackupSummary {
@@ -35,6 +37,8 @@ export interface BackupSummary {
   positions: number;
   alerts: number;
   customTickers: number;
+  focusDays: number;
+  focusSessions: number;
 }
 
 export type BackupError = "json" | "app" | "version" | "shape";
@@ -49,8 +53,13 @@ export class BackupParseError extends Error {
   }
 }
 
-export function createBackup(data: AppData, now: Date = new Date(), finance: FinanceBackup = { positions: [], alerts: [], customTickers: [] }): Backup {
-  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), data, finance };
+export function createBackup(
+  data: AppData,
+  now: Date = new Date(),
+  finance: FinanceBackup = { positions: [], alerts: [], customTickers: [] },
+  focus: FocusHistory = { log: {} },
+): Backup {
+  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), data, finance, focus };
 }
 
 export function backupFileName(now: Date = new Date()): string {
@@ -58,8 +67,9 @@ export function backupFileName(now: Date = new Date()): string {
   return `personal-os-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
 }
 
-export function summarizeBackup(data: AppData, finance?: FinanceBackup): BackupSummary {
+export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: FocusHistory): BackupSummary {
   const bookmarks = data.notes.filter((n) => n.url).length;
+  const focusDays = Object.values(focus?.log ?? {});
   return {
     tasks: data.tasks.length,
     projects: data.projects.length,
@@ -71,6 +81,8 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup): BackupS
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
+    focusDays: focusDays.length,
+    focusSessions: focusDays.reduce((sum, day) => sum + day.sessions, 0),
   };
 }
 
@@ -180,7 +192,7 @@ function settings(value: unknown): Settings {
   check("weekStartsOn", oneOf([0, 1]));
   check("openTerminalUrl", isStr);
   check("sidebarCollapsed", (v) => typeof v === "boolean");
-  check("tasksView", oneOf(["list", "board"]));
+  check("tasksView", oneOf(["list", "board", "calendar"]));
   const known = Object.fromEntries(Object.keys(DEFAULT_SETTINGS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
   return { ...DEFAULT_SETTINGS, ...known };
 }
@@ -197,7 +209,7 @@ export function parseBackup(text: string): Backup {
   const wrapped = "data" in parsed;
   if (wrapped) {
     if (parsed.app !== BACKUP_APP) throw new BackupParseError("app");
-    if (parsed.version !== 1 && parsed.version !== BACKUP_VERSION) throw new BackupParseError("version");
+    if (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== BACKUP_VERSION) throw new BackupParseError("version");
   }
   const raw = wrapped ? parsed.data : parsed;
   if (!isObj(raw)) throw new BackupParseError("shape", "data");
@@ -217,7 +229,25 @@ export function parseBackup(text: string): Backup {
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";
   const finance = wrapped && parsed.finance !== undefined ? validateFinance(parsed.finance) : undefined;
-  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, data, ...(finance ? { finance } : {}) };
+  const focus = wrapped && parsed.focus !== undefined ? validateFocus(parsed.focus) : undefined;
+  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, data, ...(finance ? { finance } : {}), ...(focus ? { focus } : {}) };
+}
+
+function validateFocus(value: unknown): FocusHistory {
+  if (!isObj(value) || !isObj(value.log)) throw new BackupParseError("shape", "focus.log");
+  const log: FocusHistory["log"] = {};
+  for (const [day, entry] of Object.entries(value.log)) {
+    const path = `focus.log.${day}`;
+    const timestamp = Date.parse(day);
+    if (!isDay(day) || !Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== day || !isObj(entry)) {
+      throw new BackupParseError("shape", path);
+    }
+    const { sessions, minutes } = entry;
+    if (typeof sessions !== "number" || !Number.isSafeInteger(sessions) || sessions < 0) throw new BackupParseError("shape", `${path}.sessions`);
+    if (typeof minutes !== "number" || !Number.isSafeInteger(minutes) || minutes < 0) throw new BackupParseError("shape", `${path}.minutes`);
+    log[day] = { sessions, minutes };
+  }
+  return { log };
 }
 
 function validateFinance(value: unknown): FinanceBackup {

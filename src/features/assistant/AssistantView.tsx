@@ -1,6 +1,7 @@
 "use client";
 import { readFinanceBackup, usePortfolio } from "@/features/finance/portfolioState";
 import { useQuotes } from "@/features/finance/useMarket";
+import { readFocusHistory } from "@/features/focus/state";
 
 import { ArrowUp, CalendarCheck, Check, CheckSquareOffset, Cpu, FileText, Sparkle, Trash, Tray, TreeStructure, Trophy, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
@@ -110,7 +111,7 @@ export function AssistantView() {
     setBusy(true);
     const state = useStore.getState();
     const fromModel = await isAssistantConfigured() ? await askModel(state.chat, buildContext(state, today), locale) : null;
-    const reply = fromModel ?? localReply(prompt, { ...state, finance: readFinanceBackup(), quotes }, today, locale);
+    const reply = fromModel ?? localReply(prompt, { ...state, finance: readFinanceBackup(), focus: readFocusHistory(), quotes }, today, locale);
     pushChat({ role: "assistant", content: reply.content, actions: reply.actions?.map((a) => ({ ...a, status: "proposed" })), source: fromModel ? "model" : "local" });
     setBusy(false);
   };

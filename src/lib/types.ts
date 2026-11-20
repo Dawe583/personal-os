@@ -107,7 +107,7 @@ export interface Settings {
   openTerminalUrl: string;
   sidebarCollapsed: boolean;
   /** Layout last used in Tasks, so it survives a reload. */
-  tasksView: "list" | "board";
+  tasksView: "list" | "board" | "calendar";
 }
 
 export interface AppData {

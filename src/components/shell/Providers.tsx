@@ -11,6 +11,7 @@ import { resolveTheme, startPersistence, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { translate, useT } from "@/lib/i18n";
 import { CommandPalette } from "./CommandPalette";
+import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { isActive, NAV, SETTINGS_NAV } from "./nav";
 import { QuickCapture } from "./QuickCapture";
 
@@ -59,12 +60,13 @@ export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const ui = useUI.getState();
+      if (!useStore.getState().hydrated || e.isComposing || ui.shortcutsOpen) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         ui.setPalette(!ui.paletteOpen);
         return;
       }
-      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
       if (ui.paletteOpen || ui.captureOpen || ui.taskId || document.querySelector('[role="dialog"][data-state="open"]')) return;
       if (e.key === "n" || e.key === "c") {
         e.preventDefault();
@@ -72,6 +74,9 @@ export function Providers({ children }: { children: ReactNode }) {
       } else if (e.key === "/") {
         e.preventDefault();
         ui.setPalette(true);
+      } else if (e.key === "?") {
+        e.preventDefault();
+        ui.openShortcuts();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -85,6 +90,7 @@ export function Providers({ children }: { children: ReactNode }) {
       {hydrated && (
         <>
           <CommandPalette />
+          <KeyboardShortcuts />
           <QuickCapture />
           <TaskDialog />
         </>

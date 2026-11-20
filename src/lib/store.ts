@@ -14,6 +14,16 @@ export const DB_KEY = "personal-os:v1";
 export const THEME_KEY = "personal-os:theme";
 /** Synchronous copy of an unsaved change, written when the page closes before the debounced save ran. */
 export const JOURNAL_KEY = "personal-os:v1:journal";
+const LEGACY_TASKS_VIEW_KEY = "personal-os:tasks:view:v1";
+
+function legacyCalendarSelected() {
+  try {
+    const raw = localStorage.getItem(LEGACY_TASKS_VIEW_KEY);
+    return raw !== null && JSON.parse(raw)?.state?.calendar === true;
+  } catch {
+    return false;
+  }
+}
 
 const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "settings"] as const;
 
@@ -92,7 +102,9 @@ export const useStore = create<Store>()((set_, get_) => ({
       recovered = true;
     }
     if (!data) data = seedData(detectLocale());
-    set_({ ...emptyData(), ...data, settings: { ...DEFAULT_SETTINGS, ...data.settings }, hydrated: true });
+    const settings = { ...DEFAULT_SETTINGS, ...data.settings };
+    if (!recovered && legacyCalendarSelected()) settings.tasksView = "calendar";
+    set_({ ...emptyData(), ...data, settings, hydrated: true });
     // Hydration schedules a save, which moves a recovered journal into IndexedDB; the journal is cleared after it.
     if (!recovered) clearJournal();
   },
@@ -275,6 +287,9 @@ export function startPersistence(): () => void {
     void set(DB_KEY, { ...snapshot(state), stamp })
       .then(() => {
         clearJournal();
+        try {
+          localStorage.removeItem(LEGACY_TASKS_VIEW_KEY);
+        } catch {}
         channel?.postMessage(stamp);
       })
       .catch(() => {});

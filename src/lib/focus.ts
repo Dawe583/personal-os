@@ -17,7 +17,9 @@ export interface FocusDay {
   minutes: number;
 }
 
-export interface FocusTimer {
+export type FocusHistory = { log: Record<DayKey, FocusDay> };
+
+export interface FocusTimer extends FocusHistory {
   mode: FocusMode;
   status: FocusStatus;
   /** Epoch ms the running session ends at. Counting from a deadline keeps the clock right after a reload or a sleeping tab. */
@@ -26,8 +28,6 @@ export interface FocusTimer {
   remainingMs: number;
   /** Task the session is for. */
   taskId: ID | null;
-  /** Finished focus sessions per local day. */
-  log: Record<DayKey, FocusDay>;
 }
 
 export const durationMs = (mode: FocusMode) => FOCUS_MINUTES[mode] * 60_000;
@@ -66,7 +66,7 @@ export function setMode(timer: FocusTimer, mode: FocusMode): FocusTimer {
   return reset({ ...timer, mode });
 }
 
-export function sessionsOn(timer: Pick<FocusTimer, "log">, day: DayKey): FocusDay {
+export function sessionsOn(timer: FocusHistory, day: DayKey): FocusDay {
   return timer.log[day] ?? { sessions: 0, minutes: 0 };
 }
 

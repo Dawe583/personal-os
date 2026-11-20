@@ -19,6 +19,7 @@ export function Dialog({
   className,
   hideTitle,
   onOpenAutoFocus,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -28,6 +29,7 @@ export function Dialog({
   className?: string;
   hideTitle?: boolean;
   onOpenAutoFocus?: ComponentProps<typeof D.Content>["onOpenAutoFocus"];
+  onCloseAutoFocus?: ComponentProps<typeof D.Content>["onCloseAutoFocus"];
 }) {
   const t = useT();
   return (
@@ -36,6 +38,7 @@ export function Dialog({
         <D.Overlay className={overlayCls} />
         <D.Content
           onOpenAutoFocus={onOpenAutoFocus}
+          onCloseAutoFocus={onCloseAutoFocus}
           onInteractOutside={(event) => {
             if (event.target instanceof Element && event.target.closest("[data-sonner-toaster]")) event.preventDefault();
           }}

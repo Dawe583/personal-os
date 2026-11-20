@@ -2,7 +2,6 @@
 
 import { MagnifyingGlass, Plus, SidebarSimple } from "@phosphor-icons/react";
 import { motion } from "motion/react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Kbd } from "@/components/ui/primitives";
 import { Tip } from "@/components/ui/overlays";
@@ -12,6 +11,7 @@ import { spring } from "@/lib/motion";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
+import { ShellLink } from "./ShellLink";
 import { isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
 
 export function Sidebar() {
@@ -25,7 +25,7 @@ export function Sidebar() {
   const item = (n: NavItem, badge?: number) => {
     const active = isActive(pathname, n.href);
     const link = (
-      <Link
+      <ShellLink
         key={n.href}
         href={n.href}
         aria-current={active ? "page" : undefined}
@@ -45,7 +45,7 @@ export function Sidebar() {
         <n.icon weight={active ? "duotone" : "regular"} className={cn("relative size-5 shrink-0", active && "text-accent-text")} />
         {!collapsed && <span className="relative flex-1 truncate">{t(n.label)}</span>}
         {!collapsed && badge ? <span className="tabular relative text-xs text-fg-subtle">{badge}</span> : null}
-      </Link>
+      </ShellLink>
     );
     return collapsed ? (
       <Tip key={n.href} label={t(n.label)} side="right">

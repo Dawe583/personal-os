@@ -3,6 +3,7 @@ import { BackupParseError, backupFileName, createBackup, parseBackup, summarizeB
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
 import type { FinanceBackup } from "./backup";
 import { readFinanceBackup, restoreFinanceBackup } from "@/features/finance/portfolioState";
+import { readFocusHistory, restoreFocusHistory, useFocus } from "@/features/focus/state";
 
 vi.hoisted(() => {
   const values = new Map<string, string>();
@@ -76,8 +77,7 @@ describe("finance backups", () => {
   };
 
   it("round-trips and restores v2 finance and previews its counts", () => {
-    const backup = createBackup(emptyData(), NOW, finance);
-    expect(backup.version).toBe(2);
+    const backup = { app: "personal-os", version: 2, data: emptyData(), finance };
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed.finance).toEqual(finance);
     expect(summarizeBackup(parsed.data, parsed.finance)).toMatchObject({ positions: 1, alerts: 1, customTickers: 1 });
@@ -120,5 +120,46 @@ describe("finance backups", () => {
     const before = readFinanceBackup();
     expect(() => parseBackup(JSON.stringify({ ...createBackup(emptyData(), NOW), finance: invalid }))).toThrow(BackupParseError);
     expect(readFinanceBackup()).toEqual(before);
+  });
+});
+
+describe("focus backups", () => {
+  const focus = { log: { "2026-11-18": { sessions: 1, minutes: 25 }, "2026-11-19": { sessions: 2, minutes: 50 } } };
+
+  it("round-trips calendar preference and Focus history, without backing up the live timer", () => {
+    const data = emptyData();
+    data.settings = { ...data.settings, tasksView: "calendar" };
+    const backup = createBackup(data, NOW, undefined, focus);
+    expect(backup.version).toBe(3);
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed.data.settings.tasksView).toBe("calendar");
+    expect(parsed.focus).toEqual(focus);
+    expect(summarizeBackup(parsed.data, parsed.finance, parsed.focus)).toMatchObject({ focusDays: 2, focusSessions: 3 });
+    useFocus.setState({ status: "paused", remainingMs: 1000, taskId: "task" });
+    restoreFocusHistory(parsed.focus);
+    expect(readFocusHistory()).toEqual(focus);
+    expect(useFocus.getState()).toMatchObject({ status: "paused", remainingMs: 1000, taskId: "task" });
+  });
+
+  it("preserves local history with v1, v2, and bare workspace backups but restores explicitly empty history", () => {
+    restoreFocusHistory(focus);
+    for (const raw of [{ app: "personal-os", version: 1, data: emptyData() }, { app: "personal-os", version: 2, data: emptyData() }, emptyData()]) {
+      const parsed = parseBackup(JSON.stringify(raw));
+      expect(parsed.focus).toBeUndefined();
+      restoreFocusHistory(parsed.focus);
+      expect(readFocusHistory()).toEqual(focus);
+    }
+    restoreFocusHistory(parseBackup(JSON.stringify(createBackup(emptyData(), NOW))).focus);
+    expect(readFocusHistory()).toEqual({ log: {} });
+  });
+
+  it.each([
+    [null, "focus.log"],
+    [{ log: [] }, "focus.log"],
+    [{ log: { "2026-02-30": { sessions: 1, minutes: 25 } } }, "focus.log.2026-02-30"],
+    [{ log: { "2026-11-19": { sessions: 1.5, minutes: 25 } } }, "focus.log.2026-11-19.sessions"],
+    [{ log: { "2026-11-19": { sessions: 1, minutes: -25 } } }, "focus.log.2026-11-19.minutes"],
+  ])("rejects malformed Focus data: %j", (invalid, path) => {
+    expect(reason(JSON.stringify({ ...createBackup(emptyData(), NOW), focus: invalid }))).toEqual(["shape", path]);
   });
 });

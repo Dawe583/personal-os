@@ -1,11 +1,29 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { WifiSlash } from "@phosphor-icons/react";
 import { FocusPill, FocusPillSpacer } from "@/features/focus/FocusPill";
+import { useOnline } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Dock } from "./Dock";
 import { Sidebar } from "./Sidebar";
+
+function OfflineStatus() {
+  const online = useOnline();
+  const t = useT();
+  return (
+    <div role="status" className="mx-auto flex max-w-[1180px] justify-end px-4 sm:px-6 lg:px-8">
+      {!online && (
+        <span className="glass mt-[max(0.75rem,env(safe-area-inset-top))] inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-fg-muted">
+          <WifiSlash aria-hidden className="size-3.5 text-warning" />
+          {t("shell.offline")}
+        </span>
+      )}
+    </div>
+  );
+}
 
 function Skeleton() {
   return (
@@ -38,6 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           collapsed ? "lg:pl-[calc(68px+12px)]" : "lg:pl-[calc(var(--sidebar-w)+12px)]",
         )}
       >
+        {hydrated && <OfflineStatus />}
         {hydrated ? children : <Skeleton />}
         {hydrated && <FocusPillSpacer />}
       </main>

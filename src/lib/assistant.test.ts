@@ -88,6 +88,13 @@ describe("task text parsing", () => {
 describe("local replies", () => {
   const data = seedData("en", NOW);
 
+  it("reports only today's completed focus sessions in both languages", () => {
+    const focus = { log: { "2026-11-18": { sessions: 7, minutes: 175 }, [TODAY]: { sessions: 2, minutes: 50 } } };
+    expect(localReply("Summarise my day", { ...data, focus }, TODAY, "en").content).toContain("Completed focus sessions today: 2.");
+    expect(localReply("Shrň mi dnešek", { ...data, focus }, TODAY, "cs").content).toContain("Dnes dokončené bloky soustředění: 2.");
+    expect(localReply("Summarise my day", { ...data, focus }, "2026-11-20", "en").content).toContain("Completed focus sessions today: 0.");
+  });
+
   it("never proposes changes for read-only questions", () => {
     expect(localReply("Summarise my day", data, TODAY, "en").actions).toBeUndefined();
     expect(localReply("triage", data, TODAY, "en").actions).toBeUndefined();

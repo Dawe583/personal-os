@@ -80,7 +80,11 @@ describe("task recovery", () => {
 describe("persistence lifecycle", () => {
   function browser() {
     const window = Object.assign(new EventTarget(), { matchMedia: () => new EventTarget() });
-    const document = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    const document = Object.assign(new EventTarget(), {
+      visibilityState: "visible",
+      documentElement: { dataset: {}, style: { setProperty: vi.fn() } },
+      querySelector: () => null,
+    });
     vi.stubGlobal("window", window);
     vi.stubGlobal("document", document);
     vi.stubGlobal("BroadcastChannel", undefined);
@@ -154,5 +158,29 @@ describe("persistence lifecycle", () => {
     vi.mocked(get).mockResolvedValueOnce({ ...emptyData(), stamp: "newer-tab-save" });
     await useStore.getState().hydrate();
     expect(useStore.getState().tasks).toEqual([]);
+  });
+
+  it("migrates the old Calendar flag once and does not override later restored layouts", async () => {
+    const { window } = browser();
+    const data = emptyData();
+    const legacyKey = "personal-os:tasks:view:v1";
+    const stop = startPersistence();
+    localStorage.setItem(legacyKey, JSON.stringify({ state: { calendar: true }, version: 0 }));
+    useStore.setState({ hydrated: false });
+    vi.mocked(get).mockResolvedValueOnce(data);
+    await useStore.getState().hydrate();
+    expect(useStore.getState().settings.tasksView).toBe("calendar");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(set).toHaveBeenCalledWith(DB_KEY, expect.objectContaining({ settings: { ...data.settings, tasksView: "calendar" } }));
+    await Promise.resolve();
+    expect(localStorage.getItem(legacyKey)).toBeNull();
+    useStore.getState().replaceData(data);
+    window.dispatchEvent(new Event("pagehide"));
+    await Promise.resolve();
+    stop();
+    useStore.setState({ hydrated: false });
+    vi.mocked(get).mockResolvedValueOnce(data);
+    await useStore.getState().hydrate();
+    expect(useStore.getState().settings.tasksView).toBe(data.settings.tasksView);
   });
 });

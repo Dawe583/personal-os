@@ -15,15 +15,14 @@ import { useToday } from "@/lib/hooks";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
 import { useStore } from "@/lib/store";
-import type { DayKey, ID, Project, Task, TaskStatus } from "@/lib/types";
+import type { DayKey, ID, Project, Settings, Task, TaskStatus } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { CalendarView } from "./CalendarView";
 import { DueBadge, PRIORITY_COLOR, TaskRow, useTaskCompletionToast } from "./TaskRow";
 import { boardCollision } from "./collision";
-import { useTasksView } from "./viewState";
 
-type View = "list" | "board" | "calendar";
+type View = Settings["tasksView"];
 type Filter = "all" | "inbox" | ID;
 
 const STATUSES: TaskStatus[] = ["todo", "doing", "done"];
@@ -239,13 +238,7 @@ export function TasksView() {
   const tasks = useStore((s) => s.tasks);
   const projects = useStore((s) => s.projects);
   const { addTask, deleteProject, restoreProject, setSettings } = useStore.getState();
-  const layout = useStore((s) => s.settings.tasksView);
-  const calendar = useTasksView((s) => s.calendar);
-  const view: View = calendar ? "calendar" : layout;
-  const setView = (next: View) => {
-    useTasksView.getState().setCalendar(next === "calendar");
-    if (next !== "calendar") setSettings({ tasksView: next });
-  };
+  const view = useStore((s) => s.settings.tasksView);
   const [filter, setFilter] = useState<Filter>("all");
   const [draft, setDraft] = useState("");
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; project?: Project }>({ open: false });
@@ -295,7 +288,7 @@ export function TasksView() {
         <Segmented<View>
           label={t("tasks.view")}
           value={view}
-          onChange={setView}
+          onChange={(tasksView) => setSettings({ tasksView })}
           className="[&>button]:flex-none"
           options={[
             { value: "list", label: <span className="hidden sm:inline">{t("tasks.view.list")}</span>, icon: <ListBullets />, title: t("tasks.view.list") },
