@@ -52,9 +52,9 @@ export function IndicatorReadouts({ history, readouts, className }: { history: H
           const active = enabled.includes(id) && !noVolume;
           return (
             <li key={id} className={cn("flex min-h-[116px] flex-col rounded-2xl border p-3 transition-colors", active ? "border-accent/35 bg-accent-soft" : "border-hairline bg-fill")}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-[13px] font-semibold">{t(NAME[id])}</span>
-                <Switch checked={active} disabled={noVolume} onCheckedChange={() => toggle(id)} aria-label={t(NAME[id])} className="scale-[0.82] disabled:opacity-40" />
+              <div className="flex items-start justify-between gap-2">
+                <span className="pt-0.5 text-[13px] leading-tight font-semibold text-balance">{t(NAME[id])}</span>
+                <Switch checked={active} disabled={noVolume} onCheckedChange={() => toggle(id)} aria-label={t(NAME[id])} className="origin-top-right scale-[0.82] disabled:opacity-40" />
               </div>
               {!readout ? (
                 <span className="mt-3 flex flex-col gap-2">
