@@ -41,6 +41,9 @@ Type is Inter Variable, bundled with the app so it works offline. Icons are Phos
 `src/components/ui/overlays.tsx`: Dialog (sheet on phones), Menu, Tip, Switch.
 `src/components/shell/`: Sidebar, Dock, Page, CommandPalette, QuickCapture.
 
+`src/features/focus/`: FocusCard (Today), FocusPill (floating timer on other routes; sits above the dock on phones).
+`src/features/tasks/CalendarView.tsx`: month grid with task chips on wide screens and dots on phones; overdue days are tinted with `--danger`, today is the filled accent disc, the selected day uses `accent-soft`.
+
 ## Glass tiers
 
 Two tiers keep blur cheap. `glass` is the card tier: light blur (`--blur-card`), a sheen fading from the top edge. `glass-strong` is the chrome tier for the sidebar, dock, dialogs, Spotlight and toasts: heavy blur (`--blur-chrome`). Both carry a 1px specular top edge (`--specular`, part of `--shadow-glass` and `--shadow-float`) and a hairline rim. `glass-soft` is a nested surface with no blur, so glass never stacks on glass, and `glass-pill` is the raised active item in the sidebar, dock and segmented controls.

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { FocusPill, FocusPillSpacer } from "@/features/focus/FocusPill";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Dock } from "./Dock";
@@ -38,7 +39,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         {hydrated ? children : <Skeleton />}
+        {hydrated && <FocusPillSpacer />}
       </main>
+      {hydrated && <FocusPill />}
       {hydrated && <Dock />}
     </>
   );

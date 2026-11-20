@@ -11,6 +11,7 @@ import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/c
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, CheckCircleMark, EmptyState, Input, ProgressBar, ProgressRing, Stagger } from "@/components/ui/primitives";
 import { MarketsGlance } from "@/features/finance/MarketsGlance";
+import { FocusCard } from "@/features/focus/FocusCard";
 import { TaskRow } from "@/features/tasks/TaskRow";
 import { dailyBrief } from "@/lib/assistant";
 import { completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastNDays } from "@/lib/dates";
@@ -119,6 +120,8 @@ export function TodayView() {
             <ArrowRight className="size-3.5" />
           </Link>
         </Card>
+
+        <FocusCard className="lg:col-span-6" />
 
         <Card className="lg:col-span-3">
           <CardHeader icon={<Star />} title={t("today.top3")} action={<span className="tabular text-xs text-fg-subtle">{focus.length}/{MAX_FOCUS}</span>} />
