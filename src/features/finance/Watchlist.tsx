@@ -55,7 +55,7 @@ export function Watchlist({
             </Button>
           }
         />
-        <div role="radiogroup" aria-label={t("finance.filterLabel")} className="scrollbar-none -mx-5 flex gap-1.5 overflow-x-auto px-5 pb-3">
+        <div role="radiogroup" aria-label={t("finance.filterLabel")} className="flex flex-wrap gap-1.5 pb-3">
           {filters.map((f) => {
             const active = f.value === filter;
             return (
@@ -96,16 +96,15 @@ export function Watchlist({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14.5px] leading-tight font-medium">{name}</span>
                   <span className="mt-1 flex items-center gap-1.5 text-xs text-fg-subtle">
-                    <span className="truncate">
-                      {displaySymbol(x)} · {t(`finance.class.${x.assetClass}`)}
-                    </span>
+                    <span className="shrink-0">{displaySymbol(x)}</span>
+                    {!x.proxyFor && <span className="truncate">· {t(`finance.class.${x.assetClass}`)}</span>}
                     {x.proxyFor && <ProxyBadge target={x.proxyFor} />}
                     {x.custom && !x.proxyFor && <TagBadge>{t("finance.custom")}</TagBadge>}
                   </span>
                 </span>
                 {quote ? (
                   <>
-                    <Sparkline values={quote.spark} tone={toneOf(quote.changePct)} className="hidden h-8 w-14 shrink-0 min-[400px]:block" />
+                    <Sparkline values={quote.spark} tone={toneOf(quote.changePct)} className="h-8 w-11 shrink-0 min-[400px]:w-14" />
                     <span className={cn("flex shrink-0 flex-col items-end gap-1", x.custom && "pr-6")}>
                       <span className={cn("tabular text-[14.5px] leading-tight font-semibold", (quote.stale || failed) && "text-fg-muted")}>{formatPrice(locale, quote.price)}</span>
                       <ChangePill percent={quote.changePct} basis={quote.changeBasis} />

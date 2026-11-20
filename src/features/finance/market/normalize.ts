@@ -331,6 +331,13 @@ const VISIBLE_DAYS: Record<RangeId, number | null> = { "1D": 1, "1W": 7, "1M": 3
 
 const NY_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 
+/** UTC midnight (unix seconds) of the New York calendar day a moment falls on. */
+export function newYorkDate(ms: number): number | null {
+  if (!Number.isFinite(ms)) return null;
+  const [y, m, d] = NY_DATE.format(ms).split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 1000;
+}
+
 /**
  * First bar time that belongs to the requested range. Earlier bars are indicator warm-up.
  * `1D` on a session market is the latest New York trading day; elsewhere it is the trailing 24 hours.

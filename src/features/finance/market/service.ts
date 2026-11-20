@@ -1,6 +1,6 @@
 import { createCache, type Cached, type MarketCache } from "./cache";
 import { hasSession, KRAKEN_PAIRS, proxyTarget, resolve, sourceInfo, unitFor, type Resolved } from "./instruments";
-import { MarketFailure, normalizeCnbcBars, normalizeCnbcQuotes, normalizeCnbcSearch, normalizeKrakenOhlc, normalizeNasdaqHistory, normalizeNasdaqQuote, rollingDayQuote, visibleStart, type FeedQuote } from "./normalize";
+import { MarketFailure, newYorkDate, normalizeCnbcBars, normalizeCnbcQuotes, normalizeCnbcSearch, normalizeKrakenOhlc, normalizeNasdaqHistory, normalizeNasdaqQuote, rollingDayQuote, visibleStart, type FeedQuote } from "./normalize";
 import type { AssetClass, Candle, HistoryResponse, Interval, MarketError, MarketQuote, QuotesResponse, RangeId, SearchResult } from "./types";
 
 /**
@@ -39,6 +39,8 @@ const STALE_HISTORY = 24 * 60 * MIN;
 const KRAKEN_MAX_BARS = 720;
 const SPARK_POINTS = 48;
 const VOLUME_SAMPLE = 250;
+/** The feed keeps reporting an index as in session after the close; a quote this old means the session is over. */
+const OPEN_QUOTE_MAX_AGE = 20 * MIN;
 
 export interface MarketDeps {
   fetch: typeof fetch;
@@ -150,7 +152,7 @@ function withRollingDay(quote: MarketQuote, recent: Candle[]): MarketQuote {
   };
 }
 
-function fromFeed(r: Resolved, feed: FeedQuote, cached: { stale: boolean; ageSeconds: number }, spark: number[], provider: "cnbc" | "nasdaq" = "cnbc"): MarketQuote {
+function fromFeed(r: Resolved, feed: FeedQuote, cached: { stale: boolean; ageSeconds: number }, spark: number[], now: number, provider: "cnbc" | "nasdaq" = "cnbc"): MarketQuote {
   const assetClass = r.known?.assetClass ?? feed.assetClass;
   const proxyFor = assetClass === "etf" ? proxyTarget(r.id) : undefined;
   const exchange = r.known?.exchange ?? feed.exchange;
@@ -169,7 +171,7 @@ function fromFeed(r: Resolved, feed: FeedQuote, cached: { stale: boolean; ageSec
     volume: feed.volume,
     currency: r.known?.currency ?? feed.currency,
     unit: r.known?.unit ?? unitFor(assetClass),
-    marketState: hasSession(assetClass) ? feed.marketState : "24h",
+    marketState: !hasSession(assetClass) ? "24h" : feed.marketState === "open" && now - Date.parse(feed.asOf) > OPEN_QUOTE_MAX_AGE ? "closed" : feed.marketState,
     asOf: feed.asOf,
     source: sourceInfo(provider, provider === "cnbc" ? r.feedSymbol : r.id, r.venue ?? exchange),
     stale: cached.stale,
@@ -185,7 +187,7 @@ async function nasdaqQuote(deps: MarketDeps, r: Resolved, assetClass: AssetClass
   const cached = await deps.cache.load(`nasdaq:q:${r.id}`, QUOTE_TTL, STALE_QUOTE, async () =>
     normalizeNasdaqQuote(await getJson(deps, `https://api.nasdaq.com/api/quote/${encodeURIComponent(r.id)}/info?assetclass=${nasdaqClass(assetClass)}`, "Nasdaq quote"), new Date(deps.now()).toISOString()),
   );
-  return fromFeed(r, { ...cached.value, feedSymbol: r.id, assetClass, currency: "USD" }, cached, [], "nasdaq");
+  return fromFeed(r, { ...cached.value, feedSymbol: r.id, assetClass, currency: "USD" }, cached, [], deps.now(), "nasdaq");
 }
 
 async function krakenQuote(deps: MarketDeps, r: Resolved): Promise<MarketQuote> {
@@ -250,6 +252,7 @@ export async function getQuotes(ids: string[], options: { spark?: boolean } = {}
               feed,
               batch,
               recent.slice(-SPARK_POINTS).map((c) => c.close),
+              deps.now(),
             );
             quotes.set(r.id, session ? quote : withRollingDay(quote, recent));
             return;
@@ -341,7 +344,14 @@ export async function getHistory(id: string, range: RangeId, deps: MarketDeps = 
       return nasdaqHistory(deps, r, range, klass);
     }
   });
-  const core = cached.value;
+  let core = cached.value;
+  if (core.source.provider === "cnbc" && hasSession(klass) && (core.interval === "1d" || core.interval === "1w")) {
+    // The daily feed publishes a session's bar late; until then the quote feed's own open, high, low and last stand in for it.
+    const feed = await cnbcQuotes(deps, [r.feedSymbol])
+      .then((x) => x.value.get(r.feedSymbol))
+      .catch(() => undefined);
+    if (feed) core = { ...core, candles: withSessionBar(core.candles, feed, core.interval) };
+  }
   return {
     id,
     range,
@@ -353,6 +363,20 @@ export async function getHistory(id: string, range: RangeId, deps: MarketDeps = 
     stale: cached.stale,
     ageSeconds: cached.ageSeconds,
   };
+}
+
+/** Adds or refreshes the bar of the quote's trading day (or its week) when the bar feed has not caught up with it. */
+export function withSessionBar(candles: Candle[], feed: FeedQuote, interval: Interval): Candle[] {
+  const last = candles.at(-1);
+  const day = newYorkDate(Date.parse(feed.asOf));
+  if (!last || day === null || feed.open === null || feed.high === null || feed.low === null || day <= last.time) return candles;
+  const session: Candle = { time: day, open: feed.open, high: Math.max(feed.high, feed.price), low: Math.min(feed.low, feed.price), close: feed.price, ...(feed.volume !== null && last.volume !== undefined ? { volume: feed.volume } : {}) };
+  if (interval === "1d") return [...candles, session];
+  // Weekly bars are keyed by the Sunday that starts their week.
+  if (day - last.time >= 7 * 86_400) return [...candles, { ...session, time: day - new Date(day * 1000).getUTCDay() * 86_400 }];
+  const merged: Candle = { ...last, high: Math.max(last.high, session.high), low: Math.min(last.low, session.low), close: session.close };
+  if (last.volume !== undefined && session.volume !== undefined) merged.volume = last.volume + session.volume;
+  return [...candles.slice(0, -1), merged];
 }
 
 /* ---------- Search ---------- */

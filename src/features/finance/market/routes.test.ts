@@ -123,7 +123,7 @@ describe("GET /api/market/history", () => {
   it("returns daily OHLCV with warm-up bars before the visible range", async () => {
     const res = await history(get("/api/market/history?symbol=AAPL&range=3M"));
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toContain("s-maxage=1800");
+    expect(res.headers.get("cache-control")).toContain("s-maxage=300");
     const body = (await res.json()) as HistoryResponse;
     expect(body).toMatchObject({ id: "AAPL", range: "3M", interval: "1d", hasVolume: true, truncated: false, currency: "USD", unit: "share", stale: false, source: { provider: "cnbc", feedSymbol: "AAPL" } });
     expect(body.candles).toHaveLength(300);
@@ -131,6 +131,25 @@ describe("GET /api/market/history", () => {
     expect(body.visibleFrom).toBe(body.candles.at(-1)!.time - 92 * 86_400);
     expect(body.candles.filter((c) => c.time < body.visibleFrom).length).toBeGreaterThanOrEqual(200);
     expect(body.volumeNote).toBeUndefined();
+  });
+
+  it("adds the current session from the quote feed when the daily bar feed is a session behind", async () => {
+    const quote = { symbol: "MSFT", code: 0, name: "Microsoft", last: "498.30", last_time: "2026-11-19T16:00:00.000-0500", type: "STOCK", subType: "Common Stock", exchange: "NASDAQ", open: "505.00", high: "507.10", low: "497.90", change: "-9.05", change_pct: "-1.78%", previous_day_closing: "507.35", volume: "21,000,000", curmktstatus: "POST_MKT" };
+    // The bar feed stops at 18 November.
+    upstream = (url) => (url.includes("quote.cnbc.com") ? json({ FormattedQuoteResult: { FormattedQuote: [quote] } }) : json({ barData: { priceBars: cnbcDaily.barData.priceBars.slice(0, -1) } }));
+    const body = (await (await history(get("/api/market/history?symbol=MSFT&range=3M"))).json()) as HistoryResponse;
+    expect(body.candles).toHaveLength(300);
+    expect(body.candles.at(-1)).toEqual({ time: Date.UTC(2026, 10, 19) / 1000, open: 505, high: 507.1, low: 497.9, close: 498.3, volume: 21000000 });
+    expect(body.candles.at(-2)?.time).toBe(Date.UTC(2026, 10, 18) / 1000);
+  });
+
+  it("does not report an index as open on a quote that stopped updating", async () => {
+    const spx = (last_time: string) => ({ FormattedQuoteResult: { FormattedQuote: [{ symbol: ".SPX", code: 0, name: "S&P 500 Index", last: "7,175.83", last_time, type: "INDEX", subType: "Index", change: "-147.80", change_pct: "-2.02%", previous_day_closing: "7,323.63", curmktstatus: "REG_MKT" }] } });
+    upstream = () => json(spx("2026-11-19T16:59:18.000-0500"));
+    expect(((await (await quotes(get("/api/market/quotes?symbols=SPX&spark=0"))).json()) as QuotesResponse).quotes[0].marketState).toBe("closed");
+    clearMarketCache();
+    upstream = () => json(spx("2026-11-19T18:55:00.000-0500"));
+    expect(((await (await quotes(get("/api/market/quotes?symbols=SPX&spark=0"))).json()) as QuotesResponse).quotes[0].marketState).toBe("open");
   });
 
   it("does not pass on intraday volume it cannot verify", async () => {
