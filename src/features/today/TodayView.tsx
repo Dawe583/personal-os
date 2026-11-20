@@ -1,15 +1,15 @@
 "use client";
 
-import { ArrowRight, CalendarCheck, ChartNoAxesColumn, Flame, NotebookPen, Plus, Sparkles, Star, Target, Trophy } from "lucide-react";
+import { ArrowRight, CalendarCheck, ChartBar, Flame, Notebook, Plus, Sparkle, Star, Target, Trophy } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
-import { ChartTooltip } from "@/components/ui/charts";
+import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, CheckCircleMark, EmptyState, Input, ProgressBar, ProgressRing } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircleMark, EmptyState, Input, ProgressBar, ProgressRing, Stagger } from "@/components/ui/primitives";
 import { TaskRow } from "@/features/tasks/TaskRow";
 import { dailyBrief } from "@/lib/assistant";
 import { completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastNDays } from "@/lib/dates";
@@ -57,8 +57,14 @@ export function TodayView() {
 
   const week = useMemo(() => {
     const days = lastNDays(7, today);
-    return completedPerDay(tasks, days).map((d) => ({ ...d, label: formatWeekday(locale, d.day) }));
-  }, [tasks, today, locale]);
+    const active = habits.filter((h) => !h.archived);
+    return completedPerDay(tasks, days).map((d) => ({
+      ...d,
+      label: formatWeekday(locale, d.day),
+      // No habit scheduled that day: leave a gap instead of drawing 0 %.
+      rate: active.some((h) => isScheduled(h, d.day)) ? Math.round(completionRate(active, [d.day]) * 100) : null,
+    }));
+  }, [tasks, habits, today, locale]);
   const weekTotal = week.reduce((n, d) => n + d.count, 0);
   const habitRate = completionRate(habits.filter((h) => !h.archived), lastNDays(7, today));
   const topStreak = Math.max(0, ...habits.map((h) => currentStreak(h, today)));
@@ -69,7 +75,7 @@ export function TodayView() {
 
   return (
     <Page title={name ? `${greeting}, ${name}` : greeting} subtitle={formatLongDate(locale)}>
-      <div className="grid gap-4 lg:grid-cols-6">
+      <Stagger className="grid gap-4 lg:grid-cols-6">
         <Card className="flex flex-col gap-5 sm:flex-row sm:items-center lg:col-span-4">
           <ProgressRing value={progress} size={112} stroke={10} label={t("today.dayProgress")}>
             <div className="text-center">
@@ -98,7 +104,7 @@ export function TodayView() {
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardHeader icon={<Sparkles />} title={t("nav.assistant")} />
+          <CardHeader icon={<Sparkle />} title={t("nav.assistant")} />
           <ul className="flex flex-col gap-2 text-[14px] leading-snug text-fg">
             {brief.points.slice(0, 4).map((p, i) => (
               <li key={i} className="flex gap-2.5">
@@ -241,7 +247,7 @@ export function TodayView() {
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardHeader icon={<ChartNoAxesColumn />} title={t("today.week")} />
+          <CardHeader icon={<ChartBar />} title={t("today.week")} />
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="tabular text-3xl font-semibold tracking-tight">{weekTotal}</p>
@@ -252,15 +258,41 @@ export function TodayView() {
               <p className="text-xs text-fg-muted">{t("today.weekHabits")}</p>
             </div>
           </div>
-          <div className="mt-3 h-28">
+          <div className="mt-3 h-36">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={week} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+              <ComposedChart data={week} margin={{ top: 8, right: 6, bottom: 0, left: 6 }}>
+                <defs>
+                  <linearGradient id="today-bars" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="var(--accent)" stopOpacity={0.95} />
+                    <stop offset="1" stopColor="var(--accent)" stopOpacity={0.45} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid vertical={false} stroke="var(--hairline)" />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "var(--fg-subtle)" }} />
-                <YAxis hide allowDecimals={false} />
-                <Tooltip cursor={{ fill: "var(--fill)", radius: 8 }} content={<ChartTooltip />} />
-                <Bar dataKey="count" name={t("today.weekDone")} fill="var(--accent)" radius={[6, 6, 6, 6]} maxBarSize={22} />
-              </BarChart>
+                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={AXIS_TICK} />
+                <YAxis yAxisId="count" hide allowDecimals={false} />
+                <YAxis yAxisId="rate" hide domain={[0, 100]} />
+                <Tooltip
+                  cursor={{ fill: "var(--fill)", radius: 8 }}
+                  animationDuration={160}
+                  content={<ChartTooltip formatValue={(v, key) => (key === "rate" ? `${v}%` : v)} />}
+                />
+                <Bar yAxisId="count" dataKey="count" name={t("today.weekDone")} fill="url(#today-bars)" radius={[7, 7, 3, 3]} maxBarSize={24}>
+                  {week.map((d) => (
+                    <Cell key={d.day} fillOpacity={d.day === today ? 1 : 0.55} />
+                  ))}
+                </Bar>
+                <Line
+                  yAxisId="rate"
+                  type="monotone"
+                  dataKey="rate"
+                  name={t("today.weekHabits")}
+                  stroke="var(--success)"
+                  strokeWidth={2}
+                  connectNulls={false}
+                  dot={<TrendDot color="var(--success)" />}
+                  activeDot={{ ...ACTIVE_DOT, fill: "var(--success)" }}
+                />
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         </Card>
@@ -296,7 +328,7 @@ export function TodayView() {
 
         <Card className="lg:col-span-6">
           <CardHeader
-            icon={<NotebookPen />}
+            icon={<Notebook />}
             title={t("today.recentNotes")}
             action={
               <Button size="sm" variant="ghost" onClick={() => openCapture("note")}>
@@ -306,7 +338,7 @@ export function TodayView() {
             }
           />
           {recentNotes.length === 0 ? (
-            <EmptyState icon={<NotebookPen />} title={t("notes.empty")} className="py-6" />
+            <EmptyState icon={<Notebook />} title={t("notes.empty")} className="py-6" />
           ) : (
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {recentNotes.map((n) => (
@@ -319,7 +351,7 @@ export function TodayView() {
             </div>
           )}
         </Card>
-      </div>
+      </Stagger>
     </Page>
   );
 }

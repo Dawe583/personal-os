@@ -1,6 +1,6 @@
 "use client";
 
-import { CornerDownLeft, ListTodo, NotebookPen } from "lucide-react";
+import { ArrowElbowDownLeft, CheckSquareOffset, Notebook } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,7 +13,6 @@ import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Priority } from "@/lib/types";
 import { useUI } from "@/lib/ui";
-import { cn } from "@/lib/utils";
 
 type DueChoice = "none" | "today" | "tomorrow";
 
@@ -27,7 +26,11 @@ function CaptureForm() {
   const [text, setText] = useState("");
   const [due, setDue] = useState<DueChoice>("today");
   const [priority, setPriority] = useState<Priority>(0);
-  const [projectId, setProjectId] = useState("");
+  // Opened from a project view, a new task belongs to that project unless the user picks another.
+  const [projectId, setProjectId] = useState(() => {
+    const active = useUI.getState().activeProjectId;
+    return active && useStore.getState().projects.some((p) => p.id === active) ? active : "";
+  });
 
   const save = () => {
     const value = text.trim();
@@ -72,8 +75,8 @@ function CaptureForm() {
         value={kind}
         onChange={setCaptureKind}
         options={[
-          { value: "task", label: t("capture.task"), icon: <ListTodo /> },
-          { value: "note", label: t("capture.note"), icon: <NotebookPen /> },
+          { value: "task", label: t("capture.task"), icon: <CheckSquareOffset /> },
+          { value: "note", label: t("capture.note"), icon: <Notebook /> },
         ]}
         className="self-start"
       />
@@ -104,20 +107,12 @@ function CaptureForm() {
               { value: "none", label: t("due.none") },
             ]}
           />
-          <div className="flex h-9 items-center gap-0.5 rounded-xl border border-hairline bg-fill p-0.5" role="radiogroup" aria-label={t("tasks.priority")}>
-            {([0, 1, 2, 3] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                role="radio"
-                aria-checked={priority === p}
-                onClick={() => setPriority(p)}
-                className={cn("h-full rounded-[10px] px-2.5 text-[13px] font-medium", priority === p ? "bg-glass-strong text-fg shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-fg-muted")}
-              >
-                {t(`priority.${p}`)}
-              </button>
-            ))}
-          </div>
+          <Segmented<`${Priority}`>
+            label={t("tasks.priority")}
+            value={`${priority}`}
+            onChange={(p) => setPriority(Number(p) as Priority)}
+            options={([0, 1, 2, 3] as const).map((p) => ({ value: `${p}` as const, label: t(`priority.${p}`) }))}
+          />
           {projects.length > 0 && (
             <Select value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label={t("tasks.project")} className="h-9 w-auto min-w-36 flex-1 sm:flex-none">
               <option value="">{t("tasks.noProject")}</option>
@@ -134,7 +129,7 @@ function CaptureForm() {
         <p className="hidden text-xs text-fg-subtle sm:block">{kind === "task" ? t("capture.hintTask") : t("capture.hintNote")}</p>
         <Button type="submit" variant="primary" disabled={!text.trim()} className="ml-auto">
           {t("common.save")}
-          <CornerDownLeft />
+          <ArrowElbowDownLeft weight="bold" />
         </Button>
       </div>
     </form>

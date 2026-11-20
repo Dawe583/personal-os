@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weekStartsOn: 1,
   openTerminalUrl: "",
   sidebarCollapsed: false,
+  tasksView: "list",
 };
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {

@@ -12,6 +12,28 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe("project recovery", () => {
+  it("brings a deleted project back in place with the tasks it held", () => {
+    const store = useStore.getState();
+    const work = store.addProject("Work", "blue");
+    const home = store.addProject("Home", "green");
+    const kept = store.addTask({ title: "Stays in Work", projectId: work.id });
+    const moved = store.addTask({ title: "Re-filed after delete", projectId: work.id });
+    const inbox = store.addTask({ title: "Always in Inbox" });
+
+    store.deleteProject(work.id);
+    store.updateTask(moved.id, { projectId: home.id });
+    store.restoreProject(work, [kept.id, moved.id], 0);
+    store.restoreProject(work, [kept.id, moved.id], 0);
+
+    const state = useStore.getState();
+    expect(state.projects.map((p) => p.id)).toEqual([work.id, home.id]);
+    expect(state.tasks.find((t) => t.id === kept.id)?.projectId).toBe(work.id);
+    expect(state.tasks.find((t) => t.id === moved.id)?.projectId).toBe(home.id);
+    expect(state.tasks.find((t) => t.id === inbox.id)?.projectId).toBeUndefined();
+  });
+});
+
 describe("task recovery", () => {
   it("restores to Inbox when the original project was deleted", () => {
     const store = useStore.getState();

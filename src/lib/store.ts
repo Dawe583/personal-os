@@ -33,6 +33,8 @@ interface Actions {
   addProject: (name: string, color: string) => Project;
   updateProject: (id: ID, patch: Partial<Project>) => void;
   deleteProject: (id: ID) => void;
+  /** Undo for `deleteProject`: brings the project back and re-files the tasks it held. */
+  restoreProject: (project: Project, taskIds: ID[], index?: number) => void;
 
   addNote: (input?: Partial<Pick<Note, "title" | "body" | "tags" | "url">>) => Note;
   updateNote: (id: ID, patch: Partial<Note>) => void;
@@ -130,6 +132,16 @@ export const useStore = create<Store>()((set_, get_) => ({
       projects: s.projects.filter((p) => p.id !== id),
       tasks: s.tasks.map((t) => (t.projectId === id ? { ...t, projectId: undefined } : t)),
     })),
+  restoreProject: (project, taskIds, index) =>
+    set_((s) => {
+      if (s.projects.some((p) => p.id === project.id)) return s;
+      const ids = new Set(taskIds);
+      return {
+        projects: s.projects.toSpliced(index ?? s.projects.length, 0, project),
+        // Tasks the user re-filed elsewhere since the delete stay where they are.
+        tasks: s.tasks.map((t) => (ids.has(t.id) && !t.projectId ? { ...t, projectId: project.id } : t)),
+      };
+    }),
 
   addNote: (input = {}) => {
     const note: Note = { id: uid(), title: input.title ?? "", body: input.body ?? "", tags: input.tags ?? [], url: input.url, createdAt: now(), updatedAt: now() };
@@ -197,7 +209,7 @@ export function applyAppearance(settings: Pick<Settings, "theme" | "accent" | "l
   const accent = ACCENTS[settings.accent] ?? ACCENTS.blue;
   root.style.setProperty("--accent-h", String(accent.h));
   root.style.setProperty("--accent-c", String(accent.c));
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#111214" : "#f4f4f2");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0c0d10" : "#f5f5f7");
   try {
     localStorage.setItem(THEME_KEY, JSON.stringify({ theme: settings.theme, accent: settings.accent, locale: settings.locale }));
   } catch {}
