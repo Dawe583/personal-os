@@ -1,16 +1,19 @@
 "use client";
 
-import { PencilSimple, Plus, Trash, Wallet } from "@phosphor-icons/react";
+import { DownloadSimple, PencilSimple, Plus, Trash, Wallet } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, EmptyState, Field, Input, Select } from "@/components/ui/primitives";
+import { downloadCsv } from "@/lib/csv";
+import { dayKey } from "@/lib/dates";
 import { useLocale, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { AllocationDonut } from "./AllocationDonut";
 import { formatMoney, formatPercent, formatPrice, formatQuantity } from "./format";
 import type { Instrument, MarketQuote } from "./market/types";
 import { CLASS_ICON, displaySymbol, instrumentName, Pill, Shimmer, TONE_TEXT, toneOf } from "./parts";
-import { computePortfolio, MAX_POSITIONS, parseAmount, type Position, type PositionRow } from "./portfolio";
+import { allocationByClass, computePortfolio, holdingsCsv, MAX_POSITIONS, parseAmount, type Position, type PositionRow } from "./portfolio";
 import { usePortfolio } from "./portfolioState";
 import { useFinance } from "./state";
 
@@ -41,6 +44,7 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
     const rest = 1 - head.reduce((sum, s) => sum + s.weight, 0);
     return priced.length > head.length ? [...head, { key: "other", label: t("finance.portfolio.other"), weight: rest, color: "var(--fg-subtle)" }] : head;
   }, [summary.rows, instruments, quotes, t]);
+  const classes = useMemo(() => allocationByClass(summary.rows, (symbol) => lookupInstrument(instruments, symbol, quotes[symbol]).assetClass), [summary.rows, instruments, quotes]);
   const colorOf = (symbol: string) => slices.find((s) => s.key === symbol)?.color ?? "var(--fg-subtle)";
 
   const remove = (row: PositionRow) => {
@@ -49,6 +53,15 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
     toast(t("finance.portfolio.removed", { name: displaySymbol(lookupInstrument(instruments, symbol, quotes[symbol])) }), {
       action: { label: t("common.undo"), onClick: () => usePortfolio.getState().restorePosition({ id, symbol, quantity, avgCost }) },
     });
+  };
+
+  const exportCsv = () => {
+    const fileName = `personal-os-holdings-${dayKey()}.csv`;
+    downloadCsv(
+      fileName,
+      holdingsCsv(summary.rows, (symbol) => ({ ...lookupInstrument(instruments, symbol, quotes[symbol]), currency: quotes[symbol]?.currency })),
+    );
+    toast.success(t("finance.portfolio.exported"), { description: fileName });
   };
 
   const waiting = positions.length > 0 && summary.priced === 0;
@@ -60,10 +73,17 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
         icon={<Wallet />}
         title={t("finance.portfolio.title")}
         action={
-          <Button variant="ghost" size="sm" onClick={() => setEditing("new")} disabled={positions.length >= MAX_POSITIONS}>
-            <Plus />
-            {t("finance.portfolio.add")}
-          </Button>
+          <span className="flex shrink-0 items-center gap-0.5">
+            {positions.length > 0 && (
+              <Button variant="ghost" size="icon-sm" onClick={exportCsv} aria-label={t("finance.portfolio.exportCsv")} title={t("finance.portfolio.exportCsv")}>
+                <DownloadSimple />
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={() => setEditing("new")} disabled={positions.length >= MAX_POSITIONS}>
+              <Plus />
+              {t("finance.portfolio.add")}
+            </Button>
+          </span>
         }
       />
 
@@ -82,9 +102,9 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-[auto_repeat(3,minmax(0,1fr))]">
             <Figure label={t("finance.portfolio.value")} className="col-span-2 sm:col-span-1">
-              {waiting ? loading ? <Shimmer className="h-7 w-28" /> : "—" : <span className="text-[26px] leading-none tracking-[-0.02em]">{formatMoney(locale, summary.value, currency)}</span>}
+              {waiting ? loading ? <Shimmer className="h-7 w-28" /> : "—" : <span className="text-[26px] leading-none tracking-[-0.02em] whitespace-nowrap">{formatMoney(locale, summary.value, currency)}</span>}
             </Figure>
             <Figure label={t("finance.portfolio.pnl")}>
               {waiting ? (
@@ -117,6 +137,13 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
                 ))}
               </ul>
             </div>
+          )}
+
+          {classes.length > 0 && (
+            <section className="mt-4 border-t border-hairline pt-4" aria-label={t("finance.portfolio.byClass")}>
+              <h3 className="mb-3 text-xs font-medium text-fg-muted">{t("finance.portfolio.byClass")}</h3>
+              <AllocationDonut groups={classes} locale={locale} currency={currency} />
+            </section>
           )}
 
           {(summary.priced < positions.length && !waiting) || (currency === null && summary.priced > 0) ? (

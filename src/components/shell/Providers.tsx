@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { toast, Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/overlays";
+import { useFocusPillVisible } from "@/features/focus/FocusPill";
 import { TaskDialog } from "@/features/tasks/TaskDialog";
-import { isTypingTarget } from "@/lib/hooks";
+import { isTypingTarget, useMediaQuery } from "@/lib/hooks";
 import { resolveTheme, startPersistence, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { translate, useT } from "@/lib/i18n";
@@ -47,6 +48,10 @@ export function Providers({ children }: { children: ReactNode }) {
   const hydrated = useStore((s) => s.hydrated);
   useLocalizedTitle(hydrated);
   const theme = useStore((s) => s.settings.theme);
+  // Below the sidebar breakpoint a toast sits above the bottom dock (and the focus pill), clear of the page header and its actions.
+  const desktop = useMediaQuery("(min-width: 1024px)");
+  const pill = useFocusPillVisible();
+  const phoneOffset = { bottom: `calc(var(--dock-h) + env(safe-area-inset-bottom) + ${pill ? 80 : 22}px)`, left: 12, right: 12 };
 
   useEffect(() => {
     const stop = startPersistence();
@@ -98,8 +103,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <Toaster
         style={{ pointerEvents: "auto" }}
         theme={hydrated ? resolveTheme(theme) : "system"}
-        position="top-center"
-        offset={16}
+        position={desktop ? "top-center" : "bottom-center"}
+        offset={desktop ? 16 : phoneOffset}
+        mobileOffset={desktop ? 16 : phoneOffset}
         toastOptions={{
           classNames: {
             toast: "glass-strong !rounded-2xl !border-glass-border !text-fg !font-sans",
