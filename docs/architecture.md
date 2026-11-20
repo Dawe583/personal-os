@@ -45,9 +45,31 @@ The app uses Cache Components. The server prerenders only the shell; modules ren
 
 In both cases the assistant only **proposes** actions (`add_task`, `add_note`). They go through the same store commands as the UI, and only after the user approves each one. The server validates and caps the actions a model returns.
 
-## Finance boundary
+## Finance and market data
 
-`features/finance/provider.ts` defines `MarketDataProvider` (`getQuotes`, `getCandles`), the instrument types and the default watchlist (S&P 500, Nasdaq 100, gold, silver, DXY, BTC, ETH). Today the module embeds the user's OpenTerminal deployment in a sandboxed frame and shows the watchlist without prices. Porting OpenTerminal means implementing that interface and replacing the placeholder rows; no other module depends on it.
+The Finance module is a native market tracker; no separate backend is involved. Three route handlers serve it, and each builds its upstream URL from a fixed host and a validated symbol, so nothing a client sends is fetched as a URL:
+
+| Route | Returns |
+| --- | --- |
+| `GET /api/market/quotes?symbols=SPX,XAUUSD,BTCUSD` | Live quotes with source, venue, currency, unit, time, change basis, staleness and sparkline closes; per-symbol errors do not fail the batch |
+| `GET /api/market/history?symbol=AAPL&range=3M` | OHLCV bars for `1D`, `1W`, `1M`, `3M`, `1Y` or `ALL`, with indicator warm-up bars before `visibleFrom` |
+| `GET /api/market/search?q=nvid` | Ticker lookup for user-added instruments |
+
+`features/finance/market/` holds the pieces: `types.ts` is the contract shared with the UI, `instruments.ts` maps ids to feeds, `normalize.ts` turns provider payloads into that contract and rejects anything that is not market data, `cache.ts` deduplicates requests and serves the last good value (marked stale) when a refresh fails, and `service.ts` ties them together. Errors are JSON with a code (`bad_request`, `unknown_symbol`, `no_data`, `rate_limited`, `timeout`, `upstream`).
+
+Sources, all public and keyless:
+
+| Instruments | Feed | Notes |
+| --- | --- | --- |
+| S&P 500, Nasdaq 100, US stocks and ETFs, user tickers | CNBC quote and bar feeds | Daily and weekly volume only; the feed's intraday volume does not reconcile with the daily total and is dropped |
+| Gold, silver | CNBC spot feed (`XAU=`, `XAG=`) | Spot prices in USD per troy ounce, 24-hour change from the feed's own bars |
+| US Dollar Index | CNBC (`.DXY`, ICE) | The index itself |
+| BTC, ETH and other USD pairs | Kraken spot OHLC | At most 720 bars per interval; older history is flagged as truncated, not filled from another venue |
+| US stocks and Nasdaq 100, when CNBC is down | Nasdaq quote API | Quotes and daily bars only; the response names the source |
+
+Gold, silver and the dollar index never fall back to ETFs. If a user adds GLD, SLV, UUP or a similar fund, it is priced as that fund and badged as an ETF proxy everywhere it appears.
+
+`features/finance/indicators.ts` is pure math (RSI, MACD, EMA, SMA, Bollinger Bands, VWAP, ATR, Stochastic, Ichimoku) returning one value per bar with `null` during warm-up. The chart is TradingView Lightweight Charts v5; the Ichimoku cloud and Bollinger fill are drawn by a small series primitive. Watchlist additions and chart preferences live in their own small persisted store (`features/finance/state.ts`). The optional OpenTerminal embed remains as a second tab.
 
 ## Planned: sync
 
