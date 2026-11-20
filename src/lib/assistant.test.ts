@@ -8,6 +8,46 @@ import { en } from "./locales/en";
 const TODAY = "2026-11-19";
 const NOW = new Date(2026, 10, 19, 10);
 
+describe("finance assistant", () => {
+  const finance = {
+    positions: [{ id: "p", symbol: "AAPL", quantity: 2, avgCost: 100 }, { id: "q", symbol: "AMD", quantity: 1, avgCost: 10 }],
+    alerts: [
+      { id: "a", symbol: "AAPL", direction: "above" as const, target: 110, createdAt: 1000, triggeredAt: 2000, triggeredPrice: 120 },
+      { id: "b", symbol: "AMD", direction: "below" as const, target: 5, createdAt: 1000, triggeredAt: null, triggeredPrice: null },
+    ],
+    customTickers: [],
+  };
+  it.each(["portfolio", "finance", "portfolio summary", "shrnutí portfolia", "PORTFOLIO SUMMARY"])("matches %s", (prompt) => {
+    expect(detectIntent(prompt)).toEqual({ intent: "finance", arg: "" });
+  });
+  it("includes triggered alerts in both local daily briefings only when present", () => {
+    for (const locale of ["en", "cs"] as const) {
+      const reply = localReply("summary", { ...emptyData(), finance }, TODAY, locale).content;
+      expect(reply).toContain("AAPL ≥ 110 (120)");
+      expect(reply).not.toContain("AMD ≤");
+      expect(dailyBrief({ ...emptyData(), finance: { ...finance, alerts: [] } }, TODAY, locale).points.join(" ")).not.toMatch(/alert/i);
+    }
+  });
+  it("uses the portfolio calculation and labels partial price coverage", () => {
+    const data = { ...emptyData(), finance, quotes: { AAPL: { price: 120, currency: "USD" } } };
+    const enReply = localReply("finance", data, TODAY, "en").content;
+    expect(enReply).toContain("Positions: 2");
+    expect(enReply).toContain("Value: 240 USD · P&L: 40 USD");
+    expect(enReply).toContain("Priced positions: 1/2");
+    expect(enReply).toContain("Active alerts: 1 · Triggered alerts: 1");
+    const csReply = localReply("shrnutí portfolia", data, TODAY, "cs").content;
+    expect(csReply).toContain("Hodnota: 240 USD · Zisk/ztráta: 40 USD");
+    expect(csReply).toContain("Aktivní alerty: 1 · Spuštěné alerty: 1");
+  });
+  it("reports unavailable prices rather than inventing a value when offline or empty", () => {
+    expect(localReply("finance", { ...emptyData(), finance }, TODAY, "en").content).toContain("prices unavailable");
+    const reply = localReply("finance", emptyData(), TODAY, "en").content;
+    expect(reply).toContain("Positions: 0");
+    expect(reply).toContain("Active alerts: 0 · Triggered alerts: 0");
+    expect(localReply("finance", emptyData(), TODAY, "cs").content).toContain("ceny nejsou dostupné");
+  });
+});
+
 describe("intent detection", () => {
   it.each([
     ["přidej úkol zaplatit nájem zítra", "add_task", "zaplatit nájem zítra"],

@@ -1,4 +1,5 @@
 "use client";
+import { readFinanceBackup, restoreFinanceBackup } from "@/features/finance/portfolioState";
 
 import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Export, HardDrives, Moon, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@phosphor-icons/react";
 import { useRef, useState, type ReactNode } from "react";
@@ -41,7 +42,7 @@ export function SettingsView() {
 
   const exportData = () => {
     const now = new Date();
-    const blob = new Blob([JSON.stringify(createBackup(snapshot(useStore.getState()), now), null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(createBackup(snapshot(useStore.getState()), now, readFinanceBackup()), null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = backupFileName(now);
@@ -217,13 +218,14 @@ export function SettingsView() {
           <RestorePreview
             file={pending.file}
             exportedAt={pending.backup.exportedAt}
-            incoming={summarizeBackup(pending.backup.data)}
-            current={summarizeBackup(snapshot(useStore.getState()))}
+            incoming={summarizeBackup(pending.backup.data, pending.backup.finance ?? readFinanceBackup())}
+            current={summarizeBackup(snapshot(useStore.getState()), readFinanceBackup())}
             locale={pending.backup.data.settings.locale}
             onExport={exportData}
             onCancel={() => setPending(null)}
             onConfirm={() => {
               replaceData(pending.backup.data);
+              restoreFinanceBackup(pending.backup.finance);
               setPending(null);
               toast.success(t("settings.imported"));
             }}
@@ -234,7 +236,7 @@ export function SettingsView() {
   );
 }
 
-const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals"] as const satisfies readonly (keyof BackupSummary)[];
+const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "positions", "alerts", "customTickers"] as const satisfies readonly (keyof BackupSummary)[];
 
 function RestorePreview({
   file,

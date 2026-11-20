@@ -1,17 +1,27 @@
 import { ACCENTS } from "./accents";
+import { cleanAlerts, cleanPositions, MAX_ALERTS, MAX_POSITIONS, type Position, type PriceAlert } from "@/features/finance/portfolio";
+import { DEFAULT_INSTRUMENTS, normalizeId, unitFor, proxyTarget } from "@/features/finance/market/instruments";
+import type { Instrument } from "@/features/finance/market/types";
 import { DEFAULT_SETTINGS, emptyData } from "./seed";
 import type { AppData, ChatMessage, Goal, Habit, Milestone, Note, Project, Settings, Task } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
+
+export interface FinanceBackup {
+  positions: Position[];
+  alerts: PriceAlert[];
+  customTickers: Instrument[];
+}
 
 export interface Backup {
   app: typeof BACKUP_APP;
   version: number;
   exportedAt: string;
   data: AppData;
+  finance?: FinanceBackup;
 }
 
 export interface BackupSummary {
@@ -22,6 +32,9 @@ export interface BackupSummary {
   habits: number;
   goals: number;
   chat: number;
+  positions: number;
+  alerts: number;
+  customTickers: number;
 }
 
 export type BackupError = "json" | "app" | "version" | "shape";
@@ -36,8 +49,8 @@ export class BackupParseError extends Error {
   }
 }
 
-export function createBackup(data: AppData, now: Date = new Date()): Backup {
-  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), data };
+export function createBackup(data: AppData, now: Date = new Date(), finance: FinanceBackup = { positions: [], alerts: [], customTickers: [] }): Backup {
+  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), data, finance };
 }
 
 export function backupFileName(now: Date = new Date()): string {
@@ -45,7 +58,7 @@ export function backupFileName(now: Date = new Date()): string {
   return `personal-os-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
 }
 
-export function summarizeBackup(data: AppData): BackupSummary {
+export function summarizeBackup(data: AppData, finance?: FinanceBackup): BackupSummary {
   const bookmarks = data.notes.filter((n) => n.url).length;
   return {
     tasks: data.tasks.length,
@@ -55,6 +68,9 @@ export function summarizeBackup(data: AppData): BackupSummary {
     habits: data.habits.length,
     goals: data.goals.length,
     chat: data.chat.length,
+    positions: finance?.positions.length ?? 0,
+    alerts: finance?.alerts.length ?? 0,
+    customTickers: finance?.customTickers.length ?? 0,
   };
 }
 
@@ -181,7 +197,7 @@ export function parseBackup(text: string): Backup {
   const wrapped = "data" in parsed;
   if (wrapped) {
     if (parsed.app !== BACKUP_APP) throw new BackupParseError("app");
-    if (!isNum(parsed.version) || parsed.version > BACKUP_VERSION) throw new BackupParseError("version");
+    if (parsed.version !== 1 && parsed.version !== BACKUP_VERSION) throw new BackupParseError("version");
   }
   const raw = wrapped ? parsed.data : parsed;
   if (!isObj(raw)) throw new BackupParseError("shape", "data");
@@ -200,5 +216,27 @@ export function parseBackup(text: string): Backup {
     settings: settings(raw.settings),
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";
-  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, data };
+  const finance = wrapped && parsed.finance !== undefined ? validateFinance(parsed.finance) : undefined;
+  return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, data, ...(finance ? { finance } : {}) };
+}
+
+function validateFinance(value: unknown): FinanceBackup {
+  if (!isObj(value)) throw new BackupParseError("shape", "finance");
+  const positions = cleanPositions(value.positions);
+  const alerts = cleanAlerts(value.alerts);
+  const sameFields = (raw: unknown, clean: Obj) => isObj(raw) && Object.entries(clean).every(([key, v]) => raw[key] === v);
+  expectField(Array.isArray(value.positions) && value.positions.length <= MAX_POSITIONS && value.positions.length === positions.length && positions.every((p, i) => sameFields((value.positions as unknown[])[i], { ...p })), "finance.positions");
+  expectField(Array.isArray(value.alerts) && value.alerts.length <= MAX_ALERTS && value.alerts.length === alerts.length && alerts.every((a, i) => a.createdAt >= 0 && (a.triggeredAt === null) === (a.triggeredPrice === null) && sameFields((value.alerts as unknown[])[i], { ...a })), "finance.alerts");
+  const customTickers = list(value.customTickers, "finance.customTickers", (x, at): Instrument => {
+    expectField(isStr(x.id) && normalizeId(x.id) === x.id && !DEFAULT_INSTRUMENTS.some((i) => i.id === x.id), `${at}.id`);
+    expectField(isStr(x.name) && x.name.trim().length > 0 && x.name.length <= 80, `${at}.name`);
+    expectField(oneOf(["index", "stock", "etf", "metal", "fx", "crypto"])(x.assetClass), `${at}.assetClass`);
+    const item = x as unknown as Instrument;
+    expectField(x.currency === "USD" && x.unit === unitFor(item.assetClass) && x.custom === true, at);
+    expectField(x.exchange === undefined || (isStr(x.exchange) && x.exchange.length > 0 && x.exchange.length <= 40), `${at}.exchange`);
+    expectField(x.proxyFor === (x.assetClass === "etf" ? proxyTarget(item.id) : undefined), `${at}.proxyFor`);
+    return item;
+  });
+  expectField(customTickers.length <= 28, "finance.customTickers");
+  return { positions, alerts, customTickers };
 }
