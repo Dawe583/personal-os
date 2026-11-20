@@ -80,7 +80,11 @@ describe("task recovery", () => {
 describe("persistence lifecycle", () => {
   function browser() {
     const window = Object.assign(new EventTarget(), { matchMedia: () => new EventTarget() });
-    const document = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    const document = Object.assign(new EventTarget(), {
+      visibilityState: "visible",
+      documentElement: { dataset: {}, style: { setProperty: vi.fn() } },
+      querySelector: () => null,
+    });
     vi.stubGlobal("window", window);
     vi.stubGlobal("document", document);
     vi.stubGlobal("BroadcastChannel", undefined);

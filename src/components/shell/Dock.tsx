@@ -2,13 +2,13 @@
 
 import { DotsThreeOutline, Plus } from "@phosphor-icons/react";
 import { motion } from "motion/react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog } from "@/components/ui/overlays";
 import { useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { ShellLink } from "./ShellLink";
 import { isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
 
 const cell = "relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-medium transition-colors";
@@ -29,13 +29,13 @@ export function Dock() {
   const link = (n: NavItem) => {
     const active = isActive(pathname, n.href);
     return (
-      <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} className={cn(cell, active ? "text-accent-text" : "text-fg-muted")}>
+      <ShellLink key={n.href} href={n.href} aria-current={active ? "page" : undefined} className={cn(cell, active ? "text-accent-text" : "text-fg-muted")}>
         {active && <ActivePill />}
         <motion.span className="relative grid place-items-center" animate={{ scale: active ? 1.08 : 1, y: active ? -1 : 0 }} transition={spring.snappy}>
           <n.icon weight={active ? "fill" : "regular"} className="size-[22px]" />
         </motion.span>
         <span className="relative max-w-full truncate px-0.5">{t(n.label)}</span>
-      </Link>
+      </ShellLink>
     );
   };
 
@@ -73,7 +73,7 @@ export function Dock() {
           {secondary.map((n) => {
             const active = isActive(pathname, n.href);
             return (
-              <Link
+              <ShellLink
                 key={n.href}
                 href={n.href}
                 onClick={() => setMore(false)}
@@ -81,7 +81,7 @@ export function Dock() {
               >
                 <n.icon weight={active ? "fill" : "duotone"} className="size-7" />
                 {t(n.label)}
-              </Link>
+              </ShellLink>
             );
           })}
         </div>

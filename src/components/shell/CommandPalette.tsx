@@ -34,7 +34,7 @@ import { useToday } from "@/lib/hooks";
 import { translate, useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
 import { spring } from "@/lib/motion";
-import { promptInstall, useInstallState } from "@/lib/pwa";
+import { navigateOffline, promptInstall, useInstallState } from "@/lib/pwa";
 import { parseCapture, parseSpotlight, searchMarkets, SPOTLIGHT_PREFIXES, type SpotlightMode, type SpotlightPrefix } from "@/lib/spotlight";
 import { resolveTheme, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
@@ -80,7 +80,9 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
     fn();
   };
   const show = (label: string) => !q || matches(label, q);
-  const go = (href: string) => close(() => router.push(href));
+  const go = (href: string) => close(() => {
+    if (!navigateOffline(href)) router.push(href);
+  });
   const goNote = (id: string) => () => {
     openNote(id);
     router.push("/notes");

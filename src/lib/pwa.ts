@@ -57,3 +57,11 @@ export async function promptInstall(): Promise<boolean> {
     return false;
   }
 }
+
+/** Request cached HTML from the service worker when a client navigation cannot fetch its route payload. */
+export function navigateOffline(href: string): boolean {
+  if (navigator.onLine || !navigator.serviceWorker?.controller) return false;
+  const { pathname, search, hash } = window.location;
+  if (href !== pathname + search + hash) window.location.assign(href);
+  return true;
+}
