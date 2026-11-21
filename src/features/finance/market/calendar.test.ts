@@ -42,6 +42,16 @@ describe("calendar parsing", () => {
     expect(parseDividends({ data: null }, "TSLA")).toEqual([]);
   });
 
+  it("reads an announced dividend from the rows while the headline still shows the last one", () => {
+    const body = { data: { exDividendDate: "09/10/2026", dividendPaymentDate: "10/01/2026", dividends: { rows: [
+      { exOrEffDate: "12/02/2026", amount: "$0.25", paymentDate: "12/23/2026" },
+      { exOrEffDate: "09/10/2026", amount: "$0.25", paymentDate: "10/01/2026" },
+    ] } } };
+    expect(parseDividends(body, "NVDA").map((e) => e.id)).toEqual([
+      "exDividend:NVDA:2026-09-10", "dividendPayment:NVDA:2026-10-01", "exDividend:NVDA:2026-12-02", "dividendPayment:NVDA:2026-12-23",
+    ]);
+  });
+
   it("keeps only U.S. and euro area releases", () => {
     const events = parseEconomic(economicBody, "2026-11-25");
     expect(events.map((e) => e.title)).toEqual(["Initial Jobless Claims", "HCOB Eurozone Composite PMI"]);
@@ -75,6 +85,7 @@ describe("getCalendar", () => {
     expect(res.events.map((e) => e.id)).toEqual([
       "economic:2026-11-25:1",
       "economic:2026-11-25:0",
+      "exDividend:AAPL:2026-12-01",
       "dividendPayment:AAPL:2026-12-10",
       "earnings:AAPL:2027-01-29",
     ]);

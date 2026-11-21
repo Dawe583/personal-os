@@ -85,19 +85,22 @@ export function parseEarnings(body: unknown, symbol: string): CalendarEvent | nu
   return { id: `earnings:${symbol}:${date}`, kind: "earnings", date, symbol, ...(timing ? { timing } : {}), ...(eps ? { amount: eps } : {}) };
 }
 
+/** Ex-dividend and payment dates from the headline and every listed dividend; old ones are dropped later. */
 export function parseDividends(body: unknown, symbol: string): CalendarEvent[] {
   const data = dataOf(body);
   if (!data) return [];
-  const exDate = usDate(data.exDividendDate);
-  const payDate = usDate(data.dividendPaymentDate);
   const rows = isObj(data.dividends) && Array.isArray(data.dividends.rows) ? data.dividends.rows.filter(isObj) : [];
-  const latest = rows.find((row) => usDate(row.exOrEffDate) === exDate);
-  const amount = cleanText(latest?.amount);
-  const extra = amount ? { amount } : {};
-  return [
-    ...(exDate ? [{ id: `exDividend:${symbol}:${exDate}`, kind: "exDividend" as const, date: exDate, symbol, ...extra }] : []),
-    ...(payDate ? [{ id: `dividendPayment:${symbol}:${payDate}`, kind: "dividendPayment" as const, date: payDate, symbol, ...extra }] : []),
-  ];
+  const payments = [{ exOrEffDate: data.exDividendDate, paymentDate: data.dividendPaymentDate, amount: undefined as unknown }, ...rows];
+  const events = new Map<string, CalendarEvent>();
+  for (const row of payments) {
+    const exDate = usDate(row.exOrEffDate);
+    const amount = cleanText(row.amount) ?? cleanText(rows.find((r) => exDate && usDate(r.exOrEffDate) === exDate)?.amount);
+    const extra = amount ? { amount } : {};
+    const payDate = usDate(row.paymentDate);
+    if (exDate) events.set(`exDividend:${symbol}:${exDate}`, { id: `exDividend:${symbol}:${exDate}`, kind: "exDividend", date: exDate, symbol, ...extra });
+    if (payDate) events.set(`dividendPayment:${symbol}:${payDate}`, { id: `dividendPayment:${symbol}:${payDate}`, kind: "dividendPayment", date: payDate, symbol, ...extra });
+  }
+  return [...events.values()];
 }
 
 /** Rows Nasdaq returns for `queryDate`, which are the previous day's releases. */
