@@ -1,3 +1,4 @@
+import { addDays } from "@/lib/dates";
 import { createCache, type MarketCache } from "./cache";
 import { KRAKEN_PAIRS, resolve } from "./instruments";
 import { getJson, toMarketError, type MarketDeps } from "./service";
@@ -144,7 +145,7 @@ export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefa
   const now = deps.now();
   const today = newYorkDay(now);
   const symbols = companySymbols(ids).slice(0, MAX_CALENDAR_SYMBOLS);
-  const days = Array.from({ length: ECONOMIC_DAYS }, (_, i) => newYorkDay(now + i * DAY));
+  const days = Array.from({ length: ECONOMIC_DAYS }, (_, i) => addDays(today, i));
   const enc = encodeURIComponent;
   const jobs: { id: string; run: () => Promise<CalendarEvent[]> }[] = [
     ...symbols.map((symbol) => ({

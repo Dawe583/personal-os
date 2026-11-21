@@ -79,6 +79,13 @@ describe("getCalendar", () => {
     expect(res.errors).toEqual([{ id: "MSFT", code: "upstream", message: "Nasdaq earnings date: HTTP 500" }]);
   });
 
+  it("asks about seven distinct days across the end of daylight saving", async () => {
+    const calls: string[] = [];
+    const at = Date.parse("2026-10-29T04:30:00Z");
+    await getCalendar([], { now: () => at, cache: createCache(() => at), fetch: (async (input: RequestInfo | URL) => { calls.push(String(input)); return json({ data: { rows: [] } }); }) as typeof fetch });
+    expect(new Set(calls.map((u) => u.slice(-10))).size).toBe(7);
+  });
+
   it("asks Nasdaq as a browser would, since it stalls other clients", async () => {
     const agents: string[] = [];
     const fetchSpy = (async (_: RequestInfo | URL, init?: RequestInit) => { agents.push(String((init?.headers as Record<string, string>)["user-agent"])); return json({ data: { rows: [] } }); }) as typeof fetch;
