@@ -794,6 +794,7 @@ export const en = {
   "settings.restore.goals": "Goals",
   "settings.restore.transactions": "Budget transactions",
   "settings.restore.subscriptions": "Subscriptions",
+  "settings.restore.diary": "Journal pages",
   "settings.restore.positions": "Finance: positions",
   "settings.restore.alerts": "Finance: alerts",
   "settings.restore.customTickers": "Finance: custom tickers",

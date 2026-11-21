@@ -796,6 +796,7 @@ export const cs: Record<MessageKey, string> = {
   "settings.restore.goals": "Cíle",
   "settings.restore.transactions": "Transakce rozpočtu",
   "settings.restore.subscriptions": "Předplatné",
+  "settings.restore.diary": "Stránky deníku",
   "settings.restore.positions": "Finance: pozice",
   "settings.restore.alerts": "Finance: cenové alerty",
   "settings.restore.customTickers": "Finance: vlastní tickery",
