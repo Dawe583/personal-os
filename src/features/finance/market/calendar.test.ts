@@ -78,4 +78,11 @@ describe("getCalendar", () => {
     ]);
     expect(res.errors).toEqual([{ id: "MSFT", code: "upstream", message: "Nasdaq earnings date: HTTP 500" }]);
   });
+
+  it("asks Nasdaq as a browser would, since it stalls other clients", async () => {
+    const agents: string[] = [];
+    const fetchSpy = (async (_: RequestInfo | URL, init?: RequestInit) => { agents.push(String((init?.headers as Record<string, string>)["user-agent"])); return json({ data: { rows: [] } }); }) as typeof fetch;
+    await getCalendar([], { now: () => NOW, cache: createCache(() => NOW), fetch: fetchSpy });
+    expect(agents.every((ua) => ua.includes("Chrome/"))).toBe(true);
+  });
 });
