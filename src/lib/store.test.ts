@@ -285,3 +285,21 @@ describe("repeating tasks and subtasks", () => {
     expect(useStore.getState().tasks[0].subtasks).toEqual([{ id: passport.id, title: "Passport", done: true }]);
   });
 });
+
+describe("budget", () => {
+  it("saves categories, files transactions and uncategorizes them when a category goes", () => {
+    const { saveCategory, addTransactions, updateTransaction, deleteCategory, deleteTransaction, restoreTransaction } = useStore.getState();
+    const food = saveCategory({ name: " Food ", color: "#000", limit: 0 });
+    expect(food).toEqual({ id: food.id, name: "Food", color: "#000" });
+    saveCategory({ ...food, limit: 500 });
+    expect(useStore.getState().budget.categories).toEqual([{ ...food, limit: 500 }]);
+    const [bread] = addTransactions([{ date: "2026-11-02", amount: -3, description: "Bread", createdAt: "2026-11-02T10:00:00.000Z" }]);
+    updateTransaction(bread.id, { categoryId: food.id });
+    deleteCategory(food.id);
+    expect(useStore.getState().budget).toMatchObject({ categories: [], transactions: [{ id: bread.id, categoryId: undefined }] });
+    deleteTransaction(bread.id);
+    expect(useStore.getState().budget.transactions).toEqual([]);
+    restoreTransaction(bread);
+    expect(useStore.getState().budget.transactions).toEqual([bread]);
+  });
+});

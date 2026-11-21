@@ -1,6 +1,6 @@
 import { addDays, dayKey, isScheduled, lastNDays } from "./dates";
 import { PALETTE } from "./accents";
-import type { AppData, Habit, Locale, Settings } from "./types";
+import type { AppData, Budget, Habit, Locale, Settings } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -13,8 +13,10 @@ export const DEFAULT_SETTINGS: Settings = {
   tasksView: "list",
 };
 
+export const emptyBudget = (): Budget => ({ currency: "CZK", categories: [], transactions: [] });
+
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -168,5 +170,22 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     },
   ];
 
-  return { projects, tasks, notes, habits, goals, chat: [], settings: { ...DEFAULT_SETTINGS, locale } };
+  const category = (id: string, cs: string, en: string, color: string, limit?: number, income?: boolean) => ({ id, name: t(cs, en), color, ...(limit ? { limit } : {}), ...(income ? { income } : {}) });
+  const month = today.slice(0, 8);
+  const day = (n: number) => `${month}${String(Math.min(n, Number(today.slice(8, 10)))).padStart(2, "0")}`;
+  const spend = (id: string, n: number, amount: number, description: string, categoryId: string) => ({ id, date: day(n), amount, description, categoryId, createdAt: iso(0) });
+  const budget: Budget = {
+    currency: locale === "cs" ? "CZK" : "EUR",
+    categories: [
+      category("c-food", "Jídlo", "Groceries", PALETTE[2], locale === "cs" ? 6000 : 400),
+      category("c-home", "Bydlení", "Housing", PALETTE[0], locale === "cs" ? 15000 : 1000),
+      category("c-move", "Doprava", "Transport", PALETTE[4], locale === "cs" ? 1500 : 90),
+      category("c-fun", "Zábava", "Fun", PALETTE[5], locale === "cs" ? 2500 : 150),
+      category("c-pay", "Výplata", "Salary", PALETTE[3], undefined, true),
+    ],
+    transactions: locale === "cs"
+      ? [spend("t-1", 1, 42000, "Výplata", "c-pay"), spend("t-2", 1, -15000, "Nájem", "c-home"), spend("t-3", 2, -1240, "Albert", "c-food"), spend("t-4", 3, -550, "Lítačka", "c-move"), spend("t-5", 4, -890, "Kino", "c-fun"), spend("t-6", 5, -2310, "Kaufland", "c-food")]
+      : [spend("t-1", 1, 3200, "Salary", "c-pay"), spend("t-2", 1, -1000, "Rent", "c-home"), spend("t-3", 2, -86, "Supermarket", "c-food"), spend("t-4", 3, -40, "Transit pass", "c-move"), spend("t-5", 4, -32, "Cinema", "c-fun"), spend("t-6", 5, -120, "Supermarket", "c-food")],
+  };
+  return { projects, tasks, notes, habits, goals, chat: [], budget, settings: { ...DEFAULT_SETTINGS, locale } };
 }
