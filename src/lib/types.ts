@@ -133,11 +133,30 @@ export interface Transaction {
   categorizedAt?: string;
 }
 
+export type BillingCycle = "weekly" | "monthly" | "quarterly" | "yearly";
+
+export interface Subscription {
+  id: ID;
+  name: string;
+  /** Charged every cycle, always positive. */
+  amount: number;
+  /** ISO 4217 code; may differ from the budget currency. */
+  currency: string;
+  cycle: BillingCycle;
+  /** A charge date; later charges follow it every cycle. */
+  next: DayKey;
+  categoryId?: ID;
+  url?: string;
+  cancelled?: boolean;
+  createdAt: string;
+}
+
 export interface Budget {
   /** ISO 4217 code, like `CZK`. */
   currency: string;
   categories: BudgetCategory[];
   transactions: Transaction[];
+  subscriptions: Subscription[];
 }
 
 export interface Settings {
