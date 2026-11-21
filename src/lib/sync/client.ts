@@ -7,7 +7,7 @@ import { downloadDeviceBackup } from "../backup-device";
 import { catchUpWithStorage, DB_KEY, saveWorkspace, useStore } from "../store";
 import { uid } from "../utils";
 import { capture, emptyState, pendingCount, releaseDeletes, resolve, syncOnce, type Changes, type Resolution } from "./engine";
-import { applyRecords, recordsOf, type SyncedData } from "./records";
+import { applyRecords, recordsOf, sameData, type SyncedData } from "./records";
 import { remoteCounts, supabase, supabaseBackend, syncConfigured } from "./supabase";
 import type { Conflict, RecordData, RecordKey, SyncKind, SyncState } from "./types";
 
@@ -130,18 +130,24 @@ function counts(data: SyncedData): Record<SyncKind, number> {
   return { project: data.projects.length, task: data.tasks.length, note: data.notes.length };
 }
 
-/** Adds `extra` to `current`; a record whose id is taken by a different record is kept under a new id. */
+/** Adds `extra` to `current`; a record whose id is taken by a different record is kept under a new id, and its tasks and notes follow a moved project. */
 function addAll(current: SyncedData, extra: SyncedData): SyncedData {
-  const add = <T extends { id: string }>(into: T[], more: T[]) => {
-    const byId = new Map(into.map((r) => [r.id, JSON.stringify(r)]));
+  const moved = new Map<string, string>();
+  const add = <T extends { id: string }>(into: T[], more: T[], track = false) => {
+    const byId = new Map(into.map((r) => [r.id, r]));
     const added = more.flatMap((r) => {
       const taken = byId.get(r.id);
       if (taken === undefined) return [r];
-      return taken === JSON.stringify(r) ? [] : [{ ...r, id: uid() }];
+      if (sameData(taken, r)) return [];
+      const id = uid();
+      if (track) moved.set(r.id, id);
+      return [{ ...r, id }];
     });
     return [...into, ...added];
   };
-  return { projects: add(current.projects, extra.projects), tasks: add(current.tasks, extra.tasks), notes: add(current.notes, extra.notes) };
+  const projects = add(current.projects, extra.projects, true);
+  const follow = <T extends { projectId?: string }>(r: T): T => (r.projectId && moved.has(r.projectId) ? { ...r, projectId: moved.get(r.projectId) } : r);
+  return { projects, tasks: add(current.tasks, extra.tasks.map(follow)), notes: add(current.notes, extra.notes.map(follow)) };
 }
 
 function total(data: SyncedData): number {
