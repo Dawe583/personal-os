@@ -353,10 +353,17 @@ describe("health", () => {
   });
 
   it("keeps health data within what a backup can restore", () => {
-    const { addWorkout, setHealthGoals } = useStore.getState();
+    const { addWorkout, removeWorkout, restoreWorkout, setHealthGoals } = useStore.getState();
     for (let i = 0; i < 50; i++) expect(addWorkout("2026-11-21", { kind: "walk", minutes: 10 })).toBeDefined();
     expect(addWorkout("2026-11-21", { kind: "walk", minutes: 10 })).toBeUndefined();
-    expect(useStore.getState().health.days.find((d) => d.date === "2026-11-21")?.workouts).toHaveLength(50);
+    const count = () => useStore.getState().health.days.find((d) => d.date === "2026-11-21")?.workouts.length;
+    expect(count()).toBe(50);
+    // Undoing a delete after the freed slot was refilled must not push the day past the limit.
+    const removed = useStore.getState().health.days.find((d) => d.date === "2026-11-21")!.workouts[0];
+    removeWorkout("2026-11-21", removed.id);
+    addWorkout("2026-11-21", { kind: "run", minutes: 20 });
+    restoreWorkout("2026-11-21", removed);
+    expect(count()).toBe(50);
     setHealthGoals({ activeMinutes: 15_000 });
     expect(useStore.getState().health.goals.activeMinutes).toBe(10_080);
     const data = useStore.getState();

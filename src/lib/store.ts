@@ -350,7 +350,10 @@ export const useStore = create<Store>()((set_, get_) => ({
     return workout;
   },
   removeWorkout: (date, id) => set_((s) => ({ health: { ...s.health, days: editHealthDay(s.health.days, date, (d) => ({ ...d, workouts: d.workouts.filter((w) => w.id !== id) })) } })),
-  restoreWorkout: (date, workout) => set_((s) => ({ health: { ...s.health, days: editHealthDay(s.health.days, date, (d) => ({ ...d, workouts: [...d.workouts.filter((w) => w.id !== workout.id), workout] })) } })),
+  restoreWorkout: (date, workout) => set_((s) => ({ health: { ...s.health, days: editHealthDay(s.health.days, date, (d) => {
+    const others = d.workouts.filter((w) => w.id !== workout.id);
+    return others.length >= MAX_WORKOUTS_PER_DAY ? d : { ...d, workouts: [...others, workout] };
+  }) } })),
   setHealthGoals: (patch) => set_((s) => {
     const goals = { ...s.health.goals, ...patch };
     goals.sleep = Math.min(24, Math.max(0.5, goals.sleep));
