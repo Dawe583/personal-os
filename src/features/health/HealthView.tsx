@@ -12,7 +12,7 @@ import { formatDue, formatNumber, formatShortDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import { WORKOUT_KINDS, type DayKey, type Locale, type Workout, type WorkoutKind } from "@/lib/types";
+import { MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS, type DayKey, type Locale, type Workout, type WorkoutKind } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { activeMinutes, activeStreak, averageSleep, healthSeries, minutesByKind, sleepDebt, weightChange } from "./health";
 
@@ -155,7 +155,7 @@ function DayLog({ date, setDate, today }: { date: DayKey; setDate: (d: DayKey) =
 
         <section>
           <p className="mb-2 flex items-center gap-1.5 text-sm font-medium"><ScaleIcon className="size-4 text-warning" />{t("health.weight")}</p>
-          <WeightField key={`${date}:${day?.weight ?? ""}`} date={date} value={day?.weight} />
+          <WeightField key={date} date={date} value={day?.weight} />
         </section>
 
         <section>
@@ -178,7 +178,7 @@ function DayLog({ date, setDate, today }: { date: DayKey; setDate: (d: DayKey) =
             <Field label={t("health.minutes")} className="w-24">
               <Input type="number" min={1} max={1440} value={minutes} onChange={(e) => setMinutes(Math.max(0, Math.min(1440, Number(e.target.value) || 0)))} />
             </Field>
-            <Button type="button" variant="primary" disabled={minutes < 1} onClick={() => addWorkout(date, { kind, minutes })}><Plus />{t("health.addWorkout")}</Button>
+            <Button type="button" variant="primary" disabled={minutes < 1 || (day?.workouts.length ?? 0) >= MAX_WORKOUTS_PER_DAY} onClick={() => addWorkout(date, { kind, minutes })}><Plus />{t("health.addWorkout")}</Button>
           </div>
           <ul className="mt-3 space-y-1.5" data-testid="health-workouts">
             <AnimatePresence initial={false}>

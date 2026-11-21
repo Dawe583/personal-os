@@ -11,6 +11,11 @@ test("logs a night's sleep, a weight and a workout, undoes a delete and keeps it
   await log.getByLabel("Weight in kilograms").fill("78,4");
   await log.getByLabel("Weight in kilograms").press("Enter");
   await log.getByRole("button", { name: "0.1 kg less" }).click();
+  await log.getByLabel("Weight in kilograms").fill("78.3");
+  // Clicking a stepper right after typing commits the typed value and still applies the step.
+  await log.getByRole("button", { name: "0.1 kg more" }).click();
+  await expect(log.getByLabel("Weight in kilograms")).toHaveValue("78.4");
+  await log.getByRole("button", { name: "0.1 kg less" }).click();
   await log.getByRole("radio", { name: "Strength" }).click();
   await log.getByRole("button", { name: "45 min" }).click();
   await log.getByRole("button", { name: "Add workout" }).click();
