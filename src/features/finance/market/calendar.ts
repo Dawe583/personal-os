@@ -1,0 +1,175 @@
+import { createCache, type MarketCache } from "./cache";
+import { KRAKEN_PAIRS, resolve } from "./instruments";
+import { getJson, toMarketError, type MarketDeps } from "./service";
+import type { MarketError } from "./types";
+
+/** Earnings and dividends for the user's tickers, and this week's U.S. and euro area releases, from Nasdaq's public calendar feeds. */
+
+export type CalendarKind = "earnings" | "exDividend" | "dividendPayment" | "economic";
+
+export interface CalendarEvent {
+  id: string;
+  kind: CalendarKind;
+  /** Calendar day in New York. */
+  date: string;
+  /** Exact release time (economic events only). */
+  at?: string;
+  symbol?: string;
+  /** Release name (economic events only). */
+  title?: string;
+  country?: string;
+  /** When earnings come out relative to the session. */
+  timing?: "beforeOpen" | "afterClose";
+  /** Consensus EPS for earnings, cash amount for dividends. */
+  amount?: string;
+  consensus?: string;
+  previous?: string;
+  actual?: string;
+}
+
+export interface CalendarResponse {
+  events: CalendarEvent[];
+  errors: ({ id: string } & MarketError)[];
+  asOf: string;
+}
+
+export const MAX_CALENDAR_SYMBOLS = 12;
+export const ECONOMIC_DAYS = 7;
+export const ECONOMIC_COUNTRIES = ["United States", "Euro Zone"];
+
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const NY_PARTS = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const dataOf = (body: unknown): Obj | null => (isObj(body) && isObj(body.data) ? body.data : null);
+
+const ENTITIES: Record<string, string> = { "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
+
+/** Feed text without HTML entities; blank placeholders become undefined. */
+export function cleanText(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const text = value.replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (m) => ENTITIES[m]).replace(/\s+/g, " ").trim();
+  return text && text !== "--" && text !== "N/A" ? text : undefined;
+}
+
+/** `11/12/2026` → `2026-11-12`. */
+export function usDate(value: unknown): string | undefined {
+  const m = typeof value === "string" ? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim()) : null;
+  return m ? `${m[3]}-${m[1]}-${m[2]}` : undefined;
+}
+
+/** New York wall-clock time on a day, as an ISO instant. */
+export function newYorkInstant(date: string, time: string): string | undefined {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const t = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
+  if (!d || !t) return undefined;
+  const wall = Date.UTC(+d[1], +d[2] - 1, +d[3], +t[1], +t[2]);
+  const parts = Object.fromEntries(NY_PARTS.formatToParts(wall).map((p) => [p.type, p.value]));
+  const seen = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  return new Date(wall + (wall - seen)).toISOString();
+}
+
+export function parseEarnings(body: unknown, symbol: string): CalendarEvent | null {
+  const data = dataOf(body);
+  const m = /:\s*([A-Z][a-z]{2})\s+(\d{1,2}),\s*(\d{4})/.exec(cleanText(data?.announcement) ?? "");
+  const month = m ? MONTHS.indexOf(m[1]) : -1;
+  if (!m || month < 0) return null;
+  const date = `${m[3]}-${String(month + 1).padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  const text = cleanText(data?.reportText) ?? "";
+  const timing = /before market open/i.test(text) ? "beforeOpen" : /after market close/i.test(text) ? "afterClose" : undefined;
+  const eps = /consensus EPS forecast for the quarter is (-?\$?-?\d+(?:\.\d+)?)/i.exec(text)?.[1];
+  return { id: `earnings:${symbol}:${date}`, kind: "earnings", date, symbol, ...(timing ? { timing } : {}), ...(eps ? { amount: eps } : {}) };
+}
+
+export function parseDividends(body: unknown, symbol: string): CalendarEvent[] {
+  const data = dataOf(body);
+  if (!data) return [];
+  const exDate = usDate(data.exDividendDate);
+  const payDate = usDate(data.dividendPaymentDate);
+  const rows = isObj(data.dividends) && Array.isArray(data.dividends.rows) ? data.dividends.rows.filter(isObj) : [];
+  const latest = rows.find((row) => usDate(row.exOrEffDate) === exDate);
+  const amount = cleanText(latest?.amount);
+  const extra = amount ? { amount } : {};
+  return [
+    ...(exDate ? [{ id: `exDividend:${symbol}:${exDate}`, kind: "exDividend" as const, date: exDate, symbol, ...extra }] : []),
+    ...(payDate ? [{ id: `dividendPayment:${symbol}:${payDate}`, kind: "dividendPayment" as const, date: payDate, symbol, ...extra }] : []),
+  ];
+}
+
+export function parseEconomic(body: unknown, date: string): CalendarEvent[] {
+  const rows = dataOf(body)?.rows;
+  if (!Array.isArray(rows)) return [];
+  return rows.filter(isObj).flatMap((row, i) => {
+    const country = cleanText(row.country);
+    const title = cleanText(row.eventName);
+    if (!country || !title || !ECONOMIC_COUNTRIES.includes(country)) return [];
+    const at = newYorkInstant(date, cleanText(row.gmt) ?? "");
+    const consensus = cleanText(row.consensus);
+    const previous = cleanText(row.previous);
+    const actual = cleanText(row.actual);
+    return [{
+      id: `economic:${date}:${i}`, kind: "economic" as const, date, title, country,
+      ...(at ? { at } : {}), ...(consensus ? { consensus } : {}), ...(previous ? { previous } : {}), ...(actual ? { actual } : {}),
+    }];
+  });
+}
+
+/** Tickers with company events: stocks and funds, not indices, metals, currencies or crypto. */
+export function companySymbols(ids: string[]): string[] {
+  return ids.filter((id) => !KRAKEN_PAIRS[id] && resolve(id).feedSymbol === id && !/[=]/.test(id) && !id.startsWith("."));
+}
+
+function newYorkDay(ms: number): string {
+  const p = Object.fromEntries(NY_PARTS.formatToParts(ms).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+const calendarDefaults: MarketDeps = { fetch: (...args) => fetch(...args), now: () => Date.now(), cache: createCache(() => Date.now()) };
+
+export function clearCalendarCache(): void {
+  calendarDefaults.cache.clear();
+}
+
+async function inBatches<T>(jobs: (() => Promise<T>)[], size: number): Promise<PromiseSettledResult<T>[]> {
+  const out: PromiseSettledResult<T>[] = [];
+  for (let i = 0; i < jobs.length; i += size) out.push(...(await Promise.allSettled(jobs.slice(i, i + size).map((job) => job()))));
+  return out;
+}
+
+export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefaults): Promise<CalendarResponse> {
+  const cache: MarketCache = deps.cache;
+  const now = deps.now();
+  const today = newYorkDay(now);
+  const symbols = companySymbols(ids).slice(0, MAX_CALENDAR_SYMBOLS);
+  const days = Array.from({ length: ECONOMIC_DAYS }, (_, i) => newYorkDay(now + i * DAY));
+  const enc = encodeURIComponent;
+  const jobs: { id: string; run: () => Promise<CalendarEvent[]> }[] = [
+    ...symbols.map((symbol) => ({
+      id: symbol,
+      run: async () => {
+        const [earnings, dividends] = await Promise.all([
+          cache.load(`cal:earnings:${symbol}`, 6 * HOUR, 2 * DAY, () => getJson(deps, `https://api.nasdaq.com/api/analyst/${enc(symbol)}/earnings-date`, "Nasdaq earnings date")),
+          cache.load(`cal:dividends:${symbol}`, 6 * HOUR, 2 * DAY, () => getJson(deps, `https://api.nasdaq.com/api/quote/${enc(symbol)}/dividends?assetclass=stocks`, "Nasdaq dividends")),
+        ]);
+        const found = [parseEarnings(earnings.value, symbol), ...parseDividends(dividends.value, symbol)];
+        return found.filter((e): e is CalendarEvent => e !== null);
+      },
+    })),
+    ...days.map((day) => ({
+      id: `economic:${day}`,
+      run: async () => parseEconomic((await cache.load(`cal:economic:${day}`, 3 * HOUR, DAY, () => getJson(deps, `https://api.nasdaq.com/api/calendar/economicevents?date=${day}`, "Nasdaq economic calendar"))).value, day),
+    })),
+  ];
+  const results = await inBatches(jobs.map((job) => job.run), 8);
+  const events: CalendarEvent[] = [];
+  const errors: CalendarResponse["errors"] = [];
+  results.forEach((result, i) => {
+    if (result.status === "fulfilled") events.push(...result.value.filter((e) => e.date >= today));
+    else errors.push({ id: jobs[i].id, ...toMarketError(result.reason) });
+  });
+  events.sort((a, b) => a.date.localeCompare(b.date) || (a.at ?? "").localeCompare(b.at ?? "") || a.id.localeCompare(b.id));
+  return { events, errors, asOf: new Date(now).toISOString() };
+}

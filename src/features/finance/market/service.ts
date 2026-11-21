@@ -64,7 +64,7 @@ export const UPSTREAM_TIMEOUT_MS = 8000;
 /** Statuses a feed uses to refuse a caller outright, as public feeds do with some datacenter addresses. */
 const REFUSED = new Set([401, 403, 451]);
 
-async function getJson(deps: MarketDeps, url: string, label: string): Promise<unknown> {
+export async function getJson(deps: MarketDeps, url: string, label: string): Promise<unknown> {
   let res: Response;
   try {
     res = await deps.fetch(url, { headers: { accept: "application/json", "user-agent": USER_AGENT }, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS), cache: "no-store" });
