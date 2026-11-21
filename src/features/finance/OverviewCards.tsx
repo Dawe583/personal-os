@@ -25,10 +25,10 @@ export function OverviewCards({ instruments, quotes, loading, onSelect }: { inst
             type="button"
             onClick={() => onSelect(x.id)}
             aria-current={active ? "true" : undefined}
-            className={cn("glass relative min-w-[212px] shrink-0 snap-start overflow-hidden rounded-(--radius-card) p-4 text-left transition-[box-shadow,transform] active:scale-[0.985] sm:min-w-0", active && "ring-2 ring-accent/60")}
+            className={cn("glass lift relative min-w-[212px] shrink-0 snap-start overflow-hidden rounded-(--radius-card) p-4 text-left active:scale-[0.985] sm:min-w-0", active && "!border-accent/50 ring-[3px] ring-accent-soft")}
           >
             <span className="flex items-center gap-2.5">
-              <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-fill text-fg-muted">
+              <span className={cn("grid size-8 shrink-0 place-items-center rounded-[10px] transition-colors", active ? "bg-accent-soft text-accent-text" : "bg-fill text-fg-muted")}>
                 <Icon className="size-4" />
               </span>
               <span className="min-w-0 flex-1">

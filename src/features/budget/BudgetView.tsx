@@ -97,9 +97,9 @@ export function BudgetView() {
           ) : (
             <ul className="space-y-3" data-testid="budget-categories">
               {summary.categories.map(({ category, total, share }) => (
-                <li key={category.id} className="group">
+                <li key={category.id} className="group -mx-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-fill">
                   <div className="mb-1 flex items-center gap-2 text-sm">
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: category.color }} />
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: category.color, boxShadow: `0 0 0 3px color-mix(in oklab, ${category.color} 20%, transparent)` }} />
                     <span className="min-w-0 flex-1 truncate font-medium">{category.name}</span>
                     <span className={cn("tabular-nums", share !== undefined && share > 1 ? "font-semibold text-danger" : "text-fg-muted")}>
                       {fmt(total)}{category.limit ? ` / ${fmt(category.limit)}` : ""}
@@ -128,7 +128,7 @@ export function BudgetView() {
           ) : (
             <ul className="mt-3 divide-y divide-hairline" data-testid="budget-transactions">
               {summary.transactions.map((tx) => (
-                <li key={tx.id} className="group flex items-center gap-2 py-2 text-sm">
+                <li key={tx.id} className="group -mx-2 flex items-center gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-fill">
                   <span className="w-20 shrink-0 whitespace-nowrap text-xs text-fg-subtle tabular-nums">{formatDayMonth(locale, tx.date)}</span>
                   <span className="min-w-0 flex-1 truncate" title={tx.description}>{tx.description || "—"}</span>
                   <Select
