@@ -1,6 +1,6 @@
 import { addDays, dayKey, isScheduled, lastNDays } from "./dates";
 import { PALETTE } from "./accents";
-import type { AppData, Budget, DiaryEntry, Flashcard, Habit, Health, HealthDay, Learning, Locale, Mood, Settings, WorkoutKind } from "./types";
+import type { Contact, AppData, Budget, DiaryEntry, Flashcard, Habit, Health, HealthDay, Learning, Locale, Mood, Settings, WorkoutKind } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -243,5 +243,27 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     ],
     reviews: Object.fromEntries([1, 2, 3, 5, 6, 8, 9, 12, 13, 15].map((n, i) => [addDays(today, -n), [8, 12, 5, 9, 14, 6, 10, 4, 7, 11][i]])),
   };
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, settings: { ...DEFAULT_SETTINGS, locale } };
+  const birthday = (inDays: number, year?: number) => {
+    const md = addDays(today, inDays).slice(5);
+    return year ? `${year}-${md}` : md;
+  };
+  const person = (n: number, name: string, circle: Contact["circle"], every: number | undefined, ago: number[], extra: Partial<Contact> = {}): Contact => ({
+    id: `p-${n}`,
+    name,
+    circle,
+    ...(every ? { every } : {}),
+    ...extra,
+    touches: ago.map((d, i) => ({ id: `p-${n}-${i}`, on: addDays(today, -d), kind: (["call", "meet", "message", "call"] as const)[(n + i) % 4] })),
+    createdAt: iso(120),
+    updatedAt: iso(ago[0] ?? 120),
+  });
+  const people: Contact[] = [
+    person(1, t("Máma", "Mum"), "family", 7, [9, 16, 23, 30, 38], { birthday: birthday(12, 1968), phone: "+420 601 234 567" }),
+    person(2, t("Tomáš Novák", "Tom Novak"), "friends", 30, [41, 75], { birthday: birthday(3, 1994), notes: t("Rád lezení, ptát se na nový byt", "Into climbing, ask about the new flat") }),
+    person(3, t("Eva Dvořáková", "Eva Dvorak"), "friends", 14, [4, 19, 33], { birthday: birthday(0) , email: "eva@example.com" }),
+    person(4, t("Jan Svoboda", "Jan Svoboda"), "work", 90, [20, 110], { email: "jan@example.com", notes: t("Bývalý kolega, mentor", "Former colleague and mentor") }),
+    person(5, t("Babička", "Grandma"), "family", 14, [15, 29, 44], { birthday: birthday(48, 1941) }),
+    person(6, "Lucie", "other", undefined, [60]),
+  ];
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, settings: { ...DEFAULT_SETTINGS, locale } };
 }

@@ -393,3 +393,28 @@ describe("learning", () => {
     expect(useStore.getState().learning.yearlyBooks).toBe(1);
   });
 });
+
+describe("people", () => {
+  it("adds contacts, logs touches newest first and keeps empty fields out", () => {
+    const { addContact, updateContact, logTouch, deleteTouch, deleteContact, restoreContact } = useStore.getState();
+    const eva = addContact({ name: "  Eva ", circle: "friends", every: 14, phone: "  " });
+    expect(eva).toMatchObject({ name: "Eva", every: 14 });
+    expect(eva).not.toHaveProperty("phone");
+    logTouch(eva.id, { kind: "call", on: "2026-01-02" });
+    logTouch(eva.id, { kind: "meet", on: "2026-01-09", note: "  coffee " });
+    logTouch(eva.id, { kind: "message", on: "2026-01-05" });
+    const touches = useStore.getState().people[0].touches;
+    expect(touches.map((t) => t.on)).toEqual(["2026-01-09", "2026-01-05", "2026-01-02"]);
+    expect(touches[0].note).toBe("coffee");
+    deleteTouch(eva.id, touches[1].id);
+    updateContact(eva.id, { every: undefined, birthday: "05-02", name: " " });
+    const saved = useStore.getState().people[0];
+    expect(saved).toMatchObject({ name: "Eva", birthday: "05-02", touches: [{ on: "2026-01-09" }, { on: "2026-01-02" }] });
+    expect(saved).not.toHaveProperty("every");
+    deleteContact(eva.id);
+    expect(useStore.getState().people).toEqual([]);
+    restoreContact(saved);
+    expect(useStore.getState().people).toEqual([saved]);
+  });
+});
+
