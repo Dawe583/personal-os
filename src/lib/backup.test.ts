@@ -87,6 +87,7 @@ describe("finance backups", () => {
     positions: [{ id: "p", symbol: "AAPL", quantity: 2, avgCost: 100 }],
     alerts: [{ id: "a", symbol: "AAPL", direction: "above", target: 120, createdAt: 1000, triggeredAt: 2000, triggeredPrice: 125 }],
     customTickers: [{ id: "AMD", name: "AMD", assetClass: "stock", currency: "USD", unit: "share", custom: true, exchange: "NASDAQ" }],
+    todayPins: ["AMD", "SPX"],
   };
 
   it("round-trips and restores v2 finance and previews its counts", async () => {
@@ -110,7 +111,7 @@ describe("finance backups", () => {
   });
 
   it("restores explicitly empty finance arrays", async () => {
-    const empty = { positions: [], alerts: [], customTickers: [] };
+    const empty = { positions: [], alerts: [], customTickers: [], todayPins: [] };
     expect(await restoreDeviceBackup(parseBackup(JSON.stringify(createBackup(emptyData(), NOW, empty))))).toBe(true);
     expect(readFinanceBackup()).toEqual(empty);
   });

@@ -29,6 +29,7 @@ const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "set
 
 interface Actions {
   hydrate: () => Promise<void>;
+  startWorkspace: (sample: boolean) => void;
 
   addTask: (input: NewTask) => Task;
   updateTask: (id: ID, patch: Partial<Task>) => void;
@@ -80,7 +81,7 @@ interface Actions {
 }
 
 export type SaveStatus = "loading" | "saving" | "saved" | "error" | "conflict" | "readError";
-export type Store = AppData & { hydrated: boolean; saveStatus: SaveStatus; recovery?: AppData } & Actions;
+export type Store = AppData & { hydrated: boolean; needsWorkspaceChoice: boolean; saveStatus: SaveStatus; recovery?: AppData } & Actions;
 
 function detectLocale(): Locale {
   if (typeof navigator === "undefined") return "cs";
@@ -102,6 +103,7 @@ const patchById = <T extends { id: ID }>(list: T[], id: ID, patch: Partial<T>) =
 export const useStore = create<Store>()((set_, get_) => ({
   ...emptyData(),
   hydrated: false,
+  needsWorkspaceChoice: false,
   saveStatus: "loading",
 
   hydrate: async () => {
@@ -113,7 +115,7 @@ export const useStore = create<Store>()((set_, get_) => ({
       if (stored !== undefined && !isAppData(stored)) throw new Error("Invalid saved workspace");
     } catch {
       if (!get_().hydrated) set_((state) => ({
-        saveStatus: "readError", settings: { ...state.settings, locale: lastLocale() },
+        saveStatus: "readError", needsWorkspaceChoice: false, settings: { ...state.settings, locale: lastLocale() },
       }));
       return;
     }
@@ -130,12 +132,22 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (recovered) ownedJournal = raw;
     if (recovered) data = journal.data;
     const migrateCalendar = !recovered && legacyCalendarSelected();
-    const needsSave = recovered || !data || migrateCalendar;
-    if (!data) data = seedData(detectLocale());
+    if (!data) {
+      set_({ needsWorkspaceChoice: true, settings: { ...DEFAULT_SETTINGS, locale: detectLocale() } });
+      return;
+    }
     const settings = { ...DEFAULT_SETTINGS, ...data.settings };
     if (migrateCalendar) settings.tasksView = "calendar";
-    applySavedWorkspace({ ...data, settings }, { hydrated: true, saveStatus: "saved", recovery: recovered ? undefined : journal?.data });
-    if (needsSave) queueSave();
+    applySavedWorkspace({ ...data, settings }, { hydrated: true, needsWorkspaceChoice: false, saveStatus: "saved", recovery: recovered ? undefined : journal?.data });
+    if (recovered || migrateCalendar) queueSave();
+  },
+
+  startWorkspace: (sample) => {
+    const { needsWorkspaceChoice, hydrated, settings } = get_();
+    if (!needsWorkspaceChoice || hydrated) return;
+    const data = sample ? seedData(settings.locale) : emptyData(settings);
+    applySavedWorkspace(data, { hydrated: true, needsWorkspaceChoice: false });
+    queueSave();
   },
 
   addTask: (input) => {
@@ -406,6 +418,10 @@ export async function replaceSavedWorkspace(data: AppData, stageLocal?: () => ()
 }
 
 async function pullFromStorage() {
+  if (useStore.getState().needsWorkspaceChoice) {
+    await useStore.getState().hydrate();
+    return;
+  }
   if (pending || inFlight || replacing || !useStore.getState().hydrated) return;
   const base = knownStamp;
   try {

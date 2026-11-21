@@ -13,8 +13,9 @@ import { formatAsOf, formatPrice } from "./format";
 import type { Instrument, MarketQuote } from "./market/types";
 import { displaySymbol, instrumentName, Pill } from "./parts";
 import { lookupInstrument, RowButton, usePortfolioDefault } from "./Portfolio";
-import { alertHit, alertsCsv, dueAlerts, MAX_ALERTS, parseAmount, type AlertDirection } from "./portfolio";
+import { alertsCsv, dueAlerts, MAX_ALERTS, parseAmount, type AlertDirection } from "./portfolio";
 import { usePortfolio, useTriggeredCount } from "./portfolioState";
+import { isFreshQuote } from "./quote-cache";
 
 /**
  * Checks the armed alerts against every fresh set of quotes and announces the ones that crossed their target.
@@ -25,9 +26,11 @@ export function usePriceAlertWatcher(quotes: Record<string, MarketQuote>, onOpen
   const locale = useLocale();
   const alerts = usePortfolio((s) => s.alerts);
   useEffect(() => {
+    if (!navigator.onLine) return;
     // Read from the store, not the render: StrictMode runs this twice and the second pass must find nothing left to fire.
     const { alerts: current, markTriggered } = usePortfolio.getState();
-    const due = dueAlerts(current, quotes);
+    const now = Date.now();
+    const due = dueAlerts(current, Object.fromEntries(Object.entries(quotes).filter(([, quote]) => isFreshQuote(quote, now))));
     if (due.length === 0) return;
     markTriggered(due.map(({ alert, price }) => ({ id: alert.id, price })));
     for (const { alert, price } of due) {
@@ -172,13 +175,12 @@ function AlertDialog({ instruments, quotes, onClose }: { instruments: Instrument
 
   const quote = quotes[symbol];
   const parsed = parseAmount(target);
-  const already = parsed !== null && quote !== undefined && alertHit({ direction, target: parsed }, quote.price);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (parsed === null) return setError(t("finance.alerts.badTarget"));
     if (!usePortfolio.getState().addAlert({ symbol, direction, target: parsed })) return setError(t("finance.alerts.full", { max: MAX_ALERTS }));
-    if (!already) toast.success(t("finance.alerts.saved", { symbol: displaySymbol(lookupInstrument(instruments, symbol, quote)) }));
+    toast.success(t("finance.alerts.saved", { symbol: displaySymbol(lookupInstrument(instruments, symbol, quote)) }));
     onClose();
   };
 
@@ -215,8 +217,6 @@ function AlertDialog({ instruments, quotes, onClose }: { instruments: Instrument
         <p className="min-h-4 text-xs text-fg-muted" aria-live="polite">
           {error ? (
             <span className="text-danger">{error}</span>
-          ) : already ? (
-            <span className="text-warning">{t(`finance.alerts.already.${direction}`)}</span>
           ) : quote ? (
             t("finance.portfolio.lastPrice", { price: formatPrice(locale, quote.price), currency: quote.currency })
           ) : null}

@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { complete, durationMs, focusToggle, formatClock, initialTimer, nextMode, pause, progress, remainingMs, reset, sanitizeTimer, sessionsOn, setMode, start } from "./focus";
+import { complete, durationMs, focusToggle, formatClock, initialTimer, nextMode, pause, progress, remainingMs, reset, sanitizeTimer, sessionsOn, setMode, start, startTaskFocus } from "./focus";
 
 const T0 = new Date(2026, 10, 20, 9, 0, 0).getTime();
 const MIN = 60_000;
 
 describe("focus timer", () => {
+  it("starts task work from an idle break and resumes it without replacing a different session", () => {
+    const running = startTaskFocus(setMode(initialTimer(), "short"), "task", T0)!;
+    expect(running).toMatchObject({ mode: "focus", taskId: "task", status: "running", endsAt: T0 + 25 * MIN });
+    expect(startTaskFocus(running, "other", T0 + MIN)).toBeNull();
+    expect(startTaskFocus(running, "task", T0 + MIN)).toBe(running);
+    const paused = pause(running, T0 + MIN);
+    expect(startTaskFocus(paused, "other", T0 + 3 * MIN)).toBeNull();
+    expect(startTaskFocus(paused, "task", T0 + 3 * MIN)?.endsAt).toBe(T0 + 27 * MIN);
+    expect(startTaskFocus(start(setMode(initialTimer(), "short"), T0), "task", T0 + MIN)).toBeNull();
+  });
   it("starts from a full 25-minute clock and counts down from a deadline", () => {
     const running = start(initialTimer(), T0);
     expect(running.status).toBe("running");

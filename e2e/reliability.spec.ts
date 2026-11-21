@@ -18,6 +18,11 @@ const finance: FinanceBackup = {
 const focus = { log: { "2026-11-21": { sessions: 4, minutes: 100 } } };
 const backup = (title: string) => createBackup({ ...emptyData({ ...DEFAULT_SETTINGS, locale: "en" }), notes: [note(title)] }, new Date(), finance, focus);
 
+async function openEmpty(page: Page, path: string) {
+  await page.goto(path);
+  await page.getByRole("button", { name: "Start empty" }).click();
+}
+
 async function restore(page: Page, data: object) {
   await page.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) });
   const dialog = page.getByRole("dialog", { name: "Restore from backup?" });
@@ -26,13 +31,13 @@ async function restore(page: Page, data: object) {
 }
 
 async function createNote(page: Page, title: string, body: string) {
-  await page.getByRole("button", { name: "New note", exact: true }).click();
+  await page.getByLabel("New note", { exact: true }).click();
   await titleField(page).fill(title);
   await bodyField(page).fill(body);
 }
 
 test("creates a recurring task and undoes completion and its next occurrence", async ({ page }) => {
-  await page.goto("/tasks");
+  await openEmpty(page, "/tasks");
   const input = page.getByRole("textbox", { name: "Add a task…" });
   await input.fill("Water basil");
   await input.press("Enter");
@@ -51,7 +56,7 @@ test("creates a recurring task and undoes completion and its next occurrence", a
 });
 
 test("keeps a note edit across an offline reload", async ({ page, context }) => {
-  await page.goto("/notes");
+  await openEmpty(page, "/notes");
   await createNote(page, "Offline note", "Original");
   await page.waitForFunction(async () => {
     await navigator.serviceWorker.ready;
@@ -66,7 +71,7 @@ test("keeps a note edit across an offline reload", async ({ page, context }) => 
 });
 
 test("keeps tabs in sync without overwriting simultaneous local edits", async ({ page, context }) => {
-  await page.goto("/settings");
+  await openEmpty(page, "/settings");
   await expect(page.getByText("Workspace saved", { exact: true })).toBeVisible();
   const other = await context.newPage();
   await Promise.all([page.goto("/notes"), other.goto("/notes")]);
@@ -122,7 +127,7 @@ test("keeps tabs in sync without overwriting simultaneous local edits", async ({
 for (const version of [1, 2, 3, 4]) {
   test(`restores a v${version} backup and verifies it after reload`, async ({ page }) => {
     const existing = backup("Before restore");
-    await page.goto("/settings");
+    await openEmpty(page, "/settings");
     await restore(page, existing);
     await expect(page.getByText("Data imported", { exact: true })).toBeVisible();
     const incoming = backup(`Restored from v${version}`);
@@ -147,7 +152,7 @@ for (const version of [1, 2, 3, 4]) {
 }
 
 test("does not report a successful restore if a device-specific write fails", async ({ page }) => {
-  await page.goto("/settings");
+  await openEmpty(page, "/settings");
   await restore(page, backup("Prior note"));
   await expect(page.getByText("Data imported", { exact: true })).toBeVisible();
   await page.evaluate(() => {
@@ -168,7 +173,7 @@ test("does not report a successful restore if a device-specific write fails", as
 });
 
 test("does not overwrite existing data when IndexedDB is unreadable", async ({ page }) => {
-  await page.goto("/settings");
+  await openEmpty(page, "/settings");
   await restore(page, backup("Keep me"));
   await expect(page.getByText("Data imported", { exact: true })).toBeVisible();
   await page.addInitScript(() => {
@@ -187,7 +192,7 @@ test("does not overwrite existing data when IndexedDB is unreadable", async ({ p
 });
 
 test("cloud chat sends only messages from its separate opt-in session", async ({ page, context }) => {
-  await page.goto("/settings");
+  await openEmpty(page, "/settings");
   await restore(page, backup("Private workspace title"));
   await expect(page.getByText("Data imported", { exact: true })).toBeVisible();
   const requests: { url: string; body: string | null }[] = [];

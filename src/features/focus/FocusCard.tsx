@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowCounterClockwise, Brain, CaretDown, Coffee, LinkBreak, LinkSimple, Pause, Play, Timer } from "@/components/icons";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useMemo } from "react";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlays";
 import { Button, Card, ProgressRing, Segmented } from "@/components/ui/primitives";
@@ -38,7 +38,7 @@ export function FocusCard({ className }: { className?: string }) {
   const statusLabel = status === "paused" ? t("focus.status.paused") : status === "idle" ? t("focus.status.idle") : mode === "focus" ? t("focus.status.focus") : t("focus.status.break");
 
   return (
-    <Card className={cn("grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]", className)} aria-label={t("focus.title")}>
+    <Card id="focus-timer" tabIndex={-1} className={cn("grid scroll-mt-4 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]", className)} aria-label={t("focus.title")}>
       <ProgressRing value={status === "idle" ? 0 : progress(timer, now)} size={104} stroke={8} color={modeColor(mode)} label={t("focus.remaining")} className="order-1">
         <div className="text-center">
           <p role="timer" aria-live="off" className="tabular text-[22px] leading-none font-semibold tracking-tight">
@@ -59,11 +59,7 @@ export function FocusCard({ className }: { className?: string }) {
             </span>
             <span className="truncate">{t("focus.title")}</span>
           </h2>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.p key={statusLabel} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.14 }} className="text-[13px] text-fg-muted">
-              {statusLabel}
-            </motion.p>
-          </AnimatePresence>
+          <p role="status" className="text-[13px] text-fg-muted">{statusLabel}</p>
         </header>
 
         <Segmented<FocusMode>

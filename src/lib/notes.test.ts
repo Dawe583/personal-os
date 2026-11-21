@@ -214,10 +214,11 @@ describe("hydration", () => {
     } finally { stop(); }
   });
 
-  it("seeds genuinely empty storage and round-trips edited notes", async () => {
+  it("seeds when sample data is chosen and round-trips edited notes", async () => {
     const stop = startPersistence();
     try {
       await useStore.getState().hydrate();
+      useStore.getState().startWorkspace(true);
       expect(useStore.getState().notes.length).toBeGreaterThan(0);
       const n = useStore.getState().addNote({ title: "Saved", url: "https://example.cz", tags: ["česky"] });
       useStore.getState().updateNote(n.id, { pinned: true });

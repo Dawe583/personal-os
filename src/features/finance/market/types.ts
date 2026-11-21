@@ -13,6 +13,7 @@ export type ChangeBasis = "24h" | "previousClose";
 export type MarketState = "open" | "pre" | "post" | "closed" | "24h";
 
 export const RANGES: RangeId[] = ["1D", "1W", "1M", "3M", "1Y", "ALL"];
+export const MAX_QUOTE_SYMBOLS = 40;
 
 export interface SourceInfo {
   provider: ProviderId;

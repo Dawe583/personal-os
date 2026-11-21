@@ -15,7 +15,7 @@ vi.mock("idb-keyval", () => ({
 }));
 
 beforeEach(() => {
-  useStore.setState({ ...emptyData(), hydrated: false, recovery: undefined, saveStatus: "loading" });
+  useStore.setState({ ...emptyData(), hydrated: false, needsWorkspaceChoice: false, recovery: undefined, saveStatus: "loading" });
   db.value = emptyData();
   vi.clearAllMocks();
 });
@@ -107,6 +107,21 @@ describe("persistence lifecycle", () => {
     await useStore.getState().hydrate();
     return { window, document };
   }
+
+  it.each([false, true])("does not initialize a new workspace until the user chooses sample=%s", async (sample) => {
+    db.value = undefined;
+    await browser();
+    expect(useStore.getState()).toMatchObject({ hydrated: false, needsWorkspaceChoice: true });
+    expect(put).not.toHaveBeenCalled();
+    useStore.getState().startWorkspace(sample);
+    expect(await saveWorkspace()).toBe(true);
+    const { tasks, hydrated, needsWorkspaceChoice } = useStore.getState();
+    expect(hydrated && !needsWorkspaceChoice).toBe(true);
+    expect(tasks.length > 0).toBe(sample);
+    useStore.setState({ hydrated: false });
+    await useStore.getState().hydrate();
+    expect(useStore.getState()).toMatchObject({ hydrated: true, needsWorkspaceChoice: false, tasks });
+  });
 
   it("flushes on pagehide and hidden, journaling pending changes and removing listeners on cleanup", async () => {
     const { window, document } = await browser();

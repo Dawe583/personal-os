@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { dayKey } from "@/lib/dates";
-import { complete, initialTimer, pause, reset, sanitizeTimer, setMode, start, type Completion, type FocusHistory, type FocusMode, type FocusTimer } from "@/lib/focus";
+import { complete, initialTimer, pause, reset, sanitizeTimer, setMode, start, startTaskFocus, type Completion, type FocusHistory, type FocusMode, type FocusTimer } from "@/lib/focus";
 import type { ID } from "@/lib/types";
 
 export const FOCUS_KEY = "personal-os:focus:v1";
@@ -16,6 +16,7 @@ export function holdFocusCompletion() {
 
 interface FocusState extends FocusTimer {
   start: () => void;
+  startTask: (id: ID) => boolean;
   pause: () => void;
   reset: () => void;
   setMode: (mode: FocusMode) => void;
@@ -38,6 +39,14 @@ export const useFocus = create<FocusState>()(
         const now = Date.now();
         useFocusClock.setState({ now });
         set(start(timerOf(get()), now));
+      },
+      startTask: (id) => {
+        const now = Date.now();
+        const next = startTaskFocus(timerOf(get()), id, now);
+        if (!next) return false;
+        useFocusClock.setState({ now });
+        set(next);
+        return true;
       },
       pause: () => set(pause(timerOf(get()), Date.now())),
       reset: () => set(reset(timerOf(get()))),

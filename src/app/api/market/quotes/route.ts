@@ -2,8 +2,7 @@ import { connection } from "next/server";
 import { badRequest, marketError, marketJson } from "@/features/finance/market/http";
 import { normalizeId } from "@/features/finance/market/instruments";
 import { getQuotes } from "@/features/finance/market/service";
-
-const MAX_SYMBOLS = 40;
+import { MAX_QUOTE_SYMBOLS } from "@/features/finance/market/types";
 
 /** Seconds the host may give one request; upstream calls give up long before that. */
 export const maxDuration = 30;
@@ -15,7 +14,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const raw = (params.get("symbols") ?? "").split(",").filter((x) => x.trim());
   if (raw.length === 0) return badRequest("symbols is required");
-  if (raw.length > MAX_SYMBOLS) return badRequest(`at most ${MAX_SYMBOLS} symbols`);
+  if (raw.length > MAX_QUOTE_SYMBOLS) return badRequest(`at most ${MAX_QUOTE_SYMBOLS} symbols`);
   const ids = raw.map(normalizeId);
   if (ids.some((id) => id === null)) return badRequest("invalid symbol");
   try {

@@ -13,13 +13,14 @@ import { formatRelativeTime } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
+import { isReviewTag, nextMonday } from "@/features/today/reflection";
 import type { Note } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { withWikiLinks } from "@/lib/wiki";
 import { caretPosition } from "./caret";
 import { createNoteDrafts } from "./drafts";
-import { noteFileName, noteToMarkdown } from "./export";
+import { downloadNoteFile, noteFileName, notesArchive, noteToMarkdown } from "./export";
 import { applyFormat, type FormatKind } from "./format";
 import { NoteGraph } from "./NoteGraph";
 import { fromTemplate, TEMPLATE_IDS, type TemplateId } from "./templates";
@@ -107,6 +108,7 @@ function FormatToolbar({ onFormat }: { onFormat: (kind: FormatKind) => void }) {
 function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; startWriting?: boolean; onBack: () => void; onOpenTitle: (title: string) => void }) {
   const t = useT();
   const locale = useLocale();
+  const today = useToday();
   const notes = useStore((s) => s.notes);
   const { updateNote, deleteNote, restoreNote } = useStore.getState();
   const openNote = useUI((s) => s.openNote);
@@ -194,12 +196,9 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
   const exportMarkdown = () => {
     drafts.commitTitle();
     const current = useStore.getState().notes.find((n) => n.id === note.id) ?? note;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([noteToMarkdown(current)], { type: "text/markdown;charset=utf-8" }));
-    a.download = noteFileName(current, t("notes.untitled"));
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 0);
-    toast.success(t("notes.exported"), { description: a.download });
+    const name = noteFileName(current, t("notes.untitled"));
+    downloadNoteFile(name, new Blob([noteToMarkdown(current)], { type: "text/markdown;charset=utf-8" }));
+    toast.success(t("notes.exported"), { description: name });
   };
 
   const addTags = () => {
@@ -243,6 +242,11 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
           <Trash />
         </Button>
       </div>
+      {note.tags.some(isReviewTag) && (
+        <Button className="self-start" size="sm" onClick={() => useUI.getState().openCapture("task", nextMonday(today))}>
+          <Plus />{t("today.reflectionAction")}
+        </Button>
+      )}
 
       <input
         value={titleDraft}
@@ -376,6 +380,14 @@ export function NotesView() {
   const openNote = useUI((s) => s.openNote);
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const id = params.get("note");
+    if (!id || !useStore.getState().notes.some((note) => note.id === id)) return;
+    const { openNote, startNote } = useUI.getState();
+    if (params.has("edit")) startNote(id);
+    else openNote(id);
+  }, []);
 
   const tags = useMemo(() => allTags(notes), [notes]);
   const activeTag = tag && tags.some((x) => x.tag === tag) ? tag : null;
@@ -465,6 +477,13 @@ export function NotesView() {
               <MenuItem onSelect={fromMenu(() => create())}>
                 <FileText />
                 {t("notes.blank")}
+              </MenuItem>
+              <MenuItem disabled={notes.length === 0} onSelect={() => {
+                const zip = notesArchive(useStore.getState().notes, locale, t("notes.untitled"));
+                downloadNoteFile(`personal-os-notes-${today}.zip`, new Blob([zip], { type: "application/zip" }));
+              }}>
+                <FileMd />
+                {t("notes.exportAll")}
               </MenuItem>
             </MenuContent>
           </Menu>

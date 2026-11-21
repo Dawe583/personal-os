@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import type { ID } from "./types";
+import type { DayKey, ID } from "./types";
 
 let shortcutsReturnFocus: HTMLElement | null = null;
 
@@ -15,6 +15,7 @@ interface UIState {
   shortcutsOpen: boolean;
   captureOpen: boolean;
   captureKind: "task" | "note";
+  captureDue?: DayKey;
   /** Task open in the editor dialog. */
   taskId: ID | null;
   /** Note open in the Notes module. */
@@ -31,7 +32,7 @@ interface UIState {
   setPalette: (open: boolean) => void;
   openShortcuts: (returnFocus?: HTMLElement | null) => void;
   closeShortcuts: () => void;
-  openCapture: (kind?: "task" | "note") => void;
+  openCapture: (kind?: "task" | "note", due?: DayKey) => void;
   closeCapture: () => void;
   setCaptureKind: (kind: "task" | "note") => void;
   openTask: (id: ID | null) => void;
@@ -60,7 +61,7 @@ export const useUI = create<UIState>()((set) => ({
     set({ shortcutsOpen: true, paletteOpen: false });
   },
   closeShortcuts: () => set({ shortcutsOpen: false }),
-  openCapture: (kind) => set((s) => ({ captureOpen: true, captureKind: kind ?? s.captureKind, paletteOpen: false })),
+  openCapture: (kind, captureDue) => set((s) => ({ captureOpen: true, captureKind: kind ?? s.captureKind, captureDue, paletteOpen: false })),
   closeCapture: () => set({ captureOpen: false }),
   setCaptureKind: (captureKind) => set({ captureKind }),
   openTask: (taskId) => set({ taskId, paletteOpen: false }),
