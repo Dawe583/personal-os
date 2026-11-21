@@ -6,6 +6,7 @@ const { workspace } = vi.hoisted(() => ({ workspace: {
   hydrated: true,
   tasks: [{ id: "t", title: "Plan", status: "todo", due: "2026-02-02", order: 0 }],
   habits: [],
+  budget: { currency: "EUR", categories: [], transactions: [], subscriptions: [] },
   settings: { locale: "en" },
 } }));
 vi.mock("./store", () => ({ useStore: { getState: () => workspace } }));
@@ -96,8 +97,9 @@ describe("device reminders", () => {
   });
 
   it("localizes task and habit content and leaves empty content empty", () => {
-    expect(reminderBody({ taskCount: 1, taskTitles: ["Plan"], habitCount: 2, habitTitles: ["Walk", "Read"] }, "cs")).toBe("Úkoly s dnešním nebo prošlým termínem: 1 — Plan\nNávyky ke splnění: 2 — Walk, Read");
-    expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [] }, "en")).toBe("");
+    expect(reminderBody({ taskCount: 1, taskTitles: ["Plan"], habitCount: 2, habitTitles: ["Walk", "Read"], renewalCount: 0, renewalTitles: [] }, "cs")).toBe("Úkoly s dnešním nebo prošlým termínem: 1 — Plan\nNávyky ke splnění: 2 — Walk, Read");
+    expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 1, renewalTitles: ["Music"] }, "en")).toBe("Subscriptions renewing soon: 1 — Music");
+    expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [] }, "en")).toBe("");
   });
 
   it("announces a timed task once, alongside the daily reminder", async () => {

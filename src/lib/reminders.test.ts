@@ -9,18 +9,24 @@ const habit: Habit = { id: "h", name: "Walk", emoji: "", color: "", days: [1], l
 describe("reminderContent", () => {
   it("counts open due tasks, ordering overdue first and limiting titles", () => {
     const tasks = [task, { ...task, title: "Old", due: "2026-01-01" }, { ...task, title: "Older", due: "2025-12-31" }, { ...task, title: "Fourth" }, { ...task, status: "done" as const }, { ...task, due: undefined }, { ...task, due: "2026-02-03" }];
-    expect(reminderContent(tasks, [], today)).toEqual({ taskCount: 4, taskTitles: ["Older", "Old", "Today"], habitCount: 0, habitTitles: [] });
+    expect(reminderContent(tasks, [], today)).toEqual({ taskCount: 4, taskTitles: ["Older", "Old", "Today"], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [] });
     expect(tasks[0].title).toBe("Today");
   });
 
   it("includes only active, scheduled, unlogged habits", () => {
     const habits = [habit, { ...habit, archived: true }, { ...habit, days: [2] }, { ...habit, days: [] }, { ...habit, log: [today] }, { ...habit, createdAt: "2026-03-01T12:00:00Z" }];
-    expect(reminderContent([], habits, today)).toEqual({ taskCount: 0, taskTitles: [], habitCount: 1, habitTitles: ["Walk"] });
+    expect(reminderContent([], habits, today)).toEqual({ taskCount: 0, taskTitles: [], habitCount: 1, habitTitles: ["Walk"], renewalCount: 0, renewalTitles: [] });
     expect(reminderContent([], Array.from({ length: 5 }, () => habit), today).habitTitles).toHaveLength(3);
   });
 
+  it("names active subscriptions renewing within a few days", () => {
+    const sub = { id: "s", name: "Music", amount: 5, currency: "EUR", cycle: "monthly" as const, next: "2026-01-04", createdAt: "" };
+    const subs = [sub, { ...sub, name: "Later", next: "2026-02-06" }, { ...sub, name: "Gone", cancelled: true }];
+    expect(reminderContent([], [], today, subs)).toMatchObject({ renewalCount: 1, renewalTitles: ["Music"] });
+  });
+
   it("handles an empty workspace", () => {
-    expect(reminderContent([], [], today)).toEqual({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [] });
+    expect(reminderContent([], [], today)).toEqual({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [] });
   });
 });
 
