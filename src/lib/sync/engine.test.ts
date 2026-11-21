@@ -124,6 +124,20 @@ describe("sync", () => {
     expect(bodies(laptop)).toEqual(bodies(phone));
   });
 
+  it("keeps edits made after the conflict when keeping both", async () => {
+    const { phone, laptop } = await seeded();
+    phone.edit((d) => ({ notes: d.notes.map((n) => ({ ...n, body: "Phone" })) }));
+    laptop.edit((d) => ({ notes: d.notes.map((n) => ({ ...n, body: "Laptop" })) }));
+    await phone.sync();
+    await laptop.sync();
+    laptop.edit((d) => ({ notes: d.notes.map((n) => ({ ...n, body: "Laptop, edited later" })) }));
+    const current = recordsOf(laptop.data).get("note:n");
+    const done = resolve(laptop.state, "note:n", "both", (d) => ({ ...d, id: "copy" }), current);
+    laptop.state = done.state;
+    laptop.data = applyRecords(laptop.data, done.changes);
+    expect(laptop.data.notes.map((n) => n.body).sort()).toEqual(["Laptop, edited later", "Phone"]);
+  });
+
   it("keeps this device's copy when the user chooses it", async () => {
     const { phone, laptop } = await seeded();
     phone.edit((d) => ({ notes: d.notes.map((n) => ({ ...n, body: "Phone" })) }));
