@@ -1,4 +1,4 @@
-import { isScheduled } from "./dates";
+import { isClockTime, isScheduled } from "./dates";
 import type { DayKey, Habit, Task } from "./types";
 
 export interface ReminderPreferences {
@@ -8,7 +8,7 @@ export interface ReminderPreferences {
 }
 
 export const DEFAULT_REMINDERS: ReminderPreferences = { enabled: false, time: "09:00" };
-export const validReminderTime = (time: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+export const validReminderTime = (time: string): boolean => isClockTime(time);
 
 export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey) {
   const due = tasks.filter((task) => task.status !== "done" && task.due && task.due <= today)

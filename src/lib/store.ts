@@ -157,6 +157,8 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   updateTask: (id, patch) => {
     const { title, ...rest } = patch;
+    // A time only means something on a due day.
+    if ("due" in patch && !patch.due) rest.time = undefined;
     set_((s) => ({ tasks: patchById(s.tasks, id, title?.trim() ? { ...rest, title } : rest) }));
   },
   setStatus: (id, status) => {

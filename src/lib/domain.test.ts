@@ -212,6 +212,14 @@ describe("repeating tasks", () => {
     subtasks: [{ id: "s1", title: "Ficus", done: true }, { id: "s2", title: "Basil", done: false }],
   });
 
+  it("keeps a valid time only on a dated task, and on the next occurrence", () => {
+    expect(createTask([], { title: "Call", due: TODAY, time: "09:30" }).time).toBe("09:30");
+    expect("time" in createTask([], { title: "Call", time: "09:30" })).toBe(false);
+    expect("time" in createTask([], { title: "Call", due: TODAY, time: "9:30" })).toBe(false);
+    const { next } = changeStatus([{ ...repeating, time: "18:00" }], "r", "done", NOW);
+    expect(next).toMatchObject({ due: "2026-11-26", time: "18:00" });
+  });
+
   it("treats a missing recurrence and \"none\" the same", () => {
     expect(isRecurring(task("a"))).toBe(false);
     expect(isRecurring(task("a", { recurrence: "none" }))).toBe(false);

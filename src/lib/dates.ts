@@ -7,6 +7,9 @@ export function dayKey(d: Date = new Date()): DayKey {
   return `${y}-${m}-${day}`;
 }
 
+/** A local clock time, `HH:MM` on a 24-hour clock. */
+export const isClockTime = (value: unknown): value is string => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+
 export function fromDayKey(key: DayKey): Date {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d);

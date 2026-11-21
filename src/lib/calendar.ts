@@ -22,9 +22,9 @@ export function monthGrid(month: MonthKey, weekStartsOn: 0 | 1): DayKey[] {
   return Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i));
 }
 
-/** Open tasks first (by priority, then board order), finished ones last. */
+/** Open tasks first (timed ones by time, then by priority and board order), finished ones last. */
 function compareForDay(a: Task, b: Task): number {
-  return Number(a.status === "done") - Number(b.status === "done") || b.priority - a.priority || a.order - b.order;
+  return Number(a.status === "done") - Number(b.status === "done") || (a.time ?? "24:00").localeCompare(b.time ?? "24:00") || b.priority - a.priority || a.order - b.order;
 }
 
 export function tasksByDue(tasks: Task[]): Map<DayKey, Task[]> {

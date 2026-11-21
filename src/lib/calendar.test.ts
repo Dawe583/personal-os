@@ -51,6 +51,15 @@ describe("calendar", () => {
     expect([...byDue.keys()].sort()).toEqual(["2026-11-20", "2026-11-21"]);
   });
 
+  it("puts timed tasks first in time order, ahead of priority", () => {
+    const tasks = [
+      task("urgent, untimed", { id: "a", due: "2026-11-20", priority: 3 }),
+      task("afternoon", { id: "b", due: "2026-11-20", time: "14:30" }),
+      task("morning", { id: "c", due: "2026-11-20", time: "08:00" }),
+    ];
+    expect(tasksByDue(tasks).get("2026-11-20")!.map((t) => t.id)).toEqual(["c", "b", "a"]);
+  });
+
   it("marks only past days with unfinished work as overdue", () => {
     const open = [task("open", { due: "2026-11-18" })];
     const done = [task("done", { due: "2026-11-18", status: "done" })];
