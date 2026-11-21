@@ -2,7 +2,7 @@
 import { readFinanceBackup } from "@/features/finance/portfolioState";
 import { readFocusHistory } from "@/features/focus/state";
 
-import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Export, HardDrives, Keyboard, Moon, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
+import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Export, HardDrives, Keyboard, Lock, Moon, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -11,7 +11,8 @@ import { Button, Card, CardHeader, Input, Segmented } from "@/components/ui/prim
 import { CalendarExportButton } from "@/components/ui/CalendarExportButton";
 import { ACCENTS } from "@/lib/accents";
 import { BackupParseError, parseBackup, summarizeBackup, type Backup, type BackupSummary } from "@/lib/backup";
-import { downloadDeviceBackup, restoreDeviceBackup } from "@/lib/backup-device";
+import { decryptBackup, EncryptedBackupError, MIN_PASSWORD_LENGTH, readEncryptedBackup, type EncryptedBackup } from "@/lib/backup-crypto";
+import { downloadDeviceBackup, downloadEncryptedDeviceBackup, restoreDeviceBackup } from "@/lib/backup-device";
 import { useOnline } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { promptInstall, useInstallState } from "@/lib/pwa";
@@ -54,16 +55,47 @@ export function SettingsView() {
     toast.success(t("settings.exported"));
   };
 
+  const [locked, setLocked] = useState<{ file: string; envelope: EncryptedBackup } | null>(null);
+  const [encrypting, setEncrypting] = useState(false);
+
+  const importFailed = (error: unknown) => {
+    const reason = error instanceof BackupParseError || error instanceof EncryptedBackupError ? error.reason : "shape";
+    const path = error instanceof BackupParseError ? error.path : undefined;
+    toast.error(t("settings.importFailed"), { description: path ? t("settings.importErrorAt", { path }) : t(`settings.importError.${reason === "password" ? "shape" : reason}` as MessageKey) });
+  };
+
   const importData = async (file: File) => {
     try {
-      setPending({ file: file.name, backup: parseBackup(await file.text()) });
+      const text = await file.text();
+      const envelope = readEncryptedBackup(text);
+      if (envelope) setLocked({ file: file.name, envelope });
+      else setPending({ file: file.name, backup: parseBackup(text) });
     } catch (error) {
-      const reason = error instanceof BackupParseError ? error.reason : "shape";
-      const path = error instanceof BackupParseError ? error.path : undefined;
-      toast.error(t("settings.importFailed"), { description: path ? t("settings.importErrorAt", { path }) : t(`settings.importError.${reason}` as MessageKey) });
+      importFailed(error);
     }
   };
 
+  const unlock = async (password: string): Promise<boolean> => {
+    if (!locked) return false;
+    try {
+      const backup = parseBackup(await decryptBackup(locked.envelope, password));
+      setLocked(null);
+      setPending({ file: locked.file, backup });
+      return true;
+    } catch (error) {
+      if (error instanceof EncryptedBackupError && error.reason === "password") return false;
+      setLocked(null);
+      importFailed(error);
+      return true;
+    }
+  };
+
+  const exportEncrypted = async (password: string) => {
+    await downloadEncryptedDeviceBackup(password);
+    setEncrypting(false);
+    toast.success(t("settings.exportedEncrypted"));
+    return true;
+  };
 
   return (
     <Page title={t("nav.settings")} subtitle={online ? t("settings.subtitle") : t("settings.offline")}>
@@ -171,6 +203,10 @@ export function SettingsView() {
                 <DownloadSimple />
                 {t("settings.exportButton")}
               </Button>
+              <Button onClick={() => setEncrypting(true)}>
+                <Lock />
+                {t("settings.exportEncryptedButton")}
+              </Button>
               <Button onClick={() => fileRef.current?.click()}>
                 <UploadSimple />
                 {t("settings.importButton")}
@@ -233,6 +269,23 @@ export function SettingsView() {
           </Button>
         </div>
       </Dialog>
+      <PasswordDialog
+        open={encrypting}
+        onClose={() => setEncrypting(false)}
+        title={t("settings.encryptTitle")}
+        description={t("settings.encryptHint")}
+        confirmLabel={t("settings.encryptConfirm")}
+        withRepeat
+        onSubmit={exportEncrypted}
+      />
+      <PasswordDialog
+        open={locked !== null}
+        onClose={() => setLocked(null)}
+        title={t("settings.unlockTitle")}
+        description={locked ? t("settings.unlockHint", { file: locked.file }) : undefined}
+        confirmLabel={t("settings.unlockConfirm")}
+        onSubmit={unlock}
+      />
       <Dialog
         open={pending !== null}
         onOpenChange={(o) => !o && !applying && setPending(null)}
@@ -265,6 +318,99 @@ export function SettingsView() {
         )}
       </Dialog>
     </Page>
+  );
+}
+
+function PasswordDialog({
+  open,
+  onClose,
+  title,
+  description,
+  confirmLabel,
+  withRepeat = false,
+  onSubmit,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  confirmLabel: string;
+  withRepeat?: boolean;
+  /** Resolves false when the password is wrong, keeping the dialog open. */
+  onSubmit: (password: string) => Promise<boolean>;
+}) {
+  const t = useT();
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState(false);
+  const reset = () => {
+    setPassword("");
+    setRepeat("");
+    setWrong(false);
+  };
+  const tooShort = withRepeat && password.length < MIN_PASSWORD_LENGTH;
+  const mismatch = withRepeat && repeat.length > 0 && repeat !== password;
+  const ready = password.length > 0 && !tooShort && (!withRepeat || repeat === password);
+  const error = wrong ? t("settings.passwordWrong") : mismatch ? t("settings.passwordMismatch") : undefined;
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (o || busy) return;
+        reset();
+        onClose();
+      }}
+      title={title}
+      description={description}
+    >
+      <form
+        className="space-y-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!ready || busy) return;
+          setBusy(true);
+          const ok = await onSubmit(password).catch(() => false);
+          setBusy(false);
+          if (ok) reset();
+          else setWrong(true);
+        }}
+      >
+        <Input
+          type="password"
+          autoComplete={withRepeat ? "new-password" : "current-password"}
+          aria-label={t("settings.password")}
+          placeholder={t("settings.password")}
+          value={password}
+          autoFocus
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setWrong(false);
+          }}
+        />
+        {withRepeat && (
+          <Input
+            type="password"
+            autoComplete="new-password"
+            aria-label={t("settings.passwordRepeat")}
+            placeholder={t("settings.passwordRepeat")}
+            value={repeat}
+            onChange={(e) => setRepeat(e.target.value)}
+          />
+        )}
+        <p role={error ? "alert" : undefined} className={cn("text-[13px]", error ? "text-danger" : "text-fg-muted")}>
+          {error ?? (withRepeat ? t("settings.passwordRule", { n: MIN_PASSWORD_LENGTH }) : t("settings.unlockNote"))}
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button type="button" onClick={() => { reset(); onClose(); }} disabled={busy}>{t("common.cancel")}</Button>
+          <Button type="submit" variant="primary" disabled={!ready || busy}>
+            <Lock />
+            {busy ? t("settings.passwordWorking") : confirmLabel}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
