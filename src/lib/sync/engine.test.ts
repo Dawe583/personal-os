@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { changeStatus } from "../domain";
 import type { Note, Project, Task } from "../types";
-import { emptyState, pendingCount, releaseDeletes, resolve, syncOnce } from "./engine";
+import { emptyState, MAX_RECORD_BYTES, pendingCount, releaseDeletes, resolve, syncOnce } from "./engine";
 import { MemoryServer } from "./memory-backend";
 import { applyRecords, keyOf, recordsOf, type SyncedData } from "./records";
 import type { SyncBackend, SyncState } from "./types";
@@ -216,6 +216,22 @@ describe("sync", () => {
     await phone.sync();
     expect(phone.state.conflicts).toMatchObject([{ key: "task:a", local: null, remote: { title: "Edited" }, fields: ["deleted"] }]);
     expect(phone.data.tasks.map((t) => t.id)).toEqual(["b"]);
+  });
+
+  it("keeps a record too large for the server on this device without blocking the rest", async () => {
+    const { phone, laptop } = await seeded();
+    const huge = "x".repeat(MAX_RECORD_BYTES);
+    phone.edit((d) => ({ notes: [note("big", huge), ...d.notes], tasks: [...d.tasks, task("c")] }));
+    await phone.sync();
+    await laptop.sync();
+    expect(laptop.data.tasks.map((t) => t.id)).toContain("c");
+    expect(laptop.data.notes.map((n) => n.id)).toEqual(["n"]);
+    expect(pendingCount(phone.state)).toBe(1);
+    phone.edit((d) => ({ notes: d.notes.map((n) => (n.id === "big" ? { ...n, body: "short" } : n)) }));
+    await phone.sync();
+    await laptop.sync();
+    expect(laptop.data.notes.map((n) => n.id).sort()).toEqual(["big", "n"]);
+    expect(pendingCount(phone.state)).toBe(0);
   });
 
   it("retries a request whose answer was lost without writing twice", async () => {
