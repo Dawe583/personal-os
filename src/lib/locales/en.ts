@@ -51,7 +51,7 @@ export const en = {
   "capture.notePlaceholder": "Title on the first line, then the note. #tags work.",
   "capture.taskSaved": "Task added",
   "capture.noteSaved": "Note saved",
-  "capture.hintTask": "Enter saves",
+  "capture.hintTask": "Enter saves · try “Pay rent every month 1.12. !!” or “Call Anna friday #home”",
   "capture.hintNote": "⌘/Ctrl + Enter saves",
 
   "palette.placeholder": "Search tasks, notes and actions…",

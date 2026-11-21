@@ -53,7 +53,7 @@ export const cs: Record<MessageKey, string> = {
   "capture.notePlaceholder": "Na první řádek název, pak text. Fungují i #štítky.",
   "capture.taskSaved": "Úkol přidán",
   "capture.noteSaved": "Poznámka uložena",
-  "capture.hintTask": "Enter uloží",
+  "capture.hintTask": "Enter uloží · zkuste „Zaplatit nájem každý měsíc 1.12. !!“ nebo „Zavolat Anně v pátek #domov“",
   "capture.hintNote": "⌘/Ctrl + Enter uloží",
 
   "palette.placeholder": "Hledej úkoly, poznámky a akce…",
