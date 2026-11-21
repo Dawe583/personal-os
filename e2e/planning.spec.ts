@@ -24,16 +24,17 @@ test("plans from capture, starts linked Focus and writes an offline weekly revie
   const draft = capture.getByRole("textbox", { name: "What needs to be done?" });
   await draft.fill("Review field notes");
   await draft.press("Enter");
-  await agenda.getByRole("button", { name: /Review field notes/ }).click();
+  const plannedTask = agenda.getByRole("button", { name: /^Review field notes/ });
+  await plannedTask.click();
   const task = page.getByRole("dialog");
   await task.getByLabel("Due date").fill(today);
   await page.keyboard.press("Escape");
-  await expect(agenda.getByRole("button", { name: /Review field notes/ })).toHaveCount(0);
+  await expect(plannedTask).toHaveCount(0);
   await day.selectOption(today);
   await agenda.getByRole("button", { name: "Make it a priority for today" }).click();
   await expect(agenda.getByRole("button", { pressed: true })).toHaveCount(1);
   await agenda.getByRole("button", { name: "Start Focus: Review field notes" }).press("Enter");
-  const focus = page.getByRole("region", { name: "Focus", exact: true });
+  const focus = page.getByRole("region", { name: "Focus timer", exact: true });
   await expect(focus.getByText("Deep work in progress")).toBeVisible();
   await expect(focus.getByText("Review field notes")).toBeVisible();
   await page.clock.fastForward("25:01");
@@ -49,9 +50,12 @@ test("plans from capture, starts linked Focus and writes an offline weekly revie
   await draft.press("Enter");
   await page.goto("/");
   await day.selectOption(nextMonday(today));
-  await expect(agenda.getByRole("button", { name: /File research takeaways/ })).toBeVisible();
+  await expect(agenda.getByRole("button", { name: /^File research takeaways/ })).toBeVisible();
   await page.getByRole("button", { name: "Daily note" }).click();
   await expect(page.getByRole("textbox", { name: "Note title" })).toHaveValue(`Daily note ${today}`);
+  await page.goto("/tasks");
+  const nextWeek = page.locator("section").filter({ has: page.getByRole("heading", { name: "Next 7 days 1", exact: true }) });
+  await expect(nextWeek.getByRole("button", { name: /^File research takeaways/ })).toBeVisible();
 });
 
 test("pins a custom ticker and shows its last-known quote after offline reload", async ({ page, context }) => {
@@ -87,4 +91,29 @@ test("pins a custom ticker and shows its last-known quote after offline reload",
   await pins.getByRole("checkbox", { name: /AMD/ }).uncheck();
   await pins.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("link", { name: /S&P 500/ })).toBeVisible();
+});
+
+test("keeps an alert armed on an old price and triggers it on a fresh quote", async ({ page, context }) => {
+  let ageSeconds = 600;
+  await context.route("**/api/market/quotes?*", (route) => {
+    const asOf = new Date(Date.now() - ageSeconds * 1000).toISOString();
+    return route.fulfill({ json: { asOf, errors: [], quotes: [
+      { id: "AAPL", name: "Apple", assetClass: "stock", price: 123.45, changePct: 1, changeBasis: "previousClose", currency: "USD", spark: [], asOf, stale: false, ageSeconds },
+    ] } });
+  });
+  await page.goto("/finance");
+  await page.getByRole("button", { name: "Start empty" }).click();
+  await page.locator("#finance-alerts").getByRole("button", { name: "Add alert" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New price alert" });
+  await dialog.getByLabel("Instrument").selectOption("AAPL");
+  await dialog.getByLabel("Target price").fill("100");
+  await expect(dialog.getByText("Last price 123.45 USD")).toBeVisible();
+  await expect(dialog.getByText(/fires right away/)).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Alert for AAPL is set")).toBeVisible();
+  const alerts = page.getByRole("list", { name: "Price alerts" });
+  await expect(alerts.getByText("Watching", { exact: true })).toHaveCount(1);
+  ageSeconds = 0;
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(alerts.getByText(/^Hit 123\.45/)).toBeVisible();
 });

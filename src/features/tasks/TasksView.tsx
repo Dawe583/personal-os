@@ -8,10 +8,9 @@ import { Page } from "@/components/shell/Page";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
 import { Button, Card, EmptyState, Field, Input, ProgressBar, Segmented } from "@/components/ui/primitives";
 import { PALETTE } from "@/lib/accents";
-import { dueLabelKind } from "@/lib/dates";
+import { addDays } from "@/lib/dates";
 import { useToday } from "@/lib/hooks";
 import { plural, useLocale, useT } from "@/lib/i18n";
-import type { MessageKey } from "@/lib/locales/en";
 import { spring } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import type { DayKey, ID, Project, Settings, Task, TaskStatus } from "@/lib/types";
@@ -33,12 +32,14 @@ const QUICK_ICON: Record<QuickFilter, ReactNode> = {
   overdue: <WarningCircle />,
 };
 
-const GROUPS: { id: string; label: MessageKey; match: (kind: ReturnType<typeof dueLabelKind>) => boolean }[] = [
-  { id: "overdue", label: "tasks.group.overdue", match: (k) => k === "overdue" },
-  { id: "today", label: "tasks.group.today", match: (k) => k === "today" },
-  { id: "upcoming", label: "tasks.group.upcoming", match: (k) => k === "tomorrow" || k === "later" },
-  { id: "none", label: "tasks.group.none", match: (k) => k === "none" },
-];
+const GROUPS = ["overdue", "today", "upcoming", "later", "none"] as const;
+
+function dueGroup(due: DayKey | undefined, today: DayKey, through: DayKey): (typeof GROUPS)[number] {
+  if (!due) return "none";
+  if (due < today) return "overdue";
+  if (due === today) return "today";
+  return due <= through ? "upcoming" : "later";
+}
 
 function ListView({ tasks, today, showProject }: { tasks: Task[]; today: DayKey; showProject: boolean }) {
   const t = useT();
@@ -46,18 +47,19 @@ function ListView({ tasks, today, showProject }: { tasks: Task[]; today: DayKey;
   const open = tasks.filter((x) => x.status !== "done");
   const done = tasks.filter((x) => x.status === "done").sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
   const sorted = [...open].sort((a, b) => (a.due ?? "~").localeCompare(b.due ?? "~") || b.priority - a.priority || a.order - b.order);
+  const through = addDays(today, 7);
 
   if (tasks.length === 0) return <EmptyState icon={<CheckSquareOffset />} title={t("tasks.empty")} hint={t("tasks.emptyHint")} />;
   return (
     <div className="flex flex-col gap-4">
       {open.length === 0 && <p className="px-2.5 py-2 text-sm text-fg-muted">{t("tasks.allDone")}</p>}
-      {GROUPS.map((g) => {
-        const items = sorted.filter((x) => g.match(dueLabelKind(x.due, today)));
+      {GROUPS.map((group) => {
+        const items = sorted.filter((x) => dueGroup(x.due, today, through) === group);
         if (items.length === 0) return null;
         return (
-          <section key={g.id}>
-            <h3 className={cn("mb-1 flex items-center gap-2 px-2.5 text-xs font-semibold tracking-wide uppercase", g.id === "overdue" ? "text-danger" : "text-fg-subtle")}>
-              {t(g.label)}
+          <section key={group}>
+            <h3 className={cn("mb-1 flex items-center gap-2 px-2.5 text-xs font-semibold tracking-wide uppercase", group === "overdue" ? "text-danger" : "text-fg-subtle")}>
+              {t(`tasks.group.${group}`)}
               <span className="tabular font-medium opacity-70">{items.length}</span>
             </h3>
             {items.map((x) => (

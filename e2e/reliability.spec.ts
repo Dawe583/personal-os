@@ -31,7 +31,7 @@ async function restore(page: Page, data: object) {
 }
 
 async function createNote(page: Page, title: string, body: string) {
-  await page.getByRole("button", { name: "New note", exact: true }).click();
+  await page.getByLabel("New note", { exact: true }).click();
   await titleField(page).fill(title);
   await bodyField(page).fill(body);
 }
