@@ -38,11 +38,13 @@ function CaptureForm() {
   const touch = (field: keyof typeof touched) => setTouched((prev) => ({ ...prev, [field]: true }));
   const parsed = parseCapture(text.replace(/\s*\n\s*/g, " "), today);
   const resolved = resolveCapture(parsed, projects);
+  const effectiveRecurrence = touched.recurrence || parsed.recurrence === "none" ? recurrence : parsed.recurrence;
   const effective = {
-    due: touched.due ? due : (parsed.due ?? due),
+    // A repeating task needs a start day, so a cleared date shows (and saves) today.
+    due: (touched.due ? due : (parsed.due ?? due)) || (effectiveRecurrence !== "none" ? today : ""),
     priority: touched.priority || parsed.priority === 0 ? priority : parsed.priority,
     projectId: touched.projectId || !resolved.projectId ? projectId : resolved.projectId,
-    recurrence: touched.recurrence || parsed.recurrence === "none" ? recurrence : parsed.recurrence,
+    recurrence: effectiveRecurrence,
   };
 
   const pickDue = (value: string) => {
@@ -59,7 +61,7 @@ function CaptureForm() {
         title: resolved.title || value.replace(/\s*\n\s*/g, " "),
         priority: effective.priority,
         projectId: effective.projectId || undefined,
-        due: effective.due || (effective.recurrence !== "none" ? today : undefined),
+        due: effective.due || undefined,
         recurrence: effective.recurrence,
       });
       toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
