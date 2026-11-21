@@ -10,8 +10,9 @@ type ButtonVariant = "primary" | "glass" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "icon" | "icon-sm";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-fg hover:brightness-105",
-  glass: "bg-fill text-fg hover:bg-fill-strong border border-hairline shadow-[inset_0_1px_0_var(--specular)]",
+  primary:
+    "bg-accent bg-[linear-gradient(180deg,rgb(255_255_255/0.16),transparent)] text-accent-fg shadow-accent hover:brightness-[1.06] hover:shadow-[0_1px_2px_rgb(0_0_0/0.2),0_10px_26px_-8px_var(--accent)]",
+  glass: "bg-glass text-fg hover:bg-fill-strong border border-hairline hover:border-hairline-strong shadow-[inset_0_1px_0_var(--specular),0_1px_2px_rgb(0_0_0/0.04)]",
   ghost: "text-fg-muted hover:text-fg hover:bg-fill",
   danger: "text-danger hover:bg-danger/10",
 };
@@ -35,7 +36,7 @@ export function Button({
       whileTap={{ scale: 0.96 }}
       transition={spring.snappy}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-[background,filter,color] duration-150 select-none disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.15em] [&_svg]:shrink-0",
+        "inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-[background,filter,color,box-shadow,border-color] duration-200 select-none disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.15em] [&_svg]:shrink-0",
         buttonVariants[variant],
         buttonSizes[size],
         className,
@@ -45,8 +46,8 @@ export function Button({
   );
 }
 
-export function Card({ className, strong, ...props }: HTMLMotionProps<"section"> & { strong?: boolean }) {
-  return <motion.section variants={rise} className={cn(strong ? "glass-strong" : "glass", "min-w-0 rounded-(--radius-card) p-5", className)} {...props} />;
+export function Card({ className, strong, interactive, ...props }: HTMLMotionProps<"section"> & { strong?: boolean; interactive?: boolean }) {
+  return <motion.section variants={rise} className={cn(strong ? "glass-strong" : "glass", interactive && "lift", "min-w-0 rounded-(--radius-card) p-5", className)} {...props} />;
 }
 
 /** Grid whose cards rise in one after another the first time it mounts. */
@@ -58,7 +59,7 @@ export function CardHeader({ title, icon, action, className }: { title: ReactNod
   return (
     <header className={cn("mb-4 flex min-h-8 items-center justify-between gap-3", className)}>
       <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-[-0.015em] text-fg">
-        {icon && <span className="shrink-0 text-fg-subtle [&_svg]:size-[18px]">{icon}</span>}
+        {icon && <span className="icon-tile size-7 shrink-0 rounded-lg [&_svg]:size-4">{icon}</span>}
         <span className="min-w-0 wrap-anywhere">{title}</span>
       </h2>
       {action}
@@ -70,7 +71,7 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   return (
     <input
       className={cn(
-        "h-10 w-full rounded-xl border border-hairline bg-fill px-3.5 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background] focus:border-accent focus:bg-transparent",
+        "h-10 w-full rounded-xl border border-hairline bg-fill px-3.5 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:bg-transparent focus:shadow-[0_0_0_4px_var(--accent-soft)]",
         className,
       )}
       {...props}
@@ -82,7 +83,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
       className={cn(
-        "w-full resize-none rounded-xl border border-hairline bg-fill px-3.5 py-2.5 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background] focus:border-accent focus:bg-transparent",
+        "w-full resize-none rounded-xl border border-hairline bg-fill px-3.5 py-2.5 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:bg-transparent focus:shadow-[0_0_0_4px_var(--accent-soft)]",
         className,
       )}
       {...props}
@@ -94,7 +95,7 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
   return (
     <select
       className={cn(
-        "h-10 w-full appearance-none rounded-xl border border-hairline bg-fill bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%238e8e93%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[position:right_12px_center] bg-no-repeat pr-8 pl-3.5 text-sm text-fg outline-none focus:border-accent [&>option]:bg-bg-elevated [&>option]:text-fg",
+        "h-10 w-full appearance-none rounded-xl border border-hairline bg-fill bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%238e8e93%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[position:right_12px_center] bg-no-repeat pr-8 pl-3.5 text-sm text-fg outline-none transition-[border-color,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)] [&>option]:bg-bg-elevated [&>option]:text-fg",
         className,
       )}
       {...props}
@@ -280,8 +281,8 @@ export function ProgressRing({
 export function ProgressBar({ value, color = "var(--accent)", className }: { value: number; color?: string; className?: string }) {
   const v = Math.min(1, Math.max(0, value));
   return (
-    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-fill-strong", className)} role="progressbar" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <motion.div className="h-full rounded-full" style={{ background: color }} initial={false} animate={{ width: `${v * 100}%` }} transition={{ type: "spring", stiffness: 120, damping: 22 }} />
+    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-fill-strong shadow-[inset_0_1px_1px_rgb(0_0_0/0.04)]", className)} role="progressbar" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}>
+      <motion.div className="h-full rounded-full bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.25))]" style={{ backgroundColor: color, boxShadow: `0 0 8px color-mix(in oklab, ${color} 40%, transparent)` }} initial={false} animate={{ width: `${v * 100}%` }} transition={{ type: "spring", stiffness: 120, damping: 22 }} />
     </div>
   );
 }
@@ -289,7 +290,15 @@ export function ProgressBar({ value, color = "var(--accent)", className }: { val
 export function EmptyState({ icon, title, hint, action, className }: { icon: ReactNode; title: ReactNode; hint?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
-      <div className="glass-soft mb-1 grid size-14 place-items-center rounded-[18px] text-accent-text [&_svg]:size-7">{icon}</div>
+      <motion.div
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={spring.bouncy}
+        className="relative mb-2 grid size-16 place-items-center rounded-[20px] bg-[linear-gradient(145deg,var(--accent-soft),transparent)] text-accent-text shadow-[inset_0_1px_0_var(--specular),0_0_0_1px_var(--hairline)] [&_svg]:size-7"
+      >
+        <span aria-hidden className="absolute inset-0 -z-10 rounded-[20px] bg-accent opacity-20 blur-xl" />
+        {icon}
+      </motion.div>
       <p className="text-sm font-medium text-fg">{title}</p>
       {hint && <p className="max-w-xs text-[13px] text-fg-muted">{hint}</p>}
       {action && <div className="mt-2">{action}</div>}
@@ -298,7 +307,7 @@ export function EmptyState({ icon, title, hint, action, className }: { icon: Rea
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-hairline bg-fill px-1.5 font-sans text-[11px] font-medium text-fg-muted">{children}</kbd>;
+  return <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-hairline border-b-hairline-strong bg-bg-elevated px-1.5 font-sans text-[11px] font-medium text-fg-muted shadow-[0_1px_0_var(--hairline)]">{children}</kbd>;
 }
 
 /** Number that counts up to its value with a spring; jumps straight there under reduced motion. */
