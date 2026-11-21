@@ -5,9 +5,10 @@ import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
-import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, seedData } from "./seed";
+import { patchBook, schedule, START_EASE } from "./learning";
+import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning, seedData } from "./seed";
+import type { AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
-import type { AppData, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
 
@@ -26,7 +27,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "settings"] as const;
 
 interface Actions {
   hydrate: () => Promise<void>;
@@ -98,6 +99,21 @@ interface Actions {
   removeWorkout: (date: DayKey, id: ID) => void;
   restoreWorkout: (date: DayKey, workout: Workout) => void;
   setHealthGoals: (patch: Partial<HealthGoals>) => void;
+  addBook: (input: Pick<Book, "title" | "author" | "pages" | "status">) => Book;
+  updateBook: (id: ID, patch: Partial<Omit<Book, "id" | "createdAt" | "updatedAt">>) => void;
+  deleteBook: (id: ID) => void;
+  restoreBook: (book: Book) => void;
+  addArticle: (input: Pick<Article, "url" | "title">) => Article;
+  toggleArticleRead: (id: ID) => void;
+  deleteArticle: (id: ID) => void;
+  restoreArticle: (article: Article) => void;
+  addCard: (input: Pick<Flashcard, "deck" | "front" | "back">) => Flashcard;
+  updateCard: (id: ID, patch: Partial<Pick<Flashcard, "deck" | "front" | "back">>) => void;
+  /** Schedules the card's next review from the grade and counts the review for today. */
+  reviewCard: (id: ID, grade: Grade) => void;
+  deleteCard: (id: ID) => void;
+  restoreCard: (card: Flashcard) => void;
+  setYearlyBooks: (n: number) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -358,6 +374,36 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (goals.weight !== undefined) goals.weight = Math.min(500, Math.max(20, goals.weight));
     return { health: { ...s.health, goals } };
   }),
+  addBook: ({ title, author, pages, status }) => {
+    const now = new Date().toISOString();
+    const book = patchBook({ id: uid(), title: title.trim().slice(0, 300), ...(author?.trim() ? { author: author.trim().slice(0, 300) } : {}), ...(pages && pages >= 1 ? { pages: Math.min(100_000, Math.round(pages)) } : {}), status, page: 0, createdAt: now, updatedAt: now }, {}, dayKey());
+    set_((s) => ({ learning: { ...s.learning, books: [...s.learning.books, book] } }));
+    return book;
+  },
+  updateBook: (id, patch) => set_((s) => ({ learning: { ...s.learning, books: s.learning.books.map((b) => (b.id === id ? { ...patchBook(b, patch, dayKey()), updatedAt: new Date().toISOString() } : b)) } })),
+  deleteBook: (id) => set_((s) => ({ learning: { ...s.learning, books: s.learning.books.filter((b) => b.id !== id) } })),
+  restoreBook: (book) => set_((s) => ({ learning: { ...s.learning, books: [...s.learning.books.filter((b) => b.id !== book.id), book] } })),
+  addArticle: ({ url, title }) => {
+    const article: Article = { id: uid(), url: url.trim().slice(0, 2000), title: (title.trim() || url.trim()).slice(0, 500), createdAt: new Date().toISOString() };
+    set_((s) => ({ learning: { ...s.learning, articles: [...s.learning.articles, article] } }));
+    return article;
+  },
+  toggleArticleRead: (id) => set_((s) => ({ learning: { ...s.learning, articles: s.learning.articles.map(({ readOn, ...a }) => (a.id === id ? (readOn ? a : { ...a, readOn: dayKey() }) : { ...a, ...(readOn ? { readOn } : {}) })) } })),
+  deleteArticle: (id) => set_((s) => ({ learning: { ...s.learning, articles: s.learning.articles.filter((a) => a.id !== id) } })),
+  restoreArticle: (article) => set_((s) => ({ learning: { ...s.learning, articles: [...s.learning.articles.filter((a) => a.id !== article.id), article] } })),
+  addCard: ({ deck, front, back }) => {
+    const card: Flashcard = { id: uid(), deck: deck.trim().slice(0, 100), front: front.trim().slice(0, 2000), back: back.trim().slice(0, 2000), due: dayKey(), interval: 0, ease: START_EASE, reps: 0, lapses: 0, createdAt: new Date().toISOString() };
+    set_((s) => ({ learning: { ...s.learning, cards: [...s.learning.cards, card] } }));
+    return card;
+  },
+  updateCard: (id, patch) => set_((s) => ({ learning: { ...s.learning, cards: s.learning.cards.map((c) => (c.id === id ? { ...c, ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v?.trim()).map(([k, v]) => [k, v.trim().slice(0, k === "deck" ? 100 : 2000)])) } : c)) } })),
+  reviewCard: (id, grade) => {
+    const today = dayKey();
+    set_((s) => ({ learning: { ...s.learning, cards: s.learning.cards.map((c) => (c.id === id ? schedule(c, grade, today) : c)), reviews: { ...s.learning.reviews, [today]: (s.learning.reviews[today] ?? 0) + 1 } } }));
+  },
+  deleteCard: (id) => set_((s) => ({ learning: { ...s.learning, cards: s.learning.cards.filter((c) => c.id !== id) } })),
+  restoreCard: (card) => set_((s) => ({ learning: { ...s.learning, cards: [...s.learning.cards.filter((c) => c.id !== card.id), card] } })),
+  setYearlyBooks: (n) => set_((s) => ({ learning: { ...s.learning, yearlyBooks: Math.min(1000, Math.max(1, Math.round(n))) } })),
   restoreTransaction: (transaction) => set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
 
   setSettings: (patch) => set_((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -441,7 +487,7 @@ function editHealthDay(days: HealthDay[], date: DayKey, change: (day: HealthDay)
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {

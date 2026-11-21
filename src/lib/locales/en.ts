@@ -798,6 +798,7 @@ export const en = {
   "settings.restore.subscriptions": "Subscriptions",
   "settings.restore.diary": "Journal pages",
   "settings.restore.health": "Health days",
+  "settings.restore.learning": "Books, articles and cards",
   "settings.restore.positions": "Finance: positions",
   "settings.restore.alerts": "Finance: alerts",
   "settings.restore.customTickers": "Finance: custom tickers",

@@ -81,6 +81,19 @@ describe("backup", () => {
     expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, health: bad } }))).toThrow();
   });
 
+  it("restores books, articles and flashcards, reads older backups without them and rejects broken cards", () => {
+    const backup = createBackup(data, NOW);
+    expect(parseBackup(JSON.stringify(backup)).data.learning).toEqual(data.learning);
+    expect(summarizeBackup(data).learning).toBe(data.learning.books.length + data.learning.articles.length + data.learning.cards.length);
+    const old: Record<string, unknown> = { ...backup.data };
+    delete old.learning;
+    expect(parseBackup(JSON.stringify({ ...backup, version: 8, data: old })).data.learning.cards).toEqual([]);
+    const broken = { ...data.learning, cards: [{ ...data.learning.cards[0], due: "2026-02-30" }] };
+    expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, learning: broken } }))).toThrow();
+    const overRead = { ...data.learning, books: [{ ...data.learning.books[0], page: 9999 }] };
+    expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, learning: overRead } }))).toThrow();
+  });
+
   it("rejects a journal page with a mood outside 1 to 5", () => {
     const backup = createBackup(data, NOW);
     const diary = [{ ...data.diary[0], mood: 6 }];

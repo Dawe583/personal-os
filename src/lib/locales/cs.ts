@@ -800,6 +800,7 @@ export const cs: Record<MessageKey, string> = {
   "settings.restore.subscriptions": "Předplatné",
   "settings.restore.diary": "Stránky deníku",
   "settings.restore.health": "Dny zdraví",
+  "settings.restore.learning": "Knihy, články a kartičky",
   "settings.restore.positions": "Finance: pozice",
   "settings.restore.alerts": "Finance: cenové alerty",
   "settings.restore.customTickers": "Finance: vlastní tickery",

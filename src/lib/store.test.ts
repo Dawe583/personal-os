@@ -363,3 +363,26 @@ describe("health", () => {
     expect(() => parseBackup(JSON.stringify(createBackup({ ...emptyData(), health: data.health })))).not.toThrow();
   });
 });
+
+describe("learning", () => {
+  it("tracks books, articles and flashcard reviews", () => {
+    const { addBook, updateBook, addArticle, toggleArticleRead, addCard, reviewCard, setYearlyBooks } = useStore.getState();
+    const book = addBook({ title: "  Dune ", author: "Frank Herbert", pages: 600, status: "want" });
+    updateBook(book.id, { page: 600 });
+    expect(useStore.getState().learning.books[0]).toMatchObject({ title: "Dune", status: "done", page: 600 });
+    const article = addArticle({ url: "https://example.com/a", title: "" });
+    expect(article.title).toBe("https://example.com/a");
+    toggleArticleRead(article.id);
+    expect(useStore.getState().learning.articles[0].readOn).toBeDefined();
+    toggleArticleRead(article.id);
+    expect(useStore.getState().learning.articles[0]).not.toHaveProperty("readOn");
+    const card = addCard({ deck: "Spanish", front: "hola", back: "hello" });
+    reviewCard(card.id, "good");
+    reviewCard(card.id, "good");
+    const { cards, reviews } = useStore.getState().learning;
+    expect(cards[0]).toMatchObject({ reps: 2, interval: 4 });
+    expect(Object.values(reviews)).toEqual([2]);
+    setYearlyBooks(0);
+    expect(useStore.getState().learning.yearlyBooks).toBe(1);
+  });
+});
