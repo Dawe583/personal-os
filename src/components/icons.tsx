@@ -10,7 +10,7 @@ import {
   CornerDownLeft, CornerUpRight, Cpu as LCpu, Database as LDatabase, Diamond as LDiamond, DollarSign, Download,
   Ellipsis, Eye as LEye, FileText as LFileText, Flag as LFlag, Flame as LFlame,
   FolderPlus as LFolderPlus, Funnel, FunnelX as LFunnelX, Gauge as LGauge, HardDrive, Heading, Inbox, Italic,
-  Kanban as LKanban, Keyboard as LKeyboard, Landmark, Languages, Layers, LayoutGrid, Link, List,
+  Kanban as LKanban, Keyboard as LKeyboard, Landmark, Languages, Layers, LayoutGrid, Link, List, Lock as LLock,
   ListChecks as LListChecks, Minimize2, Minus as LMinus, Monitor, Moon as LMoon, MoreHorizontal,
   Notebook as LNotebook, NotebookPen, Palette as LPalette, PanelLeft, Pause as LPause, Pencil,
   Pin, Play as LPlay, Plug, Plus as LPlus, RefreshCw, Repeat as LRepeat, Rocket as LRocket, RotateCcw, Search,
@@ -98,6 +98,7 @@ export const Graph = wrap(Waypoints);
 export const GridFour = wrap(LayoutGrid);
 export const HardDrives = wrap(HardDrive);
 export const Kanban = wrap(LKanban);
+export const Lock = wrap(LLock);
 export const Keyboard = wrap(LKeyboard);
 export const LinkBreak = wrap(Unlink);
 export const LinkSimple = wrap(Link);
