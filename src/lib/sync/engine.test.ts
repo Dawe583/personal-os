@@ -91,6 +91,17 @@ describe("sync", () => {
     expect(laptop.state.conflicts).toEqual([]);
   });
 
+  it("keeps a board move from one device next to a rename from the other", async () => {
+    const { phone, laptop } = await seeded();
+    phone.edit((d) => ({ tasks: d.tasks.map((t) => (t.id === "a" ? { ...t, title: "Renamed" } : t)) }));
+    await phone.sync();
+    laptop.edit((d) => ({ tasks: d.tasks.map((t) => (t.id === "a" ? { ...t, order: 5 } : t)) }));
+    await laptop.sync();
+    await phone.sync();
+    expect(laptop.data.tasks.find((t) => t.id === "a")).toMatchObject({ title: "Renamed", order: 5 });
+    expect(phone.data).toEqual(laptop.data);
+  });
+
   it("shows both versions when the same note text changed on both devices, and can keep both", async () => {
     const { phone, laptop } = await seeded();
     phone.edit((d) => ({ notes: d.notes.map((n) => ({ ...n, body: "Milk, eggs", tags: ["shop"] })) }));
