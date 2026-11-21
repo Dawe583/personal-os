@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, CheckCircleMark, EmptyState, ProgressBar, ProgressRing } from "@/components/ui/primitives";
+import { AnimatedNumber, Button, Card, CardHeader, CheckCircleMark, EmptyState, ProgressBar, ProgressRing } from "@/components/ui/primitives";
 import { MarketsGlance } from "@/features/finance/MarketsGlance";
 import { FocusCard } from "@/features/focus/FocusCard";
 import { useFocus } from "@/features/focus/state";
@@ -108,23 +108,24 @@ export function TodayView() {
       actions={<Button variant="primary" onClick={() => openCapture()}><Plus />{t("capture.title")}</Button>}
     >
       <div className="grid gap-5 lg:grid-cols-6">
-        <Card className="flex flex-col gap-5 sm:flex-row sm:items-center lg:col-span-6">
-          <ProgressRing value={progress} size={88} stroke={6} label={t("today.dayProgress")}>
+        <Card className="relative flex flex-col gap-5 overflow-hidden sm:flex-row sm:items-center lg:col-span-6">
+          <span aria-hidden className="pointer-events-none absolute -top-24 -left-16 size-72 rounded-full bg-accent opacity-[0.08] blur-3xl" />
+          <ProgressRing value={progress} size={96} stroke={7} label={t("today.dayProgress")}>
             <div className="text-center">
-              <p className="tabular text-xl font-semibold tracking-tight">{Math.round(progress * 100)}%</p>
+              <p className="tabular text-[22px] font-semibold tracking-tight"><AnimatedNumber value={Math.round(progress * 100)} />%</p>
               <p className="text-[11px] text-fg-muted">{t("today.ofDay")}</p>
             </div>
           </ProgressRing>
           <div className="min-w-0 flex-1 sm:border-l sm:border-hairline sm:pl-5">
             <p className="text-[15px] leading-relaxed wrap-anywhere text-fg">{brief.headline}</p>
-            <div className="mt-4 grid grid-cols-3 gap-3">
+            <div className="mt-4 grid grid-cols-3 gap-2.5">
               {[
                 { icon: <CalendarCheck />, value: `${doneToday.length}/${doneToday.length + planned}`, label: t("today.stat.tasks") },
                 { icon: <Target />, value: `${habitsDone}/${todaysHabits.length}`, label: t("today.stat.habits") },
                 { icon: <Flame />, value: String(topStreak), label: t("today.stat.streak") },
               ].map((s) => (
-                <div key={s.label} className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted [&_svg]:size-3.5">
+                <div key={s.label} className="glass-soft min-w-0 rounded-xl px-3 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted [&_svg]:size-3.5 [&_svg]:text-accent-text">
                     {s.icon}
                     <span className="truncate">{s.label}</span>
                   </p>
@@ -140,8 +141,8 @@ export function TodayView() {
           <ol className="flex flex-col gap-2">
             <AnimatePresence initial={false} mode="popLayout">
               {focus.map((task, i) => (
-                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="glass-soft flex items-center gap-2 rounded-2xl pl-3.5">
-                  <span className="tabular w-3 text-sm font-semibold text-fg-subtle">{i + 1}</span>
+                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="glass-soft flex items-center gap-2 rounded-2xl pl-3 transition-[border-color,box-shadow] hover:border-hairline-strong hover:shadow-(--shadow-glass)">
+                  <span className="tabular grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent-text">{i + 1}</span>
                   <TaskRow task={task} today={today} stacked onStartFocus={startTaskFocus} className="min-w-0 flex-1 hover:bg-transparent" />
                 </motion.li>
               ))}
@@ -152,9 +153,9 @@ export function TodayView() {
                   <MenuTrigger asChild>
                     <button
                       type="button"
-                      className="flex h-[52px] w-full items-center gap-3 rounded-2xl border border-dashed border-hairline-strong px-3.5 text-sm text-fg-subtle transition-colors hover:border-accent hover:text-accent-text"
+                      className="group flex h-[52px] w-full items-center gap-3 rounded-2xl border border-dashed border-hairline-strong px-3.5 text-sm text-fg-subtle transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent-text"
                     >
-                      <Plus className="size-4" />
+                      <Plus className="size-4 transition-transform duration-300 group-hover:rotate-90" />
                       {t("today.pickPriority")}
                     </button>
                   </MenuTrigger>
@@ -207,9 +208,15 @@ export function TodayView() {
                       role="checkbox"
                       aria-checked={done}
                       aria-label={h.name}
-                      className={cn("group/check flex h-12 w-full items-center gap-3 rounded-2xl px-3 text-left transition-colors", done ? "bg-fill" : "hover:bg-fill")}
+                      className={cn("group/check flex h-12 w-full items-center gap-3 rounded-2xl px-2 text-left transition-colors", !done && "hover:bg-fill")}
+                      style={done ? { background: `color-mix(in oklab, ${h.color} 10%, transparent)` } : undefined}
                     >
-                      <span className="text-xl leading-none">{h.emoji}</span>
+                      <span
+                        className="grid size-8 shrink-0 place-items-center rounded-[10px] text-lg leading-none transition-transform group-hover/check:scale-105"
+                        style={{ background: `color-mix(in oklab, ${h.color} 16%, transparent)` }}
+                      >
+                        {h.emoji}
+                      </span>
                       <span className={cn("min-w-0 flex-1 truncate text-[14.5px]", done && "text-fg-muted")}>{h.name}</span>
                       {streak > 0 && (
                         <span className="tabular flex items-center gap-1 text-xs font-medium text-fg-muted">
@@ -284,14 +291,14 @@ export function TodayView() {
           <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-fg-muted">
             {brief.points.slice(0, 4).map((p, i) => (
               <li key={i} className="flex gap-2.5">
-                <span className="mt-[9px] size-1 shrink-0 rounded-full bg-fg-subtle" />
+                <span className="mt-[8px] size-1.5 shrink-0 rounded-full bg-accent opacity-70" />
                 <span className="min-w-0 wrap-anywhere">{p}</span>
               </li>
             ))}
           </ul>
-          <Link href="/assistant" className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-accent-text hover:underline">
+          <Link href="/assistant" className="group mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-accent-text">
             {t("common.open")}
-            <ArrowRight className="size-3.5" />
+            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </Card>
 
@@ -337,7 +344,7 @@ export function TodayView() {
           ) : (
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {recentNotes.map((n) => (
-                <Link key={n.id} href="/notes" onClick={() => openNote(n.id)} className="glass-soft flex min-h-24 flex-col gap-1 rounded-2xl p-3.5 transition-colors hover:bg-fill">
+                <Link key={n.id} href="/notes" onClick={() => openNote(n.id)} className="glass-soft lift flex min-h-24 flex-col gap-1 rounded-2xl p-3.5">
                   <span className="truncate text-[14.5px] font-medium">{n.title || t("notes.untitled")}</span>
                   <span className="line-clamp-2 flex-1 text-[13px] text-fg-muted">{n.body.replace(/[#>*`\[\]_-]/g, "").trim() || n.url}</span>
                   <span className="text-[11.5px] text-fg-subtle">{formatRelativeTime(locale, n.updatedAt)}</span>
