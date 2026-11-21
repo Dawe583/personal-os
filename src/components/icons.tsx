@@ -2,7 +2,7 @@
 // "fill" -> fill="currentColor", "bold" -> thicker stroke.
 import React from "react";
 import {
-  Activity, AppWindow, ArrowLeft as LArrowLeft, ArrowLeftRight, ArrowRight as LArrowRight, ArrowUpDown,
+  Activity, AppWindow, Bed, Bike, Dumbbell, Footprints, HeartPulse as LHeartPulse, PersonStanding, Scale, Waves, ArrowLeft as LArrowLeft, ArrowLeftRight, ArrowRight as LArrowRight, ArrowUpDown,
   ArrowUp as LArrowUp, BarChart3, Bell as LBell, BellRing, Bitcoin, Bold, BookOpen as LBookOpen, Bookmark, Brackets,
   Brain as LBrain, Calendar, CalendarCheck as LCalendarCheck, CalendarDays, ChartLine as LChartLine,
   Check as LCheck, ChevronDown, ChevronLeft, ChevronRight, Circle as LCircle, CircleAlert,
@@ -51,6 +51,14 @@ export const Bank = wrap(Landmark);
 export const Bell = wrap(LBell);
 export const BellRinging = wrap(BellRing);
 export const BookOpen = wrap(LBookOpen);
+export const HeartPulse = wrap(LHeartPulse);
+export const BedIcon = wrap(Bed);
+export const BikeIcon = wrap(Bike);
+export const DumbbellIcon = wrap(Dumbbell);
+export const FootprintsIcon = wrap(Footprints);
+export const PersonIcon = wrap(PersonStanding);
+export const ScaleIcon = wrap(Scale);
+export const WavesIcon = wrap(Waves);
 export const BookmarkSimple = wrap(Bookmark);
 export const BracketsSquare = wrap(Brackets);
 export const Brain = wrap(LBrain);
