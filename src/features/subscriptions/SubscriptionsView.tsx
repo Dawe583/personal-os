@@ -45,12 +45,12 @@ export function SubscriptionsView() {
         {totals.length === 0 ? (
           <Stat label={t("subs.monthly")} value="—" />
         ) : (
-          totals.slice(0, 2).flatMap((total) => [
+          totals.flatMap((total) => [
             <Stat key={`${total.currency}-m`} label={t("subs.monthly")} value={money(locale, total.currency, total.monthly)} sub={t("subs.active", { count: String(total.count) })} />,
             <Stat key={`${total.currency}-y`} label={t("subs.yearly")} value={money(locale, total.currency, total.yearly)} />,
           ])
         )}
-        {totals.length < 2 && (
+        {totals.length % 2 === 0 ? null : (
           <Stat label={t("subs.next")} value={soon[0] ? formatDue(locale, soon[0].date, today) : "—"} sub={soon[0]?.sub.name} />
         )}
       </Card>
