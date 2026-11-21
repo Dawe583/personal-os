@@ -7,6 +7,7 @@ export const en = {
   "nav.finance": "Finance",
   "nav.budget": "Budget",
   "nav.subscriptions": "Subscriptions",
+  "nav.marketCalendar": "Market calendar",
   "nav.settings": "Settings",
   "nav.more": "More",
 
@@ -1001,6 +1002,25 @@ export const en = {
   "subs.cycle.monthly": "monthly",
   "subs.cycle.quarterly": "quarterly",
   "subs.cycle.yearly": "yearly",
+  "mcal.subtitle": "Earnings and dividends for your tickers, and the week's U.S. and euro area data",
+  "mcal.companies": "Your tickers",
+  "mcal.companiesEmpty": "No announced earnings or dividends coming up for your {count} tickers.",
+  "mcal.economy": "Economy, next 7 days",
+  "mcal.economyEmpty": "No U.S. or euro area releases in the next 7 days.",
+  "mcal.earnings": "Earnings",
+  "mcal.exDividend": "Ex-dividend",
+  "mcal.dividendPayment": "Dividend paid",
+  "mcal.beforeOpen": "before the open",
+  "mcal.afterClose": "after the close",
+  "mcal.eps": "EPS forecast {value}",
+  "mcal.consensus": "Forecast {value}",
+  "mcal.previous": "Previous {value}",
+  "mcal.actual": "Actual {value}",
+  "mcal.failed": "Couldn't load the calendar. Check your connection and try again.",
+  "mcal.partial": "No answer yet for: {list}",
+  "mcal.source": "Data from Nasdaq. Earnings dates come from Zacks estimates until the company confirms them.",
+  "mcal.region.us": "U.S.",
+  "mcal.region.ez": "Euro area",
 } as const;
 
 export type MessageKey = keyof typeof en;
