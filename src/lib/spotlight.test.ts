@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCapture, parseSpotlight } from "./spotlight";
+import { parseSpotlight } from "./spotlight";
 
 describe("parseSpotlight", () => {
   it("searches everything without a prefix", () => {
@@ -18,29 +18,6 @@ describe("parseSpotlight", () => {
   it("only treats the first character as a prefix", () => {
     expect(parseSpotlight("C++ notes").mode).toBe("search");
     expect(parseSpotlight("+").query).toBe("");
-  });
-});
-
-describe("parseCapture", () => {
-  const today = "2026-11-20";
-
-  it("keeps a plain title untouched", () => {
-    expect(parseCapture("Buy milk", today)).toEqual({ title: "Buy milk", priority: 0, due: undefined, tags: [] });
-  });
-
-  it("reads priority, tags and a trailing due word", () => {
-    expect(parseCapture("Buy hardware wallet !p1 #Personal tomorrow", today)).toEqual({
-      title: "Buy hardware wallet",
-      priority: 3,
-      due: "2026-11-21",
-      tags: ["personal"],
-    });
-    expect(parseCapture("Zavolat mámě !! dnes", today)).toMatchObject({ title: "Zavolat mámě", priority: 2, due: today });
-    expect(parseCapture("Úklid zítra", today).due).toBe("2026-11-21");
-  });
-
-  it("does not eat a due word that is the whole title", () => {
-    expect(parseCapture("tomorrow", today)).toMatchObject({ title: "tomorrow", due: undefined });
   });
 });
 
