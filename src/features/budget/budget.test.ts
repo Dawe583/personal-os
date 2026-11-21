@@ -116,6 +116,7 @@ describe("summarizeMonth", () => {
       tx("5", "2026-11-05", 100, "Refund", "food"),
       tx("6", "2026-10-30", -999, "Old", "food"),
     ],
+    subscriptions: [],
   };
 
   it("totals the month by category against its limit", () => {

@@ -302,4 +302,20 @@ describe("budget", () => {
     restoreTransaction(bread);
     expect(useStore.getState().budget.transactions).toEqual([bread]);
   });
+
+  it("saves subscriptions in place and uncategorizes them when their category goes", () => {
+    const { saveCategory, saveSubscription, deleteCategory, deleteSubscription, restoreSubscription } = useStore.getState();
+    const fun = saveCategory({ name: "Fun", color: "#000" });
+    const music = saveSubscription({ name: " Music ", amount: -10, currency: "EUR", cycle: "monthly", next: "2026-11-30", categoryId: fun.id });
+    expect(music).toMatchObject({ name: "Music", amount: 10 });
+    saveSubscription({ name: "Video", amount: 8, currency: "EUR", cycle: "monthly", next: "2026-11-15" });
+    const edited = saveSubscription({ ...music, amount: 12 });
+    expect(edited.createdAt).toBe(music.createdAt);
+    expect(useStore.getState().budget.subscriptions.map((s) => [s.name, s.amount])).toEqual([["Music", 12], ["Video", 8]]);
+    deleteCategory(fun.id);
+    expect(useStore.getState().budget.subscriptions[0].categoryId).toBeUndefined();
+    deleteSubscription(music.id);
+    restoreSubscription(music);
+    expect(useStore.getState().budget.subscriptions.map((s) => s.name)).toEqual(["Video", "Music"]);
+  });
 });

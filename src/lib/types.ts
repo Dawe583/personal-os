@@ -131,6 +131,26 @@ export interface Transaction {
   createdAt: string;
   /** When the category was last set by hand; payee suggestions follow the latest. */
   categorizedAt?: string;
+  /** The subscription this charge was booked from. */
+  subscriptionId?: ID;
+}
+
+export type BillingCycle = "weekly" | "monthly" | "quarterly" | "yearly";
+
+export interface Subscription {
+  id: ID;
+  name: string;
+  /** Charged every cycle, always positive. */
+  amount: number;
+  /** ISO 4217 code; may differ from the budget currency. */
+  currency: string;
+  cycle: BillingCycle;
+  /** A charge date; later charges follow it every cycle. */
+  next: DayKey;
+  categoryId?: ID;
+  url?: string;
+  cancelled?: boolean;
+  createdAt: string;
 }
 
 export interface Budget {
@@ -138,6 +158,7 @@ export interface Budget {
   currency: string;
   categories: BudgetCategory[];
   transactions: Transaction[];
+  subscriptions: Subscription[];
 }
 
 export interface Settings {

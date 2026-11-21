@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tasksView: "list",
 };
 
-export const emptyBudget = (): Budget => ({ currency: "CZK", categories: [], transactions: [] });
+export const emptyBudget = (): Budget => ({ currency: "CZK", categories: [], transactions: [], subscriptions: [] });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
   return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), settings };
@@ -186,6 +186,11 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     transactions: locale === "cs"
       ? [spend("t-1", 1, 42000, "Výplata", "c-pay"), spend("t-2", 1, -15000, "Nájem", "c-home"), spend("t-3", 2, -1240, "Albert", "c-food"), spend("t-4", 3, -550, "Lítačka", "c-move"), spend("t-5", 4, -890, "Kino", "c-fun"), spend("t-6", 5, -2310, "Kaufland", "c-food")]
       : [spend("t-1", 1, 3200, "Salary", "c-pay"), spend("t-2", 1, -1000, "Rent", "c-home"), spend("t-3", 2, -86, "Supermarket", "c-food"), spend("t-4", 3, -40, "Transit pass", "c-move"), spend("t-5", 4, -32, "Cinema", "c-fun"), spend("t-6", 5, -120, "Supermarket", "c-food")],
+    subscriptions: [
+      { id: "s-1", name: "Spotify", amount: locale === "cs" ? 199 : 10.99, currency: locale === "cs" ? "CZK" : "EUR", cycle: "monthly", next: addDays(today, 2), categoryId: "c-fun", createdAt: iso(0) },
+      { id: "s-2", name: "iCloud+", amount: 0.99, currency: "USD", cycle: "monthly", next: addDays(today, 12), createdAt: iso(0) },
+      { id: "s-3", name: t("Doména", "Domain"), amount: locale === "cs" ? 350 : 14, currency: locale === "cs" ? "CZK" : "EUR", cycle: "yearly", next: addDays(today, 140), createdAt: iso(0) },
+    ],
   };
   return { projects, tasks, notes, habits, goals, chat: [], budget, settings: { ...DEFAULT_SETTINGS, locale } };
 }

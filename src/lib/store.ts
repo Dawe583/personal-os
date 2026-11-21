@@ -6,7 +6,7 @@ import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, seedData } from "./seed";
-import type { AppData, BudgetCategory, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
+import type { AppData, BudgetCategory, Subscription, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
 
@@ -83,6 +83,9 @@ interface Actions {
   updateTransaction: (id: ID, patch: Partial<Omit<Transaction, "id">>) => void;
   deleteTransaction: (id: ID) => void;
   restoreTransaction: (transaction: Transaction) => void;
+  saveSubscription: (input: Omit<Subscription, "id" | "createdAt"> & { id?: ID }) => Subscription;
+  deleteSubscription: (id: ID) => void;
+  restoreSubscription: (subscription: Subscription) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -289,6 +292,7 @@ export const useStore = create<Store>()((set_, get_) => ({
       ...s.budget,
       categories: s.budget.categories.filter((c) => c.id !== id),
       transactions: s.budget.transactions.map((t) => (t.categoryId === id ? { ...t, categoryId: undefined } : t)),
+      subscriptions: s.budget.subscriptions.map((x) => (x.categoryId === id ? { ...x, categoryId: undefined } : x)),
     },
   })),
   addTransactions: (items) => {
@@ -300,6 +304,15 @@ export const useStore = create<Store>()((set_, get_) => ({
     budget: { ...s.budget, transactions: patchById<Transaction>(s.budget.transactions, id, "categoryId" in patch ? { ...patch, categorizedAt: new Date().toISOString() } : patch) },
   })),
   deleteTransaction: (id) => set_((s) => ({ budget: { ...s.budget, transactions: s.budget.transactions.filter((t) => t.id !== id) } })),
+  saveSubscription: ({ id, ...input }) => {
+    if (!Number.isFinite(input.amount)) throw new RangeError("Subscription amount must be finite");
+    const existing = id ? get_().budget.subscriptions.find((s) => s.id === id) : undefined;
+    const subscription: Subscription = { ...input, id: existing?.id ?? uid(), name: input.name.trim(), amount: Math.abs(input.amount), createdAt: existing?.createdAt ?? new Date().toISOString() };
+    set_((s) => ({ budget: { ...s.budget, subscriptions: existing ? s.budget.subscriptions.map((x) => (x.id === subscription.id ? subscription : x)) : [...s.budget.subscriptions, subscription] } }));
+    return subscription;
+  },
+  deleteSubscription: (id) => set_((s) => ({ budget: { ...s.budget, subscriptions: s.budget.subscriptions.filter((x) => x.id !== id) } })),
+  restoreSubscription: (subscription) => set_((s) => ({ budget: { ...s.budget, subscriptions: [...s.budget.subscriptions.filter((x) => x.id !== subscription.id), subscription] } })),
   restoreTransaction: (transaction) => set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
 
   setSettings: (patch) => set_((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -374,7 +387,7 @@ function applySavedWorkspace(data: AppData, extra: Partial<Store> = {}) {
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: data.budget ?? emptyBudget(), settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {

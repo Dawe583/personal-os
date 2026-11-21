@@ -256,6 +256,7 @@ describe("budget backups", () => {
       currency: "EUR",
       categories: [{ id: "c1", name: "Food", color: "#6fa68c", limit: 400 }, { id: "c2", name: "Salary", color: "#c9a05e", income: true }],
       transactions: [{ id: "t1", date: "2026-11-02", amount: -12.5, description: "Bakery", categoryId: "c1", createdAt: NOW.toISOString() }],
+      subscriptions: [{ id: "s1", name: "Music", amount: 10.99, currency: "USD", cycle: "monthly", next: "2026-11-30", categoryId: "c1", url: "https://example.com", createdAt: NOW.toISOString() }],
     };
     return data;
   };
@@ -271,7 +272,17 @@ describe("budget backups", () => {
     expect(parseBackup(JSON.stringify({ app: "personal-os", version: 4, exportedAt: NOW.toISOString(), data: old })).data.budget).toEqual(emptyData().budget);
     const data = budgetData();
     data.budget.categories = [];
-    expect(parseBackup(JSON.stringify(createBackup(data, NOW))).data.budget.transactions[0].categoryId).toBeUndefined();
+    const restored = parseBackup(JSON.stringify(createBackup(data, NOW))).data.budget;
+    expect(restored.transactions[0].categoryId).toBeUndefined();
+    expect(restored.subscriptions[0].categoryId).toBeUndefined();
+    const v5 = { ...budgetData().budget, subscriptions: undefined };
+    expect(parseBackup(JSON.stringify({ app: "personal-os", version: 5, exportedAt: NOW.toISOString(), data: { ...emptyData(), budget: v5 } })).data.budget.subscriptions).toEqual([]);
+  });
+
+  it("still restores an impossible task date while refusing it as a renewal date", () => {
+    const data = budgetData();
+    data.tasks = [{ ...seedData("en", NOW).tasks[0], due: "2026-02-30" }];
+    expect(parseBackup(JSON.stringify(createBackup(data, NOW))).data.tasks[0].due).toBe("2026-02-30");
   });
 
   it.each([
@@ -279,6 +290,9 @@ describe("budget backups", () => {
     ["amount", (d: ReturnType<typeof budgetData>) => { d.budget.transactions[0].amount = "12" as never; }, "budget.transactions[0].amount"],
     ["date", (d: ReturnType<typeof budgetData>) => { d.budget.transactions[0].date = "2.11.2026"; }, "budget.transactions[0].date"],
     ["limit", (d: ReturnType<typeof budgetData>) => { d.budget.categories[0].limit = -1; }, "budget.categories[0].limit"],
+    ["cycle", (d: ReturnType<typeof budgetData>) => { d.budget.subscriptions[0].cycle = "daily" as never; }, "budget.subscriptions[0].cycle"],
+    ["charge date", (d: ReturnType<typeof budgetData>) => { d.budget.subscriptions[0].next = "soon"; }, "budget.subscriptions[0].next"],
+    ["impossible charge date", (d: ReturnType<typeof budgetData>) => { d.budget.subscriptions[0].next = "2026-02-30"; }, "budget.subscriptions[0].next"],
   ])("rejects a bad %s", (_, spoil, path) => {
     const data = budgetData();
     spoil(data);
