@@ -11,6 +11,9 @@ import type { AssetClass, Candle, HistoryResponse, Interval, MarketError, Market
 const DAY = 86_400_000;
 const MIN = 60_000;
 const USER_AGENT = "Mozilla/5.0 (compatible; PersonalOS/1.0; +https://github.com/Dawe583/personal-os)";
+/** Nasdaq's API never answers clients that don't look like a mainstream browser. */
+const BROWSER_USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
+const userAgentFor = (url: string) => (new URL(url).hostname === "api.nasdaq.com" ? BROWSER_USER_AGENT : USER_AGENT);
 
 interface RangePlan {
   cnbcBar: string;
@@ -64,10 +67,10 @@ export const UPSTREAM_TIMEOUT_MS = 8000;
 /** Statuses a feed uses to refuse a caller outright, as public feeds do with some datacenter addresses. */
 const REFUSED = new Set([401, 403, 451]);
 
-async function getJson(deps: MarketDeps, url: string, label: string): Promise<unknown> {
+export async function getJson(deps: MarketDeps, url: string, label: string): Promise<unknown> {
   let res: Response;
   try {
-    res = await deps.fetch(url, { headers: { accept: "application/json", "user-agent": USER_AGENT }, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS), cache: "no-store" });
+    res = await deps.fetch(url, { headers: { accept: "application/json, text/plain, */*", "accept-language": "en-US,en;q=0.9", "user-agent": userAgentFor(url) }, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS), cache: "no-store" });
   } catch (error) {
     const name = error instanceof Error ? error.name : "";
     throw new MarketFailure(name === "TimeoutError" || name === "AbortError" ? "timeout" : "upstream", `${label}: ${name || "network error"}`);
