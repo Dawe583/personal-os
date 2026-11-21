@@ -1,3 +1,4 @@
+import { payeeKey } from "@/features/budget/budget";
 import { addDays, addMonthsClamped, diffDays } from "@/lib/dates";
 import type { BillingCycle, DayKey, Subscription, Transaction } from "@/lib/types";
 
@@ -74,6 +75,15 @@ export function chargeTransaction(sub: Subscription, date: DayKey, createdAt: st
   return { date, amount: -sub.amount, description: sub.name, ...(sub.categoryId ? { categoryId: sub.categoryId } : {}), subscriptionId: sub.id, createdAt };
 }
 
+/** Days a bank may post a charge before or after its renewal date. */
+const BANK_POSTING_DAYS = 3;
+
 export function isBooked(sub: Subscription, date: DayKey, transactions: Transaction[]): boolean {
-  return transactions.some((t) => t.subscriptionId === sub.id && t.date === date);
+  const payee = payeeKey(sub.name);
+  return transactions.some((t) =>
+    t.subscriptionId
+      ? t.subscriptionId === sub.id && t.date === date
+      // A bank-imported charge has no link, so it is matched by amount, payee and a few days' posting delay.
+      : t.amount === -sub.amount && !!payee && payeeKey(t.description).includes(payee) && Math.abs(diffDays(t.date, date)) <= BANK_POSTING_DAYS,
+  );
 }
