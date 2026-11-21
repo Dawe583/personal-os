@@ -276,6 +276,36 @@ export interface Learning {
   reviews: Record<DayKey, number>;
 }
 
+export const CIRCLES = ["family", "friends", "work", "other"] as const;
+export type Circle = (typeof CIRCLES)[number];
+export const TOUCH_KINDS = ["call", "message", "meet", "other"] as const;
+export type TouchKind = (typeof TOUCH_KINDS)[number];
+
+/** One time you were in touch with someone. */
+export interface Touch {
+  id: ID;
+  on: DayKey;
+  kind: TouchKind;
+  note?: string;
+}
+
+export interface Contact {
+  id: ID;
+  name: string;
+  circle: Circle;
+  /** Days between reach-outs; without it the contact is never due. */
+  every?: number;
+  /** `YYYY-MM-DD`, or `MM-DD` when the year is unknown. */
+  birthday?: string;
+  phone?: string;
+  email?: string;
+  notes?: string;
+  /** Newest first. */
+  touches: Touch[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppData {
   projects: Project[];
   tasks: Task[];
@@ -287,5 +317,6 @@ export interface AppData {
   diary: DiaryEntry[];
   health: Health;
   learning: Learning;
+  people: Contact[];
   settings: Settings;
 }
