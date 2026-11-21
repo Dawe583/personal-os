@@ -173,6 +173,18 @@ export interface Settings {
   tasksView: "list" | "board" | "calendar";
 }
 
+export type Mood = 1 | 2 | 3 | 4 | 5;
+
+/** One journal page per day. */
+export interface DiaryEntry {
+  id: ID;
+  date: DayKey;
+  mood: Mood;
+  text: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppData {
   projects: Project[];
   tasks: Task[];
@@ -181,5 +193,6 @@ export interface AppData {
   goals: Goal[];
   chat: ChatMessage[];
   budget: Budget;
+  diary: DiaryEntry[];
   settings: Settings;
 }

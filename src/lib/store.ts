@@ -6,7 +6,7 @@ import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, seedData } from "./seed";
-import type { AppData, BudgetCategory, Subscription, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
+import type { AppData, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
 
@@ -25,7 +25,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "settings"] as const;
 
 interface Actions {
   hydrate: () => Promise<void>;
@@ -86,6 +86,10 @@ interface Actions {
   saveSubscription: (input: Omit<Subscription, "id" | "createdAt"> & { id?: ID }) => Subscription;
   deleteSubscription: (id: ID) => void;
   restoreSubscription: (subscription: Subscription) => void;
+  /** Writes the page for `date`, replacing any earlier page that day. */
+  saveDiaryEntry: (input: Pick<DiaryEntry, "date" | "mood" | "text">) => DiaryEntry;
+  deleteDiaryEntry: (id: string) => void;
+  restoreDiaryEntry: (entry: DiaryEntry) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -313,6 +317,15 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   deleteSubscription: (id) => set_((s) => ({ budget: { ...s.budget, subscriptions: s.budget.subscriptions.filter((x) => x.id !== id) } })),
   restoreSubscription: (subscription) => set_((s) => ({ budget: { ...s.budget, subscriptions: [...s.budget.subscriptions.filter((x) => x.id !== subscription.id), subscription] } })),
+  saveDiaryEntry: ({ date, mood, text }) => {
+    const now = new Date().toISOString();
+    const existing = get_().diary.find((e) => e.date === date);
+    const entry: DiaryEntry = { id: existing?.id ?? uid(), date, mood, text: text.trim(), createdAt: existing?.createdAt ?? now, updatedAt: now };
+    set_((s) => ({ diary: [...s.diary.filter((e) => e.date !== date), entry].sort((a, b) => a.date.localeCompare(b.date)) }));
+    return entry;
+  },
+  deleteDiaryEntry: (id) => set_((s) => ({ diary: s.diary.filter((e) => e.id !== id) })),
+  restoreDiaryEntry: (entry) => set_((s) => ({ diary: [...s.diary.filter((e) => e.id !== entry.id && e.date !== entry.date), entry].sort((a, b) => a.date.localeCompare(b.date)) })),
   restoreTransaction: (transaction) => set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
 
   setSettings: (patch) => set_((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -387,7 +400,7 @@ function applySavedWorkspace(data: AppData, extra: Partial<Store> = {}) {
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {
