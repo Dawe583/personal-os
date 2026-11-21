@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, Input, Segmented } from "@/components/ui/primitives";
+import { CalendarExportButton } from "@/components/ui/CalendarExportButton";
 import { ACCENTS } from "@/lib/accents";
 import { BackupParseError, parseBackup, summarizeBackup, type Backup, type BackupSummary } from "@/lib/backup";
 import { downloadDeviceBackup, restoreDeviceBackup } from "@/lib/backup-device";
@@ -184,6 +185,9 @@ export function SettingsView() {
                 }}
               />
             </div>
+          </Row>
+          <Row label={t("calendar.export")} hint={t("calendar.exportHint")}>
+            <CalendarExportButton />
           </Row>
           <Row label={t("settings.sample")} hint={t("settings.sampleHint")}>
             <Button onClick={() => setConfirm("sample")}>
