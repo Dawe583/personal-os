@@ -13,7 +13,9 @@ export async function GET(request: Request) {
   const ids = raw.map(normalizeId);
   if (ids.some((id) => id === null)) return badRequest("invalid symbol");
   try {
-    return marketJson(await getCalendar([...new Set(ids as string[])]), 1800);
+    const calendar = await getCalendar([...new Set(ids as string[])]);
+    // A partial answer is cached briefly, so a retry can reach Nasdaq again once it recovers.
+    return marketJson(calendar, calendar.errors.length ? 60 : 1800);
   } catch (error) {
     return marketError(error);
   }
