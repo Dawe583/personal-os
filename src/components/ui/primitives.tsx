@@ -10,16 +10,16 @@ type ButtonVariant = "primary" | "glass" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "icon" | "icon-sm";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-fg shadow-[0_1px_0_rgb(255_255_255/0.28)_inset,0_6px_16px_-8px_var(--accent)] hover:brightness-105",
+  primary: "bg-accent text-accent-fg hover:brightness-105",
   glass: "bg-fill text-fg hover:bg-fill-strong border border-hairline shadow-[inset_0_1px_0_var(--specular)]",
   ghost: "text-fg-muted hover:text-fg hover:bg-fill",
   danger: "text-danger hover:bg-danger/10",
 };
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-[13px] rounded-[10px] gap-1.5",
-  md: "h-10 px-4 text-sm rounded-xl gap-2",
-  icon: "size-10 rounded-xl",
-  "icon-sm": "size-8 rounded-[10px]",
+  sm: "h-9 px-3 text-[13px] rounded-lg gap-1.5",
+  md: "h-10 px-4 text-sm rounded-[10px] gap-2",
+  icon: "size-10 rounded-[10px]",
+  "icon-sm": "size-9 rounded-lg",
 };
 
 export function Button({
@@ -56,10 +56,10 @@ export function Stagger({ className, ...props }: HTMLMotionProps<"div">) {
 
 export function CardHeader({ title, icon, action, className }: { title: ReactNode; icon?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <header className={cn("mb-3.5 flex min-h-8 items-center justify-between gap-3", className)}>
-      <h2 className="flex min-w-0 items-center gap-2.5 text-[13px] font-semibold tracking-[0.04em] text-fg-muted uppercase">
-        {icon && <span className="icon-tile size-7 shrink-0 [&_svg]:size-4">{icon}</span>}
-        <span className="truncate">{title}</span>
+    <header className={cn("mb-4 flex min-h-8 items-center justify-between gap-3", className)}>
+      <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-[-0.015em] text-fg">
+        {icon && <span className="shrink-0 text-fg-subtle [&_svg]:size-[18px]">{icon}</span>}
+        <span className="min-w-0 wrap-anywhere">{title}</span>
       </h2>
       {action}
     </header>

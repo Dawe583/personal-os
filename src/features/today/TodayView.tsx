@@ -78,24 +78,28 @@ export function TodayView() {
   const greeting = t(greetingKey(new Date().getHours()));
 
   return (
-    <Page title={name ? `${greeting}, ${name}` : greeting} subtitle={formatLongDate(locale)}>
-      <Stagger className="grid gap-4 lg:grid-cols-6">
-        <Card className="flex flex-col gap-5 sm:flex-row sm:items-center lg:col-span-4">
-          <ProgressRing value={progress} size={112} stroke={10} label={t("today.dayProgress")}>
+    <Page
+      title={name ? `${greeting}, ${name}` : greeting}
+      subtitle={formatLongDate(locale)}
+      actions={<Button variant="primary" onClick={() => openCapture()}><Plus />{t("capture.title")}</Button>}
+    >
+      <Stagger className="grid gap-5 lg:grid-cols-6">
+        <Card className="flex flex-col gap-5 sm:flex-row sm:items-center lg:col-span-6">
+          <ProgressRing value={progress} size={88} stroke={6} label={t("today.dayProgress")}>
             <div className="text-center">
-              <p className="tabular text-2xl font-semibold tracking-tight">{Math.round(progress * 100)}%</p>
+              <p className="tabular text-xl font-semibold tracking-tight">{Math.round(progress * 100)}%</p>
               <p className="text-[11px] text-fg-muted">{t("today.ofDay")}</p>
             </div>
           </ProgressRing>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 sm:border-l sm:border-hairline sm:pl-5">
             <p className="text-[15px] leading-relaxed wrap-anywhere text-fg">{brief.headline}</p>
-            <div className="mt-4 grid grid-cols-3 gap-2.5">
+            <div className="mt-4 grid grid-cols-3 gap-3">
               {[
                 { icon: <CalendarCheck />, value: `${doneToday.length}/${doneToday.length + planned}`, label: t("today.stat.tasks") },
                 { icon: <Target />, value: `${habitsDone}/${todaysHabits.length}`, label: t("today.stat.habits") },
                 { icon: <Flame />, value: String(topStreak), label: t("today.stat.streak") },
               ].map((s) => (
-                <div key={s.label} className="glass-soft rounded-2xl px-3 py-2.5">
+                <div key={s.label} className="min-w-0">
                   <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted [&_svg]:size-3.5">
                     {s.icon}
                     <span className="truncate">{s.label}</span>
@@ -106,24 +110,6 @@ export function TodayView() {
             </div>
           </div>
         </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader icon={<Sparkle />} title={t("nav.assistant")} />
-          <ul className="flex flex-col gap-2 text-[14px] leading-snug text-fg">
-            {brief.points.slice(0, 4).map((p, i) => (
-              <li key={i} className="flex gap-2.5">
-                <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent" />
-                <span className="min-w-0 wrap-anywhere">{p}</span>
-              </li>
-            ))}
-          </ul>
-          <Link href="/assistant" className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-accent-text hover:underline">
-            {t("common.open")}
-            <ArrowRight className="size-3.5" />
-          </Link>
-        </Card>
-
-        <FocusCard className="lg:col-span-6" />
 
         <Card className="lg:col-span-3">
           <CardHeader icon={<Star />} title={t("today.top3")} action={<span className="tabular text-xs text-fg-subtle">{focus.length}/{MAX_FOCUS}</span>} />
@@ -224,7 +210,7 @@ export function TodayView() {
           </form>
         </Card>
 
-        <MarketsGlance className="lg:col-span-6" />
+        <FocusCard className="lg:col-span-6" />
 
         <Card className="lg:col-span-2">
           <CardHeader
@@ -270,7 +256,7 @@ export function TodayView() {
           )}
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-4">
           <CardHeader icon={<ChartBar />} title={t("today.week")} />
           <div className="flex items-end justify-between gap-3">
             <div>
@@ -321,7 +307,23 @@ export function TodayView() {
           </div>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-3">
+          <CardHeader icon={<Sparkle />} title={t("nav.assistant")} />
+          <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-fg-muted">
+            {brief.points.slice(0, 4).map((p, i) => (
+              <li key={i} className="flex gap-2.5">
+                <span className="mt-[9px] size-1 shrink-0 rounded-full bg-fg-subtle" />
+                <span className="min-w-0 wrap-anywhere">{p}</span>
+              </li>
+            ))}
+          </ul>
+          <Link href="/assistant" className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-accent-text hover:underline">
+            {t("common.open")}
+            <ArrowRight className="size-3.5" />
+          </Link>
+        </Card>
+
+        <Card className="lg:col-span-3">
           <CardHeader
             icon={<Trophy />}
             title={t("today.goals")}
@@ -375,6 +377,7 @@ export function TodayView() {
             </div>
           )}
         </Card>
+        <MarketsGlance className="lg:col-span-6" />
       </Stagger>
     </Page>
   );

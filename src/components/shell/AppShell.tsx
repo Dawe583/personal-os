@@ -76,15 +76,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const collapsed = useStore((s) => s.settings.sidebarCollapsed);
   return (
     <>
-      <div className="ambient">
-        <i />
-      </div>
       {hydrated && <Sidebar />}
       <main
         id="main"
         className={cn(
           "pb-safe-dock min-h-dvh transition-[padding] duration-200 lg:pb-10",
-          collapsed ? "lg:pl-[calc(68px+12px)]" : "lg:pl-[calc(var(--sidebar-w)+12px)]",
+          collapsed ? "lg:pl-[68px]" : "lg:pl-(--sidebar-w)",
         )}
       >
         <StorageIssue />

@@ -30,21 +30,14 @@ export function Sidebar() {
         href={n.href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "relative flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
-          active ? "text-fg" : "text-fg-muted hover:bg-fill hover:text-fg",
+          "relative flex h-11 items-center gap-3 rounded-[10px] px-3 text-[13px] font-medium transition-colors",
+          active ? "bg-accent-soft text-accent-text" : "text-fg-muted hover:bg-fill hover:text-fg",
           collapsed && "justify-center px-0",
         )}
       >
-        {active && (
-          <motion.span
-            layoutId="sidebar-active"
-            className="glass-pill absolute inset-0 rounded-xl"
-            transition={spring.indicator}
-          />
-        )}
         <n.icon weight={active ? "duotone" : "regular"} className={cn("relative size-5 shrink-0", active && "text-accent-text")} />
         {!collapsed && <span className="relative flex-1 truncate">{t(n.label)}</span>}
-        {!collapsed && badge ? <span className="tabular relative text-xs text-fg-subtle">{badge}</span> : null}
+        {!collapsed && badge ? <span className="tabular relative min-w-5 rounded-md bg-fill px-1.5 py-0.5 text-center text-[11px] text-fg-muted">{badge}</span> : null}
       </ShellLink>
     );
     return collapsed ? (
@@ -59,11 +52,11 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "glass-strong fixed top-3 bottom-3 left-3 z-30 hidden flex-col rounded-[26px] p-3 transition-[width] duration-300 ease-[cubic-bezier(0.3,1.2,0.4,1)] lg:flex",
+        "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-hairline bg-bg-elevated p-3 transition-[width] duration-200 lg:flex",
         collapsed ? "w-[68px]" : "w-(--sidebar-w)",
       )}
     >
-      <div className={cn("flex h-11 items-center gap-2.5 px-1.5", collapsed && "justify-center px-0")}>
+      <div className={cn("flex h-14 items-center gap-2.5 px-1.5", collapsed && "justify-center px-0")}>
         <Logo className="size-8 shrink-0" />
         {!collapsed && <span className="flex-1 truncate text-[15px] font-semibold tracking-tight">Personal OS</span>}
         {!collapsed && (
@@ -78,14 +71,14 @@ export function Sidebar() {
         )}
       </div>
 
-      <div className={cn("mt-3 flex gap-2", collapsed && "flex-col")}>
+      <div className="mt-4 flex flex-col gap-2">
         <button
           type="button"
           onClick={() => setPalette(true)}
           aria-label={t("shell.search")}
           aria-keyshortcuts="Meta+K Control+K"
           className={cn(
-            "flex h-10 flex-1 items-center gap-2.5 rounded-xl border border-hairline bg-fill px-3 text-sm text-fg-subtle hover:bg-fill-strong hover:text-fg-muted",
+            "flex h-10 items-center gap-2 rounded-[10px] border border-hairline px-3 text-[13px] text-fg-muted transition-colors hover:bg-fill",
             collapsed && "justify-center px-0",
           )}
         >
@@ -93,7 +86,7 @@ export function Sidebar() {
           {!collapsed && (
             <>
               <span className="flex-1 text-left">{t("shell.search")}</span>
-              <Kbd>⌘/Ctrl+K</Kbd>
+              <Kbd>⌘ K / Ctrl K</Kbd>
             </>
           )}
         </button>
@@ -103,17 +96,20 @@ export function Sidebar() {
           aria-label={t("capture.title")}
           whileTap={{ scale: 0.92 }}
           transition={spring.snappy}
-          className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-fg shadow-[0_1px_0_rgb(255_255_255/0.28)_inset,0_6px_16px_-8px_var(--accent)] hover:brightness-105"
+          className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-accent px-2 text-[13px] font-medium text-accent-fg hover:brightness-105"
         >
           <Plus weight="bold" className="size-[18px]" />
+          {!collapsed && <span className="truncate">{t("capture.title")}</span>}
         </motion.button>
       </div>
 
-      <nav aria-label={t("shell.navigation")} className="mt-4 flex flex-1 flex-col gap-0.5 overflow-y-auto scrollbar-none">
-        {NAV.map((n) => item(n, n.href === "/tasks" ? openTasks : undefined))}
+      <nav aria-label={t("shell.navigation")} className="mt-5 flex flex-1 flex-col gap-1 overflow-y-auto scrollbar-none">
+        {NAV.filter((n) => n.primary).map((n) => item(n, n.href === "/tasks" ? openTasks : undefined))}
+        <div className="mx-3 my-3 border-t border-hairline" />
+        {NAV.filter((n) => !n.primary).map((n) => item(n))}
       </nav>
 
-      <div className="flex flex-col gap-0.5">
+      <div className="mt-3 flex flex-col gap-0.5 border-t border-hairline pt-3">
         {collapsed && (
           <Tip label={t("shell.expand")} side="right">
             <button
