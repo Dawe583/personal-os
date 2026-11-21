@@ -15,31 +15,34 @@ function fold(word: string): string {
   return word.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase().replace(/[.,;:]+$/, "");
 }
 
+/** Lookup tables without a prototype, so words like `constructor` are never read as dates. */
+const table = <T>(entries: Record<string, T>): Record<string, T> => Object.assign(Object.create(null), entries);
+
 /** Weekday names as `Date.getDay()` numbers. Short Czech forms (po, st, ne) are left out: they are common words. */
-const WEEKDAYS: Record<string, number> = {
+const WEEKDAYS = table<number>({
   sunday: 0, monday: 1, mon: 1, tuesday: 2, tue: 2, tues: 2, wednesday: 3, wed: 3, thursday: 4, thu: 4, thurs: 4, friday: 5, fri: 5, saturday: 6,
   nedele: 0, nedeli: 0, pondeli: 1, utery: 2, streda: 3, stredu: 3, ctvrtek: 4, patek: 5, sobota: 6, sobotu: 6,
-};
+});
 
-const RELATIVE: Record<string, number> = { today: 0, dnes: 0, tonight: 0, tomorrow: 1, zitra: 1, pozitri: 2 };
+const RELATIVE = table<number>({ today: 0, dnes: 0, tonight: 0, tomorrow: 1, zitra: 1, pozitri: 2 });
 
-const UNITS: Record<string, "day" | "week" | "month"> = {
+const UNITS = table<"day" | "week" | "month">({
   day: "day", days: "day", den: "day", dny: "day", dni: "day", dnu: "day",
   week: "week", weeks: "week", tyden: "week", tydny: "week", tydnu: "week",
   month: "month", months: "month", mesic: "month", mesice: "month", mesicu: "month",
-};
+});
 
-const NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, jeden: 1, dva: 2, dve: 2, tri: 3, ctyri: 4, pet: 5 };
+const NUMBERS = table<number>({ a: 1, an: 1, one: 1, two: 2, three: 3, jeden: 1, dva: 2, dve: 2, tri: 3, ctyri: 4, pet: 5 });
 
-const RECURRENCE_WORDS: Record<string, Recurrence> = {
+const RECURRENCE_WORDS = table<Recurrence>({
   daily: "daily", denne: "daily", weekly: "weekly", tydne: "weekly", monthly: "monthly", mesicne: "monthly", weekdays: "weekdays",
-};
+});
 
 /** `every day`, `každý týden`, `každé pondělí` … the second word, folded, as a rhythm or a weekday. */
 const EVERY = new Set(["every", "kazdy", "kazde", "kazdou"]);
-const EVERY_UNIT: Record<string, Recurrence> = {
+const EVERY_UNIT = table<Recurrence>({
   day: "daily", den: "daily", week: "weekly", tyden: "weekly", month: "monthly", mesic: "monthly", weekday: "weekdays", workday: "weekdays",
-};
+});
 
 /** Next given weekday strictly after `today`. */
 function nextWeekday(today: DayKey, weekday: number): DayKey {
@@ -51,26 +54,36 @@ function shift(today: DayKey, n: number, unit: "day" | "week" | "month"): DayKey
   return unit === "month" ? addMonthsClamped(today, n) : addDays(today, unit === "week" ? n * 7 : n);
 }
 
-/** `15.12.`, `15. 12.`, `15.12.2026` (day first) or `2026-12-15`; a day and month already past means next year. */
+const dayKeyOf = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+function exists(y: number, m: number, d: number): boolean {
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
+/** `15.12.`, `15. 12.`, `15.12.2026` (day first) or `2026-12-15`; without a year, the next time that day comes. */
 function explicitDate(word: string, today: DayKey): DayKey | undefined {
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(word);
+  if (iso) {
+    const [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+    return exists(y, m, d) ? dayKeyOf(y, m, d) : undefined;
+  }
   const dm = /^(\d{1,2})\.(\d{1,2})\.(\d{4})?$/.exec(word);
-  let y: number, m: number, d: number;
-  if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
-  else if (dm) {
-    [d, m] = [Number(dm[1]), Number(dm[2])];
-    y = dm[3] ? Number(dm[3]) : Number(today.slice(0, 4));
-  } else return undefined;
-  const date = new Date(y, m - 1, d);
-  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return undefined;
-  const key = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-  if (!iso && !dm?.[3] && diffDays(key, today) < 0) return `${y + 1}${key.slice(4)}`;
-  return key;
+  if (!dm) return undefined;
+  const [d, m] = [Number(dm[1]), Number(dm[2])];
+  if (dm[3]) return exists(Number(dm[3]), m, d) ? dayKeyOf(Number(dm[3]), m, d) : undefined;
+  // 29.2. can be up to eight years away.
+  for (let y = Number(today.slice(0, 4)); y <= Number(today.slice(0, 4)) + 8; y++) {
+    if (exists(y, m, d) && diffDays(dayKeyOf(y, m, d), today) >= 0) return dayKeyOf(y, m, d);
+  }
+  return undefined;
 }
 
 interface Phrase {
   words: number;
   due?: DayKey;
+  /** The due only follows from a weekday rhythm (`every monday`) and gives way to an explicit date. */
+  soft?: boolean;
   recurrence?: Recurrence;
 }
 
@@ -95,7 +108,7 @@ function trailingPhrase(words: string[], raw: string[], today: DayKey): Phrase |
     const prev = at(2);
     if (EVERY.has(prev)) {
       if (EVERY_UNIT[last]) return { words: 2, recurrence: EVERY_UNIT[last] };
-      if (last in WEEKDAYS) return { words: 2, recurrence: "weekly", due: nextWeekday(today, WEEKDAYS[last]) };
+      if (last in WEEKDAYS) return { words: 2, recurrence: "weekly", due: nextWeekday(today, WEEKDAYS[last]), soft: true };
     }
     if ((prev === "pracovni" && last === "dny") || (prev === "work" && last === "days")) return { words: 2, recurrence: "weekdays" };
     if ((prev === "in" || prev === "za") && UNITS[last]) return { words: 2, due: shift(today, 1, UNITS[last]) };
@@ -146,13 +159,18 @@ export function parseCapture(text: string, today: DayKey): ParsedCapture {
   });
 
   let due: DayKey | undefined;
+  let softDue = false;
   let recurrence: Recurrence = "none";
   for (let i = 0; i < 2; i++) {
     const words = raw.map(fold);
     const phrase = trailingPhrase(words, raw, today);
     if (!phrase || phrase.words >= raw.length) break;
-    if ((phrase.due && due) || (phrase.recurrence && recurrence !== "none")) break;
-    due ??= phrase.due;
+    const takeDue = !!phrase.due && (!due || (softDue && !phrase.soft));
+    const takeRecurrence = !!phrase.recurrence && recurrence === "none";
+    if (phrase.recurrence && !takeRecurrence) break;
+    if (phrase.due && !takeDue && !phrase.soft) break;
+    if (!takeDue && !takeRecurrence) break;
+    if (takeDue) [due, softDue] = [phrase.due, !!phrase.soft];
     if (phrase.recurrence) recurrence = phrase.recurrence;
     raw.splice(raw.length - phrase.words);
   }

@@ -85,6 +85,25 @@ describe("parseCapture", () => {
     expect(parseCapture("Pay rent 1.12. monthly", today)).toMatchObject({ title: "Pay rent", due: "2026-12-01", recurrence: "monthly" });
   });
 
+  it("never reads inherited object keys as dates or rhythms", () => {
+    for (const word of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+      expect(parseCapture(`Fix ${word}`, today)).toMatchObject({ title: `Fix ${word}`, due: undefined, recurrence: "none" });
+      expect(parseCapture(`Fix in 2 ${word}`, today)).toMatchObject({ due: undefined });
+      expect(parseCapture(`Fix every ${word}`, today)).toMatchObject({ recurrence: "none" });
+    }
+  });
+
+  it("lets an explicit date start a weekday rhythm in either order", () => {
+    expect(parseCapture("Team sync every monday 30.11.", today)).toMatchObject({ title: "Team sync", due: "2026-11-30", recurrence: "weekly" });
+    expect(parseCapture("Team sync 30.11. every monday", today)).toMatchObject({ title: "Team sync", due: "2026-11-30", recurrence: "weekly" });
+  });
+
+  it("rolls 29.2. to the next leap year", () => {
+    expect(parseCapture("Leap party 29.2.", "2028-11-21")).toMatchObject({ title: "Leap party", due: "2032-02-29" });
+    expect(parseCapture("Leap party 29.2.", "2027-01-10")).toMatchObject({ due: "2028-02-29" });
+    expect(parseCapture("Leap party 29.2.2027", today)).toMatchObject({ title: "Leap party 29.2.2027", due: undefined });
+  });
+
   it("reads one date only", () => {
     expect(parseCapture("Move tomorrow to friday", today)).toMatchObject({ title: "Move tomorrow to", due: "2026-11-27" });
   });
