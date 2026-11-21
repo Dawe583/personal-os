@@ -67,6 +67,20 @@ describe("backup", () => {
     expect(parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, diary } })).data.diary.map((e) => e.id)).toEqual(["later"]);
   });
 
+  it("restores health logs, keeps the latest log of a duplicated day and reads older backups without them", () => {
+    const backup = createBackup(data, NOW);
+    expect(parseBackup(JSON.stringify(backup)).data.health).toEqual(data.health);
+    const first = data.health.days[0];
+    const dup = { ...first, sleep: 3, updatedAt: "2099-01-01T00:00:00Z" };
+    const parsed = parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, health: { ...data.health, days: [...data.health.days, dup] } } }));
+    expect(parsed.data.health.days.find((d) => d.date === first.date)?.sleep).toBe(3);
+    const old: Record<string, unknown> = { ...backup.data };
+    delete old.health;
+    expect(parseBackup(JSON.stringify({ ...backup, version: 7, data: old })).data.health.days).toEqual([]);
+    const bad = { ...data.health, days: [{ ...first, sleep: 30 }] };
+    expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, health: bad } }))).toThrow();
+  });
+
   it("rejects a journal page with a mood outside 1 to 5", () => {
     const backup = createBackup(data, NOW);
     const diary = [{ ...data.diary[0], mood: 6 }];

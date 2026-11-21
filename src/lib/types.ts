@@ -185,6 +185,38 @@ export interface DiaryEntry {
   updatedAt: string;
 }
 
+export const WORKOUT_KINDS = ["run", "walk", "ride", "swim", "strength", "yoga", "other"] as const;
+export type WorkoutKind = (typeof WORKOUT_KINDS)[number];
+
+export interface Workout {
+  id: ID;
+  kind: WorkoutKind;
+  minutes: number;
+}
+
+/** One health log per day; each measure is optional. `sleep` is hours slept the night before, `weight` kilograms. */
+export interface HealthDay {
+  date: DayKey;
+  sleep?: number;
+  weight?: number;
+  workouts: Workout[];
+  updatedAt: string;
+}
+
+export interface HealthGoals {
+  /** Hours a night. */
+  sleep: number;
+  /** Active minutes over the last seven days. */
+  activeMinutes: number;
+  /** Target weight in kilograms. */
+  weight?: number;
+}
+
+export interface Health {
+  goals: HealthGoals;
+  days: HealthDay[];
+}
+
 export interface AppData {
   projects: Project[];
   tasks: Task[];
@@ -194,5 +226,6 @@ export interface AppData {
   chat: ChatMessage[];
   budget: Budget;
   diary: DiaryEntry[];
+  health: Health;
   settings: Settings;
 }

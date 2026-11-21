@@ -1,6 +1,6 @@
 import { addDays, dayKey, isScheduled, lastNDays } from "./dates";
 import { PALETTE } from "./accents";
-import type { AppData, Budget, DiaryEntry, Habit, Locale, Mood, Settings } from "./types";
+import type { AppData, Budget, DiaryEntry, Habit, Health, HealthDay, Locale, Mood, Settings, WorkoutKind } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -15,8 +15,10 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const emptyBudget = (): Budget => ({ currency: "CZK", categories: [], transactions: [], subscriptions: [] });
 
+export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 150 }, days: [] });
+
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -198,5 +200,19 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     page(2, 3, "Hodně schůzek, málo soustředěné práce.", "Too many meetings, not much deep work."),
     page(1, 4, "Dlouhá procházka a konečně hotový návrh rozpočtu.", "Long walk, and the budget draft is finally done."),
   ];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, settings: { ...DEFAULT_SETTINGS, locale } };
+  const sleeps = [7.5, 6.25, 7, 8, 6.75, 7.25, 8.5, 7, 6.5, 7.75, 8, 7.25, 6, 7.5];
+  const moves: Partial<Record<number, [WorkoutKind, number]>> = { 13: ["run", 35], 11: ["strength", 45], 9: ["walk", 50], 8: ["run", 30], 6: ["yoga", 25], 4: ["ride", 60], 3: ["strength", 40], 1: ["run", 40] };
+  const healthDays: HealthDay[] = sleeps.map((sleep, i) => {
+    const n = sleeps.length - 1 - i;
+    const move = moves[n];
+    return {
+      date: addDays(today, -n),
+      sleep,
+      ...(n % 2 === 0 ? { weight: Math.round((78.4 - (13 - n) * 0.12) * 10) / 10 } : {}),
+      workouts: move ? [{ id: `w-${n}`, kind: move[0], minutes: move[1] }] : [],
+      updatedAt: iso(n),
+    };
+  });
+  const health: Health = { goals: { sleep: 8, activeMinutes: 150, weight: 76 }, days: healthDays };
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, settings: { ...DEFAULT_SETTINGS, locale } };
 }

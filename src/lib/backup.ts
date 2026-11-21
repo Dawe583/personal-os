@@ -4,15 +4,16 @@ import { cleanTodayPins, DEFAULT_INSTRUMENTS, normalizeId, unitFor, proxyTarget 
 import type { Instrument } from "@/features/finance/market/types";
 import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
-import { DEFAULT_SETTINGS, emptyBudget, emptyData } from "./seed";
-import type { AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
+import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth } from "./seed";
+import { WORKOUT_KINDS } from "./types";
+import type { AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 7;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, BACKUP_VERSION];
+export const BACKUP_VERSION = 8;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -42,6 +43,7 @@ export interface BackupSummary {
   transactions: number;
   subscriptions: number;
   diary: number;
+  health: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -89,6 +91,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     transactions: data.budget?.transactions.length ?? 0,
     subscriptions: data.budget?.subscriptions?.length ?? 0,
     diary: data.diary?.length ?? 0,
+    health: data.health?.days.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -256,6 +259,7 @@ export function parseBackup(text: string): Backup {
     chat: raw.chat === undefined ? [] : list(raw.chat, "chat", chatMessage),
     budget: raw.budget === undefined ? emptyBudget() : budget(raw.budget),
     diary: raw.diary === undefined ? [] : oneEntryPerDay(list(raw.diary, "diary", diaryEntry)),
+    health: raw.health === undefined ? emptyHealth() : health(raw.health),
     settings: settings(raw.settings),
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";
@@ -317,6 +321,46 @@ function oneEntryPerDay(entries: DiaryEntry[]): DiaryEntry[] {
   const byDay = new Map<string, DiaryEntry>();
   for (const e of entries) if (!byDay.has(e.date) || Date.parse(byDay.get(e.date)!.updatedAt) < Date.parse(e.updatedAt)) byDay.set(e.date, e);
   return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export const MAX_WORKOUTS_PER_DAY = 50;
+const isSleep = (v: unknown) => isNum(v) && v >= 0 && v <= 24;
+const isWeight = (v: unknown) => isNum(v) && v >= 20 && v <= 500;
+
+const workout = (w: Obj, at: string): Workout => {
+  expectField(oneOf(WORKOUT_KINDS)(w.kind), `${at}.kind`);
+  expectField(Number.isInteger(w.minutes) && (w.minutes as number) >= 1 && (w.minutes as number) <= 1440, `${at}.minutes`);
+  const { id, kind, minutes } = w as unknown as Workout;
+  return { id, kind, minutes };
+};
+
+function health(value: unknown): Health {
+  if (!isObj(value) || !isObj(value.goals) || !Array.isArray(value.days)) throw new BackupParseError("shape", "health");
+  const g = value.goals;
+  expectField(isNum(g.sleep) && g.sleep > 0 && g.sleep <= 24, "health.goals.sleep");
+  expectField(Number.isInteger(g.activeMinutes) && (g.activeMinutes as number) >= 0 && (g.activeMinutes as number) <= 10_080, "health.goals.activeMinutes");
+  expectField(optional(g.weight, isWeight), "health.goals.weight");
+  const byDay = new Map<string, HealthDay>();
+  value.days.forEach((d, i) => {
+    const at = `health.days[${i}]`;
+    if (!isObj(d)) throw new BackupParseError("shape", at);
+    expectField(isRealDay(d.date), `${at}.date`);
+    expectField(optional(d.sleep, isSleep), `${at}.sleep`);
+    expectField(optional(d.weight, isWeight), `${at}.weight`);
+    expectField(isDate(d.updatedAt), `${at}.updatedAt`);
+    expectField(Array.isArray(d.workouts) && d.workouts.length <= MAX_WORKOUTS_PER_DAY, `${at}.workouts`);
+    const day: HealthDay = {
+      date: d.date as string,
+      ...(isNum(d.sleep) ? { sleep: d.sleep } : {}),
+      ...(isNum(d.weight) ? { weight: d.weight } : {}),
+      workouts: list(d.workouts, `${at}.workouts`, workout),
+      updatedAt: d.updatedAt as string,
+    };
+    const seen = byDay.get(day.date);
+    if (!seen || Date.parse(seen.updatedAt) < Date.parse(day.updatedAt)) byDay.set(day.date, day);
+  });
+  const goals = { sleep: g.sleep as number, activeMinutes: g.activeMinutes as number, ...(isNum(g.weight) ? { weight: g.weight } : {}) };
+  return { goals, days: [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)) };
 }
 
 function budget(value: unknown): Budget {

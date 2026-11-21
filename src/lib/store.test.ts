@@ -333,3 +333,21 @@ describe("journal", () => {
     expect(useStore.getState().diary).toEqual([fresh]);
   });
 });
+
+describe("health", () => {
+  it("logs sleep, weight and workouts per day and drops a day once it is empty", () => {
+    const { logHealth, addWorkout, removeWorkout, restoreWorkout, setHealthGoals } = useStore.getState();
+    logHealth("2026-11-20", { sleep: 7.5 });
+    logHealth("2026-11-20", { weight: 78.2 });
+    const run = addWorkout("2026-11-20", { kind: "run", minutes: 29.6 });
+    expect(useStore.getState().health.days).toMatchObject([{ date: "2026-11-20", sleep: 7.5, weight: 78.2, workouts: [{ kind: "run", minutes: 30 }] }]);
+    removeWorkout("2026-11-20", run.id);
+    restoreWorkout("2026-11-20", run);
+    expect(useStore.getState().health.days[0].workouts).toEqual([run]);
+    removeWorkout("2026-11-20", run.id);
+    logHealth("2026-11-20", { sleep: null, weight: null });
+    expect(useStore.getState().health.days).toEqual([]);
+    setHealthGoals({ sleep: 7 });
+    expect(useStore.getState().health.goals).toMatchObject({ sleep: 7, activeMinutes: 150 });
+  });
+});
