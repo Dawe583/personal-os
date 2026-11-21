@@ -22,6 +22,7 @@ import type { MessageKey } from "@/lib/locales/en";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { SyncCard } from "./SyncCard";
+import { RemindersCard } from "./RemindersCard";
 
 function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -157,6 +158,7 @@ export function SettingsView() {
         </Card>
 
         <SyncCard />
+        <RemindersCard />
 
         <Card>
           <CardHeader icon={<Database />} title={t("settings.data")} />
