@@ -281,7 +281,7 @@ describe("budget backups", () => {
 
   it("still restores an impossible task date while refusing it as a renewal date", () => {
     const data = budgetData();
-    data.tasks = [{ ...seedData().tasks[0], due: "2026-02-30" }];
+    data.tasks = [{ ...seedData("en", NOW).tasks[0], due: "2026-02-30" }];
     expect(parseBackup(JSON.stringify(createBackup(data, NOW))).data.tasks[0].due).toBe("2026-02-30");
   });
 
