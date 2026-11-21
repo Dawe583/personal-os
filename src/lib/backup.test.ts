@@ -286,6 +286,7 @@ describe("budget backups", () => {
     ["limit", (d: ReturnType<typeof budgetData>) => { d.budget.categories[0].limit = -1; }, "budget.categories[0].limit"],
     ["cycle", (d: ReturnType<typeof budgetData>) => { d.budget.subscriptions[0].cycle = "daily" as never; }, "budget.subscriptions[0].cycle"],
     ["charge date", (d: ReturnType<typeof budgetData>) => { d.budget.subscriptions[0].next = "soon"; }, "budget.subscriptions[0].next"],
+    ["impossible charge date", (d: ReturnType<typeof budgetData>) => { d.budget.subscriptions[0].next = "2026-02-30"; }, "budget.subscriptions[0].next"],
   ])("rejects a bad %s", (_, spoil, path) => {
     const data = budgetData();
     spoil(data);
