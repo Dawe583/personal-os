@@ -26,12 +26,12 @@ export function Page({
   const setPalette = useUI((s) => s.setPalette);
   return (
     <div className={cn("mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+18px)] sm:px-6 lg:px-8 lg:pt-8", wide ? "max-w-[1400px]" : "max-w-[1180px]", className)}>
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 lg:mb-7">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-hairline pb-5 lg:mb-7 lg:pb-6">
         <div className="min-w-0 flex-1">
           {subtitle && <p className="mb-1 text-[13px] font-medium tracking-[-0.005em] text-fg-muted">{subtitle}</p>}
-          <h1 className="truncate text-[28px] leading-[1.15] font-semibold tracking-[-0.032em] lg:text-[34px]">{title}</h1>
+          <h1 className="text-[26px] leading-[1.2] font-semibold tracking-[-0.035em] wrap-anywhere lg:text-[30px]">{title}</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           {actions}
           <button
             type="button"

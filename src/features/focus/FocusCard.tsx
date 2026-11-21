@@ -53,8 +53,8 @@ export function FocusCard({ className }: { className?: string }) {
 
       <div className="order-3 col-span-2 flex min-w-0 flex-col gap-3 sm:order-2 sm:col-span-1">
         <header className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="flex min-w-0 items-center gap-2.5 text-[13px] font-semibold tracking-[0.04em] text-fg-muted uppercase">
-            <span className="icon-tile size-7 shrink-0 [&_svg]:size-4">
+          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight text-fg">
+            <span className="shrink-0 text-fg-subtle [&_svg]:size-[18px]">
               <Timer />
             </span>
             <span className="truncate">{t("focus.title")}</span>
