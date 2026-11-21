@@ -71,10 +71,9 @@ export function upcomingCharges(subs: Subscription[], today: DayKey, days: numbe
 
 /** The budget transaction a charge books; `isBooked` finds it again so a charge is booked once. */
 export function chargeTransaction(sub: Subscription, date: DayKey, createdAt: string): Omit<Transaction, "id"> {
-  return { date, amount: -sub.amount, description: sub.name, ...(sub.categoryId ? { categoryId: sub.categoryId } : {}), createdAt };
+  return { date, amount: -sub.amount, description: sub.name, ...(sub.categoryId ? { categoryId: sub.categoryId } : {}), subscriptionId: sub.id, createdAt };
 }
 
 export function isBooked(sub: Subscription, date: DayKey, transactions: Transaction[]): boolean {
-  const name = sub.name.trim().toLowerCase();
-  return transactions.some((t) => t.date === date && t.amount === -sub.amount && t.description.trim().toLowerCase() === name);
+  return transactions.some((t) => t.subscriptionId === sub.id && t.date === date);
 }

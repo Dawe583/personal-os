@@ -49,8 +49,10 @@ describe("booking a charge", () => {
   it("books it as spending once", () => {
     const tx = { ...chargeTransaction(sub({ categoryId: "c" }), "2026-02-28", "now"), id: "t" };
     expect(tx).toMatchObject({ date: "2026-02-28", amount: -10, description: "Music", categoryId: "c" });
-    expect(isBooked(sub(), "2026-02-28", [{ ...tx, description: " music " }])).toBe(true);
+    expect(tx.subscriptionId).toBe(sub().id);
+    expect(isBooked(sub(), "2026-02-28", [tx])).toBe(true);
+    expect(isBooked(sub({ name: "Renamed", amount: 11 }), "2026-02-28", [tx])).toBe(true);
     expect(isBooked(sub(), "2026-03-31", [tx])).toBe(false);
-    expect(isBooked(sub({ amount: 11 }), "2026-02-28", [tx])).toBe(false);
+    expect(isBooked(sub(), "2026-02-28", [{ ...tx, id: "bank", subscriptionId: undefined }])).toBe(false);
   });
 });

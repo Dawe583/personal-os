@@ -131,6 +131,8 @@ export interface Transaction {
   createdAt: string;
   /** When the category was last set by hand; payee suggestions follow the latest. */
   categorizedAt?: string;
+  /** The subscription this charge was booked from. */
+  subscriptionId?: ID;
 }
 
 export type BillingCycle = "weekly" | "monthly" | "quarterly" | "yearly";
