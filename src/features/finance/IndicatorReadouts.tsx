@@ -10,7 +10,7 @@ import { vwapAnchor, type Readout, type Readouts } from "./analysis";
 import { formatPercent, formatPlain, formatPrice, formatVolume, priceDecimals } from "./format";
 import type { HistoryResponse } from "./market/types";
 import { Pill, Shimmer } from "./parts";
-import { useFinance, type IndicatorId } from "./state";
+import { useFinance, VOLUME_INDICATORS, type IndicatorId } from "./state";
 
 const NAME: Record<IndicatorId, MessageKey> = {
   rsi: "finance.indicator.rsi",
@@ -23,8 +23,13 @@ const NAME: Record<IndicatorId, MessageKey> = {
   stoch: "finance.indicator.stochastic",
   ichimoku: "finance.indicator.ichimoku",
   volume: "finance.indicator.volume",
+  adx: "finance.indicator.adx",
+  donchian: "finance.indicator.donchian",
+  roc: "finance.indicator.roc",
+  williams: "finance.indicator.williams",
+  mfi: "finance.indicator.mfi",
 };
-const ORDER: IndicatorId[] = ["rsi", "macd", "stoch", "ema", "sma", "bb", "ichimoku", "vwap", "atr", "volume"];
+const ORDER: IndicatorId[] = ["rsi", "macd", "stoch", "adx", "roc", "williams", "mfi", "ema", "sma", "bb", "donchian", "ichimoku", "vwap", "atr", "volume"];
 
 export function IndicatorReadouts({ history, readouts, className }: { history: HistoryResponse | null; readouts: Readouts | null; className?: string }) {
   const t = useT();
@@ -47,7 +52,7 @@ export function IndicatorReadouts({ history, readouts, className }: { history: H
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2.5">
         {ORDER.map((id) => {
           const readout = readouts?.[id];
-          const noVolume = (id === "volume" || id === "vwap") && history !== null && !history.hasVolume;
+          const noVolume = VOLUME_INDICATORS.includes(id) && history !== null && !history.hasVolume;
           const empty = readout !== undefined && readout.values.every((v) => v.value === null);
           const active = enabled.includes(id) && !noVolume;
           return (
@@ -64,7 +69,7 @@ export function IndicatorReadouts({ history, readouts, className }: { history: H
               ) : noVolume ? (
                 <p className="mt-2 text-xs text-fg-muted">{t("finance.needsVolume")}</p>
               ) : empty ? (
-                <p className="mt-2 text-xs text-fg-muted">{t("finance.warmup")}</p>
+                <p className="mt-2 text-xs text-fg-muted">{t(id === "mfi" ? "finance.volumeWarmup" : "finance.warmup")}</p>
               ) : (
                 <>
                   <dl className="tabular mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12.5px]">
