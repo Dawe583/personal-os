@@ -26,7 +26,12 @@ function parseContent(body: string) {
   const checklist: string[] = [];
   const visit = (node: Nodes, inChecklist = false) => {
     if (node.type === "code" || node.type === "inlineCode") return;
-    if (node.type === "heading" || node.type === "paragraph" || node.type === "tableCell") {
+    if (node.type === "tableRow") {
+      const cells = node.children.map((cell) => nodeText(cell).replace(/\s+/g, " ").trim());
+      if (cells.some(Boolean)) blocks.push(cells.join(" | "));
+      return;
+    }
+    if (node.type === "heading" || node.type === "paragraph") {
       const text = nodeText(node).replace(/\s+/g, " ").trim();
       if (text) {
         blocks.push(text);

@@ -79,6 +79,15 @@ describe("selected note context", () => {
     expect(answerFromNotes([{ ...note, body: "```\nSecret keyword\n```" }], "keyword", "en")).toBe("Nothing found in the selected notes.");
   });
 
+  it("keeps GFM table rows together in answers without duplicating cells or including inline code", () => {
+    const table = { ...note, body: "| Item | Value |\n| --- | --- |\n| **Budget** | 500 Kč |\n| Empty | |\n| Secret | `hiddenValue` |\n| | |" };
+    expect(answerFromNotes([table], "Budget", "en")).toBe("> Budget | 500 Kč\n\n— **Planning**");
+    expect(answerFromNotes([table], "500", "en")).toBe("> Budget | 500 Kč\n\n— **Planning**");
+    expect(answerFromNotes([table], "Empty", "en")).toBe("> Empty |\n\n— **Planning**");
+    expect(answerFromNotes([table], "hiddenValue", "en")).toBe("Nothing found in the selected notes.");
+    expect(inspectNote(table).wordCount).toBe(7);
+  });
+
   it("returns an honest no-match response for unrelated or empty questions", () => {
     expect(answerFromNotes([note], "Bananas", "en")).toBe("Nothing found in the selected notes.");
     expect(answerFromNotes([], "launch", "cs")).toBe("Ve vybraných poznámkách jsem nic nenašel.");
