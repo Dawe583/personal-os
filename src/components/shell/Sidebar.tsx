@@ -31,17 +31,10 @@ export function Sidebar() {
         aria-current={active ? "page" : undefined}
         className={cn(
           "relative flex h-11 items-center gap-3 rounded-[10px] px-3 text-[13px] font-medium transition-colors",
-          active ? "text-accent-text" : "text-fg-muted hover:bg-fill hover:text-fg",
+          active ? "bg-accent-soft text-accent-text" : "text-fg-muted hover:bg-fill hover:text-fg",
           collapsed && "justify-center px-0",
         )}
       >
-        {active && (
-          <motion.span
-            layoutId="sidebar-active"
-            className="absolute inset-0 rounded-[10px] bg-accent-soft"
-            transition={spring.indicator}
-          />
-        )}
         <n.icon weight={active ? "duotone" : "regular"} className={cn("relative size-5 shrink-0", active && "text-accent-text")} />
         {!collapsed && <span className="relative flex-1 truncate">{t(n.label)}</span>}
         {!collapsed && badge ? <span className="tabular relative min-w-5 rounded-md bg-fill px-1.5 py-0.5 text-center text-[11px] text-fg-muted">{badge}</span> : null}

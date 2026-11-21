@@ -70,7 +70,7 @@ export function FocusCard({ className }: { className?: string }) {
           label={t("focus.preset")}
           value={mode}
           onChange={timer.setMode}
-          className="w-full sm:w-fit sm:[&>button]:flex-none"
+          className="h-auto w-full flex-wrap sm:w-fit sm:flex-nowrap [&>button]:h-8 [&>button]:min-w-max sm:[&>button]:flex-none"
           options={FOCUS_MODES.map((m) => ({
             value: m,
             label: (
