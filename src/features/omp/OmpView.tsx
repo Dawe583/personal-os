@@ -187,7 +187,7 @@ function AssistantBody({ content, t }: { content: readonly AssistantContent[]; t
 function MessageView({ message, t }: { message: WireMessage; t: TFunction }) {
   if (message.role === "user") {
     if (message.synthetic) return null;
-    return <div className="ml-auto max-w-[85%] rounded-[20px] rounded-br-md bg-accent px-4 py-2.5 text-[14.5px] whitespace-pre-wrap text-accent-fg [overflow-wrap:anywhere]">{textOf(message.content)}</div>;
+    return <div className="ml-auto max-w-[85%] rounded-[20px] rounded-br-md bg-accent bg-[linear-gradient(180deg,rgb(255_255_255/0.14),transparent)] px-4 py-2.5 text-[14.5px] shadow-accent whitespace-pre-wrap text-accent-fg [overflow-wrap:anywhere]">{textOf(message.content)}</div>;
   }
   if (message.role === "assistant") {
     if (!message.content.some((c) => (c.type === "text" && c.text.trim()) || c.type === "toolCall") && !message.errorMessage) return null;
