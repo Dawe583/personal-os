@@ -130,7 +130,7 @@ function counts(data: SyncedData): Record<SyncKind, number> {
   return { project: data.projects.length, task: data.tasks.length, note: data.notes.length };
 }
 
-/** Adds `extra` to `current`; a record whose id is taken by a different record is kept under a new id, and its tasks and notes follow a moved project. */
+/** Adds `extra` to `current`; a record whose id is taken by a different record is kept under a new id, and its tasks follow a moved project. */
 function addAll(current: SyncedData, extra: SyncedData): SyncedData {
   const moved = new Map<string, string>();
   const add = <T extends { id: string }>(into: T[], more: T[], track = false) => {
@@ -147,7 +147,7 @@ function addAll(current: SyncedData, extra: SyncedData): SyncedData {
   };
   const projects = add(current.projects, extra.projects, true);
   const follow = <T extends { projectId?: string }>(r: T): T => (r.projectId && moved.has(r.projectId) ? { ...r, projectId: moved.get(r.projectId) } : r);
-  return { projects, tasks: add(current.tasks, extra.tasks.map(follow)), notes: add(current.notes, extra.notes.map(follow)) };
+  return { projects, tasks: add(current.tasks, extra.tasks.map(follow)), notes: add(current.notes, extra.notes) };
 }
 
 function total(data: SyncedData): number {
