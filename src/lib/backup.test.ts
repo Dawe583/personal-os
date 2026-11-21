@@ -48,6 +48,23 @@ describe("backup", () => {
     expect(backupFileName(NOW)).toBe("personal-os-backup-2026-11-19.json");
   });
 
+  it("restores journal pages, one per day, and fills them in for older backups", () => {
+    const backup = createBackup(data, NOW);
+    const dup = { ...data.diary[0], id: "dup", mood: 1, updatedAt: "2099-01-01T00:00:00.000Z" };
+    const parsed = parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, diary: [...backup.data.diary, dup] } }));
+    expect(parsed.data.diary).toHaveLength(data.diary.length);
+    expect(parsed.data.diary.find((e) => e.date === dup.date)?.id).toBe("dup");
+    const old: Partial<typeof backup.data> = { ...backup.data };
+    delete old.diary;
+    expect(parseBackup(JSON.stringify({ ...backup, version: 6, data: old })).data.diary).toEqual([]);
+  });
+
+  it("rejects a journal page with a mood outside 1 to 5", () => {
+    const backup = createBackup(data, NOW);
+    const diary = [{ ...data.diary[0], mood: 6 }];
+    expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, diary } }))).toThrow();
+  });
+
   it("summarizes notes and bookmarks separately", () => {
     const s = summarizeBackup(data);
     expect(s.notes + s.bookmarks).toBe(data.notes.length);

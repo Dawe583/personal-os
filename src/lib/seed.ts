@@ -194,9 +194,9 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
   };
   const page = (n: number, mood: Mood, cs: string, en: string): DiaryEntry => ({ id: `d-${n}`, date: addDays(today, -n), mood, text: t(cs, en), createdAt: iso(n), updatedAt: iso(n) });
   const diary = [
-    page(1, 4, "Dlouhá procházka a konečně hotový návrh rozpočtu.", "Long walk, and the budget draft is finally done."),
-    page(2, 3, "Hodně schůzek, málo soustředěné práce.", "Too many meetings, not much deep work."),
     page(4, 5, "Výlet s přáteli, skvělý den.", "Day trip with friends, a great day."),
+    page(2, 3, "Hodně schůzek, málo soustředěné práce.", "Too many meetings, not much deep work."),
+    page(1, 4, "Dlouhá procházka a konečně hotový návrh rozpočtu.", "Long walk, and the budget draft is finally done."),
   ];
   return { projects, tasks, notes, habits, goals, chat: [], budget, diary, settings: { ...DEFAULT_SETTINGS, locale } };
 }
