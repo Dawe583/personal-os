@@ -73,6 +73,13 @@ describe("task recovery", () => {
     expect(useStore.getState().tasks).toEqual([task]);
   });
 
+  it("drops the time when the due date is cleared", () => {
+    const store = useStore.getState();
+    const task = store.addTask({ title: "Dentist", due: "2026-11-20", time: "10:00" });
+    store.updateTask(task.id, { due: undefined });
+    expect(useStore.getState().tasks[0].time).toBeUndefined();
+  });
+
   it("rejects blank title updates while accepting other edits", () => {
     const store = useStore.getState();
     const task = store.addTask({ title: "Keep me" });

@@ -1,4 +1,4 @@
-import { addDays, dayKey, weekdayOf } from "./dates";
+import { addDays, dayKey, isClockTime, weekdayOf } from "./dates";
 import type { AppData, DayKey, Recurrence } from "./types";
 
 export interface CalendarOptions {
@@ -48,8 +48,12 @@ export function buildCalendar(data: Pick<AppData, "tasks" | "projects" | "habits
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const today = dayKey(now);
   const lines = ["BEGIN:VCALENDAR", "PRODID:-//Personal OS//Calendar Export//EN", "VERSION:2.0", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Personal OS"];
-  const event = (uid: string, title: string, due: DayKey, description?: string, rule?: string) => {
-    lines.push("BEGIN:VEVENT", `UID:${text(uid)}@personal-os`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${due.replaceAll("-", "")}`, `DTEND;VALUE=DATE:${addDays(due, 1).replaceAll("-", "")}`, `SUMMARY:${text(title)}`);
+  const event = (uid: string, title: string, due: DayKey, description?: string, rule?: string, time?: string) => {
+    // A timed task is a half-hour event in local (floating) time; others are all-day.
+    const when = isClockTime(time)
+      ? [`DTSTART:${due.replaceAll("-", "")}T${time.replace(":", "")}00`, "DURATION:PT30M"]
+      : [`DTSTART;VALUE=DATE:${due.replaceAll("-", "")}`, `DTEND;VALUE=DATE:${addDays(due, 1).replaceAll("-", "")}`];
+    lines.push("BEGIN:VEVENT", `UID:${text(uid)}@personal-os`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${text(title)}`);
     if (description) lines.push(`DESCRIPTION:${text(description)}`);
     if (rule) lines.push(`RRULE:${rule}`);
     lines.push("END:VEVENT");
@@ -64,7 +68,7 @@ export function buildCalendar(data: Pick<AppData, "tasks" | "projects" | "habits
       const days = Array.from({ length: dueDay - 27 }, (_, index) => 28 + index);
       rule = `FREQ=MONTHLY;BYMONTHDAY=${days.join(",")};BYSETPOS=-1`;
     }
-    event(`task-${task.id}`, task.title, task.due, description, rule);
+    event(`task-${task.id}`, task.title, task.due, description, rule, task.time);
   }
   if (options.includeHabits !== false) for (const habit of data.habits) {
     const days = [...new Set(habit.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();

@@ -33,15 +33,17 @@ function CaptureForm() {
     return active && useStore.getState().projects.some((p) => p.id === active) ? active : "";
   });
   const [recurrence, setRecurrence] = useState<Recurrence>("none");
+  const [time, setTime] = useState("");
   // What the text says (`Pay rent every month 1.12. !!`) fills every field the user has not set by hand.
-  const [touched, setTouched] = useState<{ due?: boolean; priority?: boolean; projectId?: boolean; recurrence?: boolean }>({});
+  const [touched, setTouched] = useState<{ due?: boolean; time?: boolean; priority?: boolean; projectId?: boolean; recurrence?: boolean }>({});
   const touch = (field: keyof typeof touched) => setTouched((prev) => ({ ...prev, [field]: true }));
-  const parsed = parseCapture(text.replace(/\s*\n\s*/g, " "), today);
+  const parsed = parseCapture(text.replace(/\s*\n\s*/g, " "), today, due || today);
   const resolved = resolveCapture(parsed, projects);
   const effectiveRecurrence = touched.recurrence || parsed.recurrence === "none" ? recurrence : parsed.recurrence;
   const effective = {
     // A repeating task needs a start day, so a cleared date shows (and saves) today.
     due: (touched.due ? due : (parsed.due ?? due)) || (effectiveRecurrence !== "none" ? today : ""),
+    time: touched.time ? time : (parsed.time ?? time),
     priority: touched.priority || parsed.priority === 0 ? priority : parsed.priority,
     projectId: touched.projectId || !resolved.projectId ? projectId : resolved.projectId,
     recurrence: effectiveRecurrence,
@@ -62,6 +64,7 @@ function CaptureForm() {
         priority: effective.priority,
         projectId: effective.projectId || undefined,
         due: effective.due || undefined,
+        time: (effective.due && effective.time) || undefined,
         recurrence: effective.recurrence,
       });
       toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
@@ -120,6 +123,19 @@ function CaptureForm() {
         <div className="flex flex-wrap items-end gap-2">
           <Field label={t("tasks.due")}>
             <Input type="date" value={effective.due} aria-label={t("tasks.due")} onChange={(e) => pickDue(e.target.value)} className="h-9 w-auto" />
+          </Field>
+          <Field label={t("tasks.time")}>
+            <Input
+              type="time"
+              value={effective.due ? effective.time : ""}
+              disabled={!effective.due}
+              aria-label={t("tasks.time")}
+              onChange={(e) => {
+                touch("time");
+                setTime(e.target.value);
+              }}
+              className="h-9 w-auto"
+            />
           </Field>
           <div className="flex flex-wrap gap-1">
             <Button size="sm" onClick={() => pickDue(today)}>{t("due.today")}</Button>

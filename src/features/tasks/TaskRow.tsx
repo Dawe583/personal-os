@@ -21,7 +21,7 @@ export const PRIORITY_COLOR: Record<Priority, string> = {
   3: "var(--danger)",
 };
 
-export function DueBadge({ due, today, done }: { due?: DayKey; today: DayKey; done?: boolean }) {
+export function DueBadge({ due, time, today, done }: { due?: DayKey; time?: string; today: DayKey; done?: boolean }) {
   const locale = useLocale();
   if (!due) return null;
   const kind = dueLabelKind(due, today);
@@ -29,6 +29,7 @@ export function DueBadge({ due, today, done }: { due?: DayKey; today: DayKey; do
     <Badge className={cn(!done && kind === "overdue" && "bg-danger/10 text-danger", !done && kind === "today" && "bg-accent-soft text-accent-text")}>
       <CalendarBlank />
       {formatDue(locale, due, today)}
+      {time && <span className="tabular">{time}</span>}
     </Badge>
   );
 }
@@ -98,7 +99,7 @@ export function TaskRow({
           <span className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
             {task.priority > 0 && !done && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} weight="fill" aria-label={t(`priority.${task.priority}`)} />}
             {showProject && project && <Badge color={project.color}>{project.name}</Badge>}
-            <DueBadge due={task.due} today={today} done={done} />
+            <DueBadge due={task.due} time={task.time} today={today} done={done} />
             <RecurrenceBadge task={task} />
           </span>
         </button>

@@ -59,9 +59,12 @@ export function TaskDialog() {
             ]}
             className="w-full"
           />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr]">
             <Field label={t("tasks.due")}>
               <Input type="date" value={task.due ?? ""} onChange={(e) => updateTask(task.id, { due: e.target.value || undefined })} />
+            </Field>
+            <Field label={t("tasks.time")}>
+              <Input type="time" value={task.due ? (task.time ?? "") : ""} disabled={!task.due} onChange={(e) => updateTask(task.id, { time: e.target.value || undefined })} />
             </Field>
             <Field label={t("tasks.recurrence")}>
               <Select

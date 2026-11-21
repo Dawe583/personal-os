@@ -1,14 +1,16 @@
-import { isScheduled } from "./dates";
+import { isClockTime, isScheduled } from "./dates";
 import type { DayKey, Habit, Task } from "./types";
 
 export interface ReminderPreferences {
   enabled: boolean;
   time: string;
   lastNotified?: DayKey;
+  /** Timed tasks already announced today, as `taskReminderKey`s. */
+  notifiedTasks?: string[];
 }
 
 export const DEFAULT_REMINDERS: ReminderPreferences = { enabled: false, time: "09:00" };
-export const validReminderTime = (time: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+export const validReminderTime = (time: string): boolean => isClockTime(time);
 
 export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey) {
   const due = tasks.filter((task) => task.status !== "done" && task.due && task.due <= today)
@@ -20,6 +22,26 @@ export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey) {
     habitCount: pending.length,
     habitTitles: pending.slice(0, 3).map((habit) => habit.name),
   };
+}
+
+/** Changes when the task is moved to another day or time, so a moved task is announced again. */
+export const taskReminderKey = (task: Pick<Task, "id" | "due" | "time">) => `${task.id}@${task.due}T${task.time}`;
+
+/** Within this many minutes after its time a timed task is still announced; later ones are left to the daily reminder. */
+export const TASK_REMINDER_GRACE = 60;
+
+/** Open tasks due today whose time has just come and that were not announced yet. */
+export function dueTaskReminders(prefs: ReminderPreferences, tasks: Task[], today: DayKey, now: Date): Task[] {
+  if (!prefs.enabled || !Number.isFinite(now.getTime())) return [];
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  return tasks
+    .filter((task) => {
+      if (task.status === "done" || task.due !== today || !isClockTime(task.time)) return false;
+      const [hour, minute] = task.time.split(":").map(Number);
+      const late = minutes - (hour * 60 + minute);
+      return late >= 0 && late <= TASK_REMINDER_GRACE && !prefs.notifiedTasks?.includes(taskReminderKey(task));
+    })
+    .sort((a, b) => a.time!.localeCompare(b.time!));
 }
 
 export type ReminderContent = ReturnType<typeof reminderContent>;

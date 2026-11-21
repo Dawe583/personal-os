@@ -34,6 +34,8 @@ export interface Task {
   priority: Priority;
   projectId?: ID;
   due?: DayKey;
+  /** Local time on the due day, `HH:MM`; only kept together with `due`. */
+  time?: string;
   createdAt: string;
   completedAt?: string;
   /** Day this task was picked as one of the top three priorities. */

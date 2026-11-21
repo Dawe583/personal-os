@@ -1,4 +1,4 @@
-import { addDays, dayKey, dueLabelKind, nextDue } from "./dates";
+import { addDays, dayKey, dueLabelKind, isClockTime, nextDue } from "./dates";
 import type { AppData, DayKey, Goal, Habit, ID, Note, Priority, Recurrence, Subtask, Task, TaskStatus } from "./types";
 import { derivedId, uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
@@ -25,6 +25,7 @@ export interface NewTask {
   priority?: Priority;
   projectId?: ID;
   due?: DayKey;
+  time?: string;
   focus?: DayKey;
   subtasks?: Subtask[];
   recurrence?: Recurrence;
@@ -40,6 +41,7 @@ export function createTask(tasks: Task[], input: NewTask, now: Date = new Date()
     priority: input.priority ?? 0,
     projectId: input.projectId,
     due: input.due,
+    ...(input.due && isClockTime(input.time) ? { time: input.time } : {}),
     focus: input.focus,
     createdAt: now.toISOString(),
     completedAt: status === "done" ? now.toISOString() : undefined,
@@ -86,6 +88,7 @@ export function nextOccurrence(tasks: Task[], task: Task, now: Date = new Date()
       priority: task.priority,
       projectId: task.projectId,
       due: nextDue(task.recurrence, task.due, dayKey(now)),
+      time: task.time,
       recurrence: task.recurrence,
       subtasks: task.subtasks?.map((s) => ({ id: derivedId(`${id}:${s.id}`), title: s.title, done: false })),
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_REMINDERS, isDailyReminderDue, reminderContent, validReminderTime } from "./reminders";
+import { DEFAULT_REMINDERS, dueTaskReminders, isDailyReminderDue, reminderContent, taskReminderKey, validReminderTime } from "./reminders";
 import type { Habit, Task } from "./types";
 
 const today = "2026-02-02";
@@ -46,5 +46,27 @@ describe("isDailyReminderDue", () => {
       expect(isDailyReminderDue({ ...prefs, time }, today, at(12), content)).toBe(false);
     }
     expect(isDailyReminderDue(prefs, today, at(12), reminderContent([], [habit], today))).toBe(true);
+  });
+});
+
+describe("dueTaskReminders", () => {
+  const prefs = { ...DEFAULT_REMINDERS, enabled: true };
+  const at = (hour: number, minute = 0) => new Date(2026, 1, 2, hour, minute);
+  const timed = { ...task, id: "m", title: "Meeting", time: "14:00" };
+
+  it("announces open timed tasks due today from their time for an hour, earliest first", () => {
+    const early = { ...timed, id: "e", title: "Call", time: "13:30" };
+    expect(dueTaskReminders(prefs, [timed, early, task], today, at(13, 59)).map((t) => t.id)).toEqual(["e"]);
+    expect(dueTaskReminders(prefs, [timed, early, task], today, at(14)).map((t) => t.id)).toEqual(["e", "m"]);
+    expect(dueTaskReminders(prefs, [timed], today, at(15)).map((t) => t.id)).toEqual(["m"]);
+    expect(dueTaskReminders(prefs, [timed], today, at(15, 1))).toEqual([]);
+  });
+
+  it("skips done, other-day, already announced tasks and disabled reminders", () => {
+    expect(dueTaskReminders(prefs, [{ ...timed, status: "done" }, { ...timed, due: "2026-02-03" }], today, at(14))).toEqual([]);
+    expect(dueTaskReminders({ ...prefs, notifiedTasks: [taskReminderKey(timed)] }, [timed], today, at(14))).toEqual([]);
+    expect(dueTaskReminders({ ...prefs, notifiedTasks: [taskReminderKey(timed)] }, [{ ...timed, time: "14:05" }], today, at(14, 5))).toHaveLength(1);
+    expect(dueTaskReminders(DEFAULT_REMINDERS, [timed], today, at(14))).toEqual([]);
+    expect(dueTaskReminders(prefs, [timed], today, new Date("bad"))).toEqual([]);
   });
 });
