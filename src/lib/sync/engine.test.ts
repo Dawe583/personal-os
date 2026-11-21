@@ -183,6 +183,16 @@ describe("sync", () => {
     expect(phone.data.tasks.map((t) => t.title)).toEqual(["b", "Still needed"]);
   });
 
+  it("asks before undoing a local deletion of a record the other device edited", async () => {
+    const { phone, laptop } = await seeded();
+    laptop.edit((d) => ({ tasks: d.tasks.map((t) => (t.id === "a" ? { ...t, title: "Edited" } : t)) }));
+    await laptop.sync();
+    phone.edit((d) => ({ tasks: d.tasks.filter((t) => t.id !== "a") }));
+    await phone.sync();
+    expect(phone.state.conflicts).toMatchObject([{ key: "task:a", local: null, remote: { title: "Edited" }, fields: ["deleted"] }]);
+    expect(phone.data.tasks.map((t) => t.id)).toEqual(["b"]);
+  });
+
   it("retries a request whose answer was lost without writing twice", async () => {
     const { phone, laptop, server } = await seeded();
     phone.edit((d) => ({ tasks: [...d.tasks, task("c")] }));
