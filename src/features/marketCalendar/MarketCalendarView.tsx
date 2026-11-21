@@ -74,7 +74,7 @@ export function MarketCalendarView() {
             <EmptyState icon={<CalendarDots />} title={t("mcal.economyEmpty")} />
           ) : days(economy, (e) => (
             <>
-              <span className="w-12 text-fg-muted tabular">{e.at ? time(e.at) : ""}</span>
+              <span className="w-16 shrink-0 whitespace-nowrap text-fg-muted tabular">{e.at ? time(e.at) : ""}</span>
               <Pill tone="neutral">{e.country === "Euro Zone" ? t("mcal.region.ez") : t("mcal.region.us")}</Pill>
               <span className="min-w-0 flex-1 text-fg">{e.title}</span>
               <span className="text-xs text-fg-muted tabular">
