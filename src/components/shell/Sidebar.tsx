@@ -31,10 +31,19 @@ export function Sidebar() {
         aria-current={active ? "page" : undefined}
         className={cn(
           "relative flex h-11 items-center gap-3 rounded-[10px] px-3 text-[13px] font-medium transition-colors",
-          active ? "bg-accent-soft text-accent-text" : "text-fg-muted hover:bg-fill hover:text-fg",
+          active ? "text-accent-text" : "text-fg-muted hover:bg-fill hover:text-fg",
           collapsed && "justify-center px-0",
         )}
       >
+        {active && (
+          <motion.span
+            layoutId="sidebar-active"
+            transition={spring.indicator}
+            className="absolute inset-0 rounded-[10px] bg-accent-soft shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_14%,transparent)]"
+          >
+            <span className="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-full bg-accent" />
+          </motion.span>
+        )}
         <n.icon weight={active ? "duotone" : "regular"} className={cn("relative size-5 shrink-0", active && "text-accent-text")} />
         {!collapsed && <span className="relative flex-1 truncate">{t(n.label)}</span>}
         {!collapsed && badge ? <span className="tabular relative min-w-5 rounded-md bg-fill px-1.5 py-0.5 text-center text-[11px] text-fg-muted">{badge}</span> : null}
@@ -57,7 +66,7 @@ export function Sidebar() {
       )}
     >
       <div className={cn("flex h-14 items-center gap-2.5 px-1.5", collapsed && "justify-center px-0")}>
-        <Logo className="size-8 shrink-0" />
+        <Logo className="size-8 shrink-0 shadow-[0_4px_12px_-4px_var(--accent)] transition-transform duration-300 hover:scale-105 hover:-rotate-3" />
         {!collapsed && <span className="flex-1 truncate text-[15px] font-semibold tracking-tight">Personal OS</span>}
         {!collapsed && (
           <button
@@ -78,7 +87,7 @@ export function Sidebar() {
           aria-label={t("shell.search")}
           aria-keyshortcuts="Meta+K Control+K"
           className={cn(
-            "flex h-10 items-center gap-2 rounded-[10px] border border-hairline px-3 text-[13px] text-fg-muted transition-colors hover:bg-fill",
+            "flex h-10 items-center gap-2 rounded-[10px] border border-hairline bg-glass px-3 text-[13px] text-fg-muted shadow-[inset_0_1px_0_var(--specular)] transition-colors hover:border-hairline-strong hover:text-fg",
             collapsed && "justify-center px-0",
           )}
         >
@@ -96,7 +105,7 @@ export function Sidebar() {
           aria-label={t("capture.title")}
           whileTap={{ scale: 0.92 }}
           transition={spring.snappy}
-          className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-accent px-2 text-[13px] font-medium text-accent-fg hover:brightness-105"
+          className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-accent bg-[linear-gradient(180deg,rgb(255_255_255/0.16),transparent)] px-2 text-[13px] font-medium text-accent-fg shadow-accent transition-[filter] hover:brightness-[1.06]"
         >
           <Plus weight="bold" className="size-[18px]" />
           {!collapsed && <span className="truncate">{t("capture.title")}</span>}
