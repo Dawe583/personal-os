@@ -403,6 +403,8 @@ function Articles() {
   );
 }
 
+const RECENT_CARDS = 6;
+
 function Cards({ today }: { today: DayKey }) {
   const t = useT();
   const cards = useStore((s) => s.learning.cards);
@@ -411,7 +413,9 @@ function Cards({ today }: { today: DayKey }) {
   const [deck, setDeck] = useState(stats[0]?.deck ?? "");
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
-  const recent = cards.filter((c) => c.deck === deck.trim()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6);
+  const [showAll, setShowAll] = useState(false);
+  const deckCards = cards.filter((c) => c.deck === deck.trim()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const recent = showAll ? deckCards : deckCards.slice(0, RECENT_CARDS);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!deck.trim() || !front.trim() || !back.trim()) return;
@@ -457,6 +461,11 @@ function Cards({ today }: { today: DayKey }) {
             ))}
           </AnimatePresence>
         </ul>
+      )}
+      {deckCards.length > RECENT_CARDS && (
+        <Button size="sm" variant="ghost" className="mt-1 w-full" onClick={() => setShowAll((v) => !v)}>
+          {showAll ? t("learning.showFewer") : t("learning.showAllCards", { count: String(deckCards.length) })}
+        </Button>
       )}
     </Card>
   );

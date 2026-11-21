@@ -1068,6 +1068,8 @@ export const en = {
   "health.toGoal": "{value} to goal",
   "health.log": "Log",
   "health.date": "Day",
+  "learning.showAllCards": "Show all {count} cards",
+  "learning.showFewer": "Show fewer",
   "learning.subtitle": "Books, articles and flashcards in one place",
   "learning.goal": "Reading goal {year}",
   "learning.goalOf": "{done} of {goal} books",

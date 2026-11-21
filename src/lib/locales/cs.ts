@@ -1070,6 +1070,8 @@ export const cs: Record<MessageKey, string> = {
   "health.toGoal": "{value} do cíle",
   "health.log": "Záznam",
   "health.date": "Den",
+  "learning.showAllCards": "Zobrazit všech {count} karet",
+  "learning.showFewer": "Zobrazit méně",
   "learning.subtitle": "Knihy, články a kartičky na jednom místě",
   "learning.goal": "Čtenářský cíl {year}",
   "learning.goalOf": "{done} z {goal} knih",
