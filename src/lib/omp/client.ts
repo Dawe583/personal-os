@@ -79,6 +79,9 @@ export class CollabClient {
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
   #pendingSnapshot: { entries: SessionEntry[]; live: SessionEntry[] } | null = null;
   #noticeId = 0;
+  /** Web Crypto may settle out of order; chaining keeps frames in wire order both ways. */
+  #inbound: Promise<void> = Promise.resolve();
+  #outbound: Promise<void> = Promise.resolve();
   #listeners = new Set<() => void>();
   #snapshot: CollabSnapshot;
 
@@ -146,15 +149,17 @@ export class CollabClient {
 
   #sendWrite(frame: GuestFrame) {
     if (!this.canWrite) return false;
-    void this.#send(frame);
+    this.#send(frame);
     return true;
   }
 
-  async #send(frame: GuestFrame) {
+  #send(frame: GuestFrame) {
     const ws = this.#ws;
     if (!ws || ws.readyState !== OPEN) return;
-    const sealed = await sealFrame(await this.#key, frame);
-    if (ws === this.#ws && ws.readyState === OPEN) ws.send(sealed);
+    this.#outbound = this.#outbound.then(async () => {
+      const sealed = await sealFrame(await this.#key, frame);
+      if (ws === this.#ws && ws.readyState === OPEN) ws.send(sealed);
+    }).catch(() => {});
   }
 
   #open() {
@@ -168,7 +173,7 @@ export class CollabClient {
       this.#set({ phase: "waiting" });
       const hello: GuestFrame = { t: "hello", proto: COLLAB_PROTO, name: this.#name };
       if (this.link.writeToken) hello.writeToken = encodeBase64Url(this.link.writeToken);
-      void this.#send(hello);
+      this.#send(hello);
     };
     ws.onmessage = (event) => {
       if (ws !== this.#ws) return;
@@ -176,7 +181,8 @@ export class CollabClient {
         if (event.data.includes('"room-closed"')) this.#set({ phase: "reconnecting", working: false });
         return;
       }
-      void this.#receive(new Uint8Array(event.data as ArrayBuffer));
+      const data = new Uint8Array(event.data as ArrayBuffer);
+      this.#inbound = this.#inbound.then(() => (ws === this.#ws ? this.#receive(data) : undefined)).catch(() => {});
     };
     ws.onclose = (event) => {
       if (ws !== this.#ws || this.#closed) return;
@@ -248,7 +254,7 @@ export class CollabClient {
         if (s.phase === "waiting") return this.close(frame.message);
         if (frame.resync && this.#ws) {
           this.#set({ phase: "waiting" });
-          return void this.#send({ t: "hello", proto: COLLAB_PROTO, name: this.#name, ...(this.link.writeToken ? { writeToken: encodeBase64Url(this.link.writeToken) } : {}) });
+          return this.#send({ t: "hello", proto: COLLAB_PROTO, name: this.#name, ...(this.link.writeToken ? { writeToken: encodeBase64Url(this.link.writeToken) } : {}) });
         }
         return this.#set({ notices: this.#notice("error", frame.message) });
     }
