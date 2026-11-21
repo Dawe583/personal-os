@@ -8,6 +8,7 @@ import { Pill, Shimmer } from "@/features/finance/parts";
 import { usePortfolio } from "@/features/finance/portfolioState";
 import { useInstruments } from "@/features/finance/state";
 import { useMarketCalendar } from "@/features/finance/useMarket";
+import { dayKey } from "@/lib/dates";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -21,10 +22,14 @@ function useTickers(): string[] {
   return [...new Set([...watched, ...positions.map((p) => p.symbol)])];
 }
 
+/** Groups by day; a release with an exact time goes under the viewer's local day, matching the local time shown. */
 function byDay(events: CalendarEvent[]): [DayKey, CalendarEvent[]][] {
   const days = new Map<DayKey, CalendarEvent[]>();
-  for (const e of events) days.set(e.date, [...(days.get(e.date) ?? []), e]);
-  return [...days];
+  for (const e of events) {
+    const day = e.at ? dayKey(new Date(e.at)) : e.date;
+    days.set(day, [...(days.get(day) ?? []), e]);
+  }
+  return [...days].sort(([a], [b]) => a.localeCompare(b));
 }
 
 export function MarketCalendarView() {
