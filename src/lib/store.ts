@@ -5,8 +5,8 @@ import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
-import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
-import type { AppData, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus } from "./types";
+import { DEFAULT_SETTINGS, emptyBudget, emptyData, seedData } from "./seed";
+import type { AppData, BudgetCategory, ChatMessage, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
 
@@ -25,7 +25,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "settings"] as const;
 
 interface Actions {
   hydrate: () => Promise<void>;
@@ -73,6 +73,16 @@ interface Actions {
   pushChat: (message: Omit<ChatMessage, "id" | "createdAt">) => ChatMessage;
   updateChat: (id: ID, patch: Partial<ChatMessage>) => void;
   clearChat: () => void;
+
+  setBudgetCurrency: (currency: string) => void;
+  /** Adds a category, or updates the one with `id`. */
+  saveCategory: (input: Omit<BudgetCategory, "id"> & { id?: ID }) => BudgetCategory;
+  /** Removes a category; its transactions stay, uncategorized. */
+  deleteCategory: (id: ID) => void;
+  addTransactions: (items: Omit<Transaction, "id">[]) => Transaction[];
+  updateTransaction: (id: ID, patch: Partial<Omit<Transaction, "id">>) => void;
+  deleteTransaction: (id: ID) => void;
+  restoreTransaction: (transaction: Transaction) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -262,6 +272,34 @@ export const useStore = create<Store>()((set_, get_) => ({
   updateChat: (id, patch) => set_((s) => ({ chat: patchById(s.chat, id, patch) })),
   clearChat: () => set_({ chat: [] }),
 
+  setBudgetCurrency: (currency) => set_((s) => ({ budget: { ...s.budget, currency } })),
+  saveCategory: ({ id, ...input }) => {
+    const category: BudgetCategory = { ...input, id: id ?? uid(), name: input.name.trim() };
+    if (!(category.limit && category.limit > 0)) delete category.limit;
+    if (!category.income) delete category.income;
+    set_((s) => {
+      const exists = s.budget.categories.some((c) => c.id === category.id);
+      const categories = exists ? s.budget.categories.map((c) => (c.id === category.id ? category : c)) : [...s.budget.categories, category];
+      return { budget: { ...s.budget, categories } };
+    });
+    return category;
+  },
+  deleteCategory: (id) => set_((s) => ({
+    budget: {
+      ...s.budget,
+      categories: s.budget.categories.filter((c) => c.id !== id),
+      transactions: s.budget.transactions.map((t) => (t.categoryId === id ? { ...t, categoryId: undefined } : t)),
+    },
+  })),
+  addTransactions: (items) => {
+    const added = items.map((item) => ({ ...item, id: uid() }));
+    set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions, ...added] } }));
+    return added;
+  },
+  updateTransaction: (id, patch) => set_((s) => ({ budget: { ...s.budget, transactions: patchById<Transaction>(s.budget.transactions, id, patch) } })),
+  deleteTransaction: (id) => set_((s) => ({ budget: { ...s.budget, transactions: s.budget.transactions.filter((t) => t.id !== id) } })),
+  restoreTransaction: (transaction) => set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
+
   setSettings: (patch) => set_((s) => ({ settings: { ...s.settings, ...patch } })),
   replaceData: (data) => set_({ ...emptyData(), ...data, settings: { ...DEFAULT_SETTINGS, ...data.settings } }),
   resetToSample: () => set_((s) => ({ ...seedData(s.settings.locale), settings: s.settings })),
@@ -334,7 +372,7 @@ function applySavedWorkspace(data: AppData, extra: Partial<Store> = {}) {
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: data.budget ?? emptyBudget(), settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {

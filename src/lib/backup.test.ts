@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { BackupParseError, backupFileName, createBackup, parseBackup, summarizeBackup } from "./backup";
+import { BACKUP_VERSION, BackupParseError, backupFileName, createBackup, parseBackup, summarizeBackup } from "./backup";
 import { dayKey } from "./dates";
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
 import type { FinanceBackup } from "./backup";
@@ -162,7 +162,7 @@ describe("focus backups", () => {
     const data = emptyData();
     data.settings = { ...data.settings, tasksView: "calendar" };
     const backup = createBackup(data, NOW, undefined, focus);
-    expect(backup.version).toBe(4);
+    expect(backup.version).toBe(BACKUP_VERSION);
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed.data.settings.tasksView).toBe("calendar");
     expect(parsed.focus).toEqual(focus);
@@ -200,11 +200,11 @@ describe("subtasks and repeating tasks in backups", () => {
   const base = { id: "t1", title: "Weekly review", status: "todo", priority: 1, order: 0, createdAt: NOW.toISOString(), due: "2026-11-20" };
   const withTask = (task: Record<string, unknown>, version = 4) => JSON.stringify({ app: "personal-os", version, exportedAt: NOW.toISOString(), data: { ...emptyData(), tasks: [task] } });
 
-  it("round-trips a checklist and a recurrence in version 4", () => {
+  it("round-trips a checklist and a recurrence", () => {
     const data = emptyData();
     data.tasks = [{ ...base, status: "todo", priority: 1, recurrence: "weekly", subtasks: [{ id: "s1", title: "Inbox zero", done: true }, { id: "s2", title: "Plan the week", done: false }] }];
     const backup = createBackup(data, NOW);
-    expect(backup.version).toBe(4);
+    expect(backup.version).toBe(BACKUP_VERSION);
     expect(parseBackup(JSON.stringify(backup)).data).toEqual(data);
   });
 
@@ -246,5 +246,42 @@ describe("subtasks and repeating tasks in backups", () => {
     [{ subtasks: Array.from({ length: 201 }, (_, i) => ({ id: `s${i}`, title: "A", done: false })) }, "tasks[0].subtasks"],
   ])("rejects malformed task extras: %j", (extra, path) => {
     expect(reason(withTask({ ...base, ...extra }))).toEqual(["shape", path]);
+  });
+});
+
+describe("budget backups", () => {
+  const budgetData = () => {
+    const data = emptyData();
+    data.budget = {
+      currency: "EUR",
+      categories: [{ id: "c1", name: "Food", color: "#6fa68c", limit: 400 }, { id: "c2", name: "Salary", color: "#c9a05e", income: true }],
+      transactions: [{ id: "t1", date: "2026-11-02", amount: -12.5, description: "Bakery", categoryId: "c1", createdAt: NOW.toISOString() }],
+    };
+    return data;
+  };
+
+  it("round-trips categories and transactions and counts them", () => {
+    const parsed = parseBackup(JSON.stringify(createBackup(budgetData(), NOW)));
+    expect(parsed.data.budget).toEqual(budgetData().budget);
+    expect(summarizeBackup(parsed.data).transactions).toBe(1);
+  });
+
+  it("gives older backups an empty budget and uncategorizes a missing category", () => {
+    const { budget: _, ...old } = emptyData();
+    expect(parseBackup(JSON.stringify({ app: "personal-os", version: 4, exportedAt: NOW.toISOString(), data: old })).data.budget).toEqual(emptyData().budget);
+    const data = budgetData();
+    data.budget.categories = [];
+    expect(parseBackup(JSON.stringify(createBackup(data, NOW))).data.budget.transactions[0].categoryId).toBeUndefined();
+  });
+
+  it.each([
+    ["currency", (d: ReturnType<typeof budgetData>) => { d.budget.currency = "euro"; }, "budget.currency"],
+    ["amount", (d: ReturnType<typeof budgetData>) => { d.budget.transactions[0].amount = "12" as never; }, "budget.transactions[0].amount"],
+    ["date", (d: ReturnType<typeof budgetData>) => { d.budget.transactions[0].date = "2.11.2026"; }, "budget.transactions[0].date"],
+    ["limit", (d: ReturnType<typeof budgetData>) => { d.budget.categories[0].limit = -1; }, "budget.categories[0].limit"],
+  ])("rejects a bad %s", (_, spoil, path) => {
+    const data = budgetData();
+    spoil(data);
+    expect(() => parseBackup(JSON.stringify(createBackup(data, NOW)))).toThrow(expect.objectContaining({ path }));
   });
 });

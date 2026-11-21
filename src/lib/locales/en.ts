@@ -788,6 +788,7 @@ export const en = {
   "settings.restore.bookmarks": "Bookmarks",
   "settings.restore.habits": "Habits",
   "settings.restore.goals": "Goals",
+  "settings.restore.transactions": "Budget transactions",
   "settings.restore.positions": "Finance: positions",
   "settings.restore.alerts": "Finance: alerts",
   "settings.restore.customTickers": "Finance: custom tickers",

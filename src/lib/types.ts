@@ -111,6 +111,33 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+export interface BudgetCategory {
+  id: ID;
+  name: string;
+  color: string;
+  /** Monthly limit in the budget currency. */
+  limit?: number;
+  /** Counts money in, like salary, instead of spending. */
+  income?: boolean;
+}
+
+export interface Transaction {
+  id: ID;
+  date: DayKey;
+  /** Negative for money out. */
+  amount: number;
+  description: string;
+  categoryId?: ID;
+  createdAt: string;
+}
+
+export interface Budget {
+  /** ISO 4217 code, like `CZK`. */
+  currency: string;
+  categories: BudgetCategory[];
+  transactions: Transaction[];
+}
+
 export interface Settings {
   theme: ThemeMode;
   accent: AccentId;
@@ -130,5 +157,6 @@ export interface AppData {
   habits: Habit[];
   goals: Goal[];
   chat: ChatMessage[];
+  budget: Budget;
   settings: Settings;
 }

@@ -4,15 +4,15 @@ import { cleanTodayPins, DEFAULT_INSTRUMENTS, normalizeId, unitFor, proxyTarget 
 import type { Instrument } from "@/features/finance/market/types";
 import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
-import { DEFAULT_SETTINGS, emptyData } from "./seed";
-import type { AppData, ChatMessage, Goal, Habit, Milestone, Note, Project, Settings, Subtask, Task } from "./types";
+import { DEFAULT_SETTINGS, emptyBudget, emptyData } from "./seed";
+import type { AppData, Budget, BudgetCategory, ChatMessage, Goal, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 4;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks. */
-const SUPPORTED_VERSIONS = [1, 2, 3, BACKUP_VERSION];
+export const BACKUP_VERSION = 5;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -39,6 +39,7 @@ export interface BackupSummary {
   habits: number;
   goals: number;
   chat: number;
+  transactions: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -83,6 +84,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     habits: data.habits.length,
     goals: data.goals.length,
     chat: data.chat.length,
+    transactions: data.budget?.transactions.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -246,12 +248,41 @@ export function parseBackup(text: string): Backup {
     habits: list(raw.habits, "habits", habit),
     goals: list(raw.goals, "goals", goal),
     chat: raw.chat === undefined ? [] : list(raw.chat, "chat", chatMessage),
+    budget: raw.budget === undefined ? emptyBudget() : budget(raw.budget),
     settings: settings(raw.settings),
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";
   const finance = wrapped && parsed.finance !== undefined ? validateFinance(parsed.finance) : undefined;
   const focus = wrapped && parsed.focus !== undefined ? validateFocus(parsed.focus) : undefined;
   return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, data, ...(finance ? { finance } : {}), ...(focus ? { focus } : {}) };
+}
+
+const category = (c: Obj, at: string): BudgetCategory => {
+  expectField(isStr(c.name), `${at}.name`);
+  expectField(isStr(c.color), `${at}.color`);
+  expectField(optional(c.limit, (v) => isNum(v) && v >= 0), `${at}.limit`);
+  expectField(optional(c.income, (v) => typeof v === "boolean"), `${at}.income`);
+  return { id: c.id as string, name: c.name as string, color: c.color as string, ...(c.limit ? { limit: c.limit as number } : {}), ...(c.income ? { income: true } : {}) };
+};
+
+const transaction = (t: Obj, at: string): Transaction => {
+  expectField(isDay(t.date), `${at}.date`);
+  expectField(isNum(t.amount), `${at}.amount`);
+  expectField(isStr(t.description), `${at}.description`);
+  expectField(optional(t.categoryId, isStr), `${at}.categoryId`);
+  expectField(isDate(t.createdAt), `${at}.createdAt`);
+  const { id, date, amount, description, categoryId, createdAt } = t as unknown as Transaction;
+  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt };
+};
+
+function budget(value: unknown): Budget {
+  if (!isObj(value)) throw new BackupParseError("shape", "budget");
+  expectField(isStr(value.currency) && /^[A-Z]{3}$/.test(value.currency), "budget.currency");
+  const categories = list(value.categories, "budget.categories", category);
+  const ids = new Set(categories.map((c) => c.id));
+  // A transaction filed under a category that is not in the backup stays, uncategorized.
+  const transactions = list(value.transactions, "budget.transactions", transaction).map(({ categoryId, ...t }) => (categoryId && ids.has(categoryId) ? { ...t, categoryId } : t));
+  return { currency: value.currency as string, categories, transactions };
 }
 
 function validateFocus(value: unknown): FocusHistory {
