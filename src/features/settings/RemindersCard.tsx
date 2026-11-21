@@ -1,0 +1,65 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button, Card, CardHeader, Input } from "@/components/ui/primitives";
+import { useT } from "@/lib/i18n";
+import { remindersSupported, saveReminderPreferences, showReminder, useReminders } from "@/lib/reminders-device";
+import { useStore } from "@/lib/store";
+
+export function RemindersCard() {
+  const t = useT();
+  const prefs = useReminders();
+  const [permission, setPermission] = useState(() => remindersSupported() ? Notification.permission : "unsupported");
+  const [pending, setPending] = useState(false);
+  const enable = async (enabled: boolean) => {
+    setPending(true);
+    try {
+      if (!enabled) { saveReminderPreferences({ enabled: false }); return; }
+      if (!remindersSupported()) {
+        setPermission("unsupported");
+        saveReminderPreferences({ enabled: false });
+        return;
+      }
+      const result = await Notification.requestPermission();
+      setPermission(result);
+      saveReminderPreferences({ enabled: result === "granted" });
+    } catch {
+      toast.error(t("reminders.failed"));
+    } finally {
+      setPending(false);
+    }
+  };
+  const test = async () => {
+    setPending(true);
+    try {
+      if (!remindersSupported() || Notification.permission !== "granted") return;
+      await showReminder(t("reminders.testBody"), useStore.getState().settings.locale);
+      toast.success(t("reminders.testSent"));
+    } catch {
+      toast.error(t("reminders.failed"));
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <Card>
+      <CardHeader title={t("reminders.title")} />
+      <p className="mb-4 text-[13px] text-fg-muted">{t("reminders.hint")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" role="switch" checked={prefs.enabled && permission === "granted"} disabled={pending || permission === "unsupported" || permission === "denied"} onChange={(event) => void enable(event.target.checked)} />
+          {t("reminders.enabled")}
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          {t("reminders.time")}
+          <Input type="time" value={prefs.time} className="w-32" onChange={(event) => {
+            try { saveReminderPreferences({ time: event.target.value }); } catch { toast.error(t("reminders.failed")); }
+          }} />
+        </label>
+        <Button disabled={pending || permission !== "granted"} onClick={() => void test()}>{t("reminders.test")}</Button>
+      </div>
+      {permission !== "granted" && <p role="status" className="mt-3 text-[13px] text-fg-muted">{t(permission === "unsupported" ? "reminders.unsupported" : permission === "denied" ? "reminders.denied" : "reminders.permission")}</p>}
+    </Card>
+  );
+}

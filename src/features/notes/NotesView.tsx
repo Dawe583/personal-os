@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowSquareOut, BookmarkSimple, BracketsSquare, ChartLineUp, CheckSquare, Code, Eye, FileMd, FileText, Graph, LinkSimple, ListBullets, MagnifyingGlass, Notebook, PencilSimple, Plus, PushPin, Rocket, Stack, Sun, TextB, TextH, TextItalic, Trash, UsersThree } from "@/components/icons";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import Markdown from "react-markdown";
+import Link from "next/link";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -223,6 +224,9 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
           ]}
         />
         <span className="ml-auto hidden text-xs text-fg-subtle sm:block">{formatRelativeTime(locale, note.updatedAt)}</span>
+        <Link href={`/assistant?note=${encodeURIComponent(note.id)}`} onClick={() => drafts.commitTitle()} aria-label={t("notes.askAssistant")} title={t("notes.askAssistant")} className="grid size-8 shrink-0 place-items-center rounded-lg text-fg-muted hover:bg-fill hover:text-fg">
+          <Notebook aria-hidden className="size-4" />
+        </Link>
         <Button variant="ghost" size="icon-sm" aria-label={t("notes.export")} title={t("notes.export")} onClick={exportMarkdown} className="ml-auto sm:ml-0">
           <FileMd />
         </Button>

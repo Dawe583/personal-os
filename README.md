@@ -12,7 +12,7 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **Habits & Goals** | Weekly check-ins, current and best streaks, 30-day completion and trend, a 12-week activity heatmap, 15-week history per habit, measurable goals with one-click milestones, weekly review numbers. |
 | **Assistant** | Daily summary, inbox triage, project breakdown, weekly review. It proposes changes and applies them only after you approve. |
 | **Finance** | Live quotes and charts with 15 technical indicators, custom tickers, a portfolio and allocation, price alerts, CSV export, and an optional [OpenTerminal](https://github.com/ErTasselli/OpenTerminal) embed. The Overview compares global benchmarks, VIX and U.S. sectors, and shows official macroeconomic data. |
-| **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import. |
+| **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import, calendar (.ics) export of open dated tasks and active habits. |
 
 Everywhere: `⌘K` / `Ctrl+K` for Spotlight (search plus instant actions: new task or note, note templates, start or pause a 25-minute focus session, light and dark theme, Czech and English, jump to a market), `N` for quick capture, and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
 
@@ -61,7 +61,7 @@ Cloud chat is off by default. To enable it, set the server-only variables in `.e
 
 ## Where the data lives
 
-Workspace data and local assistant conversations stay in the browser. The workspace lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Financial summaries run on-device; live market requests still send ticker symbols, not positions or alerts. If configured, the separate **Cloud chat** mode sends only messages entered in that mode, recent cloud replies and the app language to the model provider. It never attaches the local chat or workspace. Leaving the mode discards its local transcript and access token, not any copies the provider retains.
+Workspace data and local assistant conversations stay in the browser unless you explicitly select notes for Cloud chat or enable optional sync below. The workspace lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Financial summaries run on-device; live market requests still send ticker symbols, not positions or alerts. If configured, the separate **Cloud chat** mode sends messages entered in that mode, recent cloud replies, the app language and only notes you explicitly select (up to five, with bounded title/body lengths) to the model provider. It never attaches local chat or the rest of the workspace. Changing note selection clears its local transcript but keeps the access token in memory. Leaving the mode clears both, not any copies the provider retains. Selected-note summaries, checklist extraction and keyword-based answers also work entirely on-device.
 
 Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe.
 

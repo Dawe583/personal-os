@@ -5,11 +5,13 @@ import { readFocusHistory } from "@/features/focus/state";
 
 import { ArrowUp, CalendarCheck, Check, CheckSquareOffset, Cpu, FileText, Sparkle, Trash, Tray, TreeStructure, Trophy, X } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, Field, Input, Textarea } from "@/components/ui/primitives";
 import { localReply } from "@/lib/assistant";
+import { noteContextReply } from "@/lib/note-context";
 import { askModel, CLOUD_MESSAGE_LIMIT, isAssistantConfigured } from "@/lib/assistant-client";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -17,8 +19,9 @@ import { useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
-import type { ChatAction, ChatMessage } from "@/lib/types";
+import type { ChatAction, ChatMessage, Note } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
+import { NotesContextPicker } from "./NotesContextPicker";
 
 const PROMPTS: { label: MessageKey; prompt: MessageKey; icon: typeof Sparkle }[] = [
   { label: "assistant.prompt.finance", prompt: "assistant.prompt.finance.text", icon: Sparkle },
@@ -162,12 +165,16 @@ function Composer({ input, setInput, send, disabled, maxLength }: {
   );
 }
 
-function CloudChat() {
+function CloudChat({ notes }: { notes: Note[] }) {
+  const [access, setAccess] = useState("");
+  return <CloudConversation key={JSON.stringify(notes.map((note) => note.id))} notes={notes} access={access} setAccess={setAccess} />;
+}
+
+function CloudConversation({ notes, access, setAccess }: { notes: Note[]; access: string; setAccess: (value: string) => void }) {
   const t = useT();
   const locale = useLocale();
   const maskToken = globalThis.CSS?.supports("-webkit-text-security", "disc");
   const [input, setInput] = useState("");
-  const [access, setAccess] = useState("");
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"access" | "limit" | "failed">();
@@ -185,7 +192,7 @@ function CloudChat() {
     setBusy(true);
     setError(undefined);
     try {
-      const response = await askModel(next, locale, access.trim(), controller.signal);
+      const response = await askModel(next, locale, access.trim(), controller.signal, notes);
       if (controller.signal.aborted) return;
       setChat([...next, makeMessage({ role: "assistant", content: response.content, actions: response.actions?.map((a) => ({ ...a, status: "proposed" })) })]);
       setInput("");
@@ -225,18 +232,25 @@ function CloudChat() {
         setChat((current) => current.map((m) => m.id === id ? { ...m, actions } : m));
       }} />
       {error && <p role="alert" className="text-sm text-danger">{t(`assistant.cloud.${error}`)}</p>}
+      {notes.length > 0 && <div className="flex flex-wrap gap-2">
+        <Button disabled={busy || !access.trim()} onClick={() => void send(t("assistant.notes.summarize"))}>{t("assistant.notes.summarize")}</Button>
+        <Button disabled={busy || !access.trim()} onClick={() => void send(t("assistant.notes.extract"))}>{t("assistant.notes.extract")}</Button>
+      </div>}
       <Composer input={input} setInput={setInput} send={(value) => void send(value)} disabled={busy || !access.trim()} maxLength={CLOUD_MESSAGE_LIMIT} />
     </>
   );
 }
 
-export function AssistantView() {
+function AssistantContent({ preselectedId }: { preselectedId: string | null }) {
   const positions = usePortfolio((s) => s.positions);
   const { quotes } = useQuotes(positions.map((p) => p.symbol));
   const t = useT();
   const locale = useLocale();
   const today = useToday();
   const chat = useStore((s) => s.chat);
+  const notes = useStore((s) => s.notes);
+  const [selectedIds, setSelectedIds] = useState<string[]>(() => preselectedId && notes.some((note) => note.id === preselectedId) ? [preselectedId] : []);
+  const selectedNotes = selectedIds.flatMap((id) => notes.find((note) => note.id === id) ?? []);
   const { pushChat, updateChat, clearChat } = useStore.getState();
   const [input, setInput] = useState("");
   const [cloudAvailable, setCloudAvailable] = useState(false);
@@ -257,7 +271,7 @@ export function AssistantView() {
     setInput("");
     pushChat({ role: "user", content: prompt });
     const state = useStore.getState();
-    const reply = localReply(prompt, { ...state, finance: readFinanceBackup(), focus: readFocusHistory(), quotes }, today, locale);
+    const reply = selectedNotes.length ? noteContextReply(selectedNotes, prompt, locale) : localReply(prompt, { ...state, finance: readFinanceBackup(), focus: readFocusHistory(), quotes }, today, locale);
     pushChat({ role: "assistant", content: reply.content, actions: reply.actions?.map((a) => ({ ...a, status: "proposed" })), source: "local" });
   };
 
@@ -294,7 +308,8 @@ export function AssistantView() {
             {t("assistant.cloud.mode")}
           </Button>
         )}
-        {cloud ? <CloudChat /> : <>
+        <NotesContextPicker notes={notes} selected={selectedNotes} onChange={setSelectedIds} cloud={cloud} />
+        {cloud ? <CloudChat notes={selectedNotes} /> : <>
         {chat.length === 0 && (
           <Card className="flex flex-col items-center gap-3 py-10 text-center">
             <div className="grid size-14 place-items-center rounded-[20px] bg-accent-soft text-accent-text">
@@ -312,7 +327,10 @@ export function AssistantView() {
 
         <div className="sticky bottom-[calc(var(--dock-h)+env(safe-area-inset-bottom)+18px)] z-10 flex flex-col gap-2 lg:bottom-4">
           <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-            {PROMPTS.map((p) => (
+            {selectedNotes.length > 0 ? <>
+              <Button onClick={() => send(t("assistant.notes.summarize"))}>{t("assistant.notes.summarize")}</Button>
+              <Button onClick={() => send(t("assistant.notes.extract"))}>{t("assistant.notes.extract")}</Button>
+            </> : PROMPTS.map((p) => (
               <button key={p.label} type="button" onClick={() => (p.label === "assistant.prompt.breakdown" ? setInput(t(p.prompt)) : void send(t(p.prompt)))} className="glass flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium text-fg hover:bg-glass-strong">
                 <p.icon className="size-3.5 text-accent-text" />
                 {t(p.label)}
@@ -325,4 +343,10 @@ export function AssistantView() {
       </div>
     </Page>
   );
+}
+
+export function AssistantView() {
+  const params = useSearchParams();
+  const noteId = params.get("note");
+  return <AssistantContent key={noteId ?? ""} preselectedId={noteId} />;
 }

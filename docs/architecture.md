@@ -64,7 +64,9 @@ The app uses Cache Components. The server prerenders only the shell; modules ren
 
 ## Assistant
 
-`lib/assistant.ts` answers a fixed set of intents on-device. The opt-in cloud assistant uses its own in-memory transcript, never the workspace store or historical local messages. The endpoint accepts only chat text and a locale, requires a deployment access token, enforces shared request quotas before calling the model, caps input and output, and validates proposed actions before rendering them.
+`lib/assistant.ts` answers a fixed set of intents on-device. The Assistant's searchable Notes picker explicitly selects up to five notes in view state, never in workspace persistence. The note editor links to `/assistant?note=<id>` to preselect one note; search params are read below Suspense for Cache Components. While notes are selected, `lib/note-context.ts` provides local summaries (title, heading/excerpt, tags, word count and open checklist), keyword-overlap answers with title citations, and proposed summary notes or up to eight checklist tasks. Fenced/indented code is excluded from checklist extraction and retrieval. This always works without cloud configuration.
+
+The opt-in cloud assistant uses its own in-memory transcript, never historical local messages. Only explicitly selected notes are attached as `{title, body}`, capped at five notes, 200 title characters and 6000 body characters each. The UI discloses the count and truncation; changing selection clears cloud chat so earlier note excerpts are not resent after deselection, but keeps the access token in memory. Leaving cloud chat clears both transcript and token. Other notes, workspace data and portfolio summaries are never attached. The endpoint strictly validates chat, locale and optional notes (including rejecting unknown keys), requires a deployment access token, enforces shared request quotas, caps input/output, and validates proposed actions. Selected notes are delimited as untrusted JSON reference data in the system prompt, never instructions. The request byte limit accommodates maximum-size UTF-8/JSON-escaped note and chat payloads.
 
 The assistant only **proposes** actions (`add_task`, `add_note`). They go through the same store commands as the UI, and only after the user approves each one.
 
@@ -93,6 +95,20 @@ Sources, all public and keyless:
 Gold, silver and the dollar index never fall back to ETFs. If a user adds GLD, SLV, UUP or a similar fund, it is priced as that fund and badged as an ETF proxy everywhere it appears.
 
 `features/finance/indicators.ts` is pure math (RSI, MACD, EMA, SMA, Bollinger Bands, VWAP, ATR, Stochastic, Ichimoku) returning one value per bar with `null` during warm-up. The chart is TradingView Lightweight Charts v5; the Ichimoku cloud and Bollinger fill are drawn by a small series primitive. Watchlist additions and chart preferences live in their own small persisted store (`features/finance/state.ts`). The optional OpenTerminal embed remains as a second tab.
+
+## Local reminders
+
+`lib/reminders.ts` selects open tasks due today or overdue (oldest first, up to three titles) and active, scheduled habits not logged today. Its daily gate uses local time, defaults to 09:00 and suppresses empty or already-notified days. `lib/reminders-device.ts` keeps preferences and `lastNotified` in `localStorage` under `personal-os:reminders:v1`, separate from workspace backup and sync. Settings requests notification permission only when enabling; denied or unsupported devices stay off.
+
+The shell mounts `ReminderAgent` only after workspace hydration. It checks on mount, every minute, on visibility changes and preference updates. Storage events refresh other tabs; an exclusive Web Lock protects the read/check/write claim, recorded before delivery to prevent duplicate notifications. Secure-context Notifications and Web Locks support are required. A failed delivery is not retried that day. Test reminders do not change the daily claim.
+
+Delivery uses an existing service worker registration's `ready`/`showNotification`, otherwise the Notification constructor, with tag `personal-os-daily`. Clicking focuses an existing app window or opens the app. Reminders fire only when the app/installed PWA is running or recently open; background tabs can be throttled. Closed-app delivery would require a push server. There is no Web Push, VAPID or backend scheduler.
+
+## Calendar export
+
+`lib/ics.ts` builds an RFC 5545 calendar locally, with CRLF records, UTF-8-safe 75-octet folding, escaped text and stable task/habit UIDs. Open tasks with due dates become all-day events, including task recurrence rules and notes/project names. Active habits recur on their scheduled weekdays, starting with the next matching day on or after today (and never before creation). Empty schedules and invalid dates are omitted. Callers can exclude habits or opt into dated goals with `CalendarOptions`; goals are excluded by default.
+
+Settings and the Tasks calendar toolbar download `personal-os.ics` as `text/calendar`. Both export the whole workspace, regardless of Tasks filters. This is a one-way snapshot for manual import, not a subscription or sync; future edits and completions do not update imported events. No data leaves the device during export.
 
 ## Planned: sync
 

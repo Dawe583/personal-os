@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
 import { Button, Card, EmptyState, Field, Input, ProgressBar, Segmented } from "@/components/ui/primitives";
+import { CalendarExportButton } from "@/components/ui/CalendarExportButton";
 import { PALETTE } from "@/lib/accents";
 import { addDays } from "@/lib/dates";
 import { useToday } from "@/lib/hooks";
@@ -190,6 +191,8 @@ export function TasksView() {
       title={activeProject?.name ?? (effective === "inbox" ? t("tasks.inbox") : t("nav.tasks"))}
       subtitle={`${openCount} ${plural(locale, openCount, [t("tasks.open.one"), t("tasks.open.few"), t("tasks.open.many")])}`}
       actions={
+        <>
+        {view === "calendar" && <CalendarExportButton />}
         <Segmented<View>
           label={t("tasks.view")}
           value={view}
@@ -201,6 +204,7 @@ export function TasksView() {
             { value: "calendar", label: <span className="hidden sm:inline">{t("tasks.view.calendar")}</span>, icon: <CalendarDots />, title: t("tasks.view.calendar") },
           ]}
         />
+        </>
       }
     >
       <div role="tablist" aria-label={t("tasks.projects")} className="scrollbar-none -mx-4 mb-2 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">

@@ -11,6 +11,7 @@ import { saveWorkspace, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Dock } from "./Dock";
 import { Sidebar } from "./Sidebar";
+import { ReminderAgent } from "./ReminderAgent";
 
 function OfflineStatus() {
   const online = useOnline();
@@ -103,6 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {hydrated && <FocusPillSpacer />}
       </main>
       {hydrated && <FocusPill />}
+      {hydrated && <ReminderAgent />}
       {hydrated && <Dock />}
     </>
   );
