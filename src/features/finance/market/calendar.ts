@@ -2,6 +2,7 @@ import { addDays } from "@/lib/dates";
 import { createCache, type MarketCache } from "./cache";
 import { KRAKEN_PAIRS, resolve } from "./instruments";
 import { getJson, toMarketError, type MarketDeps } from "./service";
+import { MarketFailure } from "./normalize";
 import type { MarketError } from "./types";
 
 /** Earnings and dividends for the user's tickers, and this week's U.S. and euro area releases, from Nasdaq's public calendar feeds. */
@@ -147,9 +148,28 @@ async function loadDividends(deps: MarketDeps, symbol: string): Promise<unknown>
   return dataOf(body) ? body : getJson(deps, url(first === "etf" ? "stocks" : "etf"), "Nasdaq dividends");
 }
 
-async function inBatches<T>(jobs: (() => Promise<T>)[], size: number): Promise<PromiseSettledResult<T>[]> {
+/** Leaves room under the route's 30-second limit, so whatever Nasdaq has answered by then is still returned. */
+export const CALENDAR_BUDGET_MS = 22_000;
+
+async function inBatches<T>(jobs: (() => Promise<T>)[], size: number, budgetMs: number): Promise<PromiseSettledResult<T>[]> {
+  const outOfTime = () => new MarketFailure("timeout", "Market calendar: out of time");
+  let expired = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      expired = true;
+      reject(outOfTime());
+    }, budgetMs);
+  });
+  deadline.catch(() => {});
   const out: PromiseSettledResult<T>[] = [];
-  for (let i = 0; i < jobs.length; i += size) out.push(...(await Promise.allSettled(jobs.slice(i, i + size).map((job) => job()))));
+  try {
+    for (let i = 0; i < jobs.length; i += size) {
+      out.push(...(await Promise.allSettled(jobs.slice(i, i + size).map((job) => (expired ? Promise.reject(outOfTime()) : Promise.race([job(), deadline]))))));
+    }
+  } finally {
+    clearTimeout(timer);
+  }
   return out;
 }
 
@@ -177,7 +197,7 @@ export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefa
       run: async () => parseEconomic((await cache.load(`cal:economic:${day}`, 3 * HOUR, DAY, () => getJson(deps, `https://api.nasdaq.com/api/calendar/economicevents?date=${day}`, "Nasdaq economic calendar"))).value, day),
     })),
   ];
-  const results = await inBatches(jobs.map((job) => job.run), 8);
+  const results = await inBatches(jobs.map((job) => job.run), 8, CALENDAR_BUDGET_MS);
   const events: CalendarEvent[] = [];
   const errors: CalendarResponse["errors"] = [];
   results.forEach((result, i) => {

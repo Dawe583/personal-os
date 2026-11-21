@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createCache } from "./cache";
-import { cleanText, companySymbols, getCalendar, parseDividends, releaseInstant, parseEarnings, parseEconomic, usDate } from "./calendar";
+import { CALENDAR_BUDGET_MS, cleanText, companySymbols, getCalendar, parseDividends, releaseInstant, parseEarnings, parseEconomic, usDate } from "./calendar";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 const earningsBody = (announcement: string, reportText = "") => ({ data: { announcement, reportText } });
@@ -113,6 +113,21 @@ describe("getCalendar", () => {
     const at = Date.parse("2026-10-29T04:30:00Z");
     await getCalendar([], { now: () => at, cache: createCache(() => at), fetch: (async (input: RequestInfo | URL) => { calls.push(String(input)); return json({ data: { rows: [] } }); }) as typeof fetch });
     expect(new Set(calls.map((u) => u.slice(-10))).size).toBe(7);
+  });
+
+  it("returns what Nasdaq answered when another lookup outlasts the time budget", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { deps: d } = deps((url) => (url.includes("/analyst/AAPL/") ? (new Promise<Response>(() => {}) as unknown as Response) : url.includes("/dividends") ? json(dividendsBody) : json({ data: { rows: [] } })));
+      const pending = getCalendar(["AAPL"], d);
+      await vi.advanceTimersByTimeAsync(CALENDAR_BUDGET_MS);
+      const res = await pending;
+      expect(res.events.map((e) => e.kind)).toEqual(["exDividend", "dividendPayment"]);
+      // The hung lookup holds up the first batch, so the last economic day is never started.
+      expect(res.errors.map((e) => [e.id, e.code])).toEqual([["earnings:AAPL", "timeout"], ["economic:2026-11-30", "timeout"]]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("asks Nasdaq as a browser would, since it stalls other clients", async () => {
