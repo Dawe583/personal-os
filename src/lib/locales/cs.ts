@@ -736,7 +736,7 @@ export const cs: Record<MessageKey, string> = {
   "settings.export": "Záloha",
   "calendar.export": "Export kalendáře (.ics)",
   "reminders.title": "Připomínky",
-  "reminders.hint": "Jedna denní připomínka úkolů s termínem a nesplněných návyků na tomto zařízení. Aplikace musí běžet nebo být nedávno otevřená; po zavření není doručení zaručeno.",
+  "reminders.hint": "Jedna denní připomínka úkolů s termínem a nesplněných návyků a k tomu připomínka v čas každého úkolu s časem, na tomto zařízení. Aplikace musí běžet nebo být nedávno otevřená; po zavření není doručení zaručeno.",
   "reminders.enabled": "Denní připomínka",
   "reminders.time": "Místní čas",
   "reminders.test": "Poslat zkušební připomínku",

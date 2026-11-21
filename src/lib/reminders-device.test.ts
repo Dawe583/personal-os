@@ -99,4 +99,18 @@ describe("device reminders", () => {
     expect(reminderBody({ taskCount: 1, taskTitles: ["Plan"], habitCount: 2, habitTitles: ["Walk", "Read"] }, "cs")).toBe("Úkoly s dnešním nebo prošlým termínem: 1 — Plan\nNávyky ke splnění: 2 — Walk, Read");
     expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [] }, "en")).toBe("");
   });
+
+  it("announces a timed task once, alongside the daily reminder", async () => {
+    saveReminderPreferences({ enabled: true });
+    workspace.tasks.push({ id: "m", title: "Meeting", status: "todo", due: "2026-02-02", order: 1, time: "09:30" } as never);
+    try {
+      await checkDailyReminder();
+      await checkDailyReminder();
+      expect(showNotification).toHaveBeenCalledTimes(2);
+      expect(showNotification).toHaveBeenCalledWith("Reminders", expect.objectContaining({ tag: "personal-os-task", body: "09:30 Meeting" }));
+      expect(JSON.parse(storage.get(REMINDERS_KEY)!)).toMatchObject({ lastNotified: "2026-02-02", notifiedTasks: ["m@2026-02-02T09:30"] });
+    } finally {
+      workspace.tasks.pop();
+    }
+  });
 });

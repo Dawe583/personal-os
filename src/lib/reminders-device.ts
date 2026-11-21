@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { dayKey } from "./dates";
 import { translate } from "./i18n";
-import { DEFAULT_REMINDERS, isDailyReminderDue, reminderContent, validReminderTime, type ReminderContent, type ReminderPreferences } from "./reminders";
+import { DEFAULT_REMINDERS, dueTaskReminders, isDailyReminderDue, reminderContent, taskReminderKey, validReminderTime, type ReminderContent, type ReminderPreferences } from "./reminders";
 import { useStore } from "./store";
 import type { Locale } from "./types";
 
@@ -18,6 +18,7 @@ function readPreferences(): ReminderPreferences {
     enabled: value?.enabled === true,
     time: typeof value?.time === "string" && validReminderTime(value.time) ? value.time : DEFAULT_REMINDERS.time,
     lastNotified: typeof value?.lastNotified === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.lastNotified) ? value.lastNotified : undefined,
+    ...(Array.isArray(value?.notifiedTasks) ? { notifiedTasks: value.notifiedTasks.filter((key: unknown) => typeof key === "string").slice(-200) } : {}),
   };
 }
 
@@ -49,9 +50,9 @@ export function reminderBody(content: ReminderContent, locale: Locale): string {
   return parts.join("\n");
 }
 
-export async function showReminder(body: string, locale: Locale): Promise<void> {
+export async function showReminder(body: string, locale: Locale, tag = "personal-os-daily"): Promise<void> {
   const title = translate(locale, "reminders.title");
-  const options = { body, tag: "personal-os-daily", data: { url: "/" } };
+  const options = { body, tag, data: { url: "/" } };
   if ("serviceWorker" in navigator) {
     const existing = await navigator.serviceWorker.getRegistration();
     if (existing) {
@@ -73,10 +74,16 @@ export async function checkDailyReminder(): Promise<void> {
     const today = dayKey(now);
     const prefs = readPreferences();
     const content = reminderContent(workspace.tasks, workspace.habits, today);
-    if (!isDailyReminderDue(prefs, today, now, content)) return;
-    const next = { ...prefs, lastNotified: today };
+    const daily = isDailyReminderDue(prefs, today, now, content);
+    const timed = dueTaskReminders(prefs, workspace.tasks, today, now);
+    if (!daily && timed.length === 0) return;
+    const next: ReminderPreferences = { ...prefs, ...(daily ? { lastNotified: today } : {}) };
+    if (timed.length) next.notifiedTasks = [...(prefs.notifiedTasks ?? []).filter((key) => key.includes(`@${today}T`)), ...timed.map(taskReminderKey)];
+    // Claimed before delivery, so another tab cannot announce the same reminder.
     localStorage.setItem(REMINDERS_KEY, JSON.stringify(next));
     useReminders.setState(next, true);
-    await showReminder(reminderBody(content, workspace.settings.locale), workspace.settings.locale);
+    const locale = workspace.settings.locale;
+    if (timed.length) await showReminder(timed.map((task) => `${task.time} ${task.title}`).join("\n"), locale, "personal-os-task");
+    if (daily) await showReminder(reminderBody(content, locale), locale);
   });
 }
