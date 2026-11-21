@@ -101,7 +101,9 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === "string";
 const isDate = (v: unknown): v is string => isStr(v) && !Number.isNaN(Date.parse(v));
-const isDay = (v: unknown): v is string => isStr(v) && DAY.test(v) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
+const isDay = (v: unknown): v is string => isStr(v) && DAY.test(v);
+/** A day that exists on the calendar; subscription renewals are projected from it. */
+const isRealDay = (v: unknown): v is string => isDay(v) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const optional = (v: unknown, check: (v: unknown) => boolean) => v === undefined || v === null || check(v);
 const oneOf = <T>(values: readonly T[]) => (v: unknown): v is T => values.includes(v as T);
@@ -286,7 +288,7 @@ const subscription = (s: Obj, at: string): Subscription => {
   expectField(isNum(s.amount) && s.amount >= 0, `${at}.amount`);
   expectField(isStr(s.currency) && /^[A-Z]{3}$/.test(s.currency), `${at}.currency`);
   expectField(CYCLES.includes(s.cycle as BillingCycle), `${at}.cycle`);
-  expectField(isDay(s.next), `${at}.next`);
+  expectField(isRealDay(s.next), `${at}.next`);
   expectField(optional(s.categoryId, isStr), `${at}.categoryId`);
   expectField(optional(s.url, isStr), `${at}.url`);
   expectField(optional(s.cancelled, (v) => typeof v === "boolean"), `${at}.cancelled`);

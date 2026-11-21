@@ -279,6 +279,12 @@ describe("budget backups", () => {
     expect(parseBackup(JSON.stringify({ app: "personal-os", version: 5, exportedAt: NOW.toISOString(), data: { ...emptyData(), budget: v5 } })).data.budget.subscriptions).toEqual([]);
   });
 
+  it("still restores an impossible task date while refusing it as a renewal date", () => {
+    const data = budgetData();
+    data.tasks = [{ ...seedData().tasks[0], due: "2026-02-30" }];
+    expect(parseBackup(JSON.stringify(createBackup(data, NOW))).data.tasks[0].due).toBe("2026-02-30");
+  });
+
   it.each([
     ["currency", (d: ReturnType<typeof budgetData>) => { d.budget.currency = "euro"; }, "budget.currency"],
     ["amount", (d: ReturnType<typeof budgetData>) => { d.budget.transactions[0].amount = "12" as never; }, "budget.transactions[0].amount"],
