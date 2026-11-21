@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+
+test("tracks a book to the finish, a read article and a flashcard review, and keeps them after reload", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-11-24T18:00:00Z") });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start empty" }).click();
+  await page.goto("/learning");
+
+  const books = page.getByTestId("learning-books");
+  await books.getByRole("button", { name: "Add book" }).click();
+  await books.getByLabel("Title").fill("Dune");
+  await books.getByLabel("Author").fill("Frank Herbert");
+  await books.getByLabel("Pages").fill("400");
+  await books.getByRole("button", { name: "Add", exact: true }).click();
+  const pageField = books.getByLabel("Current page of Dune");
+  await pageField.fill("120");
+  await pageField.press("Enter");
+  await books.getByRole("button", { name: "+10" }).click();
+  await expect(books).toContainText("p. 130 of 400");
+  await books.getByRole("button", { name: "Mark finished" }).click();
+  await books.getByRole("radio", { name: /Finished/ }).click();
+  await books.getByRole("button", { name: "Rate 4 of 5" }).click();
+  await expect(books.getByRole("button", { name: "Rate 4 of 5" })).toHaveAttribute("aria-pressed", "true");
+  const overview = page.getByTestId("learning-overview");
+  await expect(overview).toContainText("1 of 12 books");
+
+  const articles = page.getByTestId("learning-articles");
+  await articles.getByLabel("Link").fill("example.com/essay");
+  await articles.getByLabel("Title (optional)").fill("A good essay");
+  await articles.getByRole("button", { name: "Save article" }).click();
+  await expect(overview).toContainText("1 unread");
+  await articles.getByRole("checkbox", { name: "Mark as read" }).click();
+  await expect(overview).toContainText("0 unread");
+  await expect(overview).toContainText("1 read this month");
+
+  const cards = page.getByTestId("learning-cards");
+  await cards.getByLabel("Deck").fill("Spanish");
+  await cards.getByLabel("Front").fill("hola");
+  await cards.getByLabel("Back").fill("hello");
+  await cards.getByRole("button", { name: "Add card" }).click();
+  const review = page.getByTestId("learning-review");
+  await expect(review).toContainText("hola");
+  await review.getByRole("button", { name: "Show answer" }).last().click();
+  await review.getByRole("button", { name: /Again/ }).click();
+  // A card you forgot comes back in the same session.
+  await expect(review).toContainText("1 left");
+  await page.keyboard.press(" ");
+  await page.keyboard.press("3");
+  await expect(review).toContainText("All caught up");
+  await expect(overview).toContainText("2 reviewed today");
+
+  await page.reload();
+  await expect(page.getByTestId("learning-overview")).toContainText("1 of 12 books");
+  await expect(page.getByTestId("learning-review")).toContainText("All caught up");
+  await page.getByTestId("learning-books").getByRole("radio", { name: /Finished/ }).click();
+  await expect(page.getByTestId("learning-books")).toContainText("Dune");
+});
