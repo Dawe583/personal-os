@@ -50,6 +50,18 @@ describe("calendar parsing", () => {
     expect(parseDividends(body, "XLK").map((e) => e.amount)).toEqual(["$0.80 + $1.20", "$0.80 + $1.20"]);
   });
 
+  it("gives the headline payment only the amounts that have no payment date of their own", () => {
+    const body = { data: { exDividendDate: "12/15/2026", dividendPaymentDate: "12/20/2026", dividends: { rows: [
+      { exOrEffDate: "12/15/2026", amount: "$0.80" },
+      { exOrEffDate: "12/15/2026", amount: "$1.20", paymentDate: "12/28/2026" },
+    ] } } };
+    expect(parseDividends(body, "XLK").map((e) => [e.id, e.amount])).toEqual([
+      ["exDividend:XLK:2026-12-15", "$0.80 + $1.20"],
+      ["dividendPayment:XLK:2026-12-20", "$0.80"],
+      ["dividendPayment:XLK:2026-12-28", "$1.20"],
+    ]);
+  });
+
   it("reads an announced dividend from the rows while the headline still shows the last one", () => {
     const body = { data: { exDividendDate: "09/10/2026", dividendPaymentDate: "10/01/2026", dividends: { rows: [
       { exOrEffDate: "12/02/2026", amount: "$0.25", paymentDate: "12/23/2026" },
@@ -126,13 +138,13 @@ describe("getCalendar", () => {
   it("returns what Nasdaq answered when another lookup outlasts the time budget", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      const { deps: d } = deps((url) => (url.includes("/analyst/AAPL/") ? (new Promise<Response>(() => {}) as unknown as Response) : url.includes("/dividends") ? json(dividendsBody) : json({ data: { rows: [] } })));
+      const { deps: d } = deps((url) => (url.includes("/analyst/AAPL/") ? (new Promise<Response>(() => {}) as unknown as Response) : json(url.endsWith("2026-11-25") ? economicBody : { data: { rows: [] } })));
       const pending = getCalendar(["AAPL"], d);
       await vi.advanceTimersByTimeAsync(CALENDAR_BUDGET_MS);
       const res = await pending;
-      expect(res.events.map((e) => e.kind)).toEqual(["exDividend", "dividendPayment"]);
-      // The hung lookup holds up the first batch, so the last economic day is never started.
-      expect(res.errors.map((e) => [e.id, e.code])).toEqual([["earnings:AAPL", "timeout"], ["economic:2026-11-30", "timeout"]]);
+      expect(res.events.map((e) => e.kind)).toEqual(["economic", "economic"]);
+      // The hung lookup holds only its own slot, so the ticker's dividends are still fetched.
+      expect(res.errors.map((e) => [e.id, e.code])).toEqual([["earnings:AAPL", "timeout"]]);
     } finally {
       vi.useRealTimers();
     }

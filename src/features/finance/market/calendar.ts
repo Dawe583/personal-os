@@ -108,7 +108,9 @@ export function parseDividends(body: unknown, symbol: string): CalendarEvent[] {
   const exDate = usDate(data.exDividendDate);
   const payDate = usDate(data.dividendPaymentDate);
   if (exDate && !events.has(`exDividend:${symbol}:${exDate}`)) add("exDividend", exDate, undefined);
-  if (payDate && !events.has(`dividendPayment:${symbol}:${payDate}`)) add("dividendPayment", payDate, exDate && events.get(`exDividend:${symbol}:${exDate}`)?.amount);
+  // The headline payment belongs to the headline ex-date's distributions that carry no payment date of their own.
+  const undated = rows.filter((row) => !usDate(row.paymentDate) && exDate && usDate(row.exOrEffDate) === exDate).map((row) => cleanText(row.amount)).filter(Boolean).join(" + ");
+  if (payDate && !events.has(`dividendPayment:${symbol}:${payDate}`)) add("dividendPayment", payDate, undated || undefined);
   return [...events.values()].sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
 }
 
@@ -159,7 +161,8 @@ async function loadDividends(deps: MarketDeps, symbol: string): Promise<unknown>
 /** Leaves room under the route's 30-second limit, so whatever Nasdaq has answered by then is still returned. */
 export const CALENDAR_BUDGET_MS = 22_000;
 
-async function inBatches<T>(jobs: (() => Promise<T>)[], size: number, budgetMs: number): Promise<PromiseSettledResult<T>[]> {
+/** Runs at most `size` jobs at a time, starting the next as soon as any finishes, so one slow lookup holds up only its own slot. */
+async function withinBudget<T>(jobs: (() => Promise<T>)[], size: number, budgetMs: number): Promise<PromiseSettledResult<T>[]> {
   const outOfTime = () => new MarketFailure("timeout", "Market calendar: out of time");
   let expired = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -170,11 +173,21 @@ async function inBatches<T>(jobs: (() => Promise<T>)[], size: number, budgetMs: 
     }, budgetMs);
   });
   deadline.catch(() => {});
-  const out: PromiseSettledResult<T>[] = [];
-  try {
-    for (let i = 0; i < jobs.length; i += size) {
-      out.push(...(await Promise.allSettled(jobs.slice(i, i + size).map((job) => (expired ? Promise.reject(outOfTime()) : Promise.race([job(), deadline]))))));
+  const out: PromiseSettledResult<T>[] = new Array(jobs.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const i = next++;
+      try {
+        if (expired) throw outOfTime();
+        out[i] = { status: "fulfilled", value: await Promise.race([jobs[i](), deadline]) };
+      } catch (reason) {
+        out[i] = { status: "rejected", reason };
+      }
     }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(size, jobs.length) }, worker));
   } finally {
     clearTimeout(timer);
   }
@@ -189,6 +202,11 @@ export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefa
   const days = Array.from({ length: ECONOMIC_DAYS }, (_, i) => addDays(today, i + 1));
   const enc = encodeURIComponent;
   const jobs: { id: string; run: () => Promise<CalendarEvent[]> }[] = [
+    // Economic days go first: they are shared by every user, so usually cached, and a slow ticker must not crowd them out.
+    ...days.map((day) => ({
+      id: `economic:${addDays(day, -1)}`,
+      run: async () => parseEconomic((await cache.load(`cal:economic:${day}`, 3 * HOUR, DAY, () => getJson(deps, `https://api.nasdaq.com/api/calendar/economicevents?date=${day}`, "Nasdaq economic calendar"))).value, day),
+    })),
     ...symbols.flatMap((symbol) => [
       {
         id: `earnings:${symbol}`,
@@ -200,12 +218,8 @@ export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefa
       },
       { id: `dividends:${symbol}`, run: async () => parseDividends((await cache.load(`cal:dividends:${symbol}`, 6 * HOUR, 2 * DAY, () => loadDividends(deps, symbol))).value, symbol) },
     ]),
-    ...days.map((day) => ({
-      id: `economic:${addDays(day, -1)}`,
-      run: async () => parseEconomic((await cache.load(`cal:economic:${day}`, 3 * HOUR, DAY, () => getJson(deps, `https://api.nasdaq.com/api/calendar/economicevents?date=${day}`, "Nasdaq economic calendar"))).value, day),
-    })),
   ];
-  const results = await inBatches(jobs.map((job) => job.run), 8, CALENDAR_BUDGET_MS);
+  const results = await withinBudget(jobs.map((job) => job.run), 8, CALENDAR_BUDGET_MS);
   const events: CalendarEvent[] = [];
   const errors: CalendarResponse["errors"] = [];
   results.forEach((result, i) => {
