@@ -78,13 +78,18 @@ export function TaskRow({
   const toggle = useToggleTask();
   const done = task.status === "done";
   const focused = task.focus === today;
+  const canFocus = showFocus && (!done || focused);
   const progress = subtaskProgress(task);
   const [expanded, setExpanded] = useState(false);
   const checklistId = useId();
 
   return (
     <div className={cn("group/row rounded-xl transition-colors hover:bg-fill", className)}>
-      <div className="flex min-h-12 items-center gap-3 px-2.5 py-2">
+      <div className={cn(
+        "min-h-12 gap-3 px-2.5 py-2",
+        stacked ? "grid items-start gap-x-2 gap-y-1" : "flex items-center",
+        stacked && (canFocus ? "grid-cols-[22px_minmax(0,1fr)_32px]" : "grid-cols-[22px_minmax(0,1fr)]"),
+      )}>
         <CheckCircle checked={done} onChange={() => toggle(task)} label={done ? t("tasks.markTodo") : t("tasks.markDone")} color={task.priority >= 2 ? PRIORITY_COLOR[task.priority] : undefined} />
         <button type="button" onClick={() => openTask(task.id)} className={cn("flex min-w-0 flex-1 flex-col items-start gap-1 text-left", !stacked && "sm:flex-row sm:items-center sm:gap-3")}>
           <span className={cn("min-w-0 max-w-full flex-1 text-[14.5px] leading-snug wrap-anywhere", !stacked && "sm:truncate", done && "text-fg-subtle line-through decoration-fg-subtle/50")}>{task.title}</span>
@@ -103,13 +108,13 @@ export function TaskRow({
             aria-label={expanded ? t("tasks.subtasksHide") : t("tasks.subtasksShow")}
             title={expanded ? t("tasks.subtasksHide") : t("tasks.subtasksShow")}
             onClick={() => setExpanded((v) => !v)}
-            className={cn("flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11.5px] font-medium text-fg-muted transition-colors hover:bg-fill-strong hover:text-fg", expanded && "bg-fill-strong text-fg")}
+            className={cn("flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11.5px] font-medium text-fg-muted transition-colors hover:bg-fill-strong hover:text-fg", stacked && "col-start-2 row-start-2 justify-self-start", expanded && "bg-fill-strong text-fg")}
           >
             <SubtaskCount task={task} />
             <CaretDown className={cn("size-3 transition-transform", expanded && "rotate-180")} />
           </button>
         )}
-        {showFocus && (!done || focused) && (
+        {canFocus && (
           <button
             type="button"
             aria-pressed={focused}
@@ -120,6 +125,7 @@ export function TaskRow({
             }}
             className={cn(
               "grid size-8 shrink-0 place-items-center rounded-lg transition-[opacity,color] hover:bg-fill-strong",
+              stacked && "col-start-3 row-start-1",
               focused ? "text-warning" : "text-fg-subtle opacity-100 hover:text-fg sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100",
             )}
           >

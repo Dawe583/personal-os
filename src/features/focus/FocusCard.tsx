@@ -151,7 +151,7 @@ export function FocusCard({ className }: { className?: string }) {
             {day.minutes > 0 && <span className="tabular text-fg-subtle"> · {t("focus.minutes", { n: day.minutes })}</span>}
           </span>
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {status === "running" ? (
             <Button variant="glass" onClick={timer.pause} className="min-w-28">
               <Pause weight="fill" />

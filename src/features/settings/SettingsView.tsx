@@ -159,7 +159,7 @@ export function SettingsView() {
         <Card>
           <CardHeader icon={<Database />} title={t("settings.data")} />
           <Row label={t("settings.export")} hint={t("settings.exportHint")}>
-            <div className="flex gap-2">
+            <div className="flex max-w-full flex-wrap gap-2">
               <Button onClick={exportData}>
                 <DownloadSimple />
                 {t("settings.exportButton")}
