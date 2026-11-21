@@ -8,12 +8,12 @@ export const nextMonday = (day: DayKey) => addDays(mondayOf(day), 7);
 export const reviewTag = (day: DayKey) => `weekly-review-${mondayOf(day)}`;
 export const isReviewTag = (tag: string) => /^weekly-review-\d{4}-\d{2}-\d{2}$/.test(tag);
 
-export function reviewSnapshot(tasks: Task[], habits: Habit[], history: FocusHistory, today: DayKey) {
+export function reviewSnapshot(tasks: Task[], habits: Habit[], log: FocusHistory["log"], today: DayKey) {
   const window = reviewWindow(today);
   const completed = tasks.filter((task) => task.status === "done" && task.completedAt && window.includes(dayKey(new Date(task.completedAt))));
   const habitPercent = Math.round(completionRate(habits.filter((habit) => !habit.archived), window) * 100);
   const focus = window.reduce((total, day) => {
-    const entry = sessionsOn(history, day);
+    const entry = sessionsOn({ log }, day);
     return { sessions: total.sessions + entry.sessions, minutes: total.minutes + entry.minutes };
   }, { sessions: 0, minutes: 0 });
   return { completed, habitPercent, focus, from: window[0], through: today };

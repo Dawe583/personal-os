@@ -22,6 +22,7 @@ import { completedPerDay, focusTasks, MAX_FOCUS, suggestNext, unfinishedToday } 
 import { formatLongDate, formatRelativeTime, formatWeekday } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
+import { navigateOffline } from "@/lib/pwa";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,7 @@ export function TodayView() {
   const goals = useStore((s) => s.goals);
   const name = useStore((s) => s.settings.name);
   const focusLog = useFocus((s) => s.log);
+  const review = reviewSnapshot(tasks, habits, focusLog, today);
   const { toggleHabit, toggleFocus } = useStore.getState();
   const { openNote, openCapture } = useUI.getState();
   const showNote = (kind: "daily" | "reflection") => {
@@ -55,8 +57,7 @@ export function TodayView() {
     if (existing) openNote(note.id);
     else startNote(note.id);
     const url = `/notes#note=${encodeURIComponent(note.id)}${existing ? "" : "&edit=1"}`;
-    if (navigator.onLine) router.push(url);
-    else window.location.assign(url);
+    if (!navigateOffline(url)) router.push(url);
   };
   const startTaskFocus = (id: string) => {
     if (!useFocus.getState().startTask(id)) {
@@ -94,7 +95,6 @@ export function TodayView() {
       rate: active.some((h) => isScheduled(h, d.day)) ? Math.round(completionRate(active, [d.day]) * 100) : null,
     }));
   }, [tasks, habits, today, locale]);
-  const review = useMemo(() => reviewSnapshot(tasks, habits, { log: focusLog }, today), [tasks, habits, focusLog, today]);
   const topStreak = Math.max(0, ...habits.map((h) => currentStreak(h, today)));
   const recentNotes = useMemo(() => [...notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4), [notes]);
   const brief = useMemo(() => dailyBrief({ tasks, habits, goals, notes }, today, locale), [tasks, habits, goals, notes, today, locale]);
