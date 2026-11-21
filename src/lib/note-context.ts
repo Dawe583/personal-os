@@ -1,3 +1,7 @@
+import type { Nodes } from "mdast";
+import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
 import type { AssistantReply } from "./assistant";
 import type { Locale, Note } from "./types";
 
@@ -7,49 +11,52 @@ const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "
 const STOP_WORDS = new Set("a an the is are was were be to of in on for and or with what which how do does about please me my i it this that from can you je jsou byl byla byt na do od pro nebo se si co jak kde kdy kdo o ve v s z ze mi muj moje prosim poznamky notes note selected vybrane".split(" "));
 const keywords = (value: string) => new Set((normalize(value).match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => word.length > 1 && !STOP_WORDS.has(word)));
 
-function contentLines(body: string): string[] {
-  let fence: { character: string; length: number; indent: number } | undefined;
-  let listIndent: number | undefined;
-  const lines: string[] = [];
-  for (const line of body.split(/\r?\n/)) {
-    const indent = line.match(/^\s*/)![0].replace(/\t/g, "    ").length;
-    const marker = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
-    if (fence) {
-      if (marker && indent >= fence.indent && indent <= fence.indent + 3
-        && marker[1][0] === fence.character && marker[1].length >= fence.length && !marker[2].trim()) fence = undefined;
-      continue;
+const parser = unified().use(remarkParse).use(remarkGfm).freeze();
+
+function nodeText(node: Nodes): string {
+  if (node.type === "code" || node.type === "inlineCode" || node.type === "break") return " ";
+  if (node.type === "text") return node.value;
+  return "children" in node ? node.children.map(nodeText).join("") : "";
+}
+
+function parseContent(body: string) {
+  let heading: string | undefined;
+  const paragraphs: string[] = [];
+  const blocks: string[] = [];
+  const checklist: string[] = [];
+  const visit = (node: Nodes, inChecklist = false) => {
+    if (node.type === "code" || node.type === "inlineCode") return;
+    if (node.type === "heading" || node.type === "paragraph" || node.type === "tableCell") {
+      const text = nodeText(node).replace(/\s+/g, " ").trim();
+      if (text) {
+        blocks.push(text);
+        if (node.type === "heading") heading ??= text;
+        if (node.type === "paragraph" && !inChecklist) paragraphs.push(text);
+      }
     }
-    if (marker && (indent <= 3 || (listIndent !== undefined && indent > listIndent))) {
-      if (listIndent !== undefined && indent <= listIndent) listIndent = undefined;
-      fence = { character: marker[1][0], length: marker[1].length, indent: indent <= 3 ? 0 : indent };
-      continue;
+    if (node.type === "listItem" && node.checked === false) {
+      const paragraph = node.children.find((child) => child.type === "paragraph");
+      const text = paragraph ? nodeText(paragraph).replace(/\s+/g, " ").trim() : "";
+      if (text) checklist.push(text);
     }
-    const listItem = /^\s*(?:[-*+]|\d+[.)])\s+/.test(line);
-    if (listItem && (indent < 4 || (listIndent !== undefined && indent > listIndent))) {
-      listIndent = Math.min(listIndent ?? indent, indent);
-      lines.push(line);
-    } else {
-      if (line.trim() && listIndent !== undefined && indent <= listIndent) listIndent = undefined;
-      if (indent < 4) lines.push(line);
+    if ("children" in node) {
+      const checkedItem = node.type === "listItem" && typeof node.checked === "boolean";
+      for (const child of node.children) visit(child, inChecklist || checkedItem);
     }
-  }
-  return lines;
+  };
+  visit(parser.parse(body));
+  return { heading, paragraphs, blocks, checklist };
 }
 
 export function inspectNote(note: ContextNote) {
-  const lines = contentLines(note.body);
-  const heading = lines.find((line) => /^ {0,3}#{1,6}\s+/.test(line))?.replace(/^\s*#{1,6}\s+/, "").replace(/\s+#+\s*$/, "").trim();
-  const prose = lines.filter((line) => !/^\s*(#{1,6}\s|[-*+]\s\[[ xX]\])/.test(line)).join("\n");
+  const { heading, paragraphs, blocks, checklist } = parseContent(note.body);
   return {
     title: note.title,
     heading,
-    excerpt: prose.split(/(?<=[.!?])\s+|\n+/u).map((line) => line.trim()).filter(Boolean).slice(0, 2).join(" "),
+    excerpt: paragraphs.flatMap((paragraph) => paragraph.split(/(?<=[.!?])\s+/u)).slice(0, 2).join(" "),
     tags: [...note.tags],
-    wordCount: (lines.join(" ").match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []).length,
-    checklist: lines.flatMap((line) => {
-      const match = line.match(/^\s*[-*+]\s+\[ \]\s+(.+?)\s*$/);
-      return match ? [match[1]] : [];
-    }),
+    wordCount: (blocks.join(" ").match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []).length,
+    checklist,
   };
 }
 
@@ -70,7 +77,7 @@ export function summarizeNotes(notes: ContextNote[], locale: Locale): string {
 
 export function answerFromNotes(notes: ContextNote[], question: string, locale: Locale): string {
   const query = keywords(question);
-  const ranked = notes.slice(0, NOTE_CONTEXT_LIMIT).flatMap((note) => contentLines(note.body).flatMap((line) => line.split(/(?<=[.!?])\s+/u)).map((line) => {
+  const ranked = notes.slice(0, NOTE_CONTEXT_LIMIT).flatMap((note) => parseContent(note.body).blocks.flatMap((line) => line.split(/(?<=[.!?])\s+/u)).map((line) => {
     const words = keywords(line);
     return { title: note.title, line: line.trim(), score: [...query].filter((word) => words.has(word)).length };
   })).filter((item) => item.score > 0 && item.line).sort((a, b) => b.score - a.score).slice(0, 3);

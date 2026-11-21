@@ -22,7 +22,7 @@ describe("selected note context", () => {
   });
 
   it("keeps nested checklist items in summaries and task proposals but excludes fenced code", () => {
-    const nested = { ...note, body: "- Project\n    - [ ] Nested task\n        - [ ] Deeper task\n    - [x] Finished\n    ```md\n    - [ ] Fenced task\n    ```\n    - [ ] After code\n1. Next project\n\t- [ ] Tabbed task\n\nParagraph\n    - [ ] Standalone indented code" };
+    const nested = { ...note, body: "- Project\n    - [ ] Nested task\n        - [ ] Deeper task\n    - [x] Finished\n    ```md\n    - [ ] Fenced task\n    ```\n    - [ ] After code\n1. Next project\n\t- [ ] Tabbed task\n\nParagraph\n\n    - [ ] Standalone indented code" };
     const titles = ["Nested task", "Deeper task", "After code", "Tabbed task"];
     expect(inspectNote(nested).checklist).toEqual(titles);
     const summary = summarizeNotes([nested], "en");
@@ -45,6 +45,29 @@ describe("selected note context", () => {
     expect(inspectNote(nested).checklist).toEqual(["Visible task"]);
     expect(noteContextReply([nested], "Extract tasks", "en").actions).toEqual([{ type: "add_task", title: "Visible task" }]);
     expect(inspectNote({ ...note, body: "    ```\n- [ ] Visible task" }).checklist).toEqual(["Visible task"]);
+  });
+
+  it.each([[2, 4], [4, 2], [4, 5]])("closes a list fence opened at indent %i at valid content-relative indent %i", (opening, closing) => {
+    const fenced = { ...note, body: `- Project\n${" ".repeat(opening)}\`\`\`md\n    - [ ] Hidden code\n${" ".repeat(closing)}\`\`\`\n- [ ] Real task` };
+    expect(inspectNote(fenced).checklist).toEqual(["Real task"]);
+    expect(summarizeNotes([fenced], "en")).not.toContain("Hidden code");
+    expect(noteContextReply([fenced], "Extract tasks", "en").actions).toEqual([{ type: "add_task", title: "Real task" }]);
+  });
+
+  it("extracts Markdown text from GFM task paragraphs without nested tasks or inline code", () => {
+    const markdown = { ...note, body: "Heading **text** `headingSecret`\n===\n\nVisible **prose** with [links](https://example.com) and `inlineSecret`. Second sentence.\n\n- [ ] **Book** [venue](https://example.com) `taskSecret`\n\n  More details must not enter the task title.\n  - [ ] Nested task\n- [x] Finished task\n\n> 1. [ ] Quoted task\n\n- \\[ \\] Literal checkbox\n\n```\n- [ ] fencedSecret\n```\n\n    indentedSecret" };
+    const info = inspectNote(markdown);
+    expect(info.heading).toBe("Heading text");
+    expect(info.excerpt).toBe("Visible prose with links and . Second sentence.");
+    expect(info.checklist).toEqual(["Book venue", "Nested task", "Quoted task"]);
+    expect(noteContextReply([markdown], "Extract tasks", "en").actions).toEqual(info.checklist.map((title) => ({ type: "add_task", title })));
+    const summary = summarizeNotes([markdown], "en");
+    for (const secret of ["headingSecret", "inlineSecret", "taskSecret", "fencedSecret", "indentedSecret"]) {
+      expect(summary).not.toContain(secret);
+      expect(answerFromNotes([markdown], secret, "en")).toBe("Nothing found in the selected notes.");
+    }
+    expect(inspectNote({ ...note, body: "Hello `excluded words` world." }).wordCount).toBe(2);
+    expect(noteContextReply([{ ...note, body: "- [ ] `codeOnly`" }], "Extract tasks", "en").actions).toEqual([]);
   });
 
   it("retrieves by keyword overlap, case and diacritic insensitive, citing the title", () => {
