@@ -17,6 +17,17 @@ test("tracks a book to the finish, a read article and a flashcard review, and ke
   await pageField.press("Enter");
   await books.getByRole("button", { name: "+10" }).click();
   await expect(books).toContainText("p. 130 of 400");
+  // Progress saved in another tab is what +10 builds on.
+  const other = await page.context().newPage();
+  await other.goto("/learning");
+  const otherField = other.getByTestId("learning-books").getByLabel("Current page of Dune");
+  await otherField.fill("200");
+  await otherField.press("Enter");
+  await expect(books).toContainText("p. 200 of 400");
+  await expect(pageField).toHaveValue("200");
+  await other.close();
+  await books.getByRole("button", { name: "+10" }).click();
+  await expect(books).toContainText("p. 210 of 400");
   await books.getByRole("button", { name: "Mark finished" }).click();
   await books.getByRole("radio", { name: /Finished/ }).click();
   await books.getByRole("button", { name: "Rate 4 of 5" }).click();
@@ -40,6 +51,7 @@ test("tracks a book to the finish, a read article and a flashcard review, and ke
   await cards.getByRole("button", { name: "Add card" }).click();
   const review = page.getByTestId("learning-review");
   await expect(review).toContainText("hola");
+  await expect(review.getByRole("button", { name: "hola" })).toBeVisible();
   await review.getByRole("button", { name: "Show answer" }).last().click();
   await review.getByRole("button", { name: /Again/ }).click();
   // A card you forgot comes back in the same session.

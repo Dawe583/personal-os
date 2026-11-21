@@ -233,12 +233,17 @@ function PageProgress({ book }: { book: Book }) {
   const t = useT();
   const updateBook = useStore((s) => s.updateBook);
   const [draft, setDraft] = useState(String(book.page));
+  const [saved, setSaved] = useState(book.page);
+  if (saved !== book.page) {
+    setSaved(book.page);
+    setDraft(String(book.page));
+  }
   const commit = (text: string) => {
     const n = Number(text);
     if (text.trim() && Number.isFinite(n)) updateBook(book.id, { page: Math.round(n) });
   };
   const step = () => {
-    const next = Math.min(book.pages ?? Infinity, (Number(draft) || book.page) + 10);
+    const next = Math.min(book.pages ?? Infinity, book.page + 10);
     setDraft(String(next));
     commit(String(next));
   };
