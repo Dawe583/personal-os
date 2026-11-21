@@ -5,8 +5,9 @@ import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
-import { DEFAULT_SETTINGS, emptyBudget, emptyData, seedData } from "./seed";
-import type { AppData, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
+import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, seedData } from "./seed";
+import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
+import type { AppData, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
 
@@ -25,7 +26,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "settings"] as const;
 
 interface Actions {
   hydrate: () => Promise<void>;
@@ -90,6 +91,13 @@ interface Actions {
   saveDiaryEntry: (input: Pick<DiaryEntry, "date" | "mood" | "text">) => DiaryEntry;
   deleteDiaryEntry: (id: string) => void;
   restoreDiaryEntry: (entry: DiaryEntry) => void;
+  /** Sets or (with `null`) clears a day's sleep hours and weight. */
+  logHealth: (date: DayKey, patch: { sleep?: number | null; weight?: number | null }) => void;
+  /** Adds a workout, or returns undefined when the day already holds `MAX_WORKOUTS_PER_DAY`. */
+  addWorkout: (date: DayKey, input: Omit<Workout, "id">) => Workout | undefined;
+  removeWorkout: (date: DayKey, id: ID) => void;
+  restoreWorkout: (date: DayKey, workout: Workout) => void;
+  setHealthGoals: (patch: Partial<HealthGoals>) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -327,6 +335,32 @@ export const useStore = create<Store>()((set_, get_) => ({
   deleteDiaryEntry: (id) => set_((s) => ({ diary: s.diary.filter((e) => e.id !== id) })),
   // A page written for that day since the delete wins over the undo.
   restoreDiaryEntry: (entry) => set_((s) => (s.diary.some((e) => e.date === entry.date && e.id !== entry.id) ? {} : { diary: [...s.diary.filter((e) => e.id !== entry.id), entry].sort((a, b) => a.date.localeCompare(b.date)) })),
+  logHealth: (date, patch) => set_((s) => ({ health: { ...s.health, days: editHealthDay(s.health.days, date, (d) => {
+    const next = { ...d };
+    for (const key of ["sleep", "weight"] as const) {
+      if (patch[key] === null) delete next[key];
+      else if (patch[key] !== undefined) next[key] = patch[key];
+    }
+    return next;
+  }) } })),
+  addWorkout: (date, input) => {
+    if ((get_().health.days.find((d) => d.date === date)?.workouts.length ?? 0) >= MAX_WORKOUTS_PER_DAY) return undefined;
+    const workout: Workout = { id: uid(), kind: input.kind, minutes: Math.min(1440, Math.max(1, Math.round(input.minutes))) };
+    set_((s) => ({ health: { ...s.health, days: editHealthDay(s.health.days, date, (d) => ({ ...d, workouts: [...d.workouts, workout] })) } }));
+    return workout;
+  },
+  removeWorkout: (date, id) => set_((s) => ({ health: { ...s.health, days: editHealthDay(s.health.days, date, (d) => ({ ...d, workouts: d.workouts.filter((w) => w.id !== id) })) } })),
+  restoreWorkout: (date, workout) => set_((s) => ({ health: { ...s.health, days: editHealthDay(s.health.days, date, (d) => {
+    const others = d.workouts.filter((w) => w.id !== workout.id);
+    return others.length >= MAX_WORKOUTS_PER_DAY ? d : { ...d, workouts: [...others, workout] };
+  }) } })),
+  setHealthGoals: (patch) => set_((s) => {
+    const goals = { ...s.health.goals, ...patch };
+    goals.sleep = Math.min(24, Math.max(0.5, goals.sleep));
+    goals.activeMinutes = Math.min(MAX_ACTIVE_MINUTES, Math.max(0, Math.round(goals.activeMinutes)));
+    if (goals.weight !== undefined) goals.weight = Math.min(500, Math.max(20, goals.weight));
+    return { health: { ...s.health, goals } };
+  }),
   restoreTransaction: (transaction) => set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
 
   setSettings: (patch) => set_((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -400,8 +434,17 @@ function applySavedWorkspace(data: AppData, extra: Partial<Store> = {}) {
   }
 }
 
+/** Applies `change` to the log for `date`, creating it if needed and dropping it once it holds nothing. */
+function editHealthDay(days: HealthDay[], date: DayKey, change: (day: HealthDay) => HealthDay): HealthDay[] {
+  const current = days.find((d) => d.date === date) ?? { date, workouts: [], updatedAt: "" };
+  const next = { ...change(current), updatedAt: new Date().toISOString() };
+  const rest = days.filter((d) => d.date !== date);
+  const empty = next.sleep === undefined && next.weight === undefined && next.workouts.length === 0;
+  return (empty ? rest : [...rest, next]).sort((a, b) => a.date.localeCompare(b.date));
+}
+
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {

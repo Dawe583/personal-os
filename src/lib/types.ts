@@ -185,6 +185,43 @@ export interface DiaryEntry {
   updatedAt: string;
 }
 
+export const WORKOUT_KINDS = ["run", "walk", "ride", "swim", "strength", "yoga", "other"] as const;
+export type WorkoutKind = (typeof WORKOUT_KINDS)[number];
+
+export interface Workout {
+  id: ID;
+  kind: WorkoutKind;
+  minutes: number;
+}
+
+/** One health log per day; each measure is optional. `sleep` is hours slept the night before, `weight` kilograms. */
+export interface HealthDay {
+  date: DayKey;
+  sleep?: number;
+  weight?: number;
+  workouts: Workout[];
+  updatedAt: string;
+}
+
+/** Most workouts one day can hold; backups with more are rejected. */
+export const MAX_WORKOUTS_PER_DAY = 50;
+/** Highest weekly active-minutes goal: every minute of the week. */
+export const MAX_ACTIVE_MINUTES = 10_080;
+
+export interface HealthGoals {
+  /** Hours a night. */
+  sleep: number;
+  /** Active minutes over the last seven days. */
+  activeMinutes: number;
+  /** Target weight in kilograms. */
+  weight?: number;
+}
+
+export interface Health {
+  goals: HealthGoals;
+  days: HealthDay[];
+}
+
 export interface AppData {
   projects: Project[];
   tasks: Task[];
@@ -194,5 +231,6 @@ export interface AppData {
   chat: ChatMessage[];
   budget: Budget;
   diary: DiaryEntry[];
+  health: Health;
   settings: Settings;
 }
