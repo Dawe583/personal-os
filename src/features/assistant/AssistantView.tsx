@@ -166,11 +166,15 @@ function Composer({ input, setInput, send, disabled, maxLength }: {
 }
 
 function CloudChat({ notes }: { notes: Note[] }) {
+  const [access, setAccess] = useState("");
+  return <CloudConversation key={JSON.stringify(notes.map((note) => note.id))} notes={notes} access={access} setAccess={setAccess} />;
+}
+
+function CloudConversation({ notes, access, setAccess }: { notes: Note[]; access: string; setAccess: (value: string) => void }) {
   const t = useT();
   const locale = useLocale();
   const maskToken = globalThis.CSS?.supports("-webkit-text-security", "disc");
   const [input, setInput] = useState("");
-  const [access, setAccess] = useState("");
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"access" | "limit" | "failed">();
@@ -305,7 +309,7 @@ function AssistantContent({ preselectedId }: { preselectedId: string | null }) {
           </Button>
         )}
         <NotesContextPicker notes={notes} selected={selectedNotes} onChange={setSelectedIds} cloud={cloud} />
-        {cloud ? <CloudChat key={JSON.stringify(selectedNotes.map((note) => note.id))} notes={selectedNotes} /> : <>
+        {cloud ? <CloudChat notes={selectedNotes} /> : <>
         {chat.length === 0 && (
           <Card className="flex flex-col items-center gap-3 py-10 text-center">
             <div className="grid size-14 place-items-center rounded-[20px] bg-accent-soft text-accent-text">
