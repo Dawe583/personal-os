@@ -8,7 +8,7 @@ import { downloadDeviceBackup } from "@/lib/backup-device";
 import { useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
 import { useStore } from "@/lib/store";
-import { beginSync, confirmDeletes, resolveConflict, sendSignInEmail, signOut, syncConfigured, syncNow, useSync, verifySignInCode } from "@/lib/sync/client";
+import { beginSync, confirmDeletes, resolveConflict, restoreAside, sendSignInEmail, signOut, syncConfigured, syncNow, useSync, verifySignInCode } from "@/lib/sync/client";
 import type { Resolution } from "@/lib/sync/engine";
 import type { Conflict, RecordData, SyncKind } from "@/lib/sync/types";
 import { cn } from "@/lib/utils";
@@ -128,7 +128,8 @@ function label(data: RecordData | null): string {
 
 function Version({ heading, data, field }: { heading: string; data: RecordData | null; field: string }) {
   const t = useT();
-  const value = data && field !== "deleted" ? data[field] : undefined;
+  // Against a deletion, show what the surviving copy holds.
+  const value = !data ? undefined : field === "deleted" ? [label(data), data.body].filter((v) => typeof v === "string" && v).join("\n\n") : data[field];
   return (
     <div className="min-w-0 flex-1 rounded-xl border border-hairline bg-fill px-3 py-2">
       <p className="text-[11px] font-semibold tracking-[0.04em] text-fg-subtle uppercase">{heading}</p>
@@ -173,7 +174,7 @@ function ConflictItem({ conflict }: { conflict: Conflict }) {
 
 function Status() {
   const t = useT();
-  const { phase, pending, conflicts, heldDeletes, lastSyncedAt, email } = useSync();
+  const { phase, pending, conflicts, heldDeletes, lastSyncedAt, email, aside } = useSync();
   const locale = useStore((s) => s.settings.locale);
   const time = lastSyncedAt && new Date(lastSyncedAt).toLocaleString(locale === "cs" ? "cs-CZ" : "en-US", { dateStyle: "medium", timeStyle: "short" });
   const status: MessageKey = phase === "syncing" ? "sync.syncing" : phase === "offline" ? "sync.offline" : phase === "error" ? "sync.error" : pending ? "sync.pending" : "sync.upToDate";
@@ -184,6 +185,7 @@ function Status() {
           <p role="status" data-testid="sync-status" className={cn("flex items-center gap-1.5 text-sm", phase === "error" ? "text-danger" : "text-fg-muted")}>
             {phase === "offline" ? <WifiSlash className="size-4" /> : phase === "synced" && !pending ? <Check className="size-4 text-success" /> : <ArrowsClockwise className="size-4" />}
             {t(status, { count: pending })}
+            {pending > 0 && (phase === "offline" || phase === "error") && <span> · {t("sync.pending", { count: pending })}</span>}
           </p>
           <Button size="sm" onClick={() => void syncNow()} disabled={phase === "syncing"}>{t("sync.now")}</Button>
         </div>
@@ -195,6 +197,23 @@ function Status() {
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => void confirmDeletes(false)}>{t("sync.restoreDeleted")}</Button>
             <Button size="sm" variant="danger" onClick={() => void confirmDeletes(true)}>{t("sync.confirmDelete")}</Button>
+          </div>
+        </div>
+      ) : null}
+      {aside ? (
+        <div className="space-y-2 border-t border-hairline py-3.5" data-testid="sync-aside">
+          <p className="text-[13.5px]">{t("sync.aside", { count: aside })}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => void restoreAside(true)}>{t("sync.asideRestore")}</Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                if (window.confirm(t("sync.asideDiscardConfirm", { count: aside }))) void restoreAside(false);
+              }}
+            >
+              {t("sync.asideDiscard")}
+            </Button>
           </div>
         </div>
       ) : null}
