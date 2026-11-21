@@ -60,8 +60,8 @@ export function detectColumns(header: string[]): Columns | undefined {
   const names = header.map((h) => h.trim().toLowerCase());
   const find = (pattern: RegExp, skip: number[] = []) => names.findIndex((n, i) => !skip.includes(i) && pattern.test(n));
   const date = find(HEADERS.date);
-  // `Value date` is a date and `Amount (debit)` is unsigned money out, so neither is a signed amount.
-  const notAmount = names.flatMap((n, i) => (HEADERS.dateLike.test(n) || HEADERS.debit.test(n) || HEADERS.credit.test(n) ? [i] : []));
+  // `Value date` is a date and `Amount (debit)` is unsigned money out, so neither is a signed amount; `Amount (debit/credit)` is.
+  const notAmount = names.flatMap((n, i) => (HEADERS.dateLike.test(n) || HEADERS.debit.test(n) !== HEADERS.credit.test(n) ? [i] : []));
   const amount = find(HEADERS.amount, [date, ...notAmount]);
   const debit = amount < 0 ? find(HEADERS.debit, [date]) : -1;
   const credit = amount < 0 ? find(HEADERS.credit, [date, debit]) : -1;

@@ -53,6 +53,7 @@ describe("detectColumns", () => {
   it("gives up without a date or an amount", () => {
     expect(detectColumns(["Value date", "Booking date", "Amount", "Payee"])).toEqual({ date: 1, amount: 2, description: [3] });
     expect(detectColumns(["Date", "Value Date", "Amount (Debit)", "Amount (Credit)", "Payee"])).toEqual({ date: 0, debit: 2, credit: 3, description: [4] });
+    expect(detectColumns(["Date", "Amount (Debit/Credit)", "Payee"])).toEqual({ date: 0, amount: 1, description: [2] });
     expect(detectColumns(["Account", "Balance"])).toBeUndefined();
     expect(detectColumns(["Date", "Note"])).toBeUndefined();
   });
