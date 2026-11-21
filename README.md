@@ -48,6 +48,8 @@ Set this under **Project → Settings → Environment Variables** and redeploy i
 | Variable | Meaning |
 | --- | --- |
 | `NEXT_PUBLIC_DISABLE_SW` | Optional. `1` builds without the service worker, for hosts that cannot serve one. Leave unset on Vercel. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Optional. Supabase project URL; turns on sync between devices together with the key below. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Optional. The project's publishable (or legacy anon) key. Public by design; row-level security protects the data. |
 
 Cloud chat is off by default. To enable it, set the server-only variables in `.env.example`: an OpenAI-compatible API key and JSON-capable model supporting `max_completion_tokens`, a random access token (`openssl rand -hex 32`), and an [Upstash Redis REST URL and token](https://upstash.com/docs/redis/features/restapi). Use a dedicated Redis database and model key, and set a hard spending cap with the provider if supported. The endpoint limits authenticated traffic to five requests per UTC minute and a configurable daily quota (default 30 per UTC day); if the quota store is unavailable, it does not call the model. Remove older deployments if they still expose the original unprotected route.
 
@@ -61,7 +63,24 @@ Cloud chat is off by default. To enable it, set the server-only variables in `.e
 
 Workspace data and local assistant conversations stay in the browser. The workspace lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Financial summaries run on-device; live market requests still send ticker symbols, not positions or alerts. If configured, the separate **Cloud chat** mode sends only messages entered in that mode, recent cloud replies and the app language to the model provider. It never attaches the local chat or workspace. Leaving the mode discards its local transcript and access token, not any copies the provider retains.
 
-Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe. Sync across devices is on the roadmap.
+Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe.
+
+### Sync between devices (optional)
+
+Signing in under **Settings → Sync between devices** keeps projects, tasks and notes the same on a phone and a computer. Habits, goals, Focus, Finance, chat and settings stay on each device. Without an account, or offline, the app works exactly as before; changes wait on the device and go out when it is back online.
+
+- Each record syncs on its own. Edits to different records, or to different fields of the same task or note, combine. When the same field changed on both devices (for example the text of a note), Settings shows both versions and you choose this device's, the other device's, or both. Nothing is overwritten silently, and device clocks never decide.
+- Deletions are kept as tombstones, so a device that was offline cannot bring a deleted record back. Deleting more than ten records and at least half of them at once waits for your confirmation.
+- Before the first sync on a device you see how many records are on the device and in the account, and a backup downloads.
+
+Sync needs a Supabase project, which is a separate account (the free plan is enough for one person):
+
+1. Create a project at [supabase.com](https://supabase.com/dashboard), then apply the schema: `npx supabase link --project-ref <ref>` and `npx supabase db push` (or paste `supabase/migrations/*_sync.sql` into the SQL editor).
+2. Under **Authentication → URL Configuration**, set the Site URL to your deployment and add `https://<your-app>/settings` to the redirect URLs.
+3. Under **Authentication → Emails**, add `{{ .Token }}` to the Magic Link template (see `supabase/templates/magic_link.html`) so the email also carries a code for the installed phone app.
+4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Project Settings → API) in Vercel and redeploy.
+
+For local development, `npx supabase start` runs the same stack in Docker, with sign-in emails at http://127.0.0.1:54324; put its API URL and publishable key in `.env.local`.
 
 Price alerts are checked each time quotes refresh (every 20 seconds while the app is open on Today or Finance). They do not run in the background.
 

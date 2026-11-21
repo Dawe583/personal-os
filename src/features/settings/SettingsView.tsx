@@ -20,6 +20,7 @@ import type { AccentId, Locale, ThemeMode } from "@/lib/types";
 import type { MessageKey } from "@/lib/locales/en";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { SyncCard } from "./SyncCard";
 
 function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -153,6 +154,8 @@ export function SettingsView() {
             <WifiSlash className={cn("size-5", online ? "text-fg-subtle" : "text-warning")} />
           </Row>
         </Card>
+
+        <SyncCard />
 
         <Card>
           <CardHeader icon={<Database />} title={t("settings.data")} />

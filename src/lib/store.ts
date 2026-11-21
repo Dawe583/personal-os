@@ -435,6 +435,13 @@ async function pullFromStorage() {
   }
 }
 
+/** Saves this tab's edits and loads what another tab saved, so the workspace in memory is the one in storage. */
+export async function catchUpWithStorage(): Promise<boolean> {
+  if (!await saveWorkspace()) return false;
+  await pullFromStorage();
+  return !pending && !inFlight && !replacing && useStore.getState().saveStatus !== "conflict";
+}
+
 export function startPersistence(): () => void {
   const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(DB_KEY);
   announce = (stamp) => channel?.postMessage(stamp);
