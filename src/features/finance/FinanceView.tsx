@@ -48,7 +48,7 @@ export function FinanceView() {
         { value: "overview", label: t("finance.tab.overview"), icon: <Bank /> },
         { value: "embed", label: t("finance.tab.embed"), icon: <Browsers /> },
       ]}
-      className="max-sm:w-full"
+      className="max-sm:w-full max-[360px]:[&_svg]:hidden"
     />
   );
 
