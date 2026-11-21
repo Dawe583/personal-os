@@ -14,7 +14,7 @@ import {
   ListChecks as LListChecks, Minimize2, Minus as LMinus, Monitor, Moon as LMoon, MoreHorizontal,
   Notebook as LNotebook, NotebookPen, Palette as LPalette, PanelLeft, Pause as LPause, Pencil,
   Pin, Play as LPlay, Plug, Plus as LPlus, RefreshCw, Repeat as LRepeat, Rocket as LRocket, RotateCcw, Search,
-  Settings, Share, Smartphone, Sparkles, SquareArrowOutUpRight, SquareCheck, SquareCheckBig, SquareTerminal,
+  Settings, Share, Smartphone, Sparkles, Square, SquareArrowOutUpRight, SquareCheck, SquareCheckBig, SquareTerminal,
   Star as LStar, Sun as LSun, Sunrise, Target as LTarget, Timer as LTimer, Trash2, TrendingDown,
   TrendingUp, TriangleAlert, Trophy as LTrophy, Unlink, Upload, User as LUser, Users,
   Wallet as LWallet, Waypoints, WifiOff, Workflow, X as LX, ZoomIn, ZoomOut,
@@ -151,3 +151,4 @@ export const X = wrap(LX);
 export const ArrowsDownUp = wrap(ArrowUpDown);
 export const CurrencyDollar = wrap(DollarSign);
 export const TerminalWindow = wrap(SquareTerminal);
+export const Stop = wrap(Square);
