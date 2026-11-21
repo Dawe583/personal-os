@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowSquareOut, BookmarkSimple, BracketsSquare, ChartLineUp, CheckSquare, Code, Eye, FileMd, FileText, Graph, LinkSimple, ListBullets, MagnifyingGlass, Notebook, PencilSimple, Plus, PushPin, Rocket, Stack, Sun, TextB, TextH, TextItalic, Trash, UsersThree } from "@/components/icons";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { motion } from "motion/react";
 import Markdown from "react-markdown";
 import Link from "next/link";
 import remarkGfm from "remark-gfm";
@@ -18,6 +19,7 @@ import { isReviewTag, nextMonday } from "@/features/today/reflection";
 import type { Note } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { spring } from "@/lib/motion";
 import { withWikiLinks } from "@/lib/wiki";
 import { caretPosition } from "./caret";
 import { createNoteDrafts } from "./drafts";
@@ -552,18 +554,23 @@ export function NotesView() {
                         type="button"
                         onClick={() => openNote(n.id)}
                         aria-current={n.id === noteId ? "true" : undefined}
-                        className={cn("flex w-full flex-col gap-1 rounded-2xl px-3.5 py-3 text-left transition-colors", n.id === noteId ? "bg-fill-strong" : "hover:bg-fill")}
+                        className={cn("relative flex w-full flex-col gap-1 rounded-2xl px-3.5 py-3 text-left transition-colors", n.id !== noteId && "hover:bg-fill")}
                       >
-                        <span className="flex items-center gap-2">
+                        {n.id === noteId && (
+                          <motion.span layoutId="notes-active" aria-hidden transition={spring.indicator} className="absolute inset-0 rounded-2xl bg-fill-strong shadow-[inset_0_1px_0_var(--specular)]">
+                            <span className="absolute top-1/2 left-0 h-6 w-[3px] -translate-y-1/2 rounded-full bg-accent" />
+                          </motion.span>
+                        )}
+                        <span className="relative flex items-center gap-2">
                           {n.url && <BookmarkSimple className="size-3.5 shrink-0 text-accent-text" />}
                           <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium">{n.title || t("notes.untitled")}</span>
                           {n.pinned && <PushPin className="size-3.5 shrink-0 text-fg-subtle" weight="fill" />}
                         </span>
-                        <span className="line-clamp-2 text-[13px] leading-snug text-fg-muted">{preview(n)}</span>
-                        <span className="flex items-center gap-2 text-[11.5px] text-fg-subtle">
+                        <span className="relative line-clamp-2 text-[13px] leading-snug text-fg-muted">{preview(n)}</span>
+                        <span className="relative flex items-center gap-2 text-[11.5px] text-fg-subtle">
                           {formatRelativeTime(locale, n.updatedAt)}
                           {n.tags.slice(0, 3).map((x) => (
-                            <span key={x}>#{x}</span>
+                            <span key={x} className="rounded-full bg-fill px-1.5 py-px">#{x}</span>
                           ))}
                         </span>
                       </button>
