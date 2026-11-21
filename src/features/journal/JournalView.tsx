@@ -136,7 +136,7 @@ export function JournalView() {
         {past.length === 0 ? (
           <EmptyState icon={<BookOpen />} title={diary.length ? t("journal.noMatch") : t("journal.empty")} />
         ) : (
-          <ul className="divide-y divide-separator" data-testid="journal-pages">
+          <ul className="divide-y divide-hairline" data-testid="journal-pages">
             {past.map((e) => (
               <li key={e.id} className="group flex items-start gap-3 py-3">
                 <span className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", MOOD_COLOR[e.mood])} title={t(`journal.mood.${e.mood}`)} />
