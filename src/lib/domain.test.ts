@@ -234,6 +234,15 @@ describe("repeating tasks", () => {
     expect(isRecurring(done)).toBe(false);
   });
 
+  it("files the same next occurrence on two devices that complete the same task", () => {
+    const phone = changeStatus([repeating], "r", "done", NOW).next!;
+    const laptop = changeStatus([task("other", { order: 9 }), repeating], "r", "done", new Date(NOW.getTime() + 3_600_000)).next!;
+    expect(laptop.id).toBe(phone.id);
+    expect(laptop.subtasks?.map((s) => s.id)).toEqual(phone.subtasks?.map((s) => s.id));
+    expect(new Set([phone.id, ...phone.subtasks!.map((s) => s.id)]).size).toBe(3);
+    expect(changeStatus([{ ...repeating, id: "r2" }], "r2", "done", NOW).next!.id).not.toBe(phone.id);
+  });
+
   it("does not file a second occurrence when a finished task is reopened and completed again", () => {
     const first = changeStatus([repeating], "r", "done", NOW);
     const reopened = changeStatus(first.tasks, "r", "todo", NOW);

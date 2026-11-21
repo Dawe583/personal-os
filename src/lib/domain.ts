@@ -1,6 +1,6 @@
 import { addDays, dayKey, dueLabelKind, nextDue } from "./dates";
 import type { AppData, DayKey, Goal, Habit, ID, Note, Priority, Recurrence, Subtask, Task, TaskStatus } from "./types";
-import { uid } from "./utils";
+import { derivedId, uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
 
 /** Pure state transitions. The store and the assistant both go through these, so behaviour stays in one place. */
@@ -76,7 +76,9 @@ export function removeSubtask(task: Task, id: ID): Task {
 /** The occurrence that follows a repeating task finished on `now`: same task, next due date, checklist cleared. */
 export function nextOccurrence(tasks: Task[], task: Task, now: Date = new Date()): Task | undefined {
   if (!isRecurring(task)) return undefined;
-  return createTask(
+  // Derived from the finished task, so two devices completing the same occurrence file the same next one.
+  const id = derivedId(`next:${task.id}`);
+  const next = createTask(
     tasks,
     {
       title: task.title,
@@ -85,10 +87,11 @@ export function nextOccurrence(tasks: Task[], task: Task, now: Date = new Date()
       projectId: task.projectId,
       due: nextDue(task.recurrence, task.due, dayKey(now)),
       recurrence: task.recurrence,
-      subtasks: task.subtasks?.map((s) => ({ id: uid(), title: s.title, done: false })),
+      subtasks: task.subtasks?.map((s) => ({ id: derivedId(`${id}:${s.id}`), title: s.title, done: false })),
     },
     now,
   );
+  return { ...next, id };
 }
 
 /**
