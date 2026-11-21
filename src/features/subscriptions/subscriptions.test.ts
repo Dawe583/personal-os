@@ -53,6 +53,14 @@ describe("booking a charge", () => {
     expect(isBooked(sub(), "2026-02-28", [tx])).toBe(true);
     expect(isBooked(sub({ name: "Renamed", amount: 11 }), "2026-02-28", [tx])).toBe(true);
     expect(isBooked(sub(), "2026-03-31", [tx])).toBe(false);
-    expect(isBooked(sub(), "2026-02-28", [{ ...tx, id: "bank", subscriptionId: undefined }])).toBe(false);
+    expect(isBooked(sub(), "2026-02-28", [{ ...tx, id: "other", subscriptionId: "other-sub" }])).toBe(false);
+  });
+
+  it("counts a charge already imported from the bank", () => {
+    const bank = { id: "bank", date: "2026-03-02", amount: -10, description: "MUSIC 4471 STOCKHOLM", createdAt: "now" };
+    expect(isBooked(sub(), "2026-02-28", [bank])).toBe(true);
+    expect(isBooked(sub(), "2026-02-28", [{ ...bank, date: "2026-03-05" }])).toBe(false);
+    expect(isBooked(sub(), "2026-02-28", [{ ...bank, amount: -12 }])).toBe(false);
+    expect(isBooked(sub(), "2026-02-28", [{ ...bank, description: "Supermarket" }])).toBe(false);
   });
 });

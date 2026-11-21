@@ -1,3 +1,4 @@
+import { addDays } from "@/lib/dates";
 import { createCache, type MarketCache } from "./cache";
 import { KRAKEN_PAIRS, resolve } from "./instruments";
 import { getJson, toMarketError, type MarketDeps } from "./service";
@@ -61,15 +62,15 @@ export function usDate(value: unknown): string | undefined {
   return m ? `${m[3]}-${m[1]}-${m[2]}` : undefined;
 }
 
-/** New York wall-clock time on a day, as an ISO instant. */
-export function newYorkInstant(date: string, time: string): string | undefined {
-  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+/**
+ * Release instant of an economic calendar row. Nasdaq files a release under the day after it happens and gives
+ * its time at a fixed UTC-5 all year: a 14:00 EDT Fed decision on Sep 16 shows up on Sep 17 at 13:00.
+ */
+export function releaseInstant(queryDate: string, time: string): string | undefined {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(queryDate);
   const t = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
   if (!d || !t) return undefined;
-  const wall = Date.UTC(+d[1], +d[2] - 1, +d[3], +t[1], +t[2]);
-  const parts = Object.fromEntries(NY_PARTS.formatToParts(wall).map((p) => [p.type, p.value]));
-  const seen = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
-  return new Date(wall + (wall - seen)).toISOString();
+  return new Date(Date.UTC(+d[1], +d[2] - 1, +d[3] - 1, +t[1] + 5, +t[2])).toISOString();
 }
 
 export function parseEarnings(body: unknown, symbol: string): CalendarEvent | null {
@@ -84,34 +85,39 @@ export function parseEarnings(body: unknown, symbol: string): CalendarEvent | nu
   return { id: `earnings:${symbol}:${date}`, kind: "earnings", date, symbol, ...(timing ? { timing } : {}), ...(eps ? { amount: eps } : {}) };
 }
 
+/** Ex-dividend and payment dates from the headline and every listed dividend; old ones are dropped later. */
 export function parseDividends(body: unknown, symbol: string): CalendarEvent[] {
   const data = dataOf(body);
   if (!data) return [];
-  const exDate = usDate(data.exDividendDate);
-  const payDate = usDate(data.dividendPaymentDate);
   const rows = isObj(data.dividends) && Array.isArray(data.dividends.rows) ? data.dividends.rows.filter(isObj) : [];
-  const latest = rows.find((row) => usDate(row.exOrEffDate) === exDate);
-  const amount = cleanText(latest?.amount);
-  const extra = amount ? { amount } : {};
-  return [
-    ...(exDate ? [{ id: `exDividend:${symbol}:${exDate}`, kind: "exDividend" as const, date: exDate, symbol, ...extra }] : []),
-    ...(payDate ? [{ id: `dividendPayment:${symbol}:${payDate}`, kind: "dividendPayment" as const, date: payDate, symbol, ...extra }] : []),
-  ];
+  const payments = [{ exOrEffDate: data.exDividendDate, paymentDate: data.dividendPaymentDate, amount: undefined as unknown }, ...rows];
+  const events = new Map<string, CalendarEvent>();
+  for (const row of payments) {
+    const exDate = usDate(row.exOrEffDate);
+    const amount = cleanText(row.amount) ?? cleanText(rows.find((r) => exDate && usDate(r.exOrEffDate) === exDate)?.amount);
+    const extra = amount ? { amount } : {};
+    const payDate = usDate(row.paymentDate);
+    if (exDate) events.set(`exDividend:${symbol}:${exDate}`, { id: `exDividend:${symbol}:${exDate}`, kind: "exDividend", date: exDate, symbol, ...extra });
+    if (payDate) events.set(`dividendPayment:${symbol}:${payDate}`, { id: `dividendPayment:${symbol}:${payDate}`, kind: "dividendPayment", date: payDate, symbol, ...extra });
+  }
+  return [...events.values()];
 }
 
-export function parseEconomic(body: unknown, date: string): CalendarEvent[] {
+/** Rows Nasdaq returns for `queryDate`, which are the previous day's releases. */
+export function parseEconomic(body: unknown, queryDate: string): CalendarEvent[] {
   const rows = dataOf(body)?.rows;
   if (!Array.isArray(rows)) return [];
   return rows.filter(isObj).flatMap((row, i) => {
     const country = cleanText(row.country);
     const title = cleanText(row.eventName);
     if (!country || !title || !ECONOMIC_COUNTRIES.includes(country)) return [];
-    const at = newYorkInstant(date, cleanText(row.gmt) ?? "");
+    const at = releaseInstant(queryDate, cleanText(row.gmt) ?? "");
+    const date = at ? newYorkDay(Date.parse(at)) : addDays(queryDate, -1);
     const consensus = cleanText(row.consensus);
     const previous = cleanText(row.previous);
     const actual = cleanText(row.actual);
     return [{
-      id: `economic:${date}:${i}`, kind: "economic" as const, date, title, country,
+      id: `economic:${queryDate}:${i}`, kind: "economic" as const, date, title, country,
       ...(at ? { at } : {}), ...(consensus ? { consensus } : {}), ...(previous ? { previous } : {}), ...(actual ? { actual } : {}),
     }];
   });
@@ -133,6 +139,14 @@ export function clearCalendarCache(): void {
   calendarDefaults.cache.clear();
 }
 
+/** Nasdaq answers fund dividends only under `assetclass=etf`, and says a stock symbol does not exist otherwise. */
+async function loadDividends(deps: MarketDeps, symbol: string): Promise<unknown> {
+  const url = (assetClass: string) => `https://api.nasdaq.com/api/quote/${encodeURIComponent(symbol)}/dividends?assetclass=${assetClass}`;
+  const first = resolve(symbol).known?.assetClass === "etf" ? "etf" : "stocks";
+  const body = await getJson(deps, url(first), "Nasdaq dividends");
+  return dataOf(body) ? body : getJson(deps, url(first === "etf" ? "stocks" : "etf"), "Nasdaq dividends");
+}
+
 async function inBatches<T>(jobs: (() => Promise<T>)[], size: number): Promise<PromiseSettledResult<T>[]> {
   const out: PromiseSettledResult<T>[] = [];
   for (let i = 0; i < jobs.length; i += size) out.push(...(await Promise.allSettled(jobs.slice(i, i + size).map((job) => job()))));
@@ -144,22 +158,22 @@ export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefa
   const now = deps.now();
   const today = newYorkDay(now);
   const symbols = companySymbols(ids).slice(0, MAX_CALENDAR_SYMBOLS);
-  const days = Array.from({ length: ECONOMIC_DAYS }, (_, i) => newYorkDay(now + i * DAY));
+  const days = Array.from({ length: ECONOMIC_DAYS }, (_, i) => addDays(today, i + 1));
   const enc = encodeURIComponent;
   const jobs: { id: string; run: () => Promise<CalendarEvent[]> }[] = [
-    ...symbols.map((symbol) => ({
-      id: symbol,
-      run: async () => {
-        const [earnings, dividends] = await Promise.all([
-          cache.load(`cal:earnings:${symbol}`, 6 * HOUR, 2 * DAY, () => getJson(deps, `https://api.nasdaq.com/api/analyst/${enc(symbol)}/earnings-date`, "Nasdaq earnings date")),
-          cache.load(`cal:dividends:${symbol}`, 6 * HOUR, 2 * DAY, () => getJson(deps, `https://api.nasdaq.com/api/quote/${enc(symbol)}/dividends?assetclass=stocks`, "Nasdaq dividends")),
-        ]);
-        const found = [parseEarnings(earnings.value, symbol), ...parseDividends(dividends.value, symbol)];
-        return found.filter((e): e is CalendarEvent => e !== null);
+    ...symbols.flatMap((symbol) => [
+      {
+        id: `earnings:${symbol}`,
+        run: async () => {
+          const body = await cache.load(`cal:earnings:${symbol}`, 6 * HOUR, 2 * DAY, () => getJson(deps, `https://api.nasdaq.com/api/analyst/${enc(symbol)}/earnings-date`, "Nasdaq earnings date"));
+          const event = parseEarnings(body.value, symbol);
+          return event ? [event] : [];
+        },
       },
-    })),
+      { id: `dividends:${symbol}`, run: async () => parseDividends((await cache.load(`cal:dividends:${symbol}`, 6 * HOUR, 2 * DAY, () => loadDividends(deps, symbol))).value, symbol) },
+    ]),
     ...days.map((day) => ({
-      id: `economic:${day}`,
+      id: `economic:${addDays(day, -1)}`,
       run: async () => parseEconomic((await cache.load(`cal:economic:${day}`, 3 * HOUR, DAY, () => getJson(deps, `https://api.nasdaq.com/api/calendar/economicevents?date=${day}`, "Nasdaq economic calendar"))).value, day),
     })),
   ];

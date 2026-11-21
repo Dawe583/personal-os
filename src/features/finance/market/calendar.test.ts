@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createCache } from "./cache";
-import { cleanText, companySymbols, getCalendar, newYorkInstant, parseDividends, parseEarnings, parseEconomic, usDate } from "./calendar";
+import { cleanText, companySymbols, getCalendar, parseDividends, releaseInstant, parseEarnings, parseEconomic, usDate } from "./calendar";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 const earningsBody = (announcement: string, reportText = "") => ({ data: { announcement, reportText } });
@@ -19,10 +19,12 @@ describe("calendar parsing", () => {
     expect(usDate("N/A")).toBeUndefined();
   });
 
-  it("converts New York release times across daylight saving", () => {
-    expect(newYorkInstant("2026-11-24", "08:30")).toBe("2026-11-24T13:30:00.000Z");
-    expect(newYorkInstant("2026-07-01", "08:30")).toBe("2026-07-01T12:30:00.000Z");
-    expect(newYorkInstant("2026-07-01", "All Day")).toBeUndefined();
+  it("reads release times as UTC-5 on the day before the one asked for", () => {
+    // Fed decision, Sep 16 2026 at 14:00 EDT; jobless claims, Thu Nov 19 2026 at 08:30 EST.
+    expect(releaseInstant("2026-09-17", "13:00")).toBe("2026-09-16T18:00:00.000Z");
+    expect(releaseInstant("2026-11-20", "08:30")).toBe("2026-11-19T13:30:00.000Z");
+    expect(releaseInstant("2026-12-01", "21:00")).toBe("2026-12-01T02:00:00.000Z");
+    expect(releaseInstant("2026-07-01", "All Day")).toBeUndefined();
   });
 
   it("reads an announced earnings date with its timing and consensus", () => {
@@ -40,10 +42,20 @@ describe("calendar parsing", () => {
     expect(parseDividends({ data: null }, "TSLA")).toEqual([]);
   });
 
+  it("reads an announced dividend from the rows while the headline still shows the last one", () => {
+    const body = { data: { exDividendDate: "09/10/2026", dividendPaymentDate: "10/01/2026", dividends: { rows: [
+      { exOrEffDate: "12/02/2026", amount: "$0.25", paymentDate: "12/23/2026" },
+      { exOrEffDate: "09/10/2026", amount: "$0.25", paymentDate: "10/01/2026" },
+    ] } } };
+    expect(parseDividends(body, "NVDA").map((e) => e.id)).toEqual([
+      "exDividend:NVDA:2026-09-10", "dividendPayment:NVDA:2026-10-01", "exDividend:NVDA:2026-12-02", "dividendPayment:NVDA:2026-12-23",
+    ]);
+  });
+
   it("keeps only U.S. and euro area releases", () => {
-    const events = parseEconomic(economicBody, "2026-11-24");
+    const events = parseEconomic(economicBody, "2026-11-25");
     expect(events.map((e) => e.title)).toEqual(["Initial Jobless Claims", "HCOB Eurozone Composite PMI"]);
-    expect(events[0]).toMatchObject({ at: "2026-11-24T13:30:00.000Z", consensus: "220K", previous: "215K" });
+    expect(events[0]).toMatchObject({ date: "2026-11-24", at: "2026-11-24T13:30:00.000Z", consensus: "220K", previous: "215K" });
     expect(events[0].actual).toBeUndefined();
     expect(events[1].consensus).toBeUndefined();
   });
@@ -65,18 +77,42 @@ describe("getCalendar", () => {
       if (url.includes("/analyst/MSFT/")) return new Response("down", { status: 500 });
       if (url.includes("/analyst/")) return json(earningsBody("Earnings announcement* for AAPL: Jan 29, 2027", "after market close"));
       if (url.includes("/dividends")) return json(url.includes("MSFT") ? { data: null } : { data: { ...dividendsBody.data, exDividendDate: "11/12/2026" } });
-      return json(url.endsWith("2026-11-24") ? economicBody : { data: { rows: [] } });
+      return json(url.endsWith("2026-11-25") ? economicBody : { data: { rows: [] } });
     });
     const res = await getCalendar(["AAPL", "MSFT", "SPX"], d);
-    expect(calls.filter((u) => u.includes("economicevents"))).toHaveLength(7);
+    expect(calls.filter((u) => u.includes("economicevents")).map((u) => u.slice(-10))).toEqual(["2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01"]);
     expect(calls.some((u) => u.includes("SPX"))).toBe(false);
     expect(res.events.map((e) => e.id)).toEqual([
-      "economic:2026-11-24:1",
-      "economic:2026-11-24:0",
+      "economic:2026-11-25:1",
+      "economic:2026-11-25:0",
+      "exDividend:AAPL:2026-12-01",
       "dividendPayment:AAPL:2026-12-10",
       "earnings:AAPL:2027-01-29",
     ]);
-    expect(res.errors).toEqual([{ id: "MSFT", code: "upstream", message: "Nasdaq earnings date: HTTP 500" }]);
+    expect(res.errors).toEqual([{ id: "earnings:MSFT", code: "upstream", message: "Nasdaq earnings date: HTTP 500" }]);
+  });
+
+  it("keeps a ticker's dividends when its earnings lookup fails", async () => {
+    const { deps: d } = deps((url) => (url.includes("/analyst/") ? new Response("down", { status: 500 }) : url.includes("/dividends") ? json(dividendsBody) : json({ data: { rows: [] } })));
+    const res = await getCalendar(["AAPL"], d);
+    expect(res.events.map((e) => e.kind)).toEqual(["exDividend", "dividendPayment"]);
+    expect(res.errors.map((e) => e.id)).toEqual(["earnings:AAPL"]);
+  });
+
+  it("asks for fund dividends as an ETF, and falls back when a holding turns out to be one", async () => {
+    const { calls, deps: d } = deps((url) => (url.includes("assetclass=etf") ? json(dividendsBody) : json({ data: null, status: { rCode: 400 } })));
+    const res = await getCalendar(["XLK", "VWCE"], d);
+    const dividendCalls = calls.filter((u) => u.includes("/dividends"));
+    expect(dividendCalls.filter((u) => u.includes("/XLK/"))).toEqual([expect.stringContaining("assetclass=etf")]);
+    expect(dividendCalls.filter((u) => u.includes("/VWCE/")).map((u) => u.split("=").pop())).toEqual(["stocks", "etf"]);
+    expect(res.events.filter((e) => e.symbol === "VWCE")).toHaveLength(2);
+  });
+
+  it("asks about seven distinct days across the end of daylight saving", async () => {
+    const calls: string[] = [];
+    const at = Date.parse("2026-10-29T04:30:00Z");
+    await getCalendar([], { now: () => at, cache: createCache(() => at), fetch: (async (input: RequestInfo | URL) => { calls.push(String(input)); return json({ data: { rows: [] } }); }) as typeof fetch });
+    expect(new Set(calls.map((u) => u.slice(-10))).size).toBe(7);
   });
 
   it("asks Nasdaq as a browser would, since it stalls other clients", async () => {

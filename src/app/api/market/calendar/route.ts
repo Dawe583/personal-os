@@ -8,12 +8,14 @@ export const maxDuration = 30;
 /** `GET /api/market/calendar?symbols=AAPL,MSFT` — upcoming earnings and dividends for those tickers, and this week's U.S. and euro area releases. */
 export async function GET(request: Request) {
   await connection();
-  const raw = (new URL(request.url).searchParams.get("symbols") ?? "").split(",").filter((x) => x.trim());
-  if (raw.length > MAX_CALENDAR_SYMBOLS * 4) return badRequest("too many symbols");
+  // A large portfolio sends more tickers than the calendar covers; only the first ones are looked up.
+  const raw = (new URL(request.url).searchParams.get("symbols") ?? "").split(",").filter((x) => x.trim()).slice(0, MAX_CALENDAR_SYMBOLS * 4);
   const ids = raw.map(normalizeId);
   if (ids.some((id) => id === null)) return badRequest("invalid symbol");
   try {
-    return marketJson(await getCalendar([...new Set(ids as string[])]), 1800);
+    const calendar = await getCalendar([...new Set(ids as string[])]);
+    // A partial answer is cached briefly, so a retry can reach Nasdaq again once it recovers.
+    return marketJson(calendar, calendar.errors.length ? 60 : 1800);
   } catch (error) {
     return marketError(error);
   }

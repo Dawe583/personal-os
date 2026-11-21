@@ -8,6 +8,7 @@ import { Pill, Shimmer } from "@/features/finance/parts";
 import { usePortfolio } from "@/features/finance/portfolioState";
 import { useInstruments } from "@/features/finance/state";
 import { useMarketCalendar } from "@/features/finance/useMarket";
+import { dayKey } from "@/lib/dates";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -21,10 +22,14 @@ function useTickers(): string[] {
   return [...new Set([...watched, ...positions.map((p) => p.symbol)])];
 }
 
+/** Groups by day; a release with an exact time goes under the viewer's local day, matching the local time shown. */
 function byDay(events: CalendarEvent[]): [DayKey, CalendarEvent[]][] {
   const days = new Map<DayKey, CalendarEvent[]>();
-  for (const e of events) days.set(e.date, [...(days.get(e.date) ?? []), e]);
-  return [...days];
+  for (const e of events) {
+    const day = e.at ? dayKey(new Date(e.at)) : e.date;
+    days.set(day, [...(days.get(day) ?? []), e]);
+  }
+  return [...days].sort(([a], [b]) => a.localeCompare(b));
 }
 
 export function MarketCalendarView() {
@@ -53,7 +58,7 @@ export function MarketCalendarView() {
   return (
     <Page title={t("nav.marketCalendar")} subtitle={t("mcal.subtitle")} actions={<Button onClick={retry}><ArrowsClockwise /> {t("finance.retry")}</Button>}>
       {failed && !data && <Card className="mb-4 text-sm text-danger" role="alert">{t("mcal.failed")}</Card>}
-      {data && data.errors.length > 0 && <p className="mb-3 text-xs text-fg-muted">{t("mcal.partial", { list: data.errors.map((e) => e.id.replace(/^economic:/, "")).join(", ") })}</p>}
+      {data && data.errors.length > 0 && <p className="mb-3 text-xs text-fg-muted">{t("mcal.partial", { list: data.errors.map((e) => e.id.replace(/^(economic|earnings|dividends):/, "")).join(", ") })}</p>}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader title={t("mcal.companies")} icon={<ChartLineUp />} />
