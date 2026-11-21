@@ -31,7 +31,7 @@ export function inspectNote(note: ContextNote) {
     heading,
     excerpt: prose.split(/(?<=[.!?])\s+|\n+/u).map((line) => line.trim()).filter(Boolean).slice(0, 2).join(" "),
     tags: [...note.tags],
-    wordCount: (lines.join(" ").match(/[\p{L}\p{N}]+(?:['’’-][\p{L}\p{N}]+)*/gu) ?? []).length,
+    wordCount: (lines.join(" ").match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) ?? []).length,
     checklist: lines.flatMap((line) => {
       const match = line.match(/^\s*[-*+]\s+\[ \]\s+(.+?)\s*$/);
       return match ? [match[1]] : [];
