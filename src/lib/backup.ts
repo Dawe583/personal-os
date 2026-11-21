@@ -5,14 +5,14 @@ import type { Instrument } from "@/features/finance/market/types";
 import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData } from "./seed";
-import type { AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, Goal, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
+import type { AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 6;
+export const BACKUP_VERSION = 7;
 /** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, BACKUP_VERSION];
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -41,6 +41,7 @@ export interface BackupSummary {
   chat: number;
   transactions: number;
   subscriptions: number;
+  diary: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -87,6 +88,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     chat: data.chat.length,
     transactions: data.budget?.transactions.length ?? 0,
     subscriptions: data.budget?.subscriptions?.length ?? 0,
+    diary: data.diary?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -253,6 +255,7 @@ export function parseBackup(text: string): Backup {
     goals: list(raw.goals, "goals", goal),
     chat: raw.chat === undefined ? [] : list(raw.chat, "chat", chatMessage),
     budget: raw.budget === undefined ? emptyBudget() : budget(raw.budget),
+    diary: raw.diary === undefined ? [] : oneEntryPerDay(list(raw.diary, "diary", diaryEntry)),
     settings: settings(raw.settings),
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";
@@ -296,6 +299,25 @@ const subscription = (s: Obj, at: string): Subscription => {
   const { id, name, amount, currency, cycle, next, categoryId, url, cancelled, createdAt } = s as unknown as Subscription;
   return { id, name, amount, currency, cycle, next, ...(categoryId ? { categoryId } : {}), ...(url ? { url } : {}), ...(cancelled ? { cancelled } : {}), createdAt };
 };
+
+export const MAX_DIARY_TEXT = 20_000;
+
+const diaryEntry = (e: Obj, at: string): DiaryEntry => {
+  expectField(isRealDay(e.date), `${at}.date`);
+  expectField(Number.isInteger(e.mood) && (e.mood as number) >= 1 && (e.mood as number) <= 5, `${at}.mood`);
+  expectField(isStr(e.text) && e.text.length <= MAX_DIARY_TEXT, `${at}.text`);
+  expectField(isDate(e.createdAt), `${at}.createdAt`);
+  expectField(isDate(e.updatedAt), `${at}.updatedAt`);
+  const { id, date, mood, text, createdAt, updatedAt } = e as unknown as DiaryEntry;
+  return { id, date, mood, text, createdAt, updatedAt };
+};
+
+/** Keeps the latest-edited page when a backup has two for the same day. */
+function oneEntryPerDay(entries: DiaryEntry[]): DiaryEntry[] {
+  const byDay = new Map<string, DiaryEntry>();
+  for (const e of entries) if (!byDay.has(e.date) || Date.parse(byDay.get(e.date)!.updatedAt) < Date.parse(e.updatedAt)) byDay.set(e.date, e);
+  return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
 
 function budget(value: unknown): Budget {
   if (!isObj(value)) throw new BackupParseError("shape", "budget");

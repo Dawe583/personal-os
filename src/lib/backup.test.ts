@@ -48,6 +48,31 @@ describe("backup", () => {
     expect(backupFileName(NOW)).toBe("personal-os-backup-2026-11-19.json");
   });
 
+  it("restores journal pages, one per day, and fills them in for older backups", () => {
+    const backup = createBackup(data, NOW);
+    const dup = { ...data.diary[0], id: "dup", mood: 1, updatedAt: "2099-01-01T00:00:00.000Z" };
+    const parsed = parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, diary: [...backup.data.diary, dup] } }));
+    expect(parsed.data.diary).toHaveLength(data.diary.length);
+    expect(parsed.data.diary.find((e) => e.date === dup.date)?.id).toBe("dup");
+    const old: Partial<typeof backup.data> = { ...backup.data };
+    delete old.diary;
+    expect(parseBackup(JSON.stringify({ ...backup, version: 6, data: old })).data.diary).toEqual([]);
+  });
+
+  it("keeps the later-edited page whatever time zone offset its timestamps use", () => {
+    const backup = createBackup(data, NOW);
+    const later = { ...data.diary[0], id: "later", updatedAt: "2026-11-20T09:30:00Z" };
+    const earlier = { ...data.diary[0], id: "earlier", updatedAt: "2026-11-20T10:00:00+02:00" };
+    const diary = [later, earlier];
+    expect(parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, diary } })).data.diary.map((e) => e.id)).toEqual(["later"]);
+  });
+
+  it("rejects a journal page with a mood outside 1 to 5", () => {
+    const backup = createBackup(data, NOW);
+    const diary = [{ ...data.diary[0], mood: 6 }];
+    expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, diary } }))).toThrow();
+  });
+
   it("summarizes notes and bookmarks separately", () => {
     const s = summarizeBackup(data);
     expect(s.notes + s.bookmarks).toBe(data.notes.length);

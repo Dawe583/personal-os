@@ -1,6 +1,6 @@
 import { addDays, dayKey, isScheduled, lastNDays } from "./dates";
 import { PALETTE } from "./accents";
-import type { AppData, Budget, Habit, Locale, Settings } from "./types";
+import type { AppData, Budget, DiaryEntry, Habit, Locale, Mood, Settings } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
 export const emptyBudget = (): Budget => ({ currency: "CZK", categories: [], transactions: [], subscriptions: [] });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -192,5 +192,11 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
       { id: "s-3", name: t("Doména", "Domain"), amount: locale === "cs" ? 350 : 14, currency: locale === "cs" ? "CZK" : "EUR", cycle: "yearly", next: addDays(today, 140), createdAt: iso(0) },
     ],
   };
-  return { projects, tasks, notes, habits, goals, chat: [], budget, settings: { ...DEFAULT_SETTINGS, locale } };
+  const page = (n: number, mood: Mood, cs: string, en: string): DiaryEntry => ({ id: `d-${n}`, date: addDays(today, -n), mood, text: t(cs, en), createdAt: iso(n), updatedAt: iso(n) });
+  const diary = [
+    page(4, 5, "Výlet s přáteli, skvělý den.", "Day trip with friends, a great day."),
+    page(2, 3, "Hodně schůzek, málo soustředěné práce.", "Too many meetings, not much deep work."),
+    page(1, 4, "Dlouhá procházka a konečně hotový návrh rozpočtu.", "Long walk, and the budget draft is finally done."),
+  ];
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, settings: { ...DEFAULT_SETTINGS, locale } };
 }
