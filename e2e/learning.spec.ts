@@ -53,11 +53,13 @@ test("tracks a book to the finish, a read article and a flashcard review, and ke
   await expect(review).toContainText("hola");
   await expect(review.getByRole("button", { name: "hola" })).toBeVisible();
   await review.getByRole("button", { name: "Show answer" }).last().click();
-  await review.getByRole("button", { name: /Again/ }).click();
+  await page.keyboard.press("1");
   // A card you forgot comes back in the same session.
   await expect(review).toContainText("1 left");
   await page.keyboard.press(" ");
-  await page.keyboard.press("3");
+  // Space on a focused grade button picks that grade instead of flipping the card back.
+  await review.getByRole("button", { name: /Good/ }).focus();
+  await page.keyboard.press(" ");
   await expect(review).toContainText("All caught up");
   await expect(overview).toContainText("2 reviewed today");
 
