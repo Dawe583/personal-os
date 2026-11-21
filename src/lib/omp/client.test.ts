@@ -110,6 +110,18 @@ describe("CollabClient", () => {
     expect([s.working, s.stream, s.tools, s.uiRequest]).toEqual([false, null, [], null]);
   });
 
+  it("queues concurrent dialogs and shows the next once one is answered", () => {
+    const client = new CollabClient(FULL, "x", () => new FakeSocket(""));
+    client.applyFrame(welcome);
+    client.applyFrame({ t: "ui-request", request: { reqId: 1, kind: "select", title: "First?", options: ["Yes"] } });
+    client.applyFrame({ t: "ui-request", request: { reqId: 2, kind: "editor", title: "Second?" } });
+    expect(client.getSnapshot().uiRequest?.reqId).toBe(1);
+    client.sendUiResponse(1, "Yes");
+    expect(client.getSnapshot().uiRequest?.reqId).toBe(2);
+    client.applyFrame({ t: "ui-request-end", reqId: 2 });
+    expect(client.getSnapshot().uiRequest).toBeNull();
+  });
+
   it("reconnects after a dropped connection and ends on bye or fatal close codes", async () => {
     vi.useFakeTimers();
     const { client, sockets } = setup(FULL);

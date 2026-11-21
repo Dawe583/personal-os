@@ -79,6 +79,8 @@ export class CollabClient {
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
   #pendingSnapshot: { entries: SessionEntry[]; live: SessionEntry[] } | null = null;
   #noticeId = 0;
+  /** Pending host dialogs, oldest first; the snapshot shows the head. */
+  #uiQueue: CollabUiRequest[] = [];
   /** Web Crypto may settle out of order; chaining keeps frames in wire order both ways. */
   #inbound: Promise<void> = Promise.resolve();
   #outbound: Promise<void> = Promise.resolve();
@@ -123,6 +125,7 @@ export class CollabClient {
     const ws = this.#ws;
     this.#ws = null;
     ws?.close(1000);
+    this.#uiQueue = [];
     this.#set({ phase: "ended", endedReason: reason, working: false, uiRequest: null });
   }
 
@@ -138,7 +141,7 @@ export class CollabClient {
   /** Answers the host's pending dialog; `undefined` cancels it. */
   sendUiResponse(reqId: number, value?: string) {
     if (!this.#sendWrite(value === undefined ? { t: "ui-response", reqId } : { t: "ui-response", reqId, value })) return false;
-    if (this.#snapshot.uiRequest?.reqId === reqId) this.#set({ uiRequest: null });
+    this.#dropUiRequest(reqId);
     return true;
   }
 
@@ -206,6 +209,12 @@ export class CollabClient {
     this.#apply(frame);
   }
 
+  #dropUiRequest(reqId: number) {
+    if (!this.#uiQueue.some((r) => r.reqId === reqId)) return;
+    this.#uiQueue = this.#uiQueue.filter((r) => r.reqId !== reqId);
+    this.#set({ uiRequest: this.#uiQueue[0] ?? null });
+  }
+
   #notice(level: CollabNotice["level"], message: string) {
     return [...this.#snapshot.notices, { id: ++this.#noticeId, level, message }].slice(-MAX_NOTICES);
   }
@@ -214,9 +223,10 @@ export class CollabClient {
     const s = this.#snapshot;
     switch (frame.t) {
       case "welcome":
+        this.#uiQueue = [];
         this.#pendingSnapshot = frame.entryCount > 0 ? { entries: [], live: [] } : null;
         return this.#set({
-          phase: "live", header: frame.header, state: frame.state, agents: frame.agents, stream: null, tools: [],
+          phase: "live", uiRequest: null, header: frame.header, state: frame.state, agents: frame.agents, stream: null, tools: [],
           working: frame.state.isStreaming, readOnly: frame.readOnly ?? !this.link.writeToken,
           entries: frame.entryCount > 0 ? s.entries : [],
           loading: frame.entryCount > 0 ? { received: 0, total: frame.entryCount } : null,
@@ -245,9 +255,10 @@ export class CollabClient {
       case "agents":
         return this.#set({ agents: frame.agents });
       case "ui-request":
-        return this.#set({ uiRequest: frame.request });
+        this.#uiQueue = [...this.#uiQueue.filter((r) => r.reqId !== frame.request.reqId), frame.request];
+        return this.#set({ uiRequest: this.#uiQueue[0] });
       case "ui-request-end":
-        return s.uiRequest?.reqId === frame.reqId ? this.#set({ uiRequest: null }) : undefined;
+        return this.#dropUiRequest(frame.reqId);
       case "bye":
         return this.close(frame.reason);
       case "error":
