@@ -105,6 +105,7 @@ export interface FeedQuote {
   volume: number | null;
   marketState: MarketState;
   asOf: string;
+  sessionDate?: string;
   extended?: { session: "pre" | "post"; price: number; changePct: number; asOf: string };
 }
 
@@ -146,6 +147,7 @@ export function normalizeCnbcQuotes(payload: unknown, now: string): Map<string, 
     const base = previousClose ?? price - change;
     const changePct = parseNumber(row.change_pct) ?? (base > 0 ? (change / base) * 100 : 0);
     const assetClass = cnbcClass(row.type, row.subType);
+    const sessionDate = typeof row.last_time === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.last_time) && Number.isFinite(Date.parse(row.last_time)) ? row.last_time : undefined;
     const quote: FeedQuote = {
       feedSymbol: row.symbol,
       name: String(row.name || row.shortName || row.symbol),
@@ -162,6 +164,7 @@ export function normalizeCnbcQuotes(payload: unknown, now: string): Map<string, 
       volume: positive(parseNumber(row.volume)),
       marketState: cnbcState(row.curmktstatus, assetClass),
       asOf: isoTime(row.last_time, now),
+      ...(sessionDate ? { sessionDate } : {}),
     };
     const ext = row.ExtendedMktQuote;
     if (isObj(ext) && (ext.type === "PRE_MKT" || ext.type === "POST_MKT")) {

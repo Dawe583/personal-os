@@ -1,4 +1,4 @@
-import { atr, bollinger, ema, ichimoku, macd, rsi, sma, stochastic, vwap, type Bands, type Ichimoku, type Macd, type Series, type Stochastic } from "./indicators";
+import { atr, bollinger, directionalMovement, donchian, ema, ichimoku, macd, mfi, roc, rsi, sma, stochastic, vwap, williamsR, type Bands, type Ichimoku, type Macd, type Series, type Stochastic } from "./indicators";
 import type { Candle, Interval } from "./market/types";
 
 /** Every indicator the chart can draw, computed once per dataset and shared by the chart and the readouts. */
@@ -15,6 +15,11 @@ export interface Analysis {
   stoch: Stochastic;
   ichimoku: Ichimoku;
   volumeAvg: Series;
+  dmi: ReturnType<typeof directionalMovement>;
+  donchian: Bands;
+  roc: Series;
+  williams: Series;
+  mfi: Series;
 }
 
 export type VwapAnchor = "day" | "week" | "month" | "year";
@@ -70,6 +75,11 @@ export function analyze(candles: Candle[], interval: Interval): Analysis {
     stoch: stochastic(candles, 14, 3, 3),
     ichimoku: ichimoku(candles),
     volumeAvg: volumeAverage(candles, 20),
+    dmi: directionalMovement(candles),
+    donchian: donchian(candles),
+    roc: roc(closes),
+    williams: williamsR(candles),
+    mfi: mfi(candles),
   };
 }
 
@@ -93,9 +103,16 @@ export interface Readouts {
   stoch: Readout;
   ichimoku: Readout;
   volume: Readout;
+  adx: Readout;
+  donchian: Readout;
+  roc: Readout;
+  williams: Readout;
+  mfi: Readout;
 }
 
 const side = (price: number, level: number | null): Readout["signal"] => (level === null ? undefined : price >= level ? { id: "above", tone: "up" } : { id: "below", tone: "down" });
+const oscillator = (value: number | null, low: number, high: number): Readout["signal"] =>
+  value === null ? undefined : value >= high ? { id: "overbought", tone: "warn" } : value <= low ? { id: "oversold", tone: "warn" } : { id: "neutral", tone: "neutral" };
 
 /** The latest value of each indicator and what it says about the last close. */
 export function readouts(candles: Candle[], a: Analysis): Readouts | null {
@@ -174,5 +191,22 @@ export function readouts(candles: Candle[], a: Analysis): Readouts | null {
       ],
       signal: ratio === null ? undefined : ratio >= 1.5 ? { id: "highVolume", tone: "warn" } : ratio <= 0.5 ? { id: "lowVolume", tone: "neutral" } : { id: "neutral", tone: "neutral" },
     },
+    adx: {
+      values: [
+        { label: "ADX 14", value: a.dmi.adx[i], kind: "plain" },
+        { label: "+DI", value: a.dmi.plus[i], kind: "plain" },
+        { label: "−DI", value: a.dmi.minus[i], kind: "plain" },
+      ],
+    },
+    donchian: {
+      values: [
+        { label: "↑", value: a.donchian.upper[i], kind: "price" },
+        { label: "—", value: a.donchian.middle[i], kind: "price" },
+        { label: "↓", value: a.donchian.lower[i], kind: "price" },
+      ],
+    },
+    roc: { values: [{ label: "ROC 12", value: a.roc[i], kind: "percent" }] },
+    williams: { values: [{ label: "%R 14", value: a.williams[i], kind: "plain" }], signal: oscillator(a.williams[i], -80, -20) },
+    mfi: { values: [{ label: "MFI 14", value: a.mfi[i], kind: "plain" }], signal: oscillator(a.mfi[i], 20, 80) },
   };
 }

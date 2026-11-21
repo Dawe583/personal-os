@@ -65,6 +65,11 @@ export function readPalette(): ChartPalette {
 
 /** Indicator line colours: fixed hues that stay distinct on both themes. */
 export const LINE = {
+  adx: "#8b5cf6",
+  donchian: "#14b8a6",
+  roc: "#0284c7",
+  williams: "#a855f7",
+  mfi: "#0d9488",
   ema20: "#e3a008",
   ema50: "#8b5cf6",
   ema200: "#0ea5a4",

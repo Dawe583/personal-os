@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atr, bollinger, ema, ichimoku, lastValue, macd, rsi, sma, stochastic, trueRange, vwap } from "./indicators";
+import { atr, bollinger, directionalMovement, donchian, ema, ichimoku, lastValue, macd, mfi, roc, rsi, sma, stochastic, trueRange, vwap, williamsR } from "./indicators";
 import type { Candle } from "./market/types";
 
 /** The 14-period RSI worked example from Wilder / StockCharts. */
@@ -8,6 +8,44 @@ const RSI_CLOSES = [44.34, 44.09, 44.15, 43.61, 44.33, 44.83, 45.1, 45.42, 45.84
 const bar = (time: number, open: number, high: number, low: number, close: number, volume?: number): Candle => ({ time, open, high, low, close, ...(volume === undefined ? {} : { volume }) });
 const BARS: Candle[] = [bar(1, 10, 12, 9, 11, 100), bar(2, 11, 13, 10, 12, 200), bar(3, 12, 14, 11, 13, 300), bar(4, 13, 13.5, 10, 10.5, 400), bar(5, 10.5, 12, 10, 11.5, 100)];
 const ramp = (n: number): Candle[] => Array.from({ length: n }, (_, i) => bar(i + 1, i + 1, i + 2, i, i + 1, 10));
+
+describe("additional price and volume indicators", () => {
+  it("calculates ROC over the full lag and never divides by zero", () => {
+    expect(roc([0, 10, 11, 9, 5.5], 2)).toEqual([null, null, null, -10, -50]);
+  });
+
+  it("calculates the trailing Donchian extremes, including the current bar", () => {
+    expect(donchian(BARS, 2)).toEqual({
+      upper: [null, 13, 14, 14, 13.5],
+      middle: [null, 11, 12, 12, 11.75],
+      lower: [null, 9, 10, 10, 10],
+    });
+  });
+
+  it("applies Wilder’s smoothing to directional moves and then to DX", () => {
+    const bars = [bar(1, 10, 11, 9, 10), bar(2, 10, 13, 10, 12), bar(3, 12, 12, 8, 9), bar(4, 10, 15, 10, 14)];
+    const { adx, plus, minus } = directionalMovement(bars, 2);
+    expect(adx.slice(0, 3)).toEqual([null, null, null]);
+    expect(adx[3]).toBeCloseTo(30, 8);
+    expect(plus[3]).toBeCloseTo((2 / 4.75) * 100, 8);
+    expect(minus[3]).toBeCloseTo((0.5 / 4.75) * 100, 8);
+    expect(directionalMovement(bars.slice(0, 1), 2).adx).toEqual([null]);
+    expect(directionalMovement(bars.map((b) => ({ ...b, high: 10, low: 10, close: 10 })), 2).adx[3]).toBe(0);
+  });
+
+  it("expresses Williams %R on a negative 100-to-0 scale", () => {
+    const values = williamsR(BARS, 2);
+    expect(values.slice(0, 4)).toEqual([null, -25, -25, -87.5]);
+    expect(values[4]).toBeCloseTo(-57.142857, 5);
+  });
+
+  it("uses volume to weight typical-price moves and resumes after missing-volume windows", () => {
+    expect(mfi(BARS, 2)[3]).toBeCloseTo(45.6, 8);
+    const missing = BARS.map((b, i) => i === 2 ? { ...b, volume: undefined } : b);
+    expect(mfi(missing, 2)).toEqual([null, null, null, null, 0]);
+    expect(mfi(ramp(5), 2)).toEqual([null, null, 100, 100, 100]);
+  });
+});
 
 describe("moving averages", () => {
   it("SMA averages the trailing window and is null during warm-up", () => {

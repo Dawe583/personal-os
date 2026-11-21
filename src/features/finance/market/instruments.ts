@@ -84,7 +84,10 @@ export interface Resolved {
   known: Instrument | null;
 }
 
-const BY_ID = new Map(DEFAULT_INSTRUMENTS.map((x) => [x.id, x]));
+export const SECTOR_IDS = ["XLB", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLRE", "XLU", "XLV", "XLY"] as const;
+
+const sectorEtfs: Instrument[] = SECTOR_IDS.map((id) => ({ id, name: id, assetClass: "etf", currency: "USD", unit: "share", exchange: "NYSE Arca" }));
+const BY_ID = new Map([...DEFAULT_INSTRUMENTS, ...sectorEtfs].map((x) => [x.id, x]));
 
 export function resolve(id: string): Resolved {
   const known = BY_ID.get(id) ?? null;

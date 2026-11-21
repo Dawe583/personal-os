@@ -30,7 +30,7 @@ import { BandFill, type BandPoint } from "./bandFill";
 import { LINE, readPalette } from "./palette";
 
 /** Sub-pane indicators, in the order their panes stack under the price pane. */
-const PANE_INDICATORS: IndicatorId[] = ["rsi", "macd", "stoch", "atr"];
+const PANE_INDICATORS: IndicatorId[] = ["rsi", "macd", "stoch", "atr", "adx", "roc", "williams", "mfi"];
 
 /** Changes whenever the theme or the accent colour does, so the chart can re-read its palette. */
 function subscribeTheme(onChange: () => void) {
@@ -217,10 +217,15 @@ export function MarketChart({
       overlay(lineData(times, analysis.ema200), LINE.ema200);
     }
     if (on("sma")) overlay(lineData(times, analysis.sma50), LINE.sma50);
+    if (on("donchian")) {
+      overlay(lineData(times, analysis.donchian.upper), LINE.donchian, 1, LineStyle.Solid, true);
+      overlay(lineData(times, analysis.donchian.middle), LINE.donchian, 1, LineStyle.Dashed);
+      overlay(lineData(times, analysis.donchian.lower), LINE.donchian, 1, LineStyle.Solid, true);
+    }
     if (on("vwap") && hasVolume) overlay(lineData(times, analysis.vwap), LINE.vwap, 2, LineStyle.Dashed);
 
     let pane = 0;
-    const paneLine = (index: number, data: { time: UTCTimestamp; value: number }[], color: string, title: string, precision: number, last = true) => {
+    const paneLine = (index: number, data: { time: UTCTimestamp; value?: number }[], color: string, title: string, precision: number, last = true) => {
       const s = chart.addSeries(LineSeries, { color, lineWidth: 2, title, priceLineVisible: false, lastValueVisible: last, crosshairMarkerVisible: false, priceFormat: { type: "price", precision, minMove: 1 / 10 ** precision } }, index);
       s.setData(data);
       added.push(s);
@@ -249,6 +254,28 @@ export function MarketChart({
       level(k, 20);
     }
     if (on("atr")) paneLine(++pane, lineData(times, analysis.atr), LINE.atr, "ATR", decimals);
+    if (on("adx")) {
+      const index = ++pane;
+      const s = paneLine(index, lineData(times, analysis.dmi.adx), LINE.adx, "ADX", 1);
+      paneLine(index, lineData(times, analysis.dmi.plus), p.up, "+DI", 1, false);
+      paneLine(index, lineData(times, analysis.dmi.minus), p.down, "−DI", 1, false);
+      level(s, 25);
+    }
+    if (on("roc")) level(paneLine(++pane, lineData(times, analysis.roc), LINE.roc, "ROC %", 2), 0);
+    if (on("williams")) {
+      const s = paneLine(++pane, lineData(times, analysis.williams), LINE.williams, "Williams %R", 1);
+      level(s, -20);
+      level(s, -80);
+    }
+    if (on("mfi") && hasVolume) {
+      const data = times.map((time, i) => {
+        const value = analysis.mfi[i];
+        return value === null ? { time: t(time) } : { time: t(time), value };
+      });
+      const s = paneLine(++pane, data, LINE.mfi, "MFI", 1);
+      level(s, 20);
+      level(s, 80);
+    }
 
     seriesRef.current = added;
     const panes = chart.panes();
@@ -271,7 +298,7 @@ export function MarketChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candles, analysis, datasetKey, visibleFrom, interval, chartType, enabled, hasVolume, decimals, theme]);
 
-  const subPanes = PANE_INDICATORS.filter((id) => indicators.includes(id)).length;
+  const subPanes = PANE_INDICATORS.filter((id) => indicators.includes(id) && (id !== "mfi" || hasVolume)).length;
   return (
     <div
       ref={host}
