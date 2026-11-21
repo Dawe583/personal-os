@@ -231,7 +231,7 @@ export function resolveConflict(key: RecordKey, choice: Resolution, suffix: stri
     const named = "name" in data ? { name: `${data.name} ${suffix}` } : { title: `${data.title} ${suffix}` };
     return { ...data, ...named, id: uid() };
   };
-  return change((state) => resolve(state, key, choice, copy));
+  return change((state) => resolve(state, key, choice, copy, recordsOf(useStore.getState()).get(key) ?? null));
 }
 
 export function confirmDeletes(confirm: boolean): Promise<void> {

@@ -141,17 +141,25 @@ export type Resolution = "local" | "remote" | "both";
 
 /**
  * Ends a conflict the way the user chose. "both" keeps the other device's copy under the original id and this
- * device's copy as a new record, so neither text is lost.
+ * device's copy as a new record, so neither text is lost. `current` is the record on this device now, which may have
+ * been edited since the conflict was found.
  */
-export function resolve(state: SyncState, key: RecordKey, choice: Resolution, copy: (data: RecordData) => RecordData): { state: SyncState; changes: Changes } {
+export function resolve(
+  state: SyncState,
+  key: RecordKey,
+  choice: Resolution,
+  copy: (data: RecordData) => RecordData,
+  current?: RecordData | null,
+): { state: SyncState; changes: Changes } {
   const conflict = state.conflicts.find((c) => c.key === key);
   const changes: Changes = new Map();
   if (!conflict) return { state, changes };
   const next = clone(state);
   next.conflicts = next.conflicts.filter((c) => c !== conflict);
   if (choice !== "local") changes.set(key, conflict.remote);
-  if (choice === "both" && conflict.local && conflict.remote) {
-    const duplicate = copy(conflict.local);
+  const local = current === undefined ? conflict.local : current;
+  if (choice === "both" && local && conflict.remote) {
+    const duplicate = copy(local);
     changes.set(keyOf(conflict.kind, String(duplicate.id)), duplicate);
   }
   return { state: next, changes };
