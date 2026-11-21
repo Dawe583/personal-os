@@ -16,7 +16,7 @@ import {
   Pin, Play as LPlay, Plug, Plus as LPlus, RefreshCw, Repeat as LRepeat, Rocket as LRocket, RotateCcw, Search,
   Settings, Share, Smartphone, Sparkles, Square, SquareArrowOutUpRight, SquareCheck, SquareCheckBig, SquareTerminal,
   Star as LStar, Sun as LSun, Sunrise, Target as LTarget, Timer as LTimer, Trash2, TrendingDown,
-  TrendingUp, TriangleAlert, Trophy as LTrophy, Unlink, Upload, User as LUser, Users,
+  TrendingUp, TriangleAlert, Trophy as LTrophy, Unlink, Upload, User as LUser, Users, Phone as LPhone, MessageCircle, Gift as LGift, Mail,
   Wallet as LWallet, Waypoints, WifiOff, Workflow, X as LX, ZoomIn, ZoomOut,
   type LucideIcon, type LucideProps,
 } from "lucide-react";
@@ -152,6 +152,10 @@ export const Trophy = wrap(LTrophy);
 export const UploadSimple = wrap(Upload);
 export const User = wrap(LUser);
 export const UsersThree = wrap(Users);
+export const Phone = wrap(LPhone);
+export const ChatCircle = wrap(MessageCircle);
+export const Gift = wrap(LGift);
+export const Envelope = wrap(Mail);
 export const Wallet = wrap(LWallet);
 export const Warning = wrap(TriangleAlert);
 export const WarningCircle = wrap(CircleAlert);
