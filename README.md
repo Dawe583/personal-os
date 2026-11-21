@@ -14,7 +14,7 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **Finance** | Live quotes and charts with 15 technical indicators, custom tickers, a portfolio and allocation, price alerts, CSV export, and an optional [OpenTerminal](https://github.com/ErTasselli/OpenTerminal) embed. The Overview compares global benchmarks, VIX and U.S. sectors, and shows official macroeconomic data. |
 | **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import, calendar (.ics) export of open dated tasks and active habits. |
 
-Everywhere: `⌘K` / `Ctrl+K` for Spotlight (search plus instant actions: new task or note, note templates, start or pause a 25-minute focus session, light and dark theme, Czech and English, jump to a market), `N` for quick capture (it understands dates, repeats, priority and projects in Czech or English, e.g. `Pay rent every month 1.12. !!`, `Zavolat Anně v pátek #domov`), and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
+Everywhere: `⌘K` / `Ctrl+K` for Spotlight (search plus instant actions: new task or note, note templates, start or pause a 25-minute focus session, light and dark theme, Czech and English, jump to a market), `N` for quick capture (it understands dates, times, repeats, priority and projects in Czech or English, e.g. `Pay rent every month 1.12. !!`, `Zavolat Anně v pátek v 14:30 #domov`; a task with a time sorts first in its day, exports as a timed calendar event and, with reminders on, notifies at that time), and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
 
 ## Run it
 
