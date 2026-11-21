@@ -13,6 +13,8 @@ import type { Conflict, RecordData, RecordKey, SyncKind, SyncState } from "./typ
 
 export const SYNC_KEY = `${DB_KEY}:sync`;
 const LOCK = `${DB_KEY}:sync-lock`;
+/** This device's records set aside by "use the account's data", kept until the user adds them back or discards them. */
+const ASIDE_KEY = `${DB_KEY}:sync-aside`;
 
 export type SyncPhase = "off" | "loading" | "signedOut" | "setup" | "syncing" | "synced" | "offline" | "error";
 
@@ -25,6 +27,8 @@ export interface SyncStatus {
   lastSyncedAt?: string;
   /** Records on this device and in the account, shown before the first sync. */
   preview?: { local: Record<SyncKind, number>; remote: Record<SyncKind, number> };
+  /** Records set aside on this device at the first sync. */
+  aside?: number;
 }
 
 export const useSync = create<SyncStatus>()(() => ({ phase: syncConfigured ? "loading" : "off", pending: 0, conflicts: [] }));
@@ -126,6 +130,10 @@ function counts(data: SyncedData): Record<SyncKind, number> {
   return { project: data.projects.length, task: data.tasks.length, note: data.notes.length };
 }
 
+function total(data: SyncedData): number {
+  return data.projects.length + data.tasks.length + data.notes.length;
+}
+
 async function onUser(next: User | undefined) {
   user = next;
   if (!next || !db) {
@@ -134,7 +142,8 @@ async function onUser(next: User | undefined) {
   }
   const state = await loadState();
   if (state) {
-    show(state, { phase: "synced", email: next.email, preview: undefined });
+    const aside = (await get(ASIDE_KEY)) as SyncedData | undefined;
+    show(state, { phase: "synced", email: next.email, preview: undefined, aside: aside ? total(aside) : undefined });
     void syncNow();
     return;
   }
@@ -215,11 +224,21 @@ export async function beginSync(mode: "merge" | "account"): Promise<void> {
   if (!user || !canTouchWorkspace()) return;
   downloadDeviceBackup();
   const account = user.id;
+  let aside: number | undefined;
   await exclusive(async () => {
-    if (mode === "account") useStore.setState({ projects: [], tasks: [], notes: [] });
+    if (mode === "account") {
+      // The backup download can be cancelled, so keep a copy on the device too.
+      const { projects, tasks, notes } = useStore.getState();
+      const data: SyncedData = { projects, tasks, notes };
+      if (total(data)) {
+        await set(ASIDE_KEY, data);
+        aside = total(data);
+      }
+      useStore.setState({ projects: [], tasks: [], notes: [] });
+    }
     await set(SYNC_KEY, emptyState(account));
   });
-  useSync.setState({ preview: undefined });
+  useSync.setState({ preview: undefined, aside });
   await syncNow();
 }
 
@@ -245,6 +264,23 @@ export function resolveConflict(key: RecordKey, choice: Resolution, suffix: stri
   return change((state) => resolve(state, key, choice, copy, recordsOf(useStore.getState()).get(key) ?? null));
 }
 
+/** Adds the records set aside at the first sync back to the workspace (as new records for every device), or drops them. */
+export async function restoreAside(keep: boolean): Promise<void> {
+  if (keep && !canTouchWorkspace()) return;
+  await exclusive(async () => {
+    const aside = (await get(ASIDE_KEY)) as SyncedData | undefined;
+    if (keep && aside) {
+      const s = useStore.getState();
+      const add = <T extends { id: string }>(current: T[], extra: T[]) => [...current, ...extra.filter((r) => !current.some((c) => c.id === r.id))];
+      useStore.setState({ projects: add(s.projects, aside.projects), tasks: add(s.tasks, aside.tasks), notes: add(s.notes, aside.notes) });
+      if (!(await saveWorkspace())) return;
+    }
+    await del(ASIDE_KEY);
+    useSync.setState({ aside: undefined });
+  });
+  if (keep) await syncNow();
+}
+
 export function confirmDeletes(confirm: boolean): Promise<void> {
   return change((state) => releaseDeletes(state, confirm));
 }
@@ -254,6 +290,7 @@ export async function signOut(): Promise<void> {
   await exclusive(async () => {
     await del(SYNC_KEY);
   });
+  useSync.setState({ aside: undefined });
   await (await supabase()).auth.signOut();
 }
 
