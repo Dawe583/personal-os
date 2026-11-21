@@ -267,7 +267,7 @@ describe("budget backups", () => {
   });
 
   it("gives older backups an empty budget and uncategorizes a missing category", () => {
-    const { budget: _, ...old } = emptyData();
+    const old = { ...emptyData(), budget: undefined };
     expect(parseBackup(JSON.stringify({ app: "personal-os", version: 4, exportedAt: NOW.toISOString(), data: old })).data.budget).toEqual(emptyData().budget);
     const data = budgetData();
     data.budget.categories = [];
