@@ -82,8 +82,9 @@ export function nextBatch(state: SyncState, max = BATCH): { state: SyncState; op
 function reconcile(state: SyncState, key: RecordKey, remote: Versioned | null, changes: Changes, newId: () => string, now: Date) {
   const { kind, id } = parseKey(key);
   const ops = opsFor(state, key);
-  const local = ops.at(-1)?.data ?? state.base[key]?.data ?? null;
   const base = state.base[key]?.data ?? null;
+  const last = ops.at(-1);
+  const local = last ? last.data : base;
   state.outbox = state.outbox.filter((o) => !ops.includes(o));
   if (remote) state.base[key] = remote;
   else delete state.base[key];
