@@ -147,7 +147,7 @@ function Review({ today }: { today: DayKey }) {
             <motion.button
               type="button"
               data-flashcard="1"
-              aria-label={flipped ? card.back : t("learning.showAnswer")}
+              aria-label={flipped ? card.back : card.front}
               onClick={() => setFlipped((f) => !f)}
               animate={{ rotateY: flipped ? 180 : 0 }}
               transition={{ type: "spring", stiffness: 260, damping: 26 }}
