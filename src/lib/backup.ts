@@ -5,14 +5,14 @@ import type { Instrument } from "@/features/finance/market/types";
 import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData } from "./seed";
-import type { AppData, Budget, BudgetCategory, ChatMessage, Goal, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
+import type { AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, Goal, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 5;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, BACKUP_VERSION];
+export const BACKUP_VERSION = 6;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -40,6 +40,7 @@ export interface BackupSummary {
   goals: number;
   chat: number;
   transactions: number;
+  subscriptions: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -85,6 +86,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     goals: data.goals.length,
     chat: data.chat.length,
     transactions: data.budget?.transactions.length ?? 0,
+    subscriptions: data.budget?.subscriptions?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -276,6 +278,22 @@ const transaction = (t: Obj, at: string): Transaction => {
   return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}) };
 };
 
+const CYCLES: BillingCycle[] = ["weekly", "monthly", "quarterly", "yearly"];
+
+const subscription = (s: Obj, at: string): Subscription => {
+  expectField(isStr(s.name), `${at}.name`);
+  expectField(isNum(s.amount) && s.amount >= 0, `${at}.amount`);
+  expectField(isStr(s.currency) && /^[A-Z]{3}$/.test(s.currency), `${at}.currency`);
+  expectField(CYCLES.includes(s.cycle as BillingCycle), `${at}.cycle`);
+  expectField(isDay(s.next), `${at}.next`);
+  expectField(optional(s.categoryId, isStr), `${at}.categoryId`);
+  expectField(optional(s.url, isStr), `${at}.url`);
+  expectField(optional(s.cancelled, (v) => typeof v === "boolean"), `${at}.cancelled`);
+  expectField(isDate(s.createdAt), `${at}.createdAt`);
+  const { id, name, amount, currency, cycle, next, categoryId, url, cancelled, createdAt } = s as unknown as Subscription;
+  return { id, name, amount, currency, cycle, next, ...(categoryId ? { categoryId } : {}), ...(url ? { url } : {}), ...(cancelled ? { cancelled } : {}), createdAt };
+};
+
 function budget(value: unknown): Budget {
   if (!isObj(value)) throw new BackupParseError("shape", "budget");
   expectField(isStr(value.currency) && /^[A-Z]{3}$/.test(value.currency), "budget.currency");
@@ -283,7 +301,8 @@ function budget(value: unknown): Budget {
   const ids = new Set(categories.map((c) => c.id));
   // A transaction filed under a category that is not in the backup stays, uncategorized.
   const transactions = list(value.transactions, "budget.transactions", transaction).map(({ categoryId, ...t }) => (categoryId && ids.has(categoryId) ? { ...t, categoryId } : t));
-  return { currency: value.currency as string, categories, transactions };
+  const subscriptions = value.subscriptions === undefined ? [] : list(value.subscriptions, "budget.subscriptions", subscription).map(({ categoryId, ...s }) => (categoryId && ids.has(categoryId) ? { ...s, categoryId } : s));
+  return { currency: value.currency as string, categories, transactions, subscriptions };
 }
 
 function validateFocus(value: unknown): FocusHistory {
