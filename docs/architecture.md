@@ -26,7 +26,7 @@ public/                   service worker, web app manifest, icons
 - Days are stored as local `YYYY-MM-DD` keys, so a habit ticked at 23:30 stays on that day in any time zone.
 - Business rules live in `lib/domain.ts` and `lib/dates.ts` as pure functions. The store and the assistant both call them, and the unit tests cover them directly.
 - A change still waiting for the debounce when the page closes or reloads is also written synchronously to `localStorage` (`personal-os:v1:journal`) and recovered on the next load, unless another tab has saved since.
-- Several open tabs stay consistent: a tab saves at once when it loses focus and announces the save on a `BroadcastChannel`; the other tabs reload the saved copy before they can edit a stale one. This is last-write-wins on the whole workspace, not a merge, which is enough for one person switching tabs and is what the sync layer will replace.
+- Several open tabs stay consistent: a tab saves at once when it loses focus and announces the save on a `BroadcastChannel`; the other tabs reload the saved copy before they can edit a stale one. This is last-write-wins on the whole workspace, not a merge, which is enough for one person switching tabs on one device; across devices the sync layer below merges per record.
 - Backups are a single JSON file (Settings → Backup); imports are validated before they replace anything.
 
 ## Subtasks and repeating tasks
@@ -97,3 +97,12 @@ Gold, silver and the dollar index never fall back to ETFs. If a user adds GLD, S
 ## Planned: sync
 
 The store is the single write path, which is where sync will attach: an outbox of commands, per-record versions, and Postgres (Supabase with row-level security) as the source of confirmed versions across devices. Local reads and writes stay instant; sync runs in the background.
+
+## Sync between devices
+
+Optional, and only for projects, tasks and notes. Everything lives in `lib/sync/`; the store stays the single local write path and does not know about sync.
+
+- **Server** (`supabase/migrations/*_sync.sql`). One row per record in `sync_records (owner, kind, id, rev, data)`; `data` is null for a deletion, which stays as a tombstone. Each account has its own revision counter in `sync_owners`. Clients read their rows through row-level security and write only through the `sync_push` function, which locks the account's counter, applies an op only if its `base` revision still matches the stored one, and records the op id in `sync_ops` so a retried request is answered without writing again. A stale op gets the stored copy back instead.
+- **Engine** (`engine.ts`, pure). Local edits are captured by diffing the workspace against what the device last told the server, into an outbox of ops with stable ids. An op is frozen with its base revision when first sent. Pull reads records above a cursor. A record changed on both sides is merged three-way against the last agreed copy (`merge.ts`): different fields combine, tags merge as a set, checklist items merge by id, and the same field changed differently becomes a conflict the user resolves in Settings. Server revisions, not device clocks, decide what is newer.
+- **Runtime** (`client.ts`). Syncs on load, after edits (1.5 s debounce), on focus, when the device comes online and every 30 s while visible, one tab at a time through the Web Locks API. Sync state (cursor, confirmed revisions, outbox, conflicts) is kept in IndexedDB under `personal-os:v1:sync`. The Supabase client is loaded only on builds that set the project variables.
+- The next occurrence of a repeating task gets an id derived from the finished task, so two devices completing the same occurrence file one next task.
