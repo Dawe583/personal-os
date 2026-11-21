@@ -161,7 +161,8 @@ async function loadDividends(deps: MarketDeps, symbol: string): Promise<unknown>
 /** Leaves room under the route's 30-second limit, so whatever Nasdaq has answered by then is still returned. */
 export const CALENDAR_BUDGET_MS = 22_000;
 
-async function inBatches<T>(jobs: (() => Promise<T>)[], size: number, budgetMs: number): Promise<PromiseSettledResult<T>[]> {
+/** Runs at most `size` jobs at a time, starting the next as soon as any finishes, so one slow lookup holds up only its own slot. */
+async function withinBudget<T>(jobs: (() => Promise<T>)[], size: number, budgetMs: number): Promise<PromiseSettledResult<T>[]> {
   const outOfTime = () => new MarketFailure("timeout", "Market calendar: out of time");
   let expired = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -172,11 +173,21 @@ async function inBatches<T>(jobs: (() => Promise<T>)[], size: number, budgetMs: 
     }, budgetMs);
   });
   deadline.catch(() => {});
-  const out: PromiseSettledResult<T>[] = [];
-  try {
-    for (let i = 0; i < jobs.length; i += size) {
-      out.push(...(await Promise.allSettled(jobs.slice(i, i + size).map((job) => (expired ? Promise.reject(outOfTime()) : Promise.race([job(), deadline]))))));
+  const out: PromiseSettledResult<T>[] = new Array(jobs.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const i = next++;
+      try {
+        if (expired) throw outOfTime();
+        out[i] = { status: "fulfilled", value: await Promise.race([jobs[i](), deadline]) };
+      } catch (reason) {
+        out[i] = { status: "rejected", reason };
+      }
     }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(size, jobs.length) }, worker));
   } finally {
     clearTimeout(timer);
   }
@@ -208,7 +219,7 @@ export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefa
       { id: `dividends:${symbol}`, run: async () => parseDividends((await cache.load(`cal:dividends:${symbol}`, 6 * HOUR, 2 * DAY, () => loadDividends(deps, symbol))).value, symbol) },
     ]),
   ];
-  const results = await inBatches(jobs.map((job) => job.run), 8, CALENDAR_BUDGET_MS);
+  const results = await withinBudget(jobs.map((job) => job.run), 8, CALENDAR_BUDGET_MS);
   const events: CalendarEvent[] = [];
   const errors: CalendarResponse["errors"] = [];
   results.forEach((result, i) => {

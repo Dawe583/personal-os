@@ -143,8 +143,8 @@ describe("getCalendar", () => {
       await vi.advanceTimersByTimeAsync(CALENDAR_BUDGET_MS);
       const res = await pending;
       expect(res.events.map((e) => e.kind)).toEqual(["economic", "economic"]);
-      // The hung lookup holds up the first batch, so the ticker's dividends are never asked for.
-      expect(res.errors.map((e) => [e.id, e.code])).toEqual([["earnings:AAPL", "timeout"], ["dividends:AAPL", "timeout"]]);
+      // The hung lookup holds only its own slot, so the ticker's dividends are still fetched.
+      expect(res.errors.map((e) => [e.id, e.code])).toEqual([["earnings:AAPL", "timeout"]]);
     } finally {
       vi.useRealTimers();
     }
