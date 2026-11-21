@@ -14,7 +14,7 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **Finance** | Live quotes and charts with 15 technical indicators, custom tickers, a portfolio and allocation, price alerts, CSV export, and an optional [OpenTerminal](https://github.com/ErTasselli/OpenTerminal) embed. The Overview compares global benchmarks, VIX and U.S. sectors, and shows official macroeconomic data. |
 | **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import, calendar (.ics) export of open dated tasks and active habits. |
 
-Everywhere: `⌘K` / `Ctrl+K` for Spotlight (search plus instant actions: new task or note, note templates, start or pause a 25-minute focus session, light and dark theme, Czech and English, jump to a market), `N` for quick capture, and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
+Everywhere: `⌘K` / `Ctrl+K` for Spotlight (search plus instant actions: new task or note, note templates, start or pause a 25-minute focus session, light and dark theme, Czech and English, jump to a market), `N` for quick capture (it understands dates, repeats, priority and projects in Czech or English, e.g. `Pay rent every month 1.12. !!`, `Zavolat Anně v pátek #domov`), and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
 
 ## Run it
 
@@ -63,7 +63,7 @@ Cloud chat is off by default. To enable it, set the server-only variables in `.e
 
 Workspace data and local assistant conversations stay in the browser unless you explicitly select notes for Cloud chat or enable optional sync below. The workspace lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Financial summaries run on-device; live market requests still send ticker symbols, not positions or alerts. If configured, the separate **Cloud chat** mode sends messages entered in that mode, recent cloud replies, the app language and only notes you explicitly select (up to five, with bounded title/body lengths) to the model provider. It never attaches local chat or the rest of the workspace. Changing note selection clears its local transcript but keeps the access token in memory. Leaving the mode clears both, not any copies the provider retains. Selected-note summaries, checklist extraction and keyword-based answers also work entirely on-device.
 
-Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe.
+Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. **Export encrypted** writes the same backup protected by a password (AES-256-GCM, key from PBKDF2-SHA-256); importing it asks for the password and nothing is recoverable without it. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe.
 
 ### Sync between devices (optional)
 

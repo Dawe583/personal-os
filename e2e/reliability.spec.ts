@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createBackup, type FinanceBackup } from "../src/lib/backup";
+import { encryptBackup } from "../src/lib/backup-crypto";
 import { DEFAULT_SETTINGS, emptyData } from "../src/lib/seed";
 
 // Block external quote feeds during tests; workspace state and the PWA use the real production server.
@@ -212,7 +213,7 @@ test("cloud chat sends only messages from its separate opt-in session", async ({
   await expect(page.getByText("Answered on this device")).toHaveCount(2);
   expect(cloudBodies).toHaveLength(0);
   await cloud.click();
-  await expect(page.getByText(/Local chat, workspace data and portfolio summaries are not included/)).toBeVisible();
+  await expect(page.getByText(/Other workspace data, local chat and portfolio summaries are not included/)).toBeVisible();
   await expect(page.getByText(/Positions: 1/)).toHaveCount(0);
   await page.getByLabel("Cloud access token").fill("test_access_token".repeat(2));
   const composer = page.getByRole("textbox", { name: /Ask, or type/ });
@@ -236,4 +237,60 @@ test("cloud chat sends only messages from its separate opt-in session", async ({
   await cloud.click();
   await expect(page.getByLabel("Cloud access token")).toHaveValue("");
   await expect(page.getByText("Cloud reply", { exact: true })).toHaveCount(0);
+});
+
+test("restores a password-encrypted backup only with the right password", async ({ page }) => {
+  await openEmpty(page, "/settings");
+  const envelope = await encryptBackup(JSON.stringify(backup("Encrypted note")), "correct horse", 1000);
+  await page.locator('input[type="file"]').setInputFiles({ name: "vault.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(envelope)) });
+  const unlock = page.getByRole("dialog", { name: "Unlock backup" });
+  await unlock.getByLabel("Password").fill("wrong horse");
+  await unlock.getByRole("button", { name: "Unlock" }).click();
+  await expect(unlock.getByRole("alert")).toHaveText("Wrong password, or the file is damaged.");
+  await unlock.getByLabel("Password").fill("correct horse");
+  await unlock.getByRole("button", { name: "Unlock" }).click();
+  const dialog = page.getByRole("dialog", { name: "Restore from backup?" });
+  await expect(dialog.getByText("vault.json")).toBeVisible();
+  await dialog.getByRole("button", { name: "Replace data" }).click();
+  await expect(page.getByText("Data imported", { exact: true })).toBeVisible();
+  await page.goto("/notes");
+  await expect(page.getByText("Encrypted note").first()).toBeVisible();
+});
+
+test("exports an encrypted backup that hides workspace contents", async ({ page }) => {
+  await openEmpty(page, "/settings");
+  await page.getByRole("button", { name: "Export encrypted" }).click();
+  const dialog = page.getByRole("dialog", { name: "Encrypt backup" });
+  const confirm = dialog.getByRole("button", { name: "Encrypt and download" });
+  await dialog.getByLabel("Password", { exact: true }).fill("short");
+  await expect(confirm).toBeDisabled();
+  await dialog.getByLabel("Password", { exact: true }).fill("correct horse");
+  await dialog.getByLabel("Repeat password").fill("correct hors");
+  await expect(dialog.getByRole("alert")).toHaveText("The passwords do not match.");
+  await dialog.getByLabel("Repeat password").fill("correct horse");
+  const download = page.waitForEvent("download");
+  await confirm.click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^personal-os-backup-.*-encrypted\.json$/);
+  const text = await (await file.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString());
+  expect(JSON.parse(text)).toMatchObject({ app: "personal-os", format: "encrypted", cipher: { name: "AES-GCM" } });
+  expect(text).not.toContain("tasks");
+});
+
+test("fills Quick capture fields from a natural-language task", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
+  await openEmpty(page, "/");
+  await page.getByRole("button", { name: "Quick capture" }).first().click();
+  const capture = page.getByRole("dialog", { name: "Quick capture" });
+  const draft = capture.getByRole("textbox", { name: "What needs to be done?" });
+  await draft.fill("Pay rent every month 1.12. !!");
+  await expect(capture.getByLabel("Due date")).toHaveValue("2026-12-01");
+  await expect(capture.getByLabel("Repeat")).toHaveValue("monthly");
+  await capture.getByLabel("Repeat").selectOption("weekly");
+  await draft.press("Enter");
+  await page.goto("/tasks");
+  const task = page.getByRole("button", { name: /^Pay rent/ });
+  await expect(task).toBeVisible();
+  await task.click();
+  await expect(page.getByRole("dialog").getByLabel("Due date")).toHaveValue("2026-12-01");
 });

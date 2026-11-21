@@ -47,6 +47,7 @@ import { translate, useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
 import { spring } from "@/lib/motion";
 import { navigateOffline, promptInstall, useInstallState } from "@/lib/pwa";
+import { resolveCapture } from "@/lib/capture";
 import { parseCapture, parseSpotlight, searchMarkets, SPOTLIGHT_PREFIXES, type SpotlightMode, type SpotlightPrefix } from "@/lib/spotlight";
 import { resolveTheme, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
@@ -242,12 +243,8 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
     groups.push({ heading: t("palette.goTo"), rows: byLabel(navRows()) });
   } else if (mode === "task") {
     const parsed = parseCapture(q, today);
-    const norm = (s: string) => s.toLocaleLowerCase().replace(/[\s_-]+/g, "");
-    const tagged = parsed.tags.map((tag) => ({ tag, project: projects.find((p) => norm(p.name) === norm(tag)) }));
-    const activeId = useUI.getState().activeProjectId;
-    const project = tagged.find((x) => x.project)?.project ?? projects.find((p) => p.id === activeId);
-    // A tag that names no project stays part of the title.
-    const title = [parsed.title, ...tagged.filter((x) => !x.project).map((x) => `#${x.tag}`)].filter(Boolean).join(" ");
+    const { title, projectId } = resolveCapture(parsed, projects, useUI.getState().activeProjectId ?? undefined);
+    const project = projects.find((p) => p.id === projectId);
     const rows: Row[] = [];
     if (title) {
       rows.push({
@@ -257,12 +254,13 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
         meta: (
           <span className="flex items-center gap-1.5">
             {parsed.due && <Badge>{formatDue(locale, parsed.due, today)}</Badge>}
+            {parsed.recurrence !== "none" && <Badge>{t(`recurrence.${parsed.recurrence}`)}</Badge>}
             {parsed.priority > 0 && <Badge>{t(`priority.${parsed.priority}`)}</Badge>}
             {project && <Badge color={project.color}>{project.name}</Badge>}
           </span>
         ),
         run: close(() => {
-          const task = useStore.getState().addTask({ title, priority: parsed.priority, due: parsed.due, projectId: project?.id });
+          const task = useStore.getState().addTask({ title, priority: parsed.priority, due: parsed.due, recurrence: parsed.recurrence, projectId: project?.id });
           toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
         }),
       });

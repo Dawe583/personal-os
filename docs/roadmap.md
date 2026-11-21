@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | 1. Foundation | Glass design system, app shell, installable offline-first PWA, Today, Tasks & Projects, Notes, Habits & Goals, Assistant with on-device fallback, Finance slot, settings and backup | Done |
 | 2. Finance | Native market tracker: live quotes, candlestick and area charts, ten indicators, watchlist with user tickers for stocks, indices, gold, silver, DXY and crypto; OpenTerminal embed kept as a second tab | Done; the watchlist on Today is still to come |
-| 3. Sync and accounts | Sign-in, background sync across devices, conflict handling, encrypted backup | Sync of projects, tasks and notes done; encrypted backup planned |
-| 4. Deeper assistant | Model-backed planning, note summaries, natural-language capture, weekly review drafts | Planned |
+| 3. Sync and accounts | Sign-in, background sync across devices, conflict handling, encrypted backup | Sync of projects, tasks and notes done; password-encrypted backup done |
+| 4. Deeper assistant | Model-backed planning, note summaries, natural-language capture, weekly review drafts | Natural-language capture (Czech and English dates, repeats, priority, projects) and selected-notes assistant done; model-backed planning planned |
 | 5. Calendar and reminders | Calendar agenda on Today, push notifications for due tasks and habits | Planned |
 | 6. Native iOS | Only after the PWA is complete; reuses the same data model and sync | Later |
 

@@ -4,17 +4,29 @@ import { PORTFOLIO_KEY, readFinanceBackup, usePortfolio } from "@/features/finan
 import { FINANCE_KEY, financePreferences, useFinance } from "@/features/finance/state";
 import { FOCUS_KEY, holdFocusCompletion, readFocusHistory, timerOf, useFocus } from "@/features/focus/state";
 import { backupFileName, createBackup, type Backup } from "./backup";
+import { encryptBackup } from "./backup-crypto";
 import { replaceSavedWorkspace, snapshot, useStore } from "./store";
 import type { AppData } from "./types";
 
-export function downloadDeviceBackup(data: AppData = snapshot(useStore.getState())) {
-  const now = new Date();
-  const blob = new Blob([JSON.stringify(createBackup(data, now, readFinanceBackup(), readFocusHistory()), null, 2)], { type: "application/json" });
+function saveFile(text: string, name: string) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = backupFileName(now);
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 0);
+}
+
+const deviceBackup = (data: AppData, now: Date) => createBackup(data, now, readFinanceBackup(), readFocusHistory());
+
+export function downloadDeviceBackup(data: AppData = snapshot(useStore.getState())) {
+  const now = new Date();
+  saveFile(JSON.stringify(deviceBackup(data, now), null, 2), backupFileName(now));
+}
+
+export async function downloadEncryptedDeviceBackup(password: string, data: AppData = snapshot(useStore.getState())) {
+  const now = new Date();
+  const envelope = await encryptBackup(JSON.stringify(deviceBackup(data, now)), password);
+  saveFile(JSON.stringify(envelope, null, 2), backupFileName(now).replace(/\.json$/, "-encrypted.json"));
 }
 
 function stageBackup({ finance, focus }: Backup) {
