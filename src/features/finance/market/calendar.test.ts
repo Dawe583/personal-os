@@ -50,6 +50,18 @@ describe("calendar parsing", () => {
     expect(parseDividends(body, "XLK").map((e) => e.amount)).toEqual(["$0.80 + $1.20", "$0.80 + $1.20"]);
   });
 
+  it("gives the headline payment only the amounts that have no payment date of their own", () => {
+    const body = { data: { exDividendDate: "12/15/2026", dividendPaymentDate: "12/20/2026", dividends: { rows: [
+      { exOrEffDate: "12/15/2026", amount: "$0.80" },
+      { exOrEffDate: "12/15/2026", amount: "$1.20", paymentDate: "12/28/2026" },
+    ] } } };
+    expect(parseDividends(body, "XLK").map((e) => [e.id, e.amount])).toEqual([
+      ["exDividend:XLK:2026-12-15", "$0.80 + $1.20"],
+      ["dividendPayment:XLK:2026-12-20", "$0.80"],
+      ["dividendPayment:XLK:2026-12-28", "$1.20"],
+    ]);
+  });
+
   it("reads an announced dividend from the rows while the headline still shows the last one", () => {
     const body = { data: { exDividendDate: "09/10/2026", dividendPaymentDate: "10/01/2026", dividends: { rows: [
       { exOrEffDate: "12/02/2026", amount: "$0.25", paymentDate: "12/23/2026" },

@@ -108,7 +108,9 @@ export function parseDividends(body: unknown, symbol: string): CalendarEvent[] {
   const exDate = usDate(data.exDividendDate);
   const payDate = usDate(data.dividendPaymentDate);
   if (exDate && !events.has(`exDividend:${symbol}:${exDate}`)) add("exDividend", exDate, undefined);
-  if (payDate && !events.has(`dividendPayment:${symbol}:${payDate}`)) add("dividendPayment", payDate, exDate && events.get(`exDividend:${symbol}:${exDate}`)?.amount);
+  // The headline payment belongs to the headline ex-date's distributions that carry no payment date of their own.
+  const undated = rows.filter((row) => !usDate(row.paymentDate) && exDate && usDate(row.exOrEffDate) === exDate).map((row) => cleanText(row.amount)).filter(Boolean).join(" + ");
+  if (payDate && !events.has(`dividendPayment:${symbol}:${payDate}`)) add("dividendPayment", payDate, undated || undefined);
   return [...events.values()].sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
 }
 
