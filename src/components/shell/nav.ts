@@ -1,4 +1,4 @@
-import { ChartLineUp, CheckSquareOffset, GearSix, Notebook, Sparkle, SunHorizon, Target, type Icon } from "@/components/icons";
+import { ChartLineUp, CheckSquareOffset, GearSix, Notebook, Sparkle, SunHorizon, Target, Wallet, type Icon } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
 
 export interface NavItem {
@@ -16,6 +16,7 @@ export const NAV: NavItem[] = [
   { href: "/habits", label: "nav.habits", icon: Target, primary: true },
   { href: "/assistant", label: "nav.assistant", icon: Sparkle },
   { href: "/finance", label: "nav.finance", icon: ChartLineUp },
+  { href: "/budget", label: "nav.budget", icon: Wallet },
 ];
 
 export const SETTINGS_NAV: NavItem = { href: "/settings", label: "nav.settings", icon: GearSix };
