@@ -1,12 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { get, set } from "idb-keyval";
+import { get } from "idb-keyval";
 import { emptyData } from "./seed";
-import { DB_KEY, JOURNAL_KEY, startPersistence, useStore } from "./store";
+import { DB_KEY, JOURNAL_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
-vi.mock("idb-keyval", () => ({ get: vi.fn(), set: vi.fn().mockResolvedValue(undefined), del: vi.fn() }));
+const db = vi.hoisted(() => ({ value: undefined as unknown, put: vi.fn() }));
+const { put } = db;
+vi.mock("idb-keyval", () => ({
+  get: vi.fn(async () => db.value),
+  update: vi.fn(async (key, updater) => {
+    const next = updater(db.value);
+    await db.put(key, next);
+    db.value = next;
+  }),
+}));
 
 beforeEach(() => {
-  useStore.setState({ ...emptyData(), hydrated: false });
+  useStore.setState({ ...emptyData(), hydrated: false, recovery: undefined, saveStatus: "loading" });
+  db.value = emptyData();
   vi.clearAllMocks();
 });
 
@@ -78,7 +88,7 @@ describe("task recovery", () => {
 });
 
 describe("persistence lifecycle", () => {
-  function browser() {
+  async function browser() {
     const window = Object.assign(new EventTarget(), { matchMedia: () => new EventTarget() });
     const document = Object.assign(new EventTarget(), {
       visibilityState: "visible",
@@ -94,74 +104,83 @@ describe("persistence lifecycle", () => {
       setItem: (key: string, value: string) => storage.set(key, value),
       removeItem: (key: string) => storage.delete(key),
     });
-    useStore.setState({ hydrated: true });
+    await useStore.getState().hydrate();
     return { window, document };
   }
 
-  it("flushes on pagehide and hidden, journaling pending changes and removing listeners on cleanup", () => {
-    const { window, document } = browser();
+  it("flushes on pagehide and hidden, journaling pending changes and removing listeners on cleanup", async () => {
+    const { window, document } = await browser();
     const stop = startPersistence();
     const task = useStore.getState().addTask({ title: "Save now" });
-    expect(set).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
     document.visibilityState = "hidden";
     document.dispatchEvent(new Event("visibilitychange"));
-    expect(set).toHaveBeenLastCalledWith(DB_KEY, expect.objectContaining({ tasks: [task] }));
+    expect(put).toHaveBeenLastCalledWith(DB_KEY, expect.objectContaining({ tasks: [task] }));
+    await saveWorkspace();
     const second = useStore.getState().addTask({ title: "Reload now" });
     window.dispatchEvent(new Event("pagehide"));
-    expect(set).toHaveBeenCalledTimes(2);
+    expect(put).toHaveBeenCalledTimes(2);
     expect(JSON.parse(localStorage.getItem(JOURNAL_KEY)!).data.tasks).toEqual([task, second]);
+    await saveWorkspace();
     stop();
-    vi.mocked(set).mockClear();
+    put.mockClear();
     window.dispatchEvent(new Event("pagehide"));
     document.dispatchEvent(new Event("visibilitychange"));
     useStore.getState().addTask({ title: "Stopped" });
-    expect(set).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
   });
 
-  it("does not write unhydrated data", () => {
-    const { window } = browser();
+  it("does not write unhydrated data", async () => {
+    const { window } = await browser();
     useStore.setState({ hydrated: false });
     const stop = startPersistence();
     useStore.getState().addTask({ title: "Not hydrated" });
     window.dispatchEvent(new Event("pagehide"));
     stop();
-    expect(set).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
   });
 
-  it("tolerates storage rejection when flushing an empty workspace", async () => {
-    const { window } = browser();
-    vi.mocked(set).mockRejectedValueOnce(new Error("Storage blocked"));
+  it("keeps edits pending after rejection and only marks them saved after retry", async () => {
+    const { window } = await browser();
+    put.mockRejectedValueOnce(new Error("Storage blocked"));
     const stop = startPersistence();
-    useStore.getState().clearAll();
+    const task = useStore.getState().addTask({ title: "Keep this edit" });
+    expect(useStore.getState().saveStatus).toBe("saving");
     window.dispatchEvent(new Event("pagehide"));
-    await Promise.resolve();
-    expect(set).toHaveBeenCalledWith(DB_KEY, expect.objectContaining({ tasks: [] }));
+    expect(await saveWorkspace()).toBe(false);
+    expect(useStore.getState()).toMatchObject({ tasks: [task], saveStatus: "error" });
+    expect(await saveWorkspace()).toBe(true);
+    expect(useStore.getState().saveStatus).toBe("saved");
+    expect(db.value).toMatchObject({ tasks: [task] });
     stop();
   });
 
   it("recovers a journal after reload but does not overwrite a newer saved workspace", async () => {
-    const { window } = browser();
+    const { window } = await browser();
     const stop = startPersistence();
     const task = useStore.getState().addTask({ title: "Recover after reload" });
     window.dispatchEvent(new Event("pagehide"));
     const journal = localStorage.getItem(JOURNAL_KEY)!;
-    const base = JSON.parse(journal).base;
+    const { inFlight } = JSON.parse(journal);
+    await saveWorkspace();
     stop();
-    await Promise.resolve();
     localStorage.setItem(JOURNAL_KEY, journal);
     useStore.setState({ ...emptyData(), hydrated: false });
-    vi.mocked(get).mockResolvedValueOnce({ ...emptyData(), stamp: base });
+    vi.mocked(get).mockResolvedValueOnce({ ...emptyData(), stamp: inFlight });
     await useStore.getState().hydrate();
     expect(useStore.getState().tasks).toEqual([task]);
+    db.value = { ...emptyData(), stamp: inFlight };
+    expect(await saveWorkspace()).toBe(true);
     localStorage.setItem(JOURNAL_KEY, journal);
     useStore.setState({ ...emptyData(), hydrated: false });
     vi.mocked(get).mockResolvedValueOnce({ ...emptyData(), stamp: "newer-tab-save" });
     await useStore.getState().hydrate();
     expect(useStore.getState().tasks).toEqual([]);
+    expect(useStore.getState().recovery?.tasks).toEqual([task]);
   });
 
   it("migrates the old Calendar flag once and does not override later restored layouts", async () => {
-    const { window } = browser();
+    const { window } = await browser();
     const data = emptyData();
     const legacyKey = "personal-os:tasks:view:v1";
     const stop = startPersistence();
@@ -171,17 +190,46 @@ describe("persistence lifecycle", () => {
     await useStore.getState().hydrate();
     expect(useStore.getState().settings.tasksView).toBe("calendar");
     window.dispatchEvent(new Event("pagehide"));
-    expect(set).toHaveBeenCalledWith(DB_KEY, expect.objectContaining({ settings: { ...data.settings, tasksView: "calendar" } }));
-    await Promise.resolve();
+    expect(put).toHaveBeenCalledWith(DB_KEY, expect.objectContaining({ settings: { ...data.settings, tasksView: "calendar" } }));
+    await saveWorkspace();
     expect(localStorage.getItem(legacyKey)).toBeNull();
     useStore.getState().replaceData(data);
     window.dispatchEvent(new Event("pagehide"));
-    await Promise.resolve();
+    await saveWorkspace();
     stop();
     useStore.setState({ hydrated: false });
     vi.mocked(get).mockResolvedValueOnce(data);
     await useStore.getState().hydrate();
     expect(useStore.getState().settings.tasksView).toBe(data.settings.tasksView);
+  });
+
+  it("does not overwrite another tab's saved state and keeps the conflicting local edits", async () => {
+    await browser();
+    const stop = startPersistence();
+    const task = useStore.getState().addTask({ title: "Unsaved here" });
+    db.value = { ...emptyData(), stamp: "other-tab" };
+    expect(await saveWorkspace()).toBe(false);
+    expect(put).not.toHaveBeenCalled();
+    expect(useStore.getState()).toMatchObject({ tasks: [task], saveStatus: "conflict" });
+    stop();
+    // Reloading a tab starts a fresh state and uses the newer saved copy.
+    useStore.setState({ hydrated: false });
+    await useStore.getState().hydrate();
+    expect(useStore.getState().recovery?.tasks).toEqual([task]);
+  });
+
+  it("rolls back staged device entries if the replacement cannot commit", async () => {
+    await browser();
+    const rollback = vi.fn();
+    const stop = startPersistence();
+    const task = useStore.getState().addTask({ title: "Current workspace" });
+    await saveWorkspace();
+    put.mockRejectedValueOnce(new Error("Storage blocked"));
+    expect(await replaceSavedWorkspace(emptyData(), () => rollback)).toBe(false);
+    expect(rollback).toHaveBeenCalledOnce();
+    expect(useStore.getState().tasks).toEqual([task]);
+    expect(db.value).toMatchObject({ tasks: [task] });
+    stop();
   });
 });
 

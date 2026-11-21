@@ -18,7 +18,7 @@ interface FocusState extends FocusTimer {
   finish: () => Completion | null;
 }
 
-const timerOf = ({ mode, status, endsAt, remainingMs, taskId, log }: FocusTimer): FocusTimer => ({ mode, status, endsAt, remainingMs, taskId, log });
+export const timerOf = ({ mode, status, endsAt, remainingMs, taskId, log }: FocusTimer): FocusTimer => ({ mode, status, endsAt, remainingMs, taskId, log });
 
 /**
  * Focus timer and the daily session count. Lives in `localStorage`, apart from the workspace: a running clock is
@@ -56,10 +56,6 @@ export const useFocus = create<FocusState>()(
 
 export function readFocusHistory(): FocusHistory {
   return { log: useFocus.getState().log };
-}
-
-export function restoreFocusHistory(history?: FocusHistory) {
-  if (history) useFocus.setState({ log: history.log });
 }
 
 /** Current time for the countdown. Kept out of the persisted store so a tick is not a write to `localStorage`. */

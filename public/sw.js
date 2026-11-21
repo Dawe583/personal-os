@@ -1,30 +1,41 @@
 /* Personal OS service worker: makes the app shell load offline. User data lives in IndexedDB, not here. */
-const VERSION = "v1";
+const VERSION = new URL(self.location.href).searchParams.get("build") ?? "legacy";
 const PAGES = `pos-pages-${VERSION}`;
 const ASSETS = `pos-assets-${VERSION}`;
+const RUNTIME = `pos-runtime-${VERSION}`;
 const ROUTES = ["/", "/tasks", "/notes", "/habits", "/assistant", "/finance", "/settings"];
 const MAX_ASSETS = 300;
 
-/** Caches a route's HTML and the build assets it references, so the route opens offline even if never visited. */
-async function precacheRoute(route) {
-  const res = await fetch(route, { credentials: "same-origin" });
-  if (!res.ok) return;
-  const html = await res.clone().text();
-  await (await caches.open(PAGES)).put(route, res);
-  const assets = [...new Set(html.match(/\/_next\/static\/[^"'\\\s)]+/g) ?? [])];
-  const cache = await caches.open(ASSETS);
-  await Promise.allSettled(assets.map(async (url) => (await cache.match(url)) ?? cache.add(url)));
+async function precache() {
+  const pages = await caches.open(PAGES);
+  const assets = await caches.open(ASSETS);
+  const urls = new Set();
+  // Fail the installation instead of replacing a usable offline build with an incomplete one.
+  try {
+    for (const route of ROUTES) {
+      const res = await fetch(route, { cache: "reload", credentials: "same-origin" });
+      if (!res.ok || res.redirected || !res.headers.get("content-type")?.includes("text/html")) throw new Error("Missing offline page");
+      const html = await res.clone().text();
+      for (const url of html.match(/\/_next\/static\/[^"'\\\s)]+/g) ?? []) urls.add(url);
+      await pages.put(route, res);
+    }
+    if (urls.size === 0) throw new Error("Missing offline assets");
+    await assets.addAll([...urls].map((url) => new Request(url, { cache: "reload" })));
+  } catch (error) {
+    await Promise.all([caches.delete(PAGES), caches.delete(ASSETS)]);
+    throw error;
+  }
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(Promise.allSettled(ROUTES.map(precacheRoute)).then(() => self.skipWaiting()));
+  event.waitUntil(precache());
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("pos-") && k !== PAGES && k !== ASSETS).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => /^pos-(pages|assets|runtime)-/.test(k) && ![PAGES, ASSETS, RUNTIME].includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -36,38 +47,28 @@ async function trim(cacheName, max) {
 }
 
 async function networkFirst(request, cacheKey) {
-  const cache = await caches.open(PAGES);
   try {
-    const res = await fetch(request);
-    if (res.ok) cache.put(cacheKey, res.clone());
-    return res;
+    return await fetch(request);
   } catch {
-    return (await cache.match(cacheKey, { ignoreVary: true })) ?? (await cache.match("/", { ignoreVary: true })) ?? Response.error();
+    const fallback = await (await caches.open(PAGES)).match(cacheKey, { ignoreVary: true }).catch(() => undefined);
+    return fallback ?? new Response(
+      "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Personal OS · Offline</title><h1>Offline</h1><p>This page was not saved for offline use. Reconnect and retry.</p><p>Stránka není uložená pro použití offline. Připoj se a zkus to znovu.</p><p><a href='/'>Personal OS</a></p>",
+      { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
+    );
   }
 }
 
 async function cacheFirst(request) {
-  const cache = await caches.open(ASSETS);
+  const precached = await (await caches.open(ASSETS)).match(request);
+  if (precached) return precached;
+  const cache = await caches.open(RUNTIME);
   const hit = await cache.match(request);
   if (hit) return hit;
   const res = await fetch(request);
   if (res.ok) {
-    cache.put(request, res.clone());
-    trim(ASSETS, MAX_ASSETS);
+    await cache.put(request, res.clone()).then(() => trim(RUNTIME, MAX_ASSETS)).catch(() => {});
   }
   return res;
-}
-
-async function staleWhileRevalidate(request) {
-  const cache = await caches.open(ASSETS);
-  const hit = await cache.match(request);
-  const refresh = fetch(request)
-    .then((res) => {
-      if (res.ok) cache.put(request, res.clone());
-      return res;
-    })
-    .catch(() => hit ?? Response.error());
-  return hit ?? refresh;
 }
 
 self.addEventListener("fetch", (event) => {
@@ -89,6 +90,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest") {
-    event.respondWith(staleWhileRevalidate(request));
+    event.respondWith(cacheFirst(request));
   }
 });

@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_SW_BUILD: randomUUID() },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

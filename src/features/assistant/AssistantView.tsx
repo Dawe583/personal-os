@@ -9,8 +9,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, Textarea } from "@/components/ui/primitives";
-import { buildContext, localReply, type AssistantReply } from "@/lib/assistant";
-import { isAssistantConfigured } from "@/lib/assistant-client";
+import { localReply } from "@/lib/assistant";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -27,21 +26,6 @@ const PROMPTS: { label: MessageKey; prompt: MessageKey; icon: typeof Sparkle }[]
   { label: "assistant.prompt.breakdown", prompt: "assistant.prompt.breakdown.text", icon: TreeStructure },
   { label: "assistant.prompt.week", prompt: "assistant.prompt.week.text", icon: Trophy },
 ];
-
-async function askModel(history: ChatMessage[], context: string, locale: string): Promise<AssistantReply | null> {
-  try {
-    const res = await fetch("/api/assistant", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ locale, context, messages: history.map((m) => ({ role: m.role, content: m.content })) }),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { reply?: string; actions?: ChatAction[] };
-    return data.reply ? { content: data.reply, actions: data.actions } : null;
-  } catch {
-    return null;
-  }
-}
 
 function ActionCard({ action, onApply, onDismiss }: { action: ChatAction; onApply: () => void; onDismiss: () => void }) {
   const t = useT();
@@ -79,7 +63,7 @@ function ActionCard({ action, onApply, onDismiss }: { action: ChatAction; onAppl
         <div className="w-full min-w-0 border-t border-hairline pt-2 pb-1 pr-1">
           <p className="mb-1 text-xs font-medium text-fg-muted">{t(action.type === "add_note" ? "assistant.preview.note" : "assistant.preview.steps")}</p>
           <div className="prose-note text-sm break-words">
-            <Markdown remarkPlugins={[remarkGfm]}>{action.body}</Markdown>
+            <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>{action.body}</Markdown>
           </div>
         </div>
       )}
@@ -96,24 +80,20 @@ export function AssistantView() {
   const chat = useStore((s) => s.chat);
   const { pushChat, updateChat, clearChat, addTask, addNote } = useStore.getState();
   const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
-  }, [chat.length, busy]);
+  }, [chat.length]);
 
-  const send = async (text: string) => {
+  const send = (text: string) => {
     const prompt = text.trim();
-    if (!prompt || busy) return;
+    if (!prompt) return;
     setInput("");
     pushChat({ role: "user", content: prompt });
-    setBusy(true);
     const state = useStore.getState();
-    const fromModel = await isAssistantConfigured() ? await askModel(state.chat, buildContext(state, today), locale) : null;
-    const reply = fromModel ?? localReply(prompt, { ...state, finance: readFinanceBackup(), focus: readFocusHistory(), quotes }, today, locale);
-    pushChat({ role: "assistant", content: reply.content, actions: reply.actions?.map((a) => ({ ...a, status: "proposed" })), source: fromModel ? "model" : "local" });
-    setBusy(false);
+    const reply = localReply(prompt, { ...state, finance: readFinanceBackup(), focus: readFocusHistory(), quotes }, today, locale);
+    pushChat({ role: "assistant", content: reply.content, actions: reply.actions?.map((a) => ({ ...a, status: "proposed" })), source: "local" });
   };
 
   // A question typed into Spotlight (`? …`) arrives here and is sent once.
@@ -173,7 +153,7 @@ export function AssistantView() {
             ) : (
               <Card key={m.id} className="mr-auto flex min-w-0 max-w-full flex-col gap-3 rounded-bl-md px-4 py-3.5 [overflow-wrap:anywhere] sm:max-w-[92%]">
                 <div className="prose-note">
-                  <Markdown remarkPlugins={[remarkGfm]}>{m.content}</Markdown>
+                  <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>{m.content}</Markdown>
                 </div>
                 {m.actions?.map((a, i) => <ActionCard key={i} action={a} onApply={() => setAction(m, i, "applied")} onDismiss={() => setAction(m, i, "dismissed")} />)}
                 {m.actions && m.actions.filter((a) => a.status === "proposed").length > 1 && (
@@ -188,13 +168,6 @@ export function AssistantView() {
                 </p>
               </Card>
             ),
-          )}
-          {busy && (
-            <Card className="mr-auto flex items-center gap-1.5 px-4 py-4" aria-label={t("assistant.thinking")}>
-              {[0, 1, 2].map((i) => (
-                <span key={i} className="size-1.5 animate-bounce rounded-full bg-fg-subtle" style={{ animationDelay: `${i * 120}ms` }} />
-              ))}
-            </Card>
           )}
           <div ref={endRef} />
         </div>
@@ -229,7 +202,7 @@ export function AssistantView() {
               aria-label={t("assistant.placeholder")}
               className="max-h-40 min-h-10 flex-1 [field-sizing:content] border-transparent bg-transparent px-0 py-2 text-[15px] focus:border-transparent"
             />
-            <Button type="submit" variant="primary" size="icon" disabled={!input.trim() || busy} aria-label={t("assistant.send")} className="rounded-full">
+            <Button type="submit" variant="primary" size="icon" disabled={!input.trim()} aria-label={t("assistant.send")} className="rounded-full">
               <ArrowUp weight="bold" />
             </Button>
           </form>

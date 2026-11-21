@@ -283,22 +283,9 @@ export function localReply(prompt: string, data: Workspace, today: DayKey, local
       return {
         content: pick(
           locale,
-          "Tohle zatím bez napojeného modelu neumím. Na zařízení zvládnu:\n\n- **shrnutí dne** a navržené pořadí úkolů\n- **týdenní přehled** z tvých dat\n- **roztřídění** doručené pošty a poznámek bez štítku\n- **rozložení projektu** na kroky\n- **přidej úkol …** / **poznámka …**\n\nVolné otázky začnou fungovat, jakmile se v nasazení nastaví klíč k modelu.",
-          "I cannot answer that without a connected model yet. On this device I can do:\n\n- a **daily summary** with a suggested task order\n- a **weekly review** from your data\n- **triage** of the inbox and untagged notes\n- **breaking a project down** into steps\n- **add task …** / **note …**\n\nFree-form questions will work once a model key is set on the deployment.",
+          "Volné otázky zatím neumím. Na tomto zařízení zvládnu:\n\n- **shrnutí dne** a navržené pořadí úkolů\n- **týdenní přehled** z tvých dat\n- **roztřídění** doručené pošty a poznámek bez štítku\n- **rozložení projektu** na kroky\n- **přidej úkol …** / **poznámka …**",
+          "I cannot answer free-form questions yet. On this device I can do:\n\n- a **daily summary** with a suggested task order\n- a **weekly review** from your data\n- **triage** of the inbox and untagged notes\n- **breaking a project down** into steps\n- **add task …** / **note …**",
         ),
       };
   }
-}
-
-/** Compact workspace summary sent to the model when one is configured. Never sent anywhere otherwise. */
-export function buildContext(data: Workspace, today: DayKey): string {
-  const open = data.tasks.filter((t) => t.status !== "done").slice(0, 60);
-  const projectName = (id?: string) => data.projects?.find((p) => p.id === id)?.name;
-  return JSON.stringify({
-    today,
-    tasks: open.map((t) => ({ title: t.title, due: t.due, priority: t.priority, project: projectName(t.projectId), status: t.status, focus: t.focus === today })),
-    habits: data.habits.filter((h) => !h.archived).map((h) => ({ name: h.name, doneToday: h.log.includes(today), streak: currentStreak(h, today) })),
-    goals: data.goals.map((g) => ({ title: g.title, progress: `${g.current}/${g.target} ${g.unit}`, due: g.due })),
-    notes: data.notes.slice(0, 40).map((n) => ({ title: n.title, tags: n.tags })),
-  });
 }

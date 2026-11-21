@@ -64,9 +64,9 @@ The app uses Cache Components. The server prerenders only the shell; modules ren
 
 ## Assistant
 
-`lib/assistant.ts` answers a fixed set of intents from local data with no network call. If `AI_API_KEY` and `AI_MODEL` are set, `POST /api/assistant` forwards the conversation and a compact workspace summary to an OpenAI-compatible endpoint; otherwise it reports `configured: false` and the client uses the local answer.
+`lib/assistant.ts` answers a fixed set of intents on-device. The former model endpoint is removed: neither new prompts nor historical messages can be forwarded by the app. Re-enabling a cloud path requires separate cloud history, explicit sharing, verified access, validation and enforceable request and spending limits.
 
-In both cases the assistant only **proposes** actions (`add_task`, `add_note`). They go through the same store commands as the UI, and only after the user approves each one. The server validates and caps the actions a model returns.
+The assistant only **proposes** actions (`add_task`, `add_note`). They go through the same store commands as the UI, and only after the user approves each one.
 
 ## Finance and market data
 

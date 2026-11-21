@@ -1,6 +1,6 @@
 "use client";
-import { readFinanceBackup, restoreFinanceBackup } from "@/features/finance/portfolioState";
-import { readFocusHistory, restoreFocusHistory } from "@/features/focus/state";
+import { readFinanceBackup } from "@/features/finance/portfolioState";
+import { readFocusHistory } from "@/features/focus/state";
 
 import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Export, HardDrives, Keyboard, Moon, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
 import { useRef, useState, type ReactNode } from "react";
@@ -9,11 +9,13 @@ import { Page } from "@/components/shell/Page";
 import { Dialog } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, Input, Segmented } from "@/components/ui/primitives";
 import { ACCENTS } from "@/lib/accents";
-import { backupFileName, BackupParseError, createBackup, parseBackup, summarizeBackup, type Backup, type BackupSummary } from "@/lib/backup";
+import { BackupParseError, parseBackup, summarizeBackup, type Backup, type BackupSummary } from "@/lib/backup";
+import { downloadDeviceBackup, restoreDeviceBackup } from "@/lib/backup-device";
 import { useOnline } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { promptInstall, useInstallState } from "@/lib/pwa";
-import { snapshot, useStore } from "@/lib/store";
+import { emptyData, seedData } from "@/lib/seed";
+import { replaceSavedWorkspace, snapshot, useStore } from "@/lib/store";
 import type { AccentId, Locale, ThemeMode } from "@/lib/types";
 import type { MessageKey } from "@/lib/locales/en";
 import { useUI } from "@/lib/ui";
@@ -34,22 +36,18 @@ function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; ch
 export function SettingsView() {
   const t = useT();
   const settings = useStore((s) => s.settings);
-  const { setSettings, replaceData, resetToSample, clearAll } = useStore.getState();
+  const saveStatus = useStore((s) => s.saveStatus);
+  const { setSettings } = useStore.getState();
   const install = useInstallState();
   const online = useOnline();
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirm, setConfirm] = useState<"sample" | "clear" | null>(null);
 
   const [pending, setPending] = useState<{ file: string; backup: Backup } | null>(null);
+  const [applying, setApplying] = useState(false);
 
   const exportData = () => {
-    const now = new Date();
-    const blob = new Blob([JSON.stringify(createBackup(snapshot(useStore.getState()), now, readFinanceBackup(), readFocusHistory()), null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = backupFileName(now);
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 0);
+    downloadDeviceBackup();
     toast.success(t("settings.exported"));
   };
 
@@ -158,6 +156,9 @@ export function SettingsView() {
 
         <Card>
           <CardHeader icon={<Database />} title={t("settings.data")} />
+          <Row label={t("storage.workspace")}>
+            <p role="status" className="text-sm text-fg-muted">{t(`storage.${saveStatus}`)}</p>
+          </Row>
           <Row label={t("settings.export")} hint={t("settings.exportHint")}>
             <div className="flex gap-2">
               <Button onClick={exportData}>
@@ -198,17 +199,25 @@ export function SettingsView() {
         <p className="px-1 text-center text-xs text-fg-subtle">Personal OS · {t("settings.about")}</p>
       </div>
 
-      <Dialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)} title={confirm === "clear" ? t("settings.clearConfirm") : t("settings.sampleConfirm")} description={t("settings.confirmHint")}>
-        <div className="flex justify-end gap-2">
-          <Button onClick={() => setConfirm(null)}>{t("common.cancel")}</Button>
+      <Dialog open={confirm !== null} onOpenChange={(o) => !o && !applying && setConfirm(null)} title={confirm === "clear" ? t("settings.clearConfirm") : t("settings.sampleConfirm")} description={t("settings.confirmHint")}>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="ghost" onClick={exportData} disabled={applying}>{t("settings.restoreExportFirst")}</Button>
+          <Button onClick={() => setConfirm(null)} disabled={applying}>{t("common.cancel")}</Button>
           <Button
             variant="primary"
             className={confirm === "clear" ? "bg-danger text-white shadow-none" : undefined}
-            onClick={() => {
-              if (confirm === "clear") clearAll();
-              else resetToSample();
-              setConfirm(null);
-              toast.success(t("settings.done"));
+            disabled={applying}
+            onClick={async () => {
+              setApplying(true);
+              const { settings } = useStore.getState();
+              const data = confirm === "clear" ? emptyData(settings) : { ...seedData(settings.locale), settings };
+              if (await replaceSavedWorkspace(data)) {
+                setConfirm(null);
+                toast.success(t("settings.done"));
+              } else {
+                toast.error(t("settings.writeFailed"));
+              }
+              setApplying(false);
             }}
           >
             {confirm === "clear" ? t("settings.clearButton") : t("settings.sampleButton")}
@@ -217,7 +226,7 @@ export function SettingsView() {
       </Dialog>
       <Dialog
         open={pending !== null}
-        onOpenChange={(o) => !o && setPending(null)}
+        onOpenChange={(o) => !o && !applying && setPending(null)}
         title={t("settings.restoreTitle")}
         description={t("settings.restoreHint")}
         className="sm:max-w-lg"
@@ -226,18 +235,22 @@ export function SettingsView() {
           <RestorePreview
             file={pending.file}
             exportedAt={pending.backup.exportedAt}
-            incoming={summarizeBackup(pending.backup.data, pending.backup.finance ?? readFinanceBackup(), pending.backup.focus)}
+            incoming={summarizeBackup(pending.backup.data, pending.backup.finance ?? readFinanceBackup(), pending.backup.focus ?? readFocusHistory())}
             current={summarizeBackup(snapshot(useStore.getState()), readFinanceBackup(), readFocusHistory())}
             keepsFocusHistory={!pending.backup.focus}
             locale={pending.backup.data.settings.locale}
+            applying={applying}
             onExport={exportData}
             onCancel={() => setPending(null)}
-            onConfirm={() => {
-              replaceData(pending.backup.data);
-              restoreFinanceBackup(pending.backup.finance);
-              restoreFocusHistory(pending.backup.focus);
-              setPending(null);
-              toast.success(t("settings.imported"));
+            onConfirm={async () => {
+              setApplying(true);
+              if (await restoreDeviceBackup(pending.backup)) {
+                setPending(null);
+                toast.success(t("settings.imported"));
+              } else {
+                toast.error(t("settings.restoreWriteFailed"));
+              }
+              setApplying(false);
             }}
           />
         )}
@@ -255,6 +268,7 @@ function RestorePreview({
   current,
   keepsFocusHistory,
   locale,
+  applying,
   onExport,
   onCancel,
   onConfirm,
@@ -265,6 +279,7 @@ function RestorePreview({
   current: BackupSummary;
   keepsFocusHistory: boolean;
   locale: Locale;
+  applying: boolean;
   onExport: () => void;
   onCancel: () => void;
   onConfirm: () => void;
@@ -310,13 +325,13 @@ function RestorePreview({
       </div>
       <p className="text-[13px] text-fg-muted">{t("settings.restoreWarning")}</p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <Button variant="ghost" onClick={onExport}>
+        <Button variant="ghost" onClick={onExport} disabled={applying}>
           <DownloadSimple />
           {t("settings.restoreExportFirst")}
         </Button>
         <div className="flex gap-2 max-sm:[&>*]:flex-1">
-          <Button onClick={onCancel}>{t("common.cancel")}</Button>
-          <Button variant="primary" className="bg-danger text-white shadow-none" onClick={onConfirm}>
+          <Button onClick={onCancel} disabled={applying}>{t("common.cancel")}</Button>
+          <Button variant="primary" className="bg-danger text-white shadow-none" onClick={onConfirm} disabled={applying}>
             <UploadSimple />
             {t("settings.restoreConfirm")}
           </Button>
