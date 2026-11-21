@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { CalendarResponse } from "./market/calendar";
 import type { MacroResponse } from "./market/macroSeries";
 import { MAX_QUOTE_SYMBOLS, type HistoryResponse, type MarketError, type MarketQuote, type QuotesResponse, type RangeId } from "./market/types";
 
@@ -152,4 +153,21 @@ export function useHistory(id: string, range: RangeId): HistoryState {
 
   const current = state.data && state.data.id === id && state.data.range === range;
   return { data: state.data, error: state.key === key ? state.error : null, loading: state.key !== key && !current, retry: useCallback(() => setNonce((n) => n + 1), []) };
+}
+
+/** Upcoming earnings and dividends for these tickers, and this week's economic releases; refreshed every 30 minutes. */
+export function useMarketCalendar(ids: readonly string[]) {
+  const key = ids.join(",");
+  const [nonce, setNonce] = useState(0);
+  const [state, setState] = useState<{ data: CalendarResponse | null; failed: boolean }>({ data: null, failed: false });
+  const load = useCallback(async (signal: AbortSignal) => {
+    try {
+      const data = await getJson<CalendarResponse>(`/api/market/calendar?symbols=${encodeURIComponent(key)}`, signal);
+      if (!signal.aborted) setState({ data, failed: false });
+    } catch {
+      if (!signal.aborted) setState((prev) => ({ ...prev, failed: true }));
+    }
+  }, [key]);
+  usePolling(load, 30 * 60_000, nonce);
+  return { ...state, loading: !state.data && !state.failed, retry: () => setNonce((n) => n + 1) };
 }
