@@ -138,11 +138,11 @@ describe("getCalendar", () => {
   it("returns what Nasdaq answered when another lookup outlasts the time budget", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      const { deps: d } = deps((url) => (url.includes("/analyst/AAPL/") ? (new Promise<Response>(() => {}) as unknown as Response) : json(url.endsWith("2026-11-25") ? economicBody : { data: { rows: [] } })));
+      const { deps: d } = deps((url) => (url.includes("/analyst/AAPL/") ? (new Promise<Response>(() => {}) as unknown as Response) : url.includes("/dividends") ? json(dividendsBody) : json(url.endsWith("2026-11-25") ? economicBody : { data: { rows: [] } })));
       const pending = getCalendar(["AAPL"], d);
       await vi.advanceTimersByTimeAsync(CALENDAR_BUDGET_MS);
       const res = await pending;
-      expect(res.events.map((e) => e.kind)).toEqual(["economic", "economic"]);
+      expect(res.events.map((e) => e.kind).sort()).toEqual(["dividendPayment", "economic", "economic", "exDividend"]);
       // The hung lookup holds only its own slot, so the ticker's dividends are still fetched.
       expect(res.errors.map((e) => [e.id, e.code])).toEqual([["earnings:AAPL", "timeout"]]);
     } finally {
