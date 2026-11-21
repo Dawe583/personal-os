@@ -4,7 +4,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { del, get, set } from "idb-keyval";
 import { create } from "zustand";
 import { downloadDeviceBackup } from "../backup-device";
-import { DB_KEY, useStore } from "../store";
+import { catchUpWithStorage, DB_KEY, saveWorkspace, useStore } from "../store";
 import { uid } from "../utils";
 import { capture, emptyState, pendingCount, releaseDeletes, resolve, syncOnce, type Changes, type Resolution } from "./engine";
 import { applyRecords, recordsOf, type SyncedData } from "./records";
@@ -49,10 +49,12 @@ async function loadState(): Promise<SyncState | undefined> {
   return state?.version === 1 && state.account === user?.id ? state : undefined;
 }
 
-function writeRecords(changes: Changes) {
+/** Applies downloaded records and saves the workspace before the sync checkpoint can move past them. */
+async function writeRecords(changes: Changes) {
   if (changes.size === 0) return;
   const s = useStore.getState();
   useStore.setState(applyRecords({ projects: s.projects, tasks: s.tasks, notes: s.notes }, changes));
+  if (!(await saveWorkspace())) throw new Error("Workspace not saved");
 }
 
 function canTouchWorkspace() {
@@ -69,9 +71,15 @@ function exclusive<T>(task: () => Promise<T>): Promise<T> {
 async function run() {
   if (!db || !user || !canTouchWorkspace()) return;
   const backend = supabaseBackend(db);
+  let needsSetup = false;
   await exclusive(async () => {
     const state = await loadState();
-    if (!state) return;
+    if (!state) {
+      needsSetup = true;
+      return;
+    }
+    // Another tab may have written synced records; compare against those, not this tab's older copy.
+    if (!(await catchUpWithStorage())) return;
     useSync.setState({ phase: "syncing" });
     let latest = state;
     try {
@@ -91,6 +99,8 @@ async function run() {
       show(latest, { phase: navigator.onLine ? "error" : "offline" });
     }
   });
+  // The first-sync preview failed (offline or error): try it again.
+  if (needsSetup && !useSync.getState().preview && user) await onUser(user);
 }
 
 /** Syncs now, or right after the exchange already in progress. */
@@ -217,8 +227,9 @@ async function change(update: (state: SyncState) => { state: SyncState; changes:
   await exclusive(async () => {
     const state = await loadState();
     if (!state) return;
+    if (!(await catchUpWithStorage())) return;
     const next = update(state);
-    writeRecords(next.changes);
+    await writeRecords(next.changes);
     await set(SYNC_KEY, next.state);
     show(next.state);
   });
