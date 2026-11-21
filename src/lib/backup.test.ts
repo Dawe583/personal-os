@@ -208,6 +208,10 @@ describe("subtasks and repeating tasks in backups", () => {
     expect(parseBackup(JSON.stringify(backup)).data).toEqual(data);
   });
 
+  it("round-trips a task time", () => {
+    expect(parseBackup(withTask({ ...base, time: "07:45" })).data.tasks[0].time).toBe("07:45");
+  });
+
   it.each([1, 2, 3])("restores version %i tasks, which have neither field", (version) => {
     const [task] = parseBackup(withTask(base, version)).data.tasks;
     expect(task).toEqual(base);
@@ -230,6 +234,8 @@ describe("subtasks and repeating tasks in backups", () => {
 
   it.each([
     [{ recurrence: "yearly" }, "tasks[0].recurrence"],
+    [{ time: "24:00" }, "tasks[0].time"],
+    [{ time: "9:00" }, "tasks[0].time"],
     [{ recurrence: 7 }, "tasks[0].recurrence"],
     [{ subtasks: {} }, "tasks[0].subtasks"],
     [{ subtasks: ["Buy milk"] }, "tasks[0].subtasks[0]"],

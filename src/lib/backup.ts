@@ -3,6 +3,7 @@ import { cleanAlerts, cleanPositions, MAX_ALERTS, MAX_POSITIONS, type Position, 
 import { cleanTodayPins, DEFAULT_INSTRUMENTS, normalizeId, unitFor, proxyTarget } from "@/features/finance/market/instruments";
 import type { Instrument } from "@/features/finance/market/types";
 import type { FocusHistory } from "./focus";
+import { isClockTime } from "./dates";
 import { DEFAULT_SETTINGS, emptyData } from "./seed";
 import type { AppData, ChatMessage, Goal, Habit, Milestone, Note, Project, Settings, Subtask, Task } from "./types";
 
@@ -139,6 +140,7 @@ const task = (t: Obj, at: string): Task => {
   expectField(isNum(t.order), `${at}.order`);
   expectField(isDate(t.createdAt), `${at}.createdAt`);
   expectField(optional(t.due, isDay), `${at}.due`);
+  expectField(optional(t.time, isClockTime), `${at}.time`);
   expectField(optional(t.focus, isDay), `${at}.focus`);
   expectField(optional(t.completedAt, isDate), `${at}.completedAt`);
   expectField(optional(t.projectId, isStr), `${at}.projectId`);

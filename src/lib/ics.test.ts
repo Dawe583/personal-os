@@ -27,6 +27,13 @@ describe("buildCalendar", () => {
     expect(result).not.toContain("RRULE");
   });
 
+  it("exports a timed task as a half-hour event in local time", () => {
+    const result = build({ tasks: [{ ...task, time: "09:05", recurrence: "weekly" }] });
+    expect(result).toContain("DTSTART:20260131T090500\r\nDURATION:PT30M\r\nSUMMARY:Plan");
+    expect(result).toContain("RRULE:FREQ=WEEKLY");
+    expect(result).not.toContain("VALUE=DATE");
+  });
+
   it.each([
     ["daily", "FREQ=DAILY"], ["weekdays", "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"],
     ["weekly", "FREQ=WEEKLY"], ["monthly", "FREQ=MONTHLY"],

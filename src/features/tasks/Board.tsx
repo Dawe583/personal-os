@@ -35,7 +35,7 @@ function CardFace({ task, today }: { task: Task; today: DayKey }) {
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {task.priority > 0 && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} weight="fill" />}
           {project && <Badge color={project.color}>{project.name}</Badge>}
-          <DueBadge due={task.due} today={today} done={task.status === "done"} />
+          <DueBadge due={task.due} time={task.time} today={today} done={task.status === "done"} />
           <RecurrenceBadge task={task} />
           <SubtaskBadge task={task} />
         </div>

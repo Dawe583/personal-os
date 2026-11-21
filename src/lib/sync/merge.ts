@@ -81,6 +81,8 @@ function mergeFields(base: RecordData | null, local: RecordData | null, remote: 
   }
   if (conflicts.length) return { conflict: [...new Set(conflicts)] };
   if (kind === "task") {
+    // Two devices can each keep one half: a time only means something on a due day.
+    if (!merged.due) delete merged.time;
     // A finished task carries the time it was finished; a reopened one carries none.
     if (merged.status === "done") merged.completedAt = remote.completedAt ?? local.completedAt ?? merged.completedAt;
     else delete merged.completedAt;
