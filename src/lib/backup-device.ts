@@ -2,7 +2,7 @@
 
 import { PORTFOLIO_KEY, readFinanceBackup, usePortfolio } from "@/features/finance/portfolioState";
 import { FINANCE_KEY, financePreferences, useFinance } from "@/features/finance/state";
-import { FOCUS_KEY, readFocusHistory, timerOf, useFocus } from "@/features/focus/state";
+import { FOCUS_KEY, holdFocusCompletion, readFocusHistory, timerOf, useFocus } from "@/features/focus/state";
 import { backupFileName, createBackup, type Backup } from "./backup";
 import { replaceSavedWorkspace, snapshot, useStore } from "./store";
 import type { AppData } from "./types";
@@ -44,17 +44,25 @@ function stageBackup({ finance, focus }: Backup) {
     rollback();
     throw error;
   }
-  return rollback;
+  return { rollback, isIntact: () => written.every(({ key, next }) => localStorage.getItem(key) === next) };
 }
 
 export async function restoreDeviceBackup(backup: Backup): Promise<boolean> {
-  if (!await replaceSavedWorkspace(backup.data, () => stageBackup(backup))) return false;
+  const resumeFocus = backup.focus && holdFocusCompletion();
+  let staged: ReturnType<typeof stageBackup> | undefined;
   try {
+    if (!await replaceSavedWorkspace(backup.data, () => {
+      staged = stageBackup(backup);
+      return staged.rollback;
+    }) || !staged) return false;
     if (backup.finance) await Promise.all([usePortfolio.persist.rehydrate(), useFinance.persist.rehydrate()]);
     if (backup.focus) await useFocus.persist.rehydrate();
-    return (!backup.finance || usePortfolio.persist.hasHydrated() && useFinance.persist.hasHydrated())
+    return staged.isIntact()
+      && (!backup.finance || usePortfolio.persist.hasHydrated() && useFinance.persist.hasHydrated())
       && (!backup.focus || useFocus.persist.hasHydrated());
   } catch {
     return false;
+  } finally {
+    resumeFocus?.();
   }
 }

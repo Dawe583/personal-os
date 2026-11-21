@@ -7,6 +7,12 @@ import { complete, initialTimer, pause, reset, sanitizeTimer, setMode, start, ty
 import type { ID } from "@/lib/types";
 
 export const FOCUS_KEY = "personal-os:focus:v1";
+let completionHolds = 0;
+
+export function holdFocusCompletion() {
+  completionHolds++;
+  return () => { completionHolds--; };
+}
 
 interface FocusState extends FocusTimer {
   start: () => void;
@@ -38,6 +44,7 @@ export const useFocus = create<FocusState>()(
       setMode: (mode) => set(setMode(timerOf(get()), mode)),
       linkTask: (taskId) => set({ taskId }),
       finish: () => {
+        if (completionHolds) return null;
         const timer = timerOf(get());
         if (timer.endsAt === null) return null;
         // Counted for the day the session ended on, also when the app was closed at that moment.

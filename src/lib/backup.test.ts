@@ -1,25 +1,30 @@
 import { describe, expect, it, vi } from "vitest";
 import { BackupParseError, backupFileName, createBackup, parseBackup, summarizeBackup } from "./backup";
+import { dayKey } from "./dates";
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
 import type { FinanceBackup } from "./backup";
 import { readFinanceBackup } from "@/features/finance/portfolioState";
-import { readFocusHistory, useFocus } from "@/features/focus/state";
+import { FOCUS_KEY, readFocusHistory, useFocus } from "@/features/focus/state";
 import { restoreDeviceBackup } from "./backup-device";
 
+const { duringWrite } = vi.hoisted(() => ({ duringWrite: vi.fn() }));
 vi.mock("./store", () => ({
   replaceSavedWorkspace: vi.fn(async (_data, stage) => {
     stage();
+    await duringWrite();
     return true;
   }),
 }));
 
 vi.hoisted(() => {
   const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
+  const localStorage = {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, value); },
     removeItem: (key: string) => { values.delete(key); },
-  });
+  };
+  vi.stubGlobal("localStorage", localStorage);
+  vi.stubGlobal("window", { localStorage });
 });
 
 const NOW = new Date(2026, 10, 19, 10);
@@ -133,6 +138,24 @@ describe("finance backups", () => {
 
 describe("focus backups", () => {
   const focus = { log: { "2026-11-18": { sessions: 1, minutes: 25 }, "2026-11-19": { sessions: 2, minutes: 50 } } };
+
+  it("adds a session that expires during restore to the imported history", async () => {
+    const endsAt = Date.now() - 1000;
+    const finishedOn = dayKey(new Date(endsAt));
+    useFocus.setState({ mode: "focus", status: "running", endsAt, log: {} });
+    duringWrite.mockImplementationOnce(() => {
+      expect(useFocus.getState().finish()).toBeNull();
+    });
+    expect(await restoreDeviceBackup(createBackup(emptyData(), NOW, undefined, focus))).toBe(true);
+    expect(readFocusHistory()).toEqual(focus);
+    expect(useFocus.getState().finish()).not.toBeNull();
+    expect(readFocusHistory().log[finishedOn].sessions).toBe(1 + (focus.log[finishedOn as keyof typeof focus.log]?.sessions ?? 0));
+  });
+
+  it("does not confirm restore if a staged record disappears before hydration", async () => {
+    duringWrite.mockImplementationOnce(() => localStorage.removeItem(FOCUS_KEY));
+    expect(await restoreDeviceBackup(createBackup(emptyData(), NOW, undefined, focus))).toBe(false);
+  });
 
   it("round-trips calendar preference and Focus history, without backing up the live timer", async () => {
     const data = emptyData();
