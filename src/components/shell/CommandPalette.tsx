@@ -253,14 +253,14 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
         label: <span className="truncate">{t("palette.addTask", { title })}</span>,
         meta: (
           <span className="flex items-center gap-1.5">
-            {parsed.due && <Badge>{formatDue(locale, parsed.due, today)}</Badge>}
+            {parsed.due && <Badge>{formatDue(locale, parsed.due, today)}{parsed.time && ` ${parsed.time}`}</Badge>}
             {parsed.recurrence !== "none" && <Badge>{t(`recurrence.${parsed.recurrence}`)}</Badge>}
             {parsed.priority > 0 && <Badge>{t(`priority.${parsed.priority}`)}</Badge>}
             {project && <Badge color={project.color}>{project.name}</Badge>}
           </span>
         ),
         run: close(() => {
-          const task = useStore.getState().addTask({ title, priority: parsed.priority, due: parsed.due, recurrence: parsed.recurrence, projectId: project?.id });
+          const task = useStore.getState().addTask({ title, priority: parsed.priority, due: parsed.due, time: parsed.time, recurrence: parsed.recurrence, projectId: project?.id });
           toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
         }),
       });

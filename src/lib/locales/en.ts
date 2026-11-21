@@ -245,6 +245,7 @@ export const en = {
   "tasks.titleField": "Task title",
   "tasks.status": "Status",
   "tasks.due": "Due date",
+  "tasks.time": "Time",
   "tasks.project": "Project",
   "tasks.noProject": "No project",
   "tasks.priority": "Priority",

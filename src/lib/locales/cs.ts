@@ -247,6 +247,7 @@ export const cs: Record<MessageKey, string> = {
   "tasks.titleField": "Název úkolu",
   "tasks.status": "Stav",
   "tasks.due": "Termín",
+  "tasks.time": "Čas",
   "tasks.project": "Projekt",
   "tasks.noProject": "Bez projektu",
   "tasks.priority": "Priorita",
