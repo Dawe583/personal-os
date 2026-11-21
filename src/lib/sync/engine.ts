@@ -205,7 +205,10 @@ export async function syncOnce({ backend, read, write, save, newId, now = () => 
     state = batch.state;
     await save(state);
     if (batch.ops.length === 0) break;
-    await commit(applyPush(state, await backend.push(batch.ops), newId, now()));
+    const results = await backend.push(batch.ops);
+    // Fold in edits made while the request was out, so the merge below never writes over them.
+    state = capture(state, read(), newId);
+    await commit(applyPush(state, results, newId, now()));
   }
   for (;;) {
     const records = await backend.pull(state.cursor, PULL_PAGE);
@@ -219,7 +222,11 @@ export async function syncOnce({ backend, read, write, save, newId, now = () => 
     const batch = nextBatch(state);
     state = batch.state;
     await save(state);
-    if (batch.ops.length) await commit(applyPush(state, await backend.push(batch.ops), newId, now()));
+    if (batch.ops.length) {
+      const results = await backend.push(batch.ops);
+      state = capture(state, read(), newId);
+      await commit(applyPush(state, results, newId, now()));
+    }
   }
   state = { ...state, lastSyncedAt: now().toISOString() };
   await save(state);
