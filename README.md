@@ -49,6 +49,8 @@ Set this under **Project → Settings → Environment Variables** and redeploy i
 | --- | --- |
 | `NEXT_PUBLIC_DISABLE_SW` | Optional. `1` builds without the service worker, for hosts that cannot serve one. Leave unset on Vercel. |
 
+Cloud chat is off by default. To enable it, set the server-only variables in `.env.example`: an OpenAI-compatible API key and JSON-capable model supporting `max_completion_tokens`, a random access token (`openssl rand -hex 32`), and an [Upstash Redis REST URL and token](https://upstash.com/docs/redis/features/restapi). Use a dedicated Redis database and model key, and set a hard spending cap with the provider if supported. The endpoint limits authenticated traffic to five requests per UTC minute and a configurable daily quota (default 30 per UTC day); if the quota store is unavailable, it does not call the model. Remove older deployments if they still expose the original unprotected route.
+
 ### What to expect in production
 
 - **API routes run per request.** The market handlers use `connection()` to avoid prerendering with Cache Components. A market feed gets 8 seconds; the routes ask for `maxDuration = 30`.
@@ -57,7 +59,7 @@ Set this under **Project → Settings → Environment Variables** and redeploy i
 
 ## Where the data lives
 
-Workspace data and assistant conversations stay in the browser. The workspace lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. The assistant runs on-device, including financial summaries; live market requests still send ticker symbols, not positions or alerts. The former model endpoint is disabled even if old AI environment variables remain configured. Remove those unused variables, and disable older deployments if they are still reachable.
+Workspace data and local assistant conversations stay in the browser. The workspace lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Financial summaries run on-device; live market requests still send ticker symbols, not positions or alerts. If configured, the separate **Cloud chat** mode sends only messages entered in that mode, recent cloud replies and the app language to the model provider. It never attaches the local chat or workspace. Leaving the mode discards its local transcript and access token, not any copies the provider retains.
 
 Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe. Sync across devices is on the roadmap.
 

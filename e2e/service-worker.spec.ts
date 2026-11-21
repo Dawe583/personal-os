@@ -3,12 +3,15 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { expect, test } from "@playwright/test";
 
-test("keeps the previous offline release on incomplete installs, then activates a complete update", async ({ page, context }) => {
+test("keeps the previous offline release on incomplete installs, then activates a complete update", async ({ page: initialPage, context }) => {
+  let page = initialPage;
   const script = await readFile("public/sw.js");
   let release = "one";
   let missingAsset = false;
+  let networkDown = false;
   const server = createServer((request, response) => {
     const pathname = new URL(request.url!, "http://localhost").pathname;
+    if (networkDown && (pathname === "/notes" || pathname === "/finance")) return response.destroy();
     response.setHeader("Cache-Control", "no-store");
     if (pathname === "/sw.js") {
       response.setHeader("Content-Type", "text/javascript");
@@ -45,25 +48,26 @@ test("keeps the previous offline release on incomplete installs, then activates 
       });
     });
     expect(status).toBe("redundant");
-    await context.setOffline(true);
-    await page.goto(origin + "/notes");
+    networkDown = true;
+    expect((await page.goto(origin + "/notes"))?.fromServiceWorker()).toBe(true);
     await expect(page.getByRole("heading", { name: "Release one" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-asset-loaded", "true");
 
-    await context.setOffline(false);
+    networkDown = false;
     missingAsset = false;
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js?build=two").then(() => undefined));
     await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
-    await page.goto("about:blank");
-    await expect.poll(() => context.serviceWorkers().some((worker) => worker.url().endsWith("build=two"))).toBe(true);
+    await page.close();
+    page = await context.newPage();
     await page.goto(origin);
     await page.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith("build=two"));
-    await context.setOffline(true);
-    await page.goto(origin + "/notes");
+    await expect.poll(() => page.evaluate(() => caches.keys())).not.toContain("pos-pages-one");
+    networkDown = true;
+    expect((await page.goto(origin + "/notes"))?.fromServiceWorker()).toBe(true);
     await expect(page.getByRole("heading", { name: "Release two" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-asset-loaded", "true");
 
-    await page.evaluate(async () => (await caches.open("pos-pages-two")).delete("/finance"));
+    expect(await page.evaluate(async () => (await caches.open("pos-pages-two")).delete("/finance"))).toBe(true);
     const offline = await page.goto(origin + "/finance");
     expect(offline?.status()).toBe(503);
     await expect(page.getByText("This page was not saved for offline use.", { exact: false })).toBeVisible();

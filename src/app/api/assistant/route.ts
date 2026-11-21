@@ -1,0 +1,170 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { connection } from "next/server";
+import { CLOUD_HISTORY_LIMIT, CLOUD_MESSAGE_LIMIT } from "@/lib/assistant-client";
+import type { ChatAction } from "@/lib/types";
+
+const SYSTEM = `You are the cloud assistant in Personal OS. You have no access to the user's local workspace or portfolio.
+Use the locale specified below and keep replies brief. Reply with one JSON object: {"reply": string (markdown), "actions": Action[]}.
+Action is {"type":"add_task","title":string,"due"?: "YYYY-MM-DD","priority"?: 0|1|2|3} or {"type":"add_note","title":string,"body"?: string}.
+Propose at most 8 actions, only if asked. The user approves all changes locally.`;
+
+const QUOTA = `local minute = tonumber(redis.call('GET', KEYS[1]) or '0')
+local day = tonumber(redis.call('GET', KEYS[2]) or '0')
+if minute >= 5 or day >= tonumber(ARGV[1]) then return 0 end
+if redis.call('INCR', KEYS[1]) == 1 then redis.call('EXPIRE', KEYS[1], 120) end
+if redis.call('INCR', KEYS[2]) == 1 then redis.call('EXPIRE', KEYS[2], 172800) end
+return 1`;
+
+export const maxDuration = 60;
+const MAX_BODY_BYTES = 80_000;
+const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+function httpsUrl(value: string | undefined) {
+  try {
+    const url = new URL(value ?? "");
+    return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash ? url.href.replace(/\/$/, "") : null;
+  } catch {
+    return null;
+  }
+}
+
+function config() {
+  const { AI_API_KEY: key, AI_MODEL: model, AI_ACCESS_TOKEN: access, AI_QUOTA_REDIS_TOKEN: redisToken } = process.env;
+  const redisUrl = httpsUrl(process.env.AI_QUOTA_REDIS_URL);
+  const base = httpsUrl(process.env.AI_BASE_URL ?? "https://api.openai.com/v1");
+  const dailyLimit = Number(process.env.AI_DAILY_REQUEST_LIMIT ?? 30);
+  if (!key || !model || !access || !/^[a-zA-Z0-9_-]{32,128}$/.test(access) || !redisToken || !redisUrl || !base
+    || !Number.isSafeInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000) return null;
+  return { key, model, access, redisToken, redisUrl, base, dailyLimit };
+}
+
+const digest = (text: string) => createHash("sha256").update(text).digest();
+
+async function consumeQuota({ redisUrl, redisToken, dailyLimit }: NonNullable<ReturnType<typeof config>>) {
+  const now = Date.now();
+  const res = await fetch(redisUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${redisToken}` },
+    body: JSON.stringify(["EVAL", QUOTA, 2,
+      `personal-os:{assistant-quota}:minute:${Math.floor(now / 60_000)}`,
+      `personal-os:{assistant-quota}:day:${Math.floor(now / 86_400_000)}`,
+      dailyLimit,
+    ]),
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!res.ok) throw new Error("Quota unavailable");
+  const { result } = await res.json();
+  if (result !== 1 && result !== 0) throw new Error("Invalid quota response");
+  return result === 1;
+}
+
+class BodyTooLarge extends Error {}
+
+async function readBody(request: Request): Promise<unknown> {
+  if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) throw new BodyTooLarge();
+  const stream = request.body?.getReader();
+  if (!stream) throw new Error("Missing body");
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let size = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { done, value } = await stream.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BODY_BYTES) throw new BodyTooLarge();
+      text += decoder.decode(value, { stream: true });
+    }
+    return JSON.parse(text + decoder.decode());
+  } catch (error) {
+    void stream.cancel().catch(() => {});
+    throw error;
+  } finally {
+    stream.releaseLock();
+  }
+}
+
+function parseConversation(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const { messages, locale, ...extra } = value as Record<string, unknown>;
+  if (Object.keys(extra).length || (locale !== "en" && locale !== "cs") || !Array.isArray(messages)
+    || messages.length === 0 || messages.length > CLOUD_HISTORY_LIMIT) return null;
+  const cleaned: { role: "user" | "assistant"; content: string }[] = [];
+  for (const message of messages) {
+    if (!message || typeof message !== "object" || Array.isArray(message)) return null;
+    const { role, content, ...extra } = message;
+    if (Object.keys(extra).length || (role !== "user" && role !== "assistant") || typeof content !== "string"
+      || !content.trim() || content.length > CLOUD_MESSAGE_LIMIT) return null;
+    cleaned.push({ role, content });
+  }
+  return cleaned.at(-1)?.role === "user" ? { messages: cleaned, locale } : null;
+}
+
+function cleanActions(value: unknown): ChatAction[] {
+  if (!Array.isArray(value)) return [];
+  const out: ChatAction[] = [];
+  for (const raw of value.slice(0, 8)) {
+    if (!raw || typeof raw !== "object") continue;
+    const a = raw as Record<string, unknown>;
+    if ((a.type !== "add_task" && a.type !== "add_note") || typeof a.title !== "string" || !a.title.trim()) continue;
+    const action: ChatAction = { type: a.type, title: a.title.trim().slice(0, 200) };
+    if (typeof a.body === "string") action.body = a.body.slice(0, 4000);
+    if (typeof a.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.due)) action.due = a.due;
+    if (a.priority === 0 || a.priority === 1 || a.priority === 2 || a.priority === 3) action.priority = a.priority;
+    out.push(action);
+  }
+  return out;
+}
+
+export async function GET() {
+  await connection();
+  return reply({ configured: config() !== null });
+}
+
+export async function POST(request: Request) {
+  await connection();
+  const settings = config();
+  if (!settings) return reply({ configured: false }, 503);
+  const auth = request.headers.get("authorization") ?? "";
+  if (!timingSafeEqual(digest(auth), digest(`Bearer ${settings.access}`))) return reply({ error: "unauthorized" }, 401);
+  if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") return reply({ error: "content_type" }, 415);
+  let body: unknown;
+  try {
+    body = await readBody(request);
+  } catch (error) {
+    return error instanceof BodyTooLarge ? reply({ error: "body_too_large" }, 413) : reply({ error: "invalid_json" }, 400);
+  }
+  const conversation = parseConversation(body);
+  if (!conversation) return reply({ error: "invalid_conversation" }, 400);
+  try {
+    if (!await consumeQuota(settings)) return reply({ error: "limit" }, 429);
+  } catch {
+    return reply({ error: "quota_unavailable" }, 503);
+  }
+  try {
+    const res = await fetch(`${settings.base}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${settings.key}` },
+      body: JSON.stringify({
+        model: settings.model,
+        response_format: { type: "json_object" },
+        max_completion_tokens: 700,
+        messages: [{ role: "system", content: `${SYSTEM}\nLocale: ${conversation.locale}` }, ...conversation.messages],
+      }),
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(45_000),
+    });
+    if (!res.ok) return reply({ error: "upstream" }, 502);
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content;
+    if (typeof content !== "string" || !content.trim()) return reply({ error: "empty" }, 502);
+    const { reply: text, actions } = JSON.parse(content) ?? {};
+    if (typeof text !== "string" || !text.trim()) return reply({ error: "invalid_reply" }, 502);
+    return reply({ reply: text.slice(0, 12_000), actions: cleanActions(actions) });
+  } catch (error) {
+    return reply({ error: "model_unavailable" }, error instanceof Error && error.name === "TimeoutError" ? 504 : 502);
+  }
+}

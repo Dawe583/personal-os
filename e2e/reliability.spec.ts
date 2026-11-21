@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, emptyData } from "../src/lib/seed";
 
 // Block external quote feeds during tests; workspace state and the PWA use the real production server.
 test.beforeEach(async ({ context }) => {
-  await context.route("**/api/market/**", (route) => route.fulfill({ json: { quotes: {} } }));
+  await context.route("**/api/market/**", (route) => route.fulfill({ json: { quotes: [], errors: [] } }));
 });
 
 const titleField = (page: Page) => page.getByRole("textbox", { name: "Note title" });
@@ -40,14 +40,14 @@ test("creates a recurring task and undoes completion and its next occurrence", a
   await task.click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Repeat").selectOption("daily");
-  await dialog.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
   await task.locator("..").getByRole("checkbox", { name: "Mark as done" }).click();
-  await expect(page.getByText(/Water basil · Next occurrence/i)).toBeVisible();
+  await expect(page.getByText("Water basil · Next: Tomorrow", { exact: true })).toBeVisible();
   await expect(task.getByText("Tomorrow", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(task).toHaveCount(1);
-  await expect(task.getByText("Today", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Done \d+ Show/ })).toHaveCount(0);
+  await expect(task.getByText("Tomorrow", { exact: true })).toHaveCount(0);
+  await expect(task.locator("..").getByRole("checkbox", { name: "Mark as done" })).not.toBeChecked();
 });
 
 test("keeps a note edit across an offline reload", async ({ page, context }) => {
@@ -61,6 +61,7 @@ test("keeps a note edit across an offline reload", async ({ page, context }) => 
   await bodyField(page).fill("Written and saved offline");
   await page.reload();
   await page.getByText("Offline note", { exact: true }).first().click();
+  await page.getByRole("radio", { name: "Edit", exact: true }).click();
   await expect(bodyField(page)).toHaveValue("Written and saved offline");
 });
 
@@ -71,6 +72,7 @@ test("keeps tabs in sync without overwriting simultaneous local edits", async ({
   await Promise.all([page.goto("/notes"), other.goto("/notes")]);
   await createNote(page, "Shared note", "First tab");
   await other.getByText("Shared note", { exact: true }).first().click();
+  await other.getByRole("radio", { name: "Edit", exact: true }).click();
   await expect(bodyField(other)).toHaveValue("First tab");
 
   // Hold IndexedDB writes in both tabs until both are editing from the same saved stamp.
@@ -87,19 +89,33 @@ test("keeps tabs in sync without overwriting simultaneous local edits", async ({
   await bodyField(page).fill("Version from tab one");
   await bodyField(other).fill("Version from tab two");
   for (const tab of [page, other]) {
-    await expect(tab.getByRole("alert").getByText("Could not save the workspace on this device.")).toBeVisible();
-    await tab.evaluate(() => Reflect.set(window, "holdWrites", false));
+    await expect(tab.getByRole("alert").filter({ hasText: "Could not save the workspace on this device." })).toBeVisible();
   }
+  await page.evaluate(() => Reflect.set(window, "holdWrites", false));
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(page.getByRole("alert").getByText("Could not save the workspace on this device.")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => new Promise<string | undefined>((resolve, reject) => {
+    const open = indexedDB.open("keyval-store");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const read = db.transaction("keyval").objectStore("keyval").get("personal-os:v1");
+      read.onerror = () => { db.close(); reject(read.error); };
+      read.onsuccess = () => {
+        db.close();
+        resolve(read.result?.notes.find((note: { title: string }) => note.title === "Shared note")?.body);
+      };
+    };
+  }))).toBe("Version from tab one");
+  await other.evaluate(() => Reflect.set(window, "holdWrites", false));
   await other.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(other.getByRole("alert").getByText(/Another tab changed/)).toBeVisible();
+  await expect(other.getByRole("alert").filter({ hasText: "Another tab changed" })).toBeVisible();
   await expect(bodyField(other)).toHaveValue("Version from tab two");
   const rescue = other.waitForEvent("download");
   await other.getByRole("button", { name: "Download rescue backup" }).click();
   expect((await rescue).suggestedFilename()).toMatch(/^personal-os-backup-.*\.json$/);
   await page.reload();
   await page.getByText("Shared note", { exact: true }).first().click();
+  await page.getByRole("radio", { name: "Edit", exact: true }).click();
   await expect(bodyField(page)).toHaveValue("Version from tab one");
 });
 
@@ -164,24 +180,55 @@ test("does not overwrite existing data when IndexedDB is unreadable", async ({ p
     };
   });
   await page.goto("/notes");
-  await expect(page.getByRole("alert").getByText(/Could not read your saved workspace/)).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Could not read your saved workspace" })).toBeVisible();
   await page.evaluate(() => Reflect.set(window, "blockRead", false));
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(page.getByText("Keep me", { exact: true })).toBeVisible();
 });
 
-test("finance summaries and subsequent prompts do not make a model request", async ({ page, context, request }) => {
+test("cloud chat sends only messages from its separate opt-in session", async ({ page, context }) => {
   await page.goto("/settings");
   await restore(page, backup("Private workspace title"));
   await expect(page.getByText("Data imported", { exact: true })).toBeVisible();
   const requests: { url: string; body: string | null }[] = [];
   context.on("request", (outgoing) => requests.push({ url: outgoing.url(), body: outgoing.postData() }));
+  const cloudBodies: unknown[] = [];
+  await context.route("**/api/assistant", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { configured: true } });
+    cloudBodies.push(route.request().postDataJSON());
+    return route.fulfill({ json: { reply: "Cloud reply" } });
+  });
   await page.goto("/assistant");
+  const cloud = page.getByRole("button", { name: "Cloud chat", exact: true });
+  await expect(cloud).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Portfolio summary" }).click();
   await expect(page.getByText(/Positions: 1/)).toBeVisible();
   await page.getByRole("button", { name: "Daily summary" }).click();
   await expect(page.getByText("Answered on this device")).toHaveCount(2);
-  expect(requests.some(({ url }) => new URL(url).pathname === "/api/assistant")).toBe(false);
+  expect(cloudBodies).toHaveLength(0);
+  await cloud.click();
+  await expect(page.getByText(/Local chat, workspace data and portfolio summaries are not included/)).toBeVisible();
+  await expect(page.getByText(/Positions: 1/)).toHaveCount(0);
+  await page.getByLabel("Cloud access token").fill("test_access_token".repeat(2));
+  const composer = page.getByRole("textbox", { name: /Ask, or type/ });
+  await composer.fill("My cloud question");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Cloud reply", { exact: true })).toBeVisible();
+  await composer.fill("Follow-up");
+  await composer.press("Enter");
+  await expect(page.getByText("Cloud reply", { exact: true })).toHaveCount(2);
+  expect(cloudBodies).toEqual([
+    { locale: "en", messages: [{ role: "user", content: "My cloud question" }] },
+    { locale: "en", messages: [
+      { role: "user", content: "My cloud question" },
+      { role: "assistant", content: "Cloud reply" },
+      { role: "user", content: "Follow-up" },
+    ] },
+  ]);
   expect(JSON.stringify(requests)).not.toMatch(/8777|Private workspace title|Positions: 1/);
-  expect((await request.post("/api/assistant", { data: { messages: [] } })).status()).toBe(404);
+  await cloud.click();
+  await expect(page.getByText(/Positions: 1/)).toBeVisible();
+  await cloud.click();
+  await expect(page.getByLabel("Cloud access token")).toHaveValue("");
+  await expect(page.getByText("Cloud reply", { exact: true })).toHaveCount(0);
 });

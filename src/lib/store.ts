@@ -88,6 +88,14 @@ function detectLocale(): Locale {
   return langs.some((l) => /^(cs|sk)\b/i.test(l)) ? "cs" : "en";
 }
 
+function lastLocale(): Locale {
+  try {
+    const locale = JSON.parse(localStorage.getItem(THEME_KEY) ?? "{}")?.locale;
+    if (locale === "cs" || locale === "en") return locale;
+  } catch {}
+  return detectLocale();
+}
+
 const now = () => new Date().toISOString();
 const patchById = <T extends { id: ID }>(list: T[], id: ID, patch: Partial<T>) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
 
@@ -104,7 +112,9 @@ export const useStore = create<Store>()((set_, get_) => ({
       stored = await get(DB_KEY);
       if (stored !== undefined && !isAppData(stored)) throw new Error("Invalid saved workspace");
     } catch {
-      if (!get_().hydrated) set_({ saveStatus: "readError" });
+      if (!get_().hydrated) set_((state) => ({
+        saveStatus: "readError", settings: { ...state.settings, locale: lastLocale() },
+      }));
       return;
     }
     if (get_().hydrated) return;
