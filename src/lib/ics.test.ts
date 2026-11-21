@@ -31,7 +31,14 @@ describe("buildCalendar", () => {
     ["daily", "FREQ=DAILY"], ["weekdays", "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"],
     ["weekly", "FREQ=WEEKLY"], ["monthly", "FREQ=MONTHLY"],
   ] as const)("maps %s task recurrence", (recurrence, rule) => {
-    expect(build({ tasks: [{ ...task, recurrence }] })).toContain(`RRULE:${rule}\r\n`);
+    expect(build({ tasks: [{ ...task, due: "2026-01-28", recurrence }] })).toContain(`RRULE:${rule}\r\n`);
+  });
+
+  it.each([
+    [29, "28,29"], [30, "28,29,30"], [31, "28,29,30,31"],
+  ])("clamps monthly recurrence on day %i to the last available candidate", (day, days) => {
+    const result = build({ tasks: [{ ...task, due: `2026-01-${day}`, recurrence: "monthly" }] });
+    expect(result).toContain(`RRULE:FREQ=MONTHLY;BYMONTHDAY=${days};BYSETPOS=-1\r\n`);
   });
 
   it("escapes TEXT and folds UTF-8 without splitting characters at 75 octets", () => {

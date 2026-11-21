@@ -58,7 +58,13 @@ export function buildCalendar(data: Pick<AppData, "tasks" | "projects" | "habits
     if (task.status === "done" || !validDay(task.due)) continue;
     const project = data.projects.find((p) => p.id === task.projectId);
     const description = [task.note, project?.name].filter(Boolean).join("\n\n");
-    event(`task-${task.id}`, task.title, task.due, description, RULES[task.recurrence ?? "none"]);
+    let rule = RULES[task.recurrence ?? "none"];
+    const dueDay = Number(task.due.slice(8));
+    if (task.recurrence === "monthly" && dueDay > 28) {
+      const days = Array.from({ length: dueDay - 27 }, (_, index) => 28 + index);
+      rule = `FREQ=MONTHLY;BYMONTHDAY=${days.join(",")};BYSETPOS=-1`;
+    }
+    event(`task-${task.id}`, task.title, task.due, description, rule);
   }
   if (options.includeHabits !== false) for (const habit of data.habits) {
     const days = [...new Set(habit.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
