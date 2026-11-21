@@ -130,6 +130,20 @@ function counts(data: SyncedData): Record<SyncKind, number> {
   return { project: data.projects.length, task: data.tasks.length, note: data.notes.length };
 }
 
+/** Adds `extra` to `current`; a record whose id is taken by a different record is kept under a new id. */
+function addAll(current: SyncedData, extra: SyncedData): SyncedData {
+  const add = <T extends { id: string }>(into: T[], more: T[]) => {
+    const byId = new Map(into.map((r) => [r.id, JSON.stringify(r)]));
+    const added = more.flatMap((r) => {
+      const taken = byId.get(r.id);
+      if (taken === undefined) return [r];
+      return taken === JSON.stringify(r) ? [] : [{ ...r, id: uid() }];
+    });
+    return [...into, ...added];
+  };
+  return { projects: add(current.projects, extra.projects), tasks: add(current.tasks, extra.tasks), notes: add(current.notes, extra.notes) };
+}
+
 function total(data: SyncedData): number {
   return data.projects.length + data.tasks.length + data.notes.length;
 }
@@ -229,7 +243,8 @@ export async function beginSync(mode: "merge" | "account"): Promise<void> {
     if (mode === "account") {
       // The backup download can be cancelled, so keep a copy on the device too.
       const { projects, tasks, notes } = useStore.getState();
-      const data: SyncedData = { projects, tasks, notes };
+      const earlier = (await get(ASIDE_KEY)) as SyncedData | undefined;
+      const data = earlier ? addAll(earlier, { projects, tasks, notes }) : { projects, tasks, notes };
       if (total(data)) {
         await set(ASIDE_KEY, data);
         aside = total(data);
@@ -270,9 +285,8 @@ export async function restoreAside(keep: boolean): Promise<void> {
   await exclusive(async () => {
     const aside = (await get(ASIDE_KEY)) as SyncedData | undefined;
     if (keep && aside) {
-      const s = useStore.getState();
-      const add = <T extends { id: string }>(current: T[], extra: T[]) => [...current, ...extra.filter((r) => !current.some((c) => c.id === r.id))];
-      useStore.setState({ projects: add(s.projects, aside.projects), tasks: add(s.tasks, aside.tasks), notes: add(s.notes, aside.notes) });
+      const { projects, tasks, notes } = useStore.getState();
+      useStore.setState(addAll({ projects, tasks, notes }, aside));
       if (!(await saveWorkspace())) return;
     }
     await del(ASIDE_KEY);
