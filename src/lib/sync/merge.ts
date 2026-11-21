@@ -66,7 +66,7 @@ function mergeFields(base: RecordData | null, local: RecordData | null, remote: 
     let value: Value;
     if (field === "createdAt") value = [l, r].filter((v): v is string => typeof v === "string").sort()[0];
     else if (field === "updatedAt") value = [l, r].filter((v): v is string => typeof v === "string").sort().at(-1);
-    else if (field === "order" || field === "completedAt") value = r ?? l;
+    else if (field === "order" || field === "completedAt") value = pick(b, l, r, hasBase)?.value ?? r ?? l;
     else if (field === "tags") value = mergeSet(b, l, r);
     else if (field === "subtasks") value = mergeItems(b, l, r, conflicts, field);
     else {
