@@ -184,6 +184,7 @@ function fromFeed(r: Resolved, feed: FeedQuote, cached: { stale: boolean; ageSec
     unit: r.known?.unit ?? unitFor(assetClass),
     marketState: !hasSession(assetClass) ? "24h" : feed.marketState === "open" && now - Date.parse(feed.asOf) > OPEN_QUOTE_MAX_AGE ? "closed" : feed.marketState,
     asOf: feed.asOf,
+    ...(feed.sessionDate ? { sessionDate: feed.sessionDate } : {}),
     source: sourceInfo(provider, provider === "cnbc" ? r.feedSymbol : r.id, r.venue ?? exchange),
     stale: cached.stale,
     ageSeconds: cached.ageSeconds,
@@ -379,7 +380,7 @@ export async function getHistory(id: string, range: RangeId, deps: MarketDeps = 
 /** Adds or refreshes the bar of the quote's trading day (or its week) when the bar feed has not caught up with it. */
 export function withSessionBar(candles: Candle[], feed: FeedQuote, interval: Interval): Candle[] {
   const last = candles.at(-1);
-  const day = newYorkDate(Date.parse(feed.asOf));
+  const day = feed.sessionDate ? Date.parse(feed.sessionDate) / 1000 : newYorkDate(Date.parse(feed.asOf));
   if (!last || day === null || feed.open === null || feed.high === null || feed.low === null || day <= last.time) return candles;
   const session: Candle = { time: day, open: feed.open, high: Math.max(feed.high, feed.price), low: Math.min(feed.low, feed.price), close: feed.price, ...(feed.volume !== null && last.volume !== undefined ? { volume: feed.volume } : {}) };
   if (interval === "1d") return [...candles, session];

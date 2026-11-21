@@ -2,10 +2,12 @@
 
 import type { ReactNode } from "react";
 import { WifiSlash } from "@/components/icons";
+import { Button } from "@/components/ui/primitives";
 import { FocusPill, FocusPillSpacer } from "@/features/focus/FocusPill";
+import { downloadDeviceBackup } from "@/lib/backup-device";
 import { useOnline } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
-import { useStore } from "@/lib/store";
+import { saveWorkspace, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Dock } from "./Dock";
 import { Sidebar } from "./Sidebar";
@@ -40,6 +42,35 @@ function Skeleton() {
   );
 }
 
+function StorageIssue() {
+  const t = useT();
+  const status = useStore((s) => s.saveStatus);
+  const recovery = useStore((s) => s.recovery);
+  const failed = status === "error" || status === "conflict" || status === "readError";
+  if (!failed && !recovery) return null;
+  return (
+    <div className="mx-auto max-w-[1180px] space-y-2 px-4 pt-4 sm:px-6 lg:px-8">
+      {failed && (
+        <div className="glass flex flex-wrap items-center gap-2 rounded-xl px-3 py-2">
+          <p className="min-w-40 flex-1 text-sm" role="alert">{t(`storage.${status}`)}</p>
+          {status !== "conflict" && (
+            <Button size="sm" onClick={() => status === "readError" ? void useStore.getState().hydrate() : void saveWorkspace()}>
+              {t("storage.retry")}
+            </Button>
+          )}
+          {status !== "readError" && <Button size="sm" onClick={() => downloadDeviceBackup()}>{t("storage.backup")}</Button>}
+        </div>
+      )}
+      {recovery && (
+        <div className="glass flex flex-wrap items-center gap-2 rounded-xl px-3 py-2">
+          <p className="min-w-40 flex-1 text-sm" role="status">{t("storage.recovery")}</p>
+          <Button size="sm" onClick={() => downloadDeviceBackup(recovery)}>{t("storage.backup")}</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const hydrated = useStore((s) => s.hydrated);
   const collapsed = useStore((s) => s.settings.sidebarCollapsed);
@@ -53,6 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           collapsed ? "lg:pl-[68px]" : "lg:pl-(--sidebar-w)",
         )}
       >
+        <StorageIssue />
         {hydrated && <OfflineStatus />}
         {hydrated ? children : <Skeleton />}
         {hydrated && <FocusPillSpacer />}

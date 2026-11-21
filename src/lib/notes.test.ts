@@ -8,8 +8,11 @@ import { withWikiLinks } from "./wiki";
 const db = vi.hoisted(() => ({ value: undefined as unknown, failRead: false, writes: 0 }));
 vi.mock("idb-keyval", () => ({
   get: vi.fn(async () => { if (db.failRead) throw new Error("read failed"); return structuredClone(db.value); }),
-  set: vi.fn(async (_key: string, value: unknown) => { db.writes++; db.value = structuredClone(value); }),
-  del: vi.fn(),
+  update: vi.fn(async (_key: string, updater: (value: unknown) => unknown) => {
+    const next = updater(structuredClone(db.value));
+    db.writes++;
+    db.value = structuredClone(next);
+  }),
 }));
 
 beforeEach(() => {
@@ -136,7 +139,8 @@ describe("hydration", () => {
     db.failRead = true;
     const stop = startPersistence();
     try {
-      await expect(useStore.getState().hydrate()).rejects.toThrow("read failed");
+      await useStore.getState().hydrate();
+      expect(useStore.getState().saveStatus).toBe("readError");
       expect(useStore.getState().hydrated).toBe(false);
       expect(useStore.getState().notes).toEqual([]);
       window.dispatchEvent(new Event("pagehide"));
@@ -204,7 +208,9 @@ describe("hydration", () => {
       expect(useStore.getState().notes.find(n => n.id === target.id)?.title).toBe("Local");
       window.dispatchEvent(new Event("blur"));
       await vi.advanceTimersByTimeAsync(0);
-      expect((db.value as typeof remote).notes.find(n => n.id === source.id)?.body).toBe("[[Local]]");
+      expect(useStore.getState().saveStatus).toBe("conflict");
+      expect(useStore.getState().notes.find(n => n.id === source.id)?.body).toBe("[[Local]]");
+      expect((db.value as typeof remote).notes.find(n => n.id === source.id)?.body).toBe("[[Remote]]");
     } finally { stop(); }
   });
 

@@ -56,6 +56,91 @@ function smaOfSeries(series: Series, period: number): Series {
   return out;
 }
 
+/** Percentage change over a fixed number of bars. */
+export function roc(closes: number[], period = 12): Series {
+  return closes.map((close, i) => {
+    const base = closes[i - period];
+    return base === undefined || base === 0 ? null : ((close - base) / base) * 100;
+  });
+}
+
+function wilder(values: number[], period: number): Series {
+  const out: Series = new Array(values.length).fill(null);
+  if (values.length < period) return out;
+  let average = values.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  out[period - 1] = average;
+  for (let i = period; i < values.length; i++) {
+    average += (values[i] - average) / period;
+    out[i] = average;
+  }
+  return out;
+}
+
+/** Wilder's directional movement: ADX measures strength; +DI and −DI indicate direction. */
+export function directionalMovement(candles: Candle[], period = 14): { adx: Series; plus: Series; minus: Series } {
+  if (!candles.length) return { adx: [], plus: [], minus: [] };
+  const following = candles.slice(1);
+  const movement = following.map((c, i) => {
+    const up = c.high - candles[i].high;
+    const down = candles[i].low - c.low;
+    return { plus: up > Math.max(0, down) ? up : 0, minus: down > Math.max(0, up) ? down : 0 };
+  });
+  const range = wilder(trueRange(candles).slice(1), period);
+  const di = (side: "plus" | "minus"): Series => [
+    null,
+    ...wilder(movement.map((m) => m[side]), period).map((value, i) => value === null ? null : range[i] ? (value / range[i]) * 100 : 0),
+  ];
+  const plus = di("plus");
+  const minus = di("minus");
+  const dx = plus.slice(period).map((p, j) => {
+    const m = minus[j + period] ?? 0;
+    const sum = (p ?? 0) + m;
+    return sum ? (Math.abs((p ?? 0) - m) / sum) * 100 : 0;
+  });
+  return { plus, minus, adx: [...Array<null>(Math.min(period, candles.length)).fill(null), ...wilder(dx, period)] };
+}
+
+/** Highest high and lowest low of the trailing window. */
+export function donchian(candles: Candle[], period = 20): Bands {
+  const upper: Series = new Array(candles.length).fill(null);
+  const lower: Series = new Array(candles.length).fill(null);
+  const middle: Series = new Array(candles.length).fill(null);
+  for (let i = period - 1; i < candles.length; i++) {
+    let high = -Infinity;
+    let low = Infinity;
+    for (let j = i - period + 1; j <= i; j++) {
+      high = Math.max(high, candles[j].high);
+      low = Math.min(low, candles[j].low);
+    }
+    upper[i] = high;
+    lower[i] = low;
+    middle[i] = (high + low) / 2;
+  }
+  return { upper, middle, lower };
+}
+
+/** Williams %R is raw stochastic %K shifted from [0, 100] into [−100, 0]. */
+export function williamsR(candles: Candle[], period = 14): Series {
+  return stochastic(candles, period, 1, 1).k.map((k) => k === null ? null : k - 100);
+}
+
+/** Money flow index: volume-weighted typical-price moves, with complete volume windows only. */
+export function mfi(candles: Candle[], period = 14): Series {
+  const typical = candles.map((c) => (c.high + c.low + c.close) / 3);
+  return candles.map((_, i) => {
+    if (i < period) return null;
+    let positive = 0;
+    let negative = 0;
+    for (let j = i - period + 1; j <= i; j++) {
+      const volume = candles[j].volume;
+      if (volume === undefined) return null;
+      if (typical[j] > typical[j - 1]) positive += typical[j] * volume;
+      else if (typical[j] < typical[j - 1]) negative += typical[j] * volume;
+    }
+    return positive + negative > 0 ? (positive / (positive + negative)) * 100 : 50;
+  });
+}
+
 /** Relative Strength Index with Wilder's smoothing. */
 export function rsi(closes: number[], period = 14): Series {
   const out: Series = new Array(closes.length).fill(null);

@@ -12,12 +12,11 @@ import { formatAsOf, formatBarTime, formatChange, formatPercent, formatPrice, fo
 import type { Series } from "./indicators";
 import { RANGES, type HistoryResponse, type Instrument, type MarketError, type MarketQuote, type RangeId } from "./market/types";
 import { ChangePill, CLASS_ICON, displaySymbol, instrumentName, Pill, ProxyBadge, Shimmer, TagBadge, TONE_TEXT, toneOf } from "./parts";
-import { INDICATOR_IDS, useFinance, type ChartType, type IndicatorId } from "./state";
+import { INDICATOR_IDS, useFinance, VOLUME_INDICATORS, type ChartType, type IndicatorId } from "./state";
 
 const Chart = memo(MarketChart);
 
-const CHIP_LABEL: Record<Exclude<IndicatorId, "volume">, string> = { ema: "EMA", sma: "SMA", bb: "BB", vwap: "VWAP", ichimoku: "Ichimoku", rsi: "RSI", macd: "MACD", stoch: "Stoch", atr: "ATR" };
-const NEEDS_VOLUME: IndicatorId[] = ["volume", "vwap"];
+const CHIP_LABEL: Record<Exclude<IndicatorId, "volume">, string> = { ema: "EMA", sma: "SMA", bb: "BB", donchian: "Donchian", vwap: "VWAP", ichimoku: "Ichimoku", rsi: "RSI", macd: "MACD", stoch: "Stoch", atr: "ATR", adx: "ADX", roc: "ROC", williams: "Williams %R", mfi: "MFI" };
 
 export function ChartPanel({
   instrument,
@@ -87,6 +86,12 @@ export function ChartPanel({
             ? [
                 { label: "BB ↑", color: LINE.bb, series: analysis.bb.upper },
                 { label: "BB ↓", color: LINE.bb, series: analysis.bb.lower },
+              ]
+            : []),
+          ...(on("donchian")
+            ? [
+                { label: "DC ↑", color: LINE.donchian, series: analysis.donchian.upper },
+                { label: "DC ↓", color: LINE.donchian, series: analysis.donchian.lower },
               ]
             : []),
           ...(on("vwap") && history.hasVolume ? [{ label: "VWAP", color: LINE.vwap, series: analysis.vwap }] : []),
@@ -174,10 +179,10 @@ export function ChartPanel({
         {current && <span className="ml-auto text-xs text-fg-subtle">{t(`finance.interval.${history.interval}`)}</span>}
       </div>
 
-      <div role="group" aria-label={t("finance.indicators")} className="scrollbar-none flex gap-1.5 overflow-x-auto px-5 pt-3 pb-1">
+      <div role="group" aria-label={t("finance.indicators")} className="scrollbar-none flex gap-1.5 overflow-x-auto px-5 pt-3 pb-1 sm:flex-wrap">
         {INDICATOR_IDS.map((id) => {
           const active = on(id);
-          const blocked = volumeMissing && NEEDS_VOLUME.includes(id);
+          const blocked = volumeMissing && VOLUME_INDICATORS.includes(id);
           return (
             <button
               key={id}

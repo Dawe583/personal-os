@@ -5,14 +5,16 @@ import { persist } from "zustand/middleware";
 import { DEFAULT_INSTRUMENTS, normalizeId, proxyTarget, unitFor } from "./market/instruments";
 import { RANGES, type AssetClass, type Instrument, type RangeId } from "./market/types";
 
-export const INDICATOR_IDS = ["ema", "sma", "bb", "vwap", "ichimoku", "volume", "rsi", "macd", "stoch", "atr"] as const;
+export const INDICATOR_IDS = ["ema", "sma", "bb", "donchian", "vwap", "ichimoku", "volume", "rsi", "macd", "stoch", "atr", "adx", "roc", "williams", "mfi"] as const;
 export type IndicatorId = (typeof INDICATOR_IDS)[number];
+export const VOLUME_INDICATORS: readonly IndicatorId[] = ["volume", "vwap", "mfi"];
 export type ChartType = "candles" | "area";
-export type FinanceMode = "markets" | "embed";
+export type FinanceMode = "markets" | "overview" | "embed";
 export type WatchFilter = "all" | AssetClass | "custom";
 
 const CLASSES: AssetClass[] = ["index", "stock", "etf", "metal", "fx", "crypto"];
 const MAX_CUSTOM = 28;
+export const FINANCE_KEY = "personal-os:finance:v1";
 
 interface FinanceState {
   mode: FinanceMode;
@@ -87,8 +89,8 @@ export const useFinance = create<FinanceState>()(
       removeCustom: (id) => set((s) => ({ custom: s.custom.filter((x) => x.id !== id), selected: s.selected === id ? "SPX" : s.selected })),
     }),
     {
-      name: "personal-os:finance:v1",
-      partialize: ({ mode, selected, range, chartType, indicators, filter, custom }) => ({ mode, selected, range, chartType, indicators, filter, custom }),
+      name: FINANCE_KEY,
+      partialize: financePreferences,
       // Stored preferences are untrusted input: keep only values this version understands.
       merge: (persisted, current) => {
         const p = (persisted && typeof persisted === "object" ? persisted : {}) as Record<string, unknown>;
@@ -96,7 +98,7 @@ export const useFinance = create<FinanceState>()(
         const ids = new Set([...BUILT_IN, ...custom.map((x) => x.id)]);
         return {
           ...current,
-          mode: p.mode === "embed" ? "embed" : "markets",
+          mode: p.mode === "embed" || p.mode === "overview" ? p.mode : "markets",
           selected: typeof p.selected === "string" && ids.has(p.selected) ? p.selected : current.selected,
           range: RANGES.find((r) => r === p.range) ?? current.range,
           chartType: p.chartType === "area" ? "area" : "candles",
@@ -108,6 +110,10 @@ export const useFinance = create<FinanceState>()(
     },
   ),
 );
+
+export function financePreferences({ mode, selected, range, chartType, indicators, filter, custom }: FinanceState) {
+  return { mode, selected, range, chartType, indicators, filter, custom };
+}
 
 /** Built-in instruments followed by the user's own. */
 export function useInstruments(): Instrument[] {

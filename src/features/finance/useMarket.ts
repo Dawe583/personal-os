@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { MacroResponse } from "./market/macroSeries";
 import type { HistoryResponse, MarketError, MarketQuote, QuotesResponse, RangeId } from "./market/types";
 
 const QUOTE_POLL_MS = 20_000;
@@ -14,7 +15,7 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
 }
 
 /** Runs `load` now, then on an interval while the tab is visible, and again when the tab comes back. */
-function usePolling(load: (signal: AbortSignal) => Promise<void>, intervalMs: number) {
+function usePolling(load: (signal: AbortSignal) => Promise<void>, intervalMs: number, refreshKey = 0) {
   useEffect(() => {
     const controller = new AbortController();
     const run = () => {
@@ -30,7 +31,29 @@ function usePolling(load: (signal: AbortSignal) => Promise<void>, intervalMs: nu
       document.removeEventListener("visibilitychange", run);
       window.removeEventListener("online", run);
     };
-  }, [load, intervalMs]);
+  }, [load, intervalMs, refreshKey]);
+}
+
+export function useMacro() {
+  const [state, setState] = useState<{ data: MacroResponse | null; failed: boolean }>({ data: null, failed: false });
+  const [nonce, setNonce] = useState(0);
+  const load = useCallback(async (signal: AbortSignal) => {
+    try {
+      const data = await getJson<MacroResponse>("/api/market/macro", signal);
+      if (signal.aborted) return;
+      setState((prev) => {
+        const readings: MacroResponse["readings"] = {};
+        for (const [id, reading] of Object.entries(prev.data?.readings ?? {})) {
+          if (reading) readings[id as keyof typeof readings] = { ...reading, stale: true };
+        }
+        return { data: { readings: { ...readings, ...data.readings } }, failed: false };
+      });
+    } catch {
+      if (!signal.aborted) setState((prev) => ({ ...prev, failed: true }));
+    }
+  }, []);
+  usePolling(load, 15 * 60_000, nonce);
+  return { ...state, retry: () => setNonce((n) => n + 1) };
 }
 
 export interface QuotesState {
@@ -45,7 +68,7 @@ export interface QuotesState {
 }
 
 /** Live quotes for the watchlist. A quote that fails later keeps its last value; the error is reported next to it. */
-export function useQuotes(ids: string[]): QuotesState {
+export function useQuotes(ids: readonly string[], { spark = true }: { spark?: boolean } = {}): QuotesState {
   const key = ids.join(",");
   const [nonce, setNonce] = useState(0);
   const [state, setState] = useState<Pick<QuotesState, "quotes" | "errors" | "unreachable" | "updatedAt">>({ quotes: {}, errors: {}, unreachable: false, updatedAt: null });
@@ -54,11 +77,13 @@ export function useQuotes(ids: string[]): QuotesState {
     async (signal: AbortSignal) => {
       if (!key) return;
       try {
-        const body = await getJson<QuotesResponse>(`/api/market/quotes?symbols=${encodeURIComponent(key)}&n=${nonce}`, signal);
+        const body = await getJson<QuotesResponse>(`/api/market/quotes?symbols=${encodeURIComponent(key)}&n=${nonce}${spark ? "" : "&spark=0"}`, signal);
         if (signal.aborted) return;
+        const quotes = Object.fromEntries(body.quotes.map((q) => [q.id, q]));
+        const errors = Object.fromEntries(body.errors.map(({ id, ...error }) => [id, error]));
         setState((prev) => ({
-          quotes: { ...prev.quotes, ...Object.fromEntries(body.quotes.map((q) => [q.id, q])) },
-          errors: Object.fromEntries(body.errors.map(({ id, ...error }) => [id, error])),
+          quotes: { ...prev.quotes, ...quotes },
+          errors,
           unreachable: false,
           updatedAt: Date.now(),
         }));
@@ -66,7 +91,7 @@ export function useQuotes(ids: string[]): QuotesState {
         if (!signal.aborted) setState((prev) => ({ ...prev, unreachable: true }));
       }
     },
-    [key, nonce],
+    [key, nonce, spark],
   );
   usePolling(load, QUOTE_POLL_MS);
 
