@@ -79,8 +79,8 @@ function Overview({ today }: { today: DayKey }) {
         </ProgressRing>
         <div className="min-w-0">
           <p className="text-xs font-medium text-fg-muted">{t("people.inTouch")}</p>
-          <p className="tabular text-2xl font-semibold tracking-tight"><AnimatedNumber value={due.length} /></p>
-          <p className="truncate text-xs text-fg-subtle">{t("people.toReachOut", { count: String(due.length), total: String(tracked.length) })}</p>
+          <p className="tabular text-2xl font-semibold tracking-tight"><AnimatedNumber value={tracked.length - due.length} /></p>
+          <p className="truncate text-xs text-fg-subtle">{due.length ? t("people.toReachOut", { count: String(due.length) }) : t("people.allInTouch")}</p>
         </div>
       </Card>
       <Card className="flex items-center gap-4">
@@ -138,7 +138,7 @@ function ReachOut({ today, onSelect }: { today: DayKey; onSelect: (id: ID) => vo
                   <Avatar name={contact.name} size={44} ring={warmth(contact, today)} />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{contact.name}</span>
-                    <span className={cn("block truncate text-xs", overdue > 0 ? "text-warning" : "text-fg-subtle")}>{overdue > 0 ? t("people.overdue", { count: String(overdue) }) : t("people.dueToday")}</span>
+                    <span className={cn("block truncate text-xs", overdue > 0 ? "text-warning" : "text-fg-subtle")}>{overdue > 0 ? (overdue === 1 ? t("people.overdue1") : t("people.overdue", { count: String(overdue) })) : t("people.dueToday")}</span>
                   </span>
                 </button>
                 <div className="flex gap-1">
