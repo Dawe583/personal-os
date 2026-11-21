@@ -275,7 +275,7 @@ describe("budget backups", () => {
     const restored = parseBackup(JSON.stringify(createBackup(data, NOW))).data.budget;
     expect(restored.transactions[0].categoryId).toBeUndefined();
     expect(restored.subscriptions[0].categoryId).toBeUndefined();
-    const { subscriptions: _, ...v5 } = budgetData().budget;
+    const v5 = { ...budgetData().budget, subscriptions: undefined };
     expect(parseBackup(JSON.stringify({ app: "personal-os", version: 5, exportedAt: NOW.toISOString(), data: { ...emptyData(), budget: v5 } })).data.budget.subscriptions).toEqual([]);
   });
 
