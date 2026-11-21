@@ -6,6 +6,21 @@ const RUNTIME = `pos-runtime-${VERSION}`;
 const ROUTES = ["/", "/tasks", "/notes", "/habits", "/assistant", "/finance", "/settings"];
 const MAX_ASSETS = 300;
 
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const target = new URL(event.notification.data?.url ?? "/", self.location.origin);
+    const url = target.origin === self.location.origin ? target.href : new URL("/", self.location.origin).href;
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const client = clients.find((client) => new URL(client.url).origin === self.location.origin);
+    if (client) {
+      await client.focus();
+    } else {
+      await self.clients.openWindow(url);
+    }
+  })());
+});
+
 async function precache() {
   const pages = await caches.open(PAGES);
   const assets = await caches.open(ASSETS);
