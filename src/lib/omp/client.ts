@@ -107,7 +107,10 @@ export class CollabClient {
   getSnapshot = () => this.#snapshot;
 
   connect() {
+    if (this.#ws) return;
     this.#closed = false;
+    this.#attempt = 0;
+    this.#set({ phase: "connecting", endedReason: null });
     this.#open();
   }
 
