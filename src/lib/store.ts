@@ -305,6 +305,7 @@ export const useStore = create<Store>()((set_, get_) => ({
   })),
   deleteTransaction: (id) => set_((s) => ({ budget: { ...s.budget, transactions: s.budget.transactions.filter((t) => t.id !== id) } })),
   saveSubscription: ({ id, ...input }) => {
+    if (!Number.isFinite(input.amount)) throw new RangeError("Subscription amount must be finite");
     const existing = id ? get_().budget.subscriptions.find((s) => s.id === id) : undefined;
     const subscription: Subscription = { ...input, id: existing?.id ?? uid(), name: input.name.trim(), amount: Math.abs(input.amount), createdAt: existing?.createdAt ?? new Date().toISOString() };
     set_((s) => ({ budget: { ...s.budget, subscriptions: existing ? s.budget.subscriptions.map((x) => (x.id === subscription.id ? subscription : x)) : [...s.budget.subscriptions, subscription] } }));

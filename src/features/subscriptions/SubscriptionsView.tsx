@@ -118,7 +118,7 @@ function SubscriptionForm({ sub, today, onDone }: { sub?: Subscription; today: D
   const [cancelled, setCancelled] = useState(!!sub?.cancelled);
   const value = Number(amount.replace(",", "."));
   const safeUrl = /^https?:\/\//i.test(url.trim()) ? url.trim() : "";
-  const valid = !!name.trim() && value > 0 && /^\d{4}-\d{2}-\d{2}$/.test(next);
+  const valid = !!name.trim() && Number.isFinite(value) && value > 0 && /^\d{4}-\d{2}-\d{2}$/.test(next);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
