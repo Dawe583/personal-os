@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { answerFromNotes, inspectNote, noteContextReply, summarizeNotes } from "./note-context";
+
+const note = { title: "Planning", tags: ["work"], body: "# Launch\nLaunch is in June. Budget is agreed. A third sentence.\n- [ ] Book venue\n- [x] Draft\n```md\n- [ ] Not a task\n```\n~~~\n- [ ] Also code\n~~~\n    - [ ] Indented code" };
+
+describe("selected note context", () => {
+  it("summarizes title, heading, two sentences, tags, words and open checklists", () => {
+    expect(inspectNote(note)).toMatchObject({ title: "Planning", heading: "Launch", excerpt: "Launch is in June. Budget is agreed.", tags: ["work"], checklist: ["Book venue"] });
+    expect(inspectNote({ ...note, body: "Hello world." }).wordCount).toBe(2);
+    const summary = summarizeNotes([note], "en");
+    for (const text of ["## Planning", "Launch", "Tags: work", "Word count:", "- [ ] Book venue"]) expect(summary).toContain(text);
+    expect(summary).not.toContain("Not a task");
+    expect(summary).not.toContain("A third sentence");
+  });
+
+  it("handles empty notes, missing headings and unclosed or mismatched fences", () => {
+    expect(inspectNote({ title: "Empty", body: "", tags: [] })).toMatchObject({ excerpt: "", wordCount: 0, checklist: [] });
+    expect(summarizeNotes([], "cs")).toBe("");
+    expect(inspectNote({ ...note, body: "First line. Second sentence! Third?" }).excerpt).toBe("First line. Second sentence!");
+    expect(inspectNote({ ...note, body: "````\n```\n- [ ] Hidden\n" }).checklist).toEqual([]);
+    expect(inspectNote({ ...note, body: "~~~\n```\n- [ ] Hidden\n~~~\n+ [ ] Visible" }).checklist).toEqual(["Visible"]);
+  });
+
+  it("retrieves by keyword overlap, case and diacritic insensitive, citing the title", () => {
+    const notes = [{ ...note, title: "Výlet", body: "PŘÍŠTÍ výlet bude v Brně. Rozpočet výlet stojí 500 Kč." }, { ...note, title: "Other", body: "Výlet." }];
+    const answer = answerFromNotes(notes, "Jaky je rozpocet vylet?", "cs");
+    expect(answer).toMatch(/^> Rozpočet výlet stojí 500 Kč\./);
+    expect(answer).toContain("**Výlet**");
+    expect(answerFromNotes([note], "When is the launch?", "en")).toContain("Launch is in June.");
+    expect(answerFromNotes([{ ...note, body: "```\nSecret keyword\n```" }], "keyword", "en")).toBe("Nothing found in the selected notes.");
+  });
+
+  it("returns an honest no-match response for unrelated or empty questions", () => {
+    expect(answerFromNotes([note], "Bananas", "en")).toBe("Nothing found in the selected notes.");
+    expect(answerFromNotes([], "launch", "cs")).toBe("Ve vybraných poznámkách jsem nic nenašel.");
+    expect(answerFromNotes([note], "what is the", "en")).toBe("Nothing found in the selected notes.");
+  });
+
+  it("proposes summary notes and at most eight checklist tasks without applying them", () => {
+    const reply = noteContextReply([note], "Summarize", "en");
+    expect(reply.actions).toEqual([{ type: "add_note", title: "Summary: Planning", body: reply.content }]);
+    expect(noteContextReply([note], "Shrnout", "cs").actions?.[0].title).toBe("Shrnutí: Planning");
+    const tasks = { ...note, body: Array.from({ length: 12 }, (_, i) => `- [ ] Task ${i}`).join("\n") };
+    expect(noteContextReply([tasks], "Extract tasks", "en").actions).toHaveLength(8);
+    expect(noteContextReply([note], "Vytáhnout úkoly", "cs").actions).toEqual([{ type: "add_task", title: "Book venue" }]);
+    expect(noteContextReply([{ ...note, body: "" }], "Extract tasks", "en").actions).toEqual([]);
+    expect(noteContextReply([], "Summarize", "en").actions).toBeUndefined();
+    expect(noteContextReply([note], "launch", "en").actions).toBeUndefined();
+  });
+
+  it("limits context to five supplied notes", () => {
+    const notes = [...Array.from({ length: 5 }, () => ({ ...note, body: "" })), { ...note, body: "Private unicorn\n- [ ] Private task" }];
+    expect(answerFromNotes(notes, "unicorn", "en")).toBe("Nothing found in the selected notes.");
+    expect(noteContextReply(notes, "Extract tasks", "en").actions).toEqual([]);
+  });
+});
