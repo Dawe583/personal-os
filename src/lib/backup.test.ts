@@ -59,6 +59,14 @@ describe("backup", () => {
     expect(parseBackup(JSON.stringify({ ...backup, version: 6, data: old })).data.diary).toEqual([]);
   });
 
+  it("keeps the later-edited page whatever time zone offset its timestamps use", () => {
+    const backup = createBackup(data, NOW);
+    const later = { ...data.diary[0], id: "later", updatedAt: "2026-11-20T09:30:00Z" };
+    const earlier = { ...data.diary[0], id: "earlier", updatedAt: "2026-11-20T10:00:00+02:00" };
+    const diary = [later, earlier];
+    expect(parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, diary } })).data.diary.map((e) => e.id)).toEqual(["later"]);
+  });
+
   it("rejects a journal page with a mood outside 1 to 5", () => {
     const backup = createBackup(data, NOW);
     const diary = [{ ...data.diary[0], mood: 6 }];

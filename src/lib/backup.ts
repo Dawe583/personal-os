@@ -315,7 +315,7 @@ const diaryEntry = (e: Obj, at: string): DiaryEntry => {
 /** Keeps the latest-edited page when a backup has two for the same day. */
 function oneEntryPerDay(entries: DiaryEntry[]): DiaryEntry[] {
   const byDay = new Map<string, DiaryEntry>();
-  for (const e of entries) if (!byDay.has(e.date) || byDay.get(e.date)!.updatedAt < e.updatedAt) byDay.set(e.date, e);
+  for (const e of entries) if (!byDay.has(e.date) || Date.parse(byDay.get(e.date)!.updatedAt) < Date.parse(e.updatedAt)) byDay.set(e.date, e);
   return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
