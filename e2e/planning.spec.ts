@@ -4,6 +4,19 @@ import { nextMonday } from "../src/features/today/reflection";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
+test("announces the Focus timer state without waiting for a transition", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start empty" }).click();
+  const focus = page.getByRole("region", { name: "Focus timer", exact: true });
+  const status = focus.getByRole("status");
+  await expect(status).toHaveText("Ready when you are");
+  await focus.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(status).toHaveText("Deep work in progress");
+  await focus.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(status).toHaveText("Paused");
+});
+
 test("plans from capture, starts linked Focus and writes an offline weekly review", async ({ page, context }) => {
   const time = new Date("2026-11-21T12:00:00");
   await page.clock.install({ time });

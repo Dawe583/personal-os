@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowCounterClockwise, Brain, CaretDown, Coffee, LinkBreak, LinkSimple, Pause, Play, Timer } from "@/components/icons";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useMemo } from "react";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlays";
 import { Button, Card, ProgressRing, Segmented } from "@/components/ui/primitives";
@@ -59,11 +59,7 @@ export function FocusCard({ className }: { className?: string }) {
             </span>
             <span className="truncate">{t("focus.title")}</span>
           </h2>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.p key={statusLabel} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.14 }} className="text-[13px] text-fg-muted">
-              {statusLabel}
-            </motion.p>
-          </AnimatePresence>
+          <p role="status" className="text-[13px] text-fg-muted">{statusLabel}</p>
         </header>
 
         <Segmented<FocusMode>
