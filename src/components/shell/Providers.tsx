@@ -9,6 +9,7 @@ import { useFocusPillVisible } from "@/features/focus/FocusPill";
 import { TaskDialog } from "@/features/tasks/TaskDialog";
 import { isTypingTarget, useMediaQuery } from "@/lib/hooks";
 import { resolveTheme, startPersistence, useStore } from "@/lib/store";
+import { startSync } from "@/lib/sync/client";
 import { useUI } from "@/lib/ui";
 import { useT } from "@/lib/i18n";
 import { CommandPalette } from "./CommandPalette";
@@ -55,9 +56,13 @@ export function Providers({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const stop = startPersistence();
+    const stopSync = startSync();
     void useStore.getState().hydrate();
     registerServiceWorker();
-    return stop;
+    return () => {
+      stopSync();
+      stop();
+    };
   }, []);
 
   useEffect(() => {
