@@ -139,6 +139,14 @@ export function clearCalendarCache(): void {
   calendarDefaults.cache.clear();
 }
 
+/** Nasdaq answers fund dividends only under `assetclass=etf`, and says a stock symbol does not exist otherwise. */
+async function loadDividends(deps: MarketDeps, symbol: string): Promise<unknown> {
+  const url = (assetClass: string) => `https://api.nasdaq.com/api/quote/${encodeURIComponent(symbol)}/dividends?assetclass=${assetClass}`;
+  const first = resolve(symbol).known?.assetClass === "etf" ? "etf" : "stocks";
+  const body = await getJson(deps, url(first), "Nasdaq dividends");
+  return dataOf(body) ? body : getJson(deps, url(first === "etf" ? "stocks" : "etf"), "Nasdaq dividends");
+}
+
 async function inBatches<T>(jobs: (() => Promise<T>)[], size: number): Promise<PromiseSettledResult<T>[]> {
   const out: PromiseSettledResult<T>[] = [];
   for (let i = 0; i < jobs.length; i += size) out.push(...(await Promise.allSettled(jobs.slice(i, i + size).map((job) => job()))));
@@ -153,17 +161,17 @@ export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefa
   const days = Array.from({ length: ECONOMIC_DAYS }, (_, i) => addDays(today, i + 1));
   const enc = encodeURIComponent;
   const jobs: { id: string; run: () => Promise<CalendarEvent[]> }[] = [
-    ...symbols.map((symbol) => ({
-      id: symbol,
-      run: async () => {
-        const [earnings, dividends] = await Promise.all([
-          cache.load(`cal:earnings:${symbol}`, 6 * HOUR, 2 * DAY, () => getJson(deps, `https://api.nasdaq.com/api/analyst/${enc(symbol)}/earnings-date`, "Nasdaq earnings date")),
-          cache.load(`cal:dividends:${symbol}`, 6 * HOUR, 2 * DAY, () => getJson(deps, `https://api.nasdaq.com/api/quote/${enc(symbol)}/dividends?assetclass=stocks`, "Nasdaq dividends")),
-        ]);
-        const found = [parseEarnings(earnings.value, symbol), ...parseDividends(dividends.value, symbol)];
-        return found.filter((e): e is CalendarEvent => e !== null);
+    ...symbols.flatMap((symbol) => [
+      {
+        id: `earnings:${symbol}`,
+        run: async () => {
+          const body = await cache.load(`cal:earnings:${symbol}`, 6 * HOUR, 2 * DAY, () => getJson(deps, `https://api.nasdaq.com/api/analyst/${enc(symbol)}/earnings-date`, "Nasdaq earnings date"));
+          const event = parseEarnings(body.value, symbol);
+          return event ? [event] : [];
+        },
       },
-    })),
+      { id: `dividends:${symbol}`, run: async () => parseDividends((await cache.load(`cal:dividends:${symbol}`, 6 * HOUR, 2 * DAY, () => loadDividends(deps, symbol))).value, symbol) },
+    ]),
     ...days.map((day) => ({
       id: `economic:${addDays(day, -1)}`,
       run: async () => parseEconomic((await cache.load(`cal:economic:${day}`, 3 * HOUR, DAY, () => getJson(deps, `https://api.nasdaq.com/api/calendar/economicevents?date=${day}`, "Nasdaq economic calendar"))).value, day),

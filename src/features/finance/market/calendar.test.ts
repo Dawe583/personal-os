@@ -89,7 +89,23 @@ describe("getCalendar", () => {
       "dividendPayment:AAPL:2026-12-10",
       "earnings:AAPL:2027-01-29",
     ]);
-    expect(res.errors).toEqual([{ id: "MSFT", code: "upstream", message: "Nasdaq earnings date: HTTP 500" }]);
+    expect(res.errors).toEqual([{ id: "earnings:MSFT", code: "upstream", message: "Nasdaq earnings date: HTTP 500" }]);
+  });
+
+  it("keeps a ticker's dividends when its earnings lookup fails", async () => {
+    const { deps: d } = deps((url) => (url.includes("/analyst/") ? new Response("down", { status: 500 }) : url.includes("/dividends") ? json(dividendsBody) : json({ data: { rows: [] } })));
+    const res = await getCalendar(["AAPL"], d);
+    expect(res.events.map((e) => e.kind)).toEqual(["exDividend", "dividendPayment"]);
+    expect(res.errors.map((e) => e.id)).toEqual(["earnings:AAPL"]);
+  });
+
+  it("asks for fund dividends as an ETF, and falls back when a holding turns out to be one", async () => {
+    const { calls, deps: d } = deps((url) => (url.includes("assetclass=etf") ? json(dividendsBody) : json({ data: null, status: { rCode: 400 } })));
+    const res = await getCalendar(["XLK", "VWCE"], d);
+    const dividendCalls = calls.filter((u) => u.includes("/dividends"));
+    expect(dividendCalls.filter((u) => u.includes("/XLK/"))).toEqual([expect.stringContaining("assetclass=etf")]);
+    expect(dividendCalls.filter((u) => u.includes("/VWCE/")).map((u) => u.split("=").pop())).toEqual(["stocks", "etf"]);
+    expect(res.events.filter((e) => e.symbol === "VWCE")).toHaveLength(2);
   });
 
   it("asks about seven distinct days across the end of daylight saving", async () => {
