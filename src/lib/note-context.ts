@@ -9,15 +9,28 @@ const keywords = (value: string) => new Set((normalize(value).match(/[\p{L}\p{N}
 
 function contentLines(body: string): string[] {
   let fence: { character: string; length: number } | undefined;
+  let listIndent: number | undefined;
   const lines: string[] = [];
   for (const line of body.split(/\r?\n/)) {
-    const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    const indent = line.match(/^\s*/)![0].replace(/\t/g, "    ").length;
+    const marker = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
     if (fence) {
       if (marker && marker[1][0] === fence.character && marker[1].length >= fence.length && !marker[2].trim()) fence = undefined;
       continue;
     }
-    if (marker) { fence = { character: marker[1][0], length: marker[1].length }; continue; }
-    if (!/^( {4}|\t)/.test(line)) lines.push(line);
+    if (marker) {
+      if (listIndent !== undefined && indent <= listIndent) listIndent = undefined;
+      fence = { character: marker[1][0], length: marker[1].length };
+      continue;
+    }
+    const listItem = /^\s*(?:[-*+]|\d+[.)])\s+/.test(line);
+    if (listItem && (indent < 4 || (listIndent !== undefined && indent > listIndent))) {
+      listIndent = Math.min(listIndent ?? indent, indent);
+      lines.push(line);
+    } else {
+      if (line.trim() && listIndent !== undefined && indent <= listIndent) listIndent = undefined;
+      if (indent < 4) lines.push(line);
+    }
   }
   return lines;
 }

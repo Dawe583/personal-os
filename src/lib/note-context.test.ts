@@ -21,6 +21,17 @@ describe("selected note context", () => {
     expect(inspectNote({ ...note, body: "~~~\n```\n- [ ] Hidden\n~~~\n+ [ ] Visible" }).checklist).toEqual(["Visible"]);
   });
 
+  it("keeps nested checklist items in summaries and task proposals but excludes fenced code", () => {
+    const nested = { ...note, body: "- Project\n    - [ ] Nested task\n        - [ ] Deeper task\n    - [x] Finished\n    ```md\n    - [ ] Fenced task\n    ```\n    - [ ] After code\n1. Next project\n\t- [ ] Tabbed task\n\nParagraph\n    - [ ] Standalone indented code" };
+    const titles = ["Nested task", "Deeper task", "After code", "Tabbed task"];
+    expect(inspectNote(nested).checklist).toEqual(titles);
+    const summary = summarizeNotes([nested], "en");
+    for (const title of titles) expect(summary).toContain(`- [ ] ${title}`);
+    expect(summary).not.toContain("Fenced task");
+    expect(summary).not.toContain("Standalone indented code");
+    expect(noteContextReply([nested], "Extract tasks", "en").actions).toEqual(titles.map((title) => ({ type: "add_task", title })));
+  });
+
   it("retrieves by keyword overlap, case and diacritic insensitive, citing the title", () => {
     const notes = [{ ...note, title: "Výlet", body: "PŘÍŠTÍ výlet bude v Brně. Rozpočet výlet stojí 500 Kč." }, { ...note, title: "Other", body: "Výlet." }];
     const answer = answerFromNotes(notes, "Jaky je rozpocet vylet?", "cs");
