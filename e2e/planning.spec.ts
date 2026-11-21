@@ -9,6 +9,7 @@ test("announces the Focus timer state without waiting for a transition", async (
   await page.goto("/");
   await page.getByRole("button", { name: "Start empty" }).click();
   const focus = page.getByRole("region", { name: "Focus timer", exact: true });
+  await expect(focus).toHaveCSS("opacity", "1");
   const status = focus.getByRole("status");
   await expect(status).toHaveText("Ready when you are");
   await focus.getByRole("button", { name: "Start", exact: true }).click();

@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, CheckCircleMark, EmptyState, ProgressBar, ProgressRing, Stagger } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircleMark, EmptyState, ProgressBar, ProgressRing } from "@/components/ui/primitives";
 import { MarketsGlance } from "@/features/finance/MarketsGlance";
 import { FocusCard } from "@/features/focus/FocusCard";
 import { useFocus } from "@/features/focus/state";
@@ -107,7 +107,7 @@ export function TodayView() {
       subtitle={formatLongDate(locale)}
       actions={<Button variant="primary" onClick={() => openCapture()}><Plus />{t("capture.title")}</Button>}
     >
-      <Stagger className="grid gap-5 lg:grid-cols-6">
+      <div className="grid gap-5 lg:grid-cols-6">
         <Card className="flex flex-col gap-5 sm:flex-row sm:items-center lg:col-span-6">
           <ProgressRing value={progress} size={88} stroke={6} label={t("today.dayProgress")}>
             <div className="text-center">
@@ -347,7 +347,7 @@ export function TodayView() {
           )}
         </Card>
         <MarketsGlance className="lg:col-span-6" />
-      </Stagger>
+      </div>
     </Page>
   );
 }
