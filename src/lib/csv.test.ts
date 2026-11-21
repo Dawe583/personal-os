@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvField, toCsv } from "./csv";
+import { csvField, detectDelimiter, parseCsv, toCsv } from "./csv";
 
 describe("csvField", () => {
   it("leaves plain text and numbers bare", () => {
@@ -38,5 +38,22 @@ describe("toCsv", () => {
 
   it("keeps Czech text as it is", () => {
     expect(toCsv([["Zlato", "Stříbro, unce"]])).toBe('Zlato,"Stříbro, unce"\r\n');
+  });
+});
+
+describe("parseCsv", () => {
+  it("reads quoted delimiters, doubled quotes, line breaks and CRLF, skipping blank lines", () => {
+    expect(parseCsv('\ufeffa,"b, c","say ""hi"""\r\n\r\n1,"two\nlines",3\n')).toEqual([["a", "b, c", 'say "hi"'], ["1", "two\nlines", "3"]]);
+  });
+
+  it("round-trips toCsv", () => {
+    const rows = [["Name", "Note"], ["Berkshire, Inc.", 'a "b"']];
+    expect(parseCsv(toCsv(rows))).toEqual(rows);
+  });
+
+  it("detects semicolons and tabs from the first line", () => {
+    expect(detectDelimiter('Datum;Částka;"Popis; detail"\n1;2;3')).toBe(";");
+    expect(detectDelimiter("a\tb\tc")).toBe("\t");
+    expect(parseCsv("Datum;Částka\n1.11.2026;-1 234,50")).toEqual([["Datum", "Částka"], ["1.11.2026", "-1 234,50"]]);
   });
 });

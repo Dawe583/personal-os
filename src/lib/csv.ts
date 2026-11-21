@@ -25,3 +25,40 @@ export function downloadCsv(fileName: string, csv: string): void {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 0);
 }
+
+/** Reads CSV text into rows. Quoted fields may hold the delimiter, doubled quotes and line breaks. */
+export function parseCsv(text: string, delimiter = detectDelimiter(text)): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  const source = text.replace(/^\ufeff/, "");
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (source[i + 1] === '"') field += source[++i];
+      else quoted = false;
+    } else if (c === '"' && field === "") quoted = true;
+    else if (c === delimiter) {
+      row.push(field);
+      field = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && source[i + 1] === "\n") i++;
+      row.push(field);
+      if (row.some((cell) => cell.trim())) rows.push(row);
+      row = [];
+      field = "";
+    } else field += c;
+  }
+  row.push(field);
+  if (row.some((cell) => cell.trim())) rows.push(row);
+  return rows;
+}
+
+/** The delimiter used most outside quotes in the first lines (a bank statement may open with a title line): `,`, `;` or a tab. */
+export function detectDelimiter(text: string): string {
+  const head = text.replace(/^\ufeff/, "").split(/\r?\n/, 10).join("\n").replace(/"[^"]*"/g, "");
+  const counts = [",", ";", "\t"].map((d) => [d, head.split(d).length - 1] as const);
+  return counts.reduce((best, next) => (next[1] > best[1] ? next : best))[0];
+}
