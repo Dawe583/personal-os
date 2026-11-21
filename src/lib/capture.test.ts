@@ -104,6 +104,23 @@ describe("parseCapture", () => {
     expect(parseCapture("Leap party 29.2.2027", today)).toMatchObject({ title: "Leap party 29.2.2027", due: undefined });
   });
 
+  it("reads a time with or without a date, in any order", () => {
+    expect(parseCapture("Dentist tomorrow at 14:30", today)).toMatchObject({ title: "Dentist", due: "2026-11-21", time: "14:30" });
+    expect(parseCapture("Zubař v 9:05 zítra", today)).toMatchObject({ title: "Zubař", due: "2026-11-21", time: "09:05" });
+    expect(parseCapture("Call mum 3pm", today)).toMatchObject({ title: "Call mum", due: today, time: "15:00" });
+    expect(parseCapture("Call mum 12 am", today)).toMatchObject({ title: "Call mum", time: "00:00" });
+    expect(parseCapture("Standup every weekday 9:15", today)).toMatchObject({ title: "Standup", recurrence: "weekdays", due: today, time: "09:15" });
+    expect(parseCapture("Pay rent 1.12. 11:15am !!", today)).toMatchObject({ title: "Pay rent", due: "2026-12-01", time: "11:15", priority: 2 });
+  });
+
+  it("leaves impossible times, a second time and a bare time alone", () => {
+    expect(parseCapture("Fix 25:00", today)).toEqual({ title: "Fix 25:00", priority: 0, due: undefined, tags: [], recurrence: "none" });
+    expect(parseCapture("Fix 13pm", today)).toEqual({ title: "Fix 13pm", priority: 0, due: undefined, tags: [], recurrence: "none" });
+    expect(parseCapture("Meet 10:00 11:00", today)).toMatchObject({ title: "Meet 10:00", time: "11:00" });
+    expect(parseCapture("14:00", today)).toEqual({ title: "14:00", priority: 0, due: undefined, tags: [], recurrence: "none" });
+    expect(parseCapture("Buy milk", today)).not.toHaveProperty("time");
+  });
+
   it("reads one date only", () => {
     expect(parseCapture("Move tomorrow to friday", today)).toMatchObject({ title: "Move tomorrow to", due: "2026-11-27" });
   });

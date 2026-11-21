@@ -6,6 +6,8 @@ export interface ParsedCapture {
   title: string;
   priority: Priority;
   due?: DayKey;
+  /** `HH:MM`; a time without a date means today. */
+  time?: string;
   tags: string[];
   recurrence: Recurrence;
 }
@@ -79,9 +81,24 @@ function explicitDate(word: string, today: DayKey): DayKey | undefined {
   return undefined;
 }
 
+/** `14:00`, `9:30`, `3pm`, `11:15am` as `HH:MM`. */
+function clock(word: string): string | undefined {
+  const pad = (h: number, m: number) => `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  const h24 = /^(\d{1,2}):(\d{2})$/.exec(word);
+  if (h24) return Number(h24[1]) < 24 && Number(h24[2]) < 60 ? pad(Number(h24[1]), Number(h24[2])) : undefined;
+  const h12 = /^(\d{1,2})(?::(\d{2}))?(am|pm)$/.exec(word);
+  if (!h12) return undefined;
+  const [h, m] = [Number(h12[1]), Number(h12[2] ?? 0)];
+  if (h < 1 || h > 12 || m > 59) return undefined;
+  return pad((h % 12) + (h12[3] === "pm" ? 12 : 0), m);
+}
+
+const AT = new Set(["at", "v", "ve", "o", "od"]);
+
 interface Phrase {
   words: number;
   due?: DayKey;
+  time?: string;
   /** The due only follows from a weekday rhythm (`every monday`) and gives way to an explicit date. */
   soft?: boolean;
   recurrence?: Recurrence;
@@ -106,6 +123,8 @@ function trailingPhrase(words: string[], raw: string[], today: DayKey): Phrase |
 
   if (n >= 2) {
     const prev = at(2);
+    if (AT.has(prev) && clock(last)) return { words: 2, time: clock(last) };
+    if ((last === "am" || last === "pm") && clock(`${prev}${last}`)) return { words: 2, time: clock(`${prev}${last}`) };
     if (EVERY.has(prev)) {
       if (EVERY_UNIT[last]) return { words: 2, recurrence: EVERY_UNIT[last] };
       if (last in WEEKDAYS) return { words: 2, recurrence: "weekly", due: nextWeekday(today, WEEKDAYS[last]), soft: true };
@@ -122,6 +141,7 @@ function trailingPhrase(words: string[], raw: string[], today: DayKey): Phrase |
     if ((prev === "on" || prev === "by" || prev === "do") && explicitDate(raw[n - 1], today)) return { words: 2, due: explicitDate(raw[n - 1], today) };
   }
 
+  if (clock(last)) return { words: 1, time: clock(last) };
   if (last in RELATIVE) return { words: 1, due: addDays(today, RELATIVE[last]) };
   if (last in WEEKDAYS) return { words: 1, due: nextWeekday(today, WEEKDAYS[last]) };
   if (RECURRENCE_WORDS[last]) return { words: 1, recurrence: RECURRENCE_WORDS[last] };
@@ -133,7 +153,7 @@ function trailingPhrase(words: string[], raw: string[], today: DayKey): Phrase |
 /**
  * Reads natural-language capture in Czech and English. `!p1`-`!p3` (or `!`, `!!`, `!!!`) set the priority with p1 the
  * highest and `#tag` collects tags anywhere in the line. At the end of the line, up to one date (`tomorrow`, `pátek`,
- * `next week`, `za 3 dny`, `15.12.`) and one rhythm (`every week`, `denně`, `každé pondělí`) are read in either order.
+ * `next week`, `za 3 dny`, `15.12.`), one time (`14:00`, `v 9:30`, `at 3pm`) and one rhythm (`every week`, `denně`, `každé pondělí`) are read in either order.
  * A repeating task without a date starts today. The rest is the title; a phrase is never read when it is the whole title.
  */
 export function parseCapture(text: string, today: DayKey): ParsedCapture {
@@ -160,8 +180,9 @@ export function parseCapture(text: string, today: DayKey): ParsedCapture {
 
   let due: DayKey | undefined;
   let softDue = false;
+  let time: string | undefined;
   let recurrence: Recurrence = "none";
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     const words = raw.map(fold);
     const phrase = trailingPhrase(words, raw, today);
     if (!phrase || phrase.words >= raw.length) break;
@@ -169,16 +190,19 @@ export function parseCapture(text: string, today: DayKey): ParsedCapture {
     const takeRecurrence = !!phrase.recurrence && recurrence === "none";
     if (phrase.recurrence && !takeRecurrence) break;
     if (phrase.due && !takeDue && !phrase.soft) break;
-    if (!takeDue && !takeRecurrence) break;
+    if (phrase.time && time) break;
+    if (!takeDue && !takeRecurrence && !phrase.time) break;
     if (takeDue) [due, softDue] = [phrase.due, !!phrase.soft];
+    if (phrase.time) time = phrase.time;
     if (phrase.recurrence) recurrence = phrase.recurrence;
     raw.splice(raw.length - phrase.words);
   }
+  if (time) due ??= today;
   if (recurrence !== "none") {
     due ??= today;
     if (recurrence === "weekdays") while (weekdayOf(due) === 0 || weekdayOf(due) === 6) due = addDays(due, 1);
   }
-  return { title: raw.join(" "), priority, due, tags, recurrence };
+  return { title: raw.join(" "), priority, due, ...(time ? { time } : {}), tags, recurrence };
 }
 
 /** Matches capture tags to projects: the first tag naming a project files the task there, other tags stay in the title. */
