@@ -94,6 +94,12 @@ Gold, silver and the dollar index never fall back to ETFs. If a user adds GLD, S
 
 `features/finance/indicators.ts` is pure math (RSI, MACD, EMA, SMA, Bollinger Bands, VWAP, ATR, Stochastic, Ichimoku) returning one value per bar with `null` during warm-up. The chart is TradingView Lightweight Charts v5; the Ichimoku cloud and Bollinger fill are drawn by a small series primitive. Watchlist additions and chart preferences live in their own small persisted store (`features/finance/state.ts`). The optional OpenTerminal embed remains as a second tab.
 
+## Calendar export
+
+`lib/ics.ts` builds an RFC 5545 calendar locally, with CRLF records, UTF-8-safe 75-octet folding, escaped text and stable task/habit UIDs. Open tasks with due dates become all-day events, including task recurrence rules and notes/project names. Active habits recur on their scheduled weekdays, starting with the next matching day on or after today (and never before creation). Empty schedules and invalid dates are omitted. Callers can exclude habits or opt into dated goals with `CalendarOptions`; goals are excluded by default.
+
+Settings and the Tasks calendar toolbar download `personal-os.ics` as `text/calendar`. Both export the whole workspace, regardless of Tasks filters. This is a one-way snapshot for manual import, not a subscription or sync; future edits and completions do not update imported events. No data leaves the device during export.
+
 ## Planned: sync
 
 The store is the single write path, which is where sync will attach: an outbox of commands, per-record versions, and Postgres (Supabase with row-level security) as the source of confirmed versions across devices. Local reads and writes stay instant; sync runs in the background.

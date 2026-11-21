@@ -12,7 +12,7 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **Habits & Goals** | Weekly check-ins, current and best streaks, 30-day completion and trend, a 12-week activity heatmap, 15-week history per habit, measurable goals with one-click milestones, weekly review numbers. |
 | **Assistant** | Daily summary, inbox triage, project breakdown, weekly review. It proposes changes and applies them only after you approve. |
 | **Finance** | Live quotes and charts with 15 technical indicators, custom tickers, a portfolio and allocation, price alerts, CSV export, and an optional [OpenTerminal](https://github.com/ErTasselli/OpenTerminal) embed. The Overview compares global benchmarks, VIX and U.S. sectors, and shows official macroeconomic data. |
-| **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import. |
+| **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import, calendar (.ics) export of open dated tasks and active habits. |
 
 Everywhere: `⌘K` / `Ctrl+K` for Spotlight (search plus instant actions: new task or note, note templates, start or pause a 25-minute focus session, light and dark theme, Czech and English, jump to a market), `N` for quick capture, and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
 
