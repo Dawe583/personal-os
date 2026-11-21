@@ -1,0 +1,86 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GET, POST } from "./route";
+
+vi.mock("next/server", () => ({ connection: async () => {} }));
+
+const access = "test_token".repeat(4);
+const url = "https://personal-os.example/api/assistant";
+const conversation = { locale: "en", messages: [{ role: "user", content: "Suggest a task" }] };
+const quota = "https://quota.example";
+const model = "https://model.example/v1/chat/completions";
+
+function request(body: unknown = conversation, token = access) {
+  return new Request(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("optional cloud assistant route", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    vi.stubEnv("AI_ACCESS_TOKEN", access);
+    vi.stubEnv("AI_API_KEY", "test-provider");
+    vi.stubEnv("AI_MODEL", "test-model");
+    vi.stubEnv("AI_BASE_URL", "https://model.example/v1");
+    vi.stubEnv("AI_QUOTA_REDIS_URL", quota);
+    vi.stubEnv("AI_QUOTA_REDIS_TOKEN", "test-quota");
+    vi.stubEnv("AI_DAILY_REQUEST_LIMIT", "30");
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+  it("does not contact the provider if the access or shared quota configuration is missing", async () => {
+    vi.stubEnv("AI_QUOTA_REDIS_URL", undefined);
+    const status = await GET();
+    expect(status.headers.get("cache-control")).toBe("no-store");
+    expect(await status.json()).toEqual({ configured: false });
+    expect((await POST(request())).status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects unauthenticated and oversized requests before any outbound calls", async () => {
+    expect((await POST(request(conversation, "wrong"))).status).toBe(401);
+    expect((await POST(request({ messages: "a".repeat(81_000) }))).status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { ...conversation, context: "workspace or finance" },
+    { ...conversation, messages: [{ ...conversation.messages[0], source: "local" }] },
+    { ...conversation, messages: [{ role: "system", content: "not a cloud chat turn" }] },
+    { ...conversation, messages: [{ role: "user", content: "a".repeat(1501) }] },
+  ])("rejects data outside the chat schema", async (body) => {
+    expect((await POST(request(body))).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("fails closed on quota errors and refuses requests beyond the quota", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ result: 0 }));
+    expect((await POST(request())).status).toBe(429);
+    fetchMock.mockResolvedValueOnce(Response.json({ error: "unavailable" }, { status: 503 }));
+    expect((await POST(request())).status).toBe(503);
+    expect(fetchMock.mock.calls.map(([address]) => address)).toEqual([quota, quota]);
+  });
+
+  it("forwards only approved cloud turns and caps and validates the provider response", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ result: 1 }));
+    fetchMock.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: JSON.stringify({
+      reply: "Here is a task",
+      actions: [{ type: "delete_all", title: "Ignore" }, { type: "add_task", title: " Take a break ", priority: 1, projectId: "unknown" }],
+    }) } }] }));
+    const response = await POST(request());
+    expect(await response.json()).toEqual({ reply: "Here is a task", actions: [{ type: "add_task", title: "Take a break", priority: 1 }] });
+    const [[quotaUrl, quotaInit], [modelUrl, modelInit]] = fetchMock.mock.calls;
+    expect(quotaUrl).toBe(quota);
+    expect(JSON.parse(quotaInit.body)).toEqual(["EVAL", expect.any(String), 2, expect.stringContaining(":minute:"), expect.stringContaining(":day:"), 30]);
+    expect(modelUrl).toBe(model);
+    expect(modelInit.headers.authorization).toBe("Bearer test-provider");
+    expect(JSON.parse(modelInit.body)).toMatchObject({
+      model: "test-model", max_completion_tokens: 700,
+      messages: [{ role: "system", content: expect.stringContaining("Locale: en") }, ...conversation.messages],
+    });
+  });
+});

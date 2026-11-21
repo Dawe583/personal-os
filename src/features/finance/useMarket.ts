@@ -79,9 +79,11 @@ export function useQuotes(ids: readonly string[], { spark = true }: { spark?: bo
       try {
         const body = await getJson<QuotesResponse>(`/api/market/quotes?symbols=${encodeURIComponent(key)}&n=${nonce}${spark ? "" : "&spark=0"}`, signal);
         if (signal.aborted) return;
+        const quotes = Object.fromEntries(body.quotes.map((q) => [q.id, q]));
+        const errors = Object.fromEntries(body.errors.map(({ id, ...error }) => [id, error]));
         setState((prev) => ({
-          quotes: { ...prev.quotes, ...Object.fromEntries(body.quotes.map((q) => [q.id, q])) },
-          errors: Object.fromEntries(body.errors.map(({ id, ...error }) => [id, error])),
+          quotes: { ...prev.quotes, ...quotes },
+          errors,
           unreachable: false,
           updatedAt: Date.now(),
         }));

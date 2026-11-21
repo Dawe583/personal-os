@@ -1,17 +1,30 @@
 import { describe, expect, it, vi } from "vitest";
 import { BackupParseError, backupFileName, createBackup, parseBackup, summarizeBackup } from "./backup";
+import { dayKey } from "./dates";
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
 import type { FinanceBackup } from "./backup";
-import { readFinanceBackup, restoreFinanceBackup } from "@/features/finance/portfolioState";
-import { readFocusHistory, restoreFocusHistory, useFocus } from "@/features/focus/state";
+import { readFinanceBackup } from "@/features/finance/portfolioState";
+import { FOCUS_KEY, readFocusHistory, useFocus } from "@/features/focus/state";
+import { restoreDeviceBackup } from "./backup-device";
+
+const { duringWrite } = vi.hoisted(() => ({ duringWrite: vi.fn() }));
+vi.mock("./store", () => ({
+  replaceSavedWorkspace: vi.fn(async (_data, stage) => {
+    stage();
+    await duringWrite();
+    return true;
+  }),
+}));
 
 vi.hoisted(() => {
   const values = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
+  const localStorage = {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, value); },
     removeItem: (key: string) => { values.delete(key); },
-  });
+  };
+  vi.stubGlobal("localStorage", localStorage);
+  vi.stubGlobal("window", { localStorage });
 });
 
 const NOW = new Date(2026, 10, 19, 10);
@@ -76,29 +89,29 @@ describe("finance backups", () => {
     customTickers: [{ id: "AMD", name: "AMD", assetClass: "stock", currency: "USD", unit: "share", custom: true, exchange: "NASDAQ" }],
   };
 
-  it("round-trips and restores v2 finance and previews its counts", () => {
+  it("round-trips and restores v2 finance and previews its counts", async () => {
     const backup = { app: "personal-os", version: 2, data: emptyData(), finance };
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed.finance).toEqual(finance);
     expect(summarizeBackup(parsed.data, parsed.finance)).toMatchObject({ positions: 1, alerts: 1, customTickers: 1 });
-    restoreFinanceBackup(parsed.finance);
+    expect(await restoreDeviceBackup(parsed)).toBe(true);
     expect(readFinanceBackup()).toEqual(finance);
   });
 
-  it("leaves finance untouched when restoring v1 or a bare workspace", () => {
-    restoreFinanceBackup(finance);
+  it("leaves finance untouched when restoring v1 or a bare workspace", async () => {
+    await restoreDeviceBackup({ ...createBackup(emptyData(), NOW), finance });
     for (const raw of [{ app: "personal-os", version: 1, data: emptyData() }, emptyData()]) {
       const parsed = parseBackup(JSON.stringify(raw));
       expect(parsed.finance).toBeUndefined();
       expect(parsed.data).toEqual(emptyData());
-      restoreFinanceBackup(parsed.finance);
+      expect(await restoreDeviceBackup(parsed)).toBe(true);
       expect(readFinanceBackup()).toEqual(finance);
     }
   });
 
-  it("restores explicitly empty finance arrays", () => {
+  it("restores explicitly empty finance arrays", async () => {
     const empty = { positions: [], alerts: [], customTickers: [] };
-    restoreFinanceBackup(parseBackup(JSON.stringify(createBackup(emptyData(), NOW, empty))).finance);
+    expect(await restoreDeviceBackup(parseBackup(JSON.stringify(createBackup(emptyData(), NOW, empty))))).toBe(true);
     expect(readFinanceBackup()).toEqual(empty);
   });
 
@@ -126,7 +139,25 @@ describe("finance backups", () => {
 describe("focus backups", () => {
   const focus = { log: { "2026-11-18": { sessions: 1, minutes: 25 }, "2026-11-19": { sessions: 2, minutes: 50 } } };
 
-  it("round-trips calendar preference and Focus history, without backing up the live timer", () => {
+  it("adds a session that expires during restore to the imported history", async () => {
+    const endsAt = Date.now() - 1000;
+    const finishedOn = dayKey(new Date(endsAt));
+    useFocus.setState({ mode: "focus", status: "running", endsAt, log: {} });
+    duringWrite.mockImplementationOnce(() => {
+      expect(useFocus.getState().finish()).toBeNull();
+    });
+    expect(await restoreDeviceBackup(createBackup(emptyData(), NOW, undefined, focus))).toBe(true);
+    expect(readFocusHistory()).toEqual(focus);
+    expect(useFocus.getState().finish()).not.toBeNull();
+    expect(readFocusHistory().log[finishedOn].sessions).toBe(1 + (focus.log[finishedOn as keyof typeof focus.log]?.sessions ?? 0));
+  });
+
+  it("does not confirm restore if a staged record disappears before hydration", async () => {
+    duringWrite.mockImplementationOnce(() => localStorage.removeItem(FOCUS_KEY));
+    expect(await restoreDeviceBackup(createBackup(emptyData(), NOW, undefined, focus))).toBe(false);
+  });
+
+  it("round-trips calendar preference and Focus history, without backing up the live timer", async () => {
     const data = emptyData();
     data.settings = { ...data.settings, tasksView: "calendar" };
     const backup = createBackup(data, NOW, undefined, focus);
@@ -136,20 +167,20 @@ describe("focus backups", () => {
     expect(parsed.focus).toEqual(focus);
     expect(summarizeBackup(parsed.data, parsed.finance, parsed.focus)).toMatchObject({ focusDays: 2, focusSessions: 3 });
     useFocus.setState({ status: "paused", remainingMs: 1000, taskId: "task" });
-    restoreFocusHistory(parsed.focus);
+    expect(await restoreDeviceBackup(parsed)).toBe(true);
     expect(readFocusHistory()).toEqual(focus);
     expect(useFocus.getState()).toMatchObject({ status: "paused", remainingMs: 1000, taskId: "task" });
   });
 
-  it("preserves local history with v1, v2, and bare workspace backups but restores explicitly empty history", () => {
-    restoreFocusHistory(focus);
+  it("preserves local history with v1, v2, and bare workspace backups but restores explicitly empty history", async () => {
+    useFocus.setState(focus);
     for (const raw of [{ app: "personal-os", version: 1, data: emptyData() }, { app: "personal-os", version: 2, data: emptyData() }, emptyData()]) {
       const parsed = parseBackup(JSON.stringify(raw));
       expect(parsed.focus).toBeUndefined();
-      restoreFocusHistory(parsed.focus);
+      expect(await restoreDeviceBackup(parsed)).toBe(true);
       expect(readFocusHistory()).toEqual(focus);
     }
-    restoreFocusHistory(parseBackup(JSON.stringify(createBackup(emptyData(), NOW))).focus);
+    expect(await restoreDeviceBackup(parseBackup(JSON.stringify(createBackup(emptyData(), NOW))))).toBe(true);
     expect(readFocusHistory()).toEqual({ log: {} });
   });
 

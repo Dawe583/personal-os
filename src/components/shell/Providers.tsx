@@ -3,14 +3,14 @@
 import { MotionConfig } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { toast, Toaster } from "sonner";
+import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/overlays";
 import { useFocusPillVisible } from "@/features/focus/FocusPill";
 import { TaskDialog } from "@/features/tasks/TaskDialog";
 import { isTypingTarget, useMediaQuery } from "@/lib/hooks";
 import { resolveTheme, startPersistence, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
-import { translate, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { CommandPalette } from "./CommandPalette";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { isActive, NAV, SETTINGS_NAV } from "./nav";
@@ -18,7 +18,7 @@ import { QuickCapture } from "./QuickCapture";
 
 function registerServiceWorker() {
   if (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DISABLE_SW === "1" || !("serviceWorker" in navigator)) return;
-  navigator.serviceWorker.register("/sw.js").catch(() => {
+  navigator.serviceWorker.register(`/sw.js?build=${process.env.NEXT_PUBLIC_SW_BUILD}`, { updateViaCache: "none" }).catch(() => {
     // Without a worker the app still works; it just needs the network to load.
   });
 }
@@ -55,9 +55,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const stop = startPersistence();
-    void useStore.getState().hydrate().catch(() => {
-      toast.error(translate(useStore.getState().settings.locale, "notes.storageReadError"), { id: "storage-read-error", duration: Infinity });
-    });
+    void useStore.getState().hydrate();
     registerServiceWorker();
     return stop;
   }, []);

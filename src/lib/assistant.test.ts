@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildContext, dailyBrief, detectIntent, localReply, parseTaskText, triageTasks } from "./assistant";
+import { dailyBrief, detectIntent, localReply, parseTaskText, triageTasks } from "./assistant";
 import { createTask } from "./domain";
 import { emptyData, seedData } from "./seed";
 import { cs } from "./locales/cs";
@@ -159,17 +159,6 @@ describe("local replies", () => {
     const workspace = { ...empty, tasks: [task] };
     expect(dailyBrief(workspace, TODAY, "en").points).toEqual(["1 task due today."]);
     expect(dailyBrief(workspace, TODAY, "cs").points).toEqual(["Dnes má termín 1 úkol."]);
-  });
-});
-
-describe("model context", () => {
-  it("contains open tasks only and no note bodies", () => {
-    const data = seedData("en", NOW);
-    const context = JSON.parse(buildContext(data, TODAY));
-    expect(context.today).toBe(TODAY);
-    expect(context.tasks.some((t: { status: string }) => t.status === "done")).toBe(false);
-    expect(context.tasks.find((t: { title: string }) => t.title === "Pay the insurance").project).toBe("Home");
-    expect(JSON.stringify(context)).not.toContain("second brain");
   });
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { del, get, set } from "idb-keyval";
+import { get, update } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
@@ -79,12 +79,21 @@ interface Actions {
   clearAll: () => void;
 }
 
-export type Store = AppData & { hydrated: boolean } & Actions;
+export type SaveStatus = "loading" | "saving" | "saved" | "error" | "conflict" | "readError";
+export type Store = AppData & { hydrated: boolean; saveStatus: SaveStatus; recovery?: AppData } & Actions;
 
 function detectLocale(): Locale {
   if (typeof navigator === "undefined") return "cs";
   const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
   return langs.some((l) => /^(cs|sk)\b/i.test(l)) ? "cs" : "en";
+}
+
+function lastLocale(): Locale {
+  try {
+    const locale = JSON.parse(localStorage.getItem(THEME_KEY) ?? "{}")?.locale;
+    if (locale === "cs" || locale === "en") return locale;
+  } catch {}
+  return detectLocale();
 }
 
 const now = () => new Date().toISOString();
@@ -93,29 +102,40 @@ const patchById = <T extends { id: ID }>(list: T[], id: ID, patch: Partial<T>) =
 export const useStore = create<Store>()((set_, get_) => ({
   ...emptyData(),
   hydrated: false,
+  saveStatus: "loading",
 
   hydrate: async () => {
     if (get_().hydrated) return;
+    set_({ saveStatus: "loading" });
+    let stored: unknown;
+    try {
+      stored = await get(DB_KEY);
+      if (stored !== undefined && !isAppData(stored)) throw new Error("Invalid saved workspace");
+    } catch {
+      if (!get_().hydrated) set_((state) => ({
+        saveStatus: "readError", settings: { ...state.settings, locale: lastLocale() },
+      }));
+      return;
+    }
+    if (get_().hydrated) return;
     let data: AppData | undefined;
-    let recovered = false;
-    const stored = await get(DB_KEY);
-    knownStamp = undefined;
+    pending = false;
+    ownedJournal = undefined;
+    knownStamp = stampOf(stored);
     if (isAppData(stored)) {
       data = stored;
-      knownStamp = (stored as { stamp?: string }).stamp;
     }
-    const journal = readJournal();
-    // Use the journal only if nothing else was saved since it was written; otherwise the saved copy is newer.
-    if (journal && journal.base === knownStamp) {
-      data = journal.data;
-      recovered = true;
-    }
+    const { journal, raw } = readJournal() ?? {};
+    const recovered = !!journal && (journal.base === knownStamp || journal.inFlight === knownStamp && knownStamp !== undefined);
+    if (recovered) ownedJournal = raw;
+    if (recovered) data = journal.data;
+    const migrateCalendar = !recovered && legacyCalendarSelected();
+    const needsSave = recovered || !data || migrateCalendar;
     if (!data) data = seedData(detectLocale());
     const settings = { ...DEFAULT_SETTINGS, ...data.settings };
-    if (!recovered && legacyCalendarSelected()) settings.tasksView = "calendar";
-    set_({ ...emptyData(), ...data, settings, hydrated: true });
-    // Hydration schedules a save, which moves a recovered journal into IndexedDB; the journal is cleared after it.
-    if (!recovered) clearJournal();
+    if (migrateCalendar) settings.tasksView = "calendar";
+    applySavedWorkspace({ ...data, settings }, { hydrated: true, saveStatus: "saved", recovery: recovered ? undefined : journal?.data });
+    if (needsSave) queueSave();
   },
 
   addTask: (input) => {
@@ -234,7 +254,7 @@ export const useStore = create<Store>()((set_, get_) => ({
   clearAll: () => set_((s) => ({ ...emptyData(s.settings) })),
 }));
 
-export function snapshot(state: Store): AppData {
+export function snapshot(state: AppData): AppData {
   return Object.fromEntries(DATA_KEYS.map((k) => [k, state[k]])) as unknown as AppData;
 }
 
@@ -258,116 +278,180 @@ export function applyAppearance(settings: Pick<Settings, "theme" | "accent" | "l
 }
 
 interface Journal {
-  /** Stamp of the saved copy the unsaved change was based on. */
   base?: string;
+  inFlight?: string;
   data: AppData;
 }
 
-function readJournal(): Journal | undefined {
+function readJournal(): { journal: Journal; raw: string } | undefined {
   try {
     const raw = localStorage.getItem(JOURNAL_KEY);
     if (!raw) return undefined;
-    const parsed = JSON.parse(raw) as Journal;
-    return isAppData(parsed?.data) ? parsed : undefined;
+    const journal = JSON.parse(raw) as Journal;
+    return isAppData(journal?.data) ? { journal, raw } : undefined;
   } catch {
     return undefined;
   }
 }
 
-function clearJournal() {
-  try {
-    localStorage.removeItem(JOURNAL_KEY);
-  } catch {}
+let persistTimer: ReturnType<typeof setTimeout> | undefined;
+let knownStamp: string | undefined;
+let writingStamp: string | undefined;
+let ownedJournal: string | undefined;
+let pending = false;
+let applyingSaved = false;
+let replacing = false;
+let inFlight: Promise<boolean> | undefined;
+let announce: ((stamp: string) => void) | undefined;
+
+class WorkspaceConflict extends Error {}
+
+function stampOf(value: unknown) {
+  return (value as { stamp?: string } | undefined)?.stamp;
 }
 
-let persistTimer: ReturnType<typeof setTimeout> | undefined;
-/** Stamp of the copy in IndexedDB this tab last wrote or loaded. A different stamp means another tab saved since. */
-let knownStamp: string | undefined;
-let applyingRemote = false;
-
-/** Loads a newer copy written by another tab. Skipped while this tab has unsaved changes of its own. */
-async function pullFromStorage() {
-  if (persistTimer !== undefined || !useStore.getState().hydrated) return;
+function applySavedWorkspace(data: AppData, extra: Partial<Store> = {}) {
+  applyingSaved = true;
   try {
-    const stored = (await get(DB_KEY)) as (AppData & { stamp?: string }) | undefined;
-    if (!isAppData(stored) || stored.stamp === knownStamp || persistTimer !== undefined) return;
-    knownStamp = stored.stamp;
-    applyingRemote = true;
-    useStore.getState().replaceData(stored);
-  } catch {
-    // Storage unavailable: keep what is in memory.
+    useStore.setState({ ...snapshotData(data), ...extra });
   } finally {
-    applyingRemote = false;
+    applyingSaved = false;
   }
 }
 
-/**
- * Writes every change to IndexedDB (debounced), keeps the document theme in sync and keeps several open tabs
- * consistent: a tab that saves tells the others, and they reload the saved copy before the user can edit a stale one.
- * Returns an unsubscribe.
- */
+function snapshotData(data: AppData): AppData {
+  return { ...snapshot(data), settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+}
+
+function queueSave() {
+  pending = true;
+  if (useStore.getState().saveStatus === "conflict" || replacing) return;
+  useStore.setState({ saveStatus: "saving" });
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => void saveWorkspace(), 250);
+}
+
+async function writeWorkspace(data: AppData) {
+  const stamp = uid();
+  const base = knownStamp;
+  writingStamp = stamp;
+  try {
+    // Read and compare inside the same IndexedDB transaction as the write.
+    await update(DB_KEY, (stored: unknown) => {
+      if (stampOf(stored) !== base || (stored !== undefined && !isAppData(stored))) throw new WorkspaceConflict();
+      return { ...data, stamp };
+    });
+    knownStamp = stamp;
+    try {
+      localStorage.removeItem(LEGACY_TASKS_VIEW_KEY);
+      if (!pending && ownedJournal && localStorage.getItem(JOURNAL_KEY) === ownedJournal) {
+        localStorage.removeItem(JOURNAL_KEY);
+        ownedJournal = undefined;
+      }
+    } catch {}
+    try { announce?.(stamp); } catch {}
+    return true;
+  } catch (error) {
+    useStore.setState({ saveStatus: error instanceof WorkspaceConflict ? "conflict" : "error" });
+    return false;
+  } finally {
+    writingStamp = undefined;
+  }
+}
+
+export async function saveWorkspace(): Promise<boolean> {
+  clearTimeout(persistTimer);
+  persistTimer = undefined;
+  const state = useStore.getState();
+  if (!state.hydrated || state.saveStatus === "conflict" || replacing) return false;
+  if (inFlight) return (await inFlight) && (!pending || await saveWorkspace());
+  if (!pending) {
+    if (state.saveStatus === "error") useStore.setState({ saveStatus: "saved" });
+    return true;
+  }
+  pending = false;
+  useStore.setState({ saveStatus: "saving" });
+  inFlight = writeWorkspace(snapshot(state));
+  const saved = await inFlight;
+  inFlight = undefined;
+  if (!saved) pending = true;
+  else if (!pending) useStore.setState({ saveStatus: "saved" });
+  return saved && (!pending || await saveWorkspace());
+}
+
+export async function replaceSavedWorkspace(data: AppData, stageLocal?: () => () => void): Promise<boolean> {
+  if (!await saveWorkspace() || replacing) return false;
+  replacing = true;
+  useStore.setState({ saveStatus: "saving" });
+  try {
+    const rollback = stageLocal?.();
+    if (!await writeWorkspace(snapshotData(data))) {
+      rollback?.();
+      return false;
+    }
+    if (pending) {
+      // The replacement is durable, but do not implicitly overwrite it with a pre-restore edit.
+      useStore.setState({ saveStatus: "conflict" });
+      return true;
+    }
+    applySavedWorkspace(data, { saveStatus: "saved" });
+    return true;
+  } catch {
+    if (useStore.getState().saveStatus !== "conflict") useStore.setState({ saveStatus: "saved" });
+    return false;
+  } finally {
+    replacing = false;
+    if (pending) queueSave();
+  }
+}
+
+async function pullFromStorage() {
+  if (pending || inFlight || replacing || !useStore.getState().hydrated) return;
+  const base = knownStamp;
+  try {
+    const stored = await get(DB_KEY);
+    const stamp = stampOf(stored);
+    if (!isAppData(stored) || stamp === knownStamp || knownStamp !== base || pending || inFlight || replacing) return;
+    knownStamp = stamp;
+    applySavedWorkspace(stored, { saveStatus: "saved" });
+  } catch {
+    // Keep the workspace in memory if reading fails.
+  }
+}
+
 export function startPersistence(): () => void {
   const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(DB_KEY);
-  const flush = () => {
-    persistTimer = undefined;
-    const state = useStore.getState();
-    if (!state.hydrated) return;
-    const stamp = uid();
-    knownStamp = stamp;
-    void set(DB_KEY, { ...snapshot(state), stamp })
-      .then(() => {
-        clearJournal();
-        try {
-          localStorage.removeItem(LEGACY_TASKS_VIEW_KEY);
-        } catch {}
-        channel?.postMessage(stamp);
-      })
-      .catch(() => {});
-  };
-  // IndexedDB writes are asynchronous and may not finish while the page unloads, so a change that is still
-  // waiting for the debounce is also written synchronously. The next load picks it up.
+  announce = (stamp) => channel?.postMessage(stamp);
   const onPageHide = () => {
-    if (persistTimer === undefined) return;
-    const state = useStore.getState();
-    if (!state.hydrated) return;
+    if (!pending && !inFlight) return;
+    void saveWorkspace();
     try {
-      localStorage.setItem(JOURNAL_KEY, JSON.stringify({ base: knownStamp, data: snapshot(state) } satisfies Journal));
-    } catch {
-      // Over quota: fall back to the asynchronous save below.
-    }
-    flushNow();
+      const raw = JSON.stringify({ base: knownStamp, inFlight: replacing ? undefined : writingStamp, data: snapshot(useStore.getState()) } satisfies Journal);
+      localStorage.setItem(JOURNAL_KEY, raw);
+      ownedJournal = raw;
+    } catch {}
   };
   const unsubscribe = useStore.subscribe((state, prev) => {
     if (!state.hydrated) return;
     if (state.settings !== prev.settings || !prev.hydrated) applyAppearance(state.settings);
-    if (applyingRemote) return;
-    if (DATA_KEYS.some((k) => state[k] !== prev[k]) || !prev.hydrated) {
-      clearTimeout(persistTimer);
-      persistTimer = setTimeout(flush, 250);
-    }
+    if (!applyingSaved && DATA_KEYS.some((k) => state[k] !== prev[k])) queueSave();
   });
   const media = window.matchMedia("(prefers-color-scheme: dark)");
   const onScheme = () => {
     const s = useStore.getState();
     if (s.hydrated) applyAppearance(s.settings);
   };
-  // Save at once when this tab loses the user's attention, so another tab or window never edits an older copy.
-  const flushNow = () => {
-    if (persistTimer === undefined) return;
-    clearTimeout(persistTimer);
-    flush();
-  };
   const onVisibility = () => {
-    if (document.visibilityState === "hidden") flushNow();
+    if (document.visibilityState === "hidden") onPageHide();
     else void pullFromStorage();
   };
-  const onMessage = (e: MessageEvent) => {
-    if (e.data !== knownStamp) void pullFromStorage();
+  const onMessage = (event: MessageEvent) => {
+    if (event.data !== knownStamp) void pullFromStorage();
   };
   media.addEventListener("change", onScheme);
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("focus", pullFromStorage);
-  window.addEventListener("blur", flushNow);
+  window.addEventListener("blur", onPageHide);
   window.addEventListener("pagehide", onPageHide);
   channel?.addEventListener("message", onMessage);
   return () => {
@@ -376,12 +460,9 @@ export function startPersistence(): () => void {
     media.removeEventListener("change", onScheme);
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("focus", pullFromStorage);
-    window.removeEventListener("blur", flushNow);
+    window.removeEventListener("blur", onPageHide);
     window.removeEventListener("pagehide", onPageHide);
+    announce = undefined;
     channel?.close();
   };
-}
-
-export async function wipeStorage() {
-  await del(DB_KEY).catch(() => {});
 }

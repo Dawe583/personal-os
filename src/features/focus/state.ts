@@ -7,6 +7,12 @@ import { complete, initialTimer, pause, reset, sanitizeTimer, setMode, start, ty
 import type { ID } from "@/lib/types";
 
 export const FOCUS_KEY = "personal-os:focus:v1";
+let completionHolds = 0;
+
+export function holdFocusCompletion() {
+  completionHolds++;
+  return () => { completionHolds--; };
+}
 
 interface FocusState extends FocusTimer {
   start: () => void;
@@ -18,7 +24,7 @@ interface FocusState extends FocusTimer {
   finish: () => Completion | null;
 }
 
-const timerOf = ({ mode, status, endsAt, remainingMs, taskId, log }: FocusTimer): FocusTimer => ({ mode, status, endsAt, remainingMs, taskId, log });
+export const timerOf = ({ mode, status, endsAt, remainingMs, taskId, log }: FocusTimer): FocusTimer => ({ mode, status, endsAt, remainingMs, taskId, log });
 
 /**
  * Focus timer and the daily session count. Lives in `localStorage`, apart from the workspace: a running clock is
@@ -38,6 +44,7 @@ export const useFocus = create<FocusState>()(
       setMode: (mode) => set(setMode(timerOf(get()), mode)),
       linkTask: (taskId) => set({ taskId }),
       finish: () => {
+        if (completionHolds) return null;
         const timer = timerOf(get());
         if (timer.endsAt === null) return null;
         // Counted for the day the session ended on, also when the app was closed at that moment.
@@ -56,10 +63,6 @@ export const useFocus = create<FocusState>()(
 
 export function readFocusHistory(): FocusHistory {
   return { log: useFocus.getState().log };
-}
-
-export function restoreFocusHistory(history?: FocusHistory) {
-  if (history) useFocus.setState({ log: history.log });
 }
 
 /** Current time for the countdown. Kept out of the persisted store so a tick is not a write to `localStorage`. */

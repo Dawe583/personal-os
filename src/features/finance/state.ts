@@ -14,6 +14,7 @@ export type WatchFilter = "all" | AssetClass | "custom";
 
 const CLASSES: AssetClass[] = ["index", "stock", "etf", "metal", "fx", "crypto"];
 const MAX_CUSTOM = 28;
+export const FINANCE_KEY = "personal-os:finance:v1";
 
 interface FinanceState {
   mode: FinanceMode;
@@ -88,8 +89,8 @@ export const useFinance = create<FinanceState>()(
       removeCustom: (id) => set((s) => ({ custom: s.custom.filter((x) => x.id !== id), selected: s.selected === id ? "SPX" : s.selected })),
     }),
     {
-      name: "personal-os:finance:v1",
-      partialize: ({ mode, selected, range, chartType, indicators, filter, custom }) => ({ mode, selected, range, chartType, indicators, filter, custom }),
+      name: FINANCE_KEY,
+      partialize: financePreferences,
       // Stored preferences are untrusted input: keep only values this version understands.
       merge: (persisted, current) => {
         const p = (persisted && typeof persisted === "object" ? persisted : {}) as Record<string, unknown>;
@@ -109,6 +110,10 @@ export const useFinance = create<FinanceState>()(
     },
   ),
 );
+
+export function financePreferences({ mode, selected, range, chartType, indicators, filter, custom }: FinanceState) {
+  return { mode, selected, range, chartType, indicators, filter, custom };
+}
 
 /** Built-in instruments followed by the user's own. */
 export function useInstruments(): Instrument[] {

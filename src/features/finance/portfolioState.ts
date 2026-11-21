@@ -7,6 +7,8 @@ import type { FinanceBackup } from "@/lib/backup";
 import { useFinance } from "./state";
 import { cleanAlerts, cleanPositions, MAX_ALERTS, MAX_POSITIONS, mergePosition, type AlertDirection, type Position, type PriceAlert } from "./portfolio";
 
+export const PORTFOLIO_KEY = "personal-os:finance:portfolio:v1";
+
 interface PortfolioState {
   positions: Position[];
   alerts: PriceAlert[];
@@ -53,7 +55,7 @@ export const usePortfolio = create<PortfolioState>()(
       rearmAlert: (id) => set((s) => ({ alerts: s.alerts.map((a) => (a.id === id ? { ...a, triggeredAt: null, triggeredPrice: null } : a)) })),
     }),
     {
-      name: "personal-os:finance:portfolio:v1",
+      name: PORTFOLIO_KEY,
       partialize: ({ positions, alerts }) => ({ positions, alerts }),
       merge: (persisted, current) => {
         const p = (persisted && typeof persisted === "object" ? persisted : {}) as Record<string, unknown>;
@@ -69,10 +71,4 @@ export const useTriggeredCount = (): number => usePortfolio((s) => s.alerts.redu
 export function readFinanceBackup(): FinanceBackup {
   const { positions, alerts } = usePortfolio.getState();
   return { positions, alerts, customTickers: useFinance.getState().custom };
-}
-
-export function restoreFinanceBackup(finance?: FinanceBackup): void {
-  if (!finance) return;
-  usePortfolio.setState({ positions: finance.positions, alerts: finance.alerts });
-  useFinance.setState({ custom: finance.customTickers });
 }
