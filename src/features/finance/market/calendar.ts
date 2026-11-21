@@ -2,6 +2,7 @@ import { addDays } from "@/lib/dates";
 import { createCache, type MarketCache } from "./cache";
 import { KRAKEN_PAIRS, resolve } from "./instruments";
 import { getJson, toMarketError, type MarketDeps } from "./service";
+import { MarketFailure } from "./normalize";
 import type { MarketError } from "./types";
 
 /** Earnings and dividends for the user's tickers, and this week's U.S. and euro area releases, from Nasdaq's public calendar feeds. */
@@ -85,22 +86,30 @@ export function parseEarnings(body: unknown, symbol: string): CalendarEvent | nu
   return { id: `earnings:${symbol}:${date}`, kind: "earnings", date, symbol, ...(timing ? { timing } : {}), ...(eps ? { amount: eps } : {}) };
 }
 
-/** Ex-dividend and payment dates from the headline and every listed dividend; old ones are dropped later. */
+/** Ex-dividend and payment dates from every listed dividend and the headline; old ones are dropped later. */
 export function parseDividends(body: unknown, symbol: string): CalendarEvent[] {
   const data = dataOf(body);
   if (!data) return [];
   const rows = isObj(data.dividends) && Array.isArray(data.dividends.rows) ? data.dividends.rows.filter(isObj) : [];
-  const payments = [{ exOrEffDate: data.exDividendDate, paymentDate: data.dividendPaymentDate, amount: undefined as unknown }, ...rows];
   const events = new Map<string, CalendarEvent>();
-  for (const row of payments) {
-    const exDate = usDate(row.exOrEffDate);
-    const amount = cleanText(row.amount) ?? cleanText(rows.find((r) => exDate && usDate(r.exOrEffDate) === exDate)?.amount);
-    const extra = amount ? { amount } : {};
-    const payDate = usDate(row.paymentDate);
-    if (exDate) events.set(`exDividend:${symbol}:${exDate}`, { id: `exDividend:${symbol}:${exDate}`, kind: "exDividend", date: exDate, symbol, ...extra });
-    if (payDate) events.set(`dividendPayment:${symbol}:${payDate}`, { id: `dividendPayment:${symbol}:${payDate}`, kind: "dividendPayment", date: payDate, symbol, ...extra });
+  // Distributions sharing a date (a fund's income and capital gains) become one event listing both amounts.
+  const add = (kind: "exDividend" | "dividendPayment", date: string | undefined, amount: string | undefined) => {
+    if (!date) return;
+    const id = `${kind}:${symbol}:${date}`;
+    const seen = events.get(id);
+    const total = [seen?.amount, amount].filter(Boolean).join(" + ");
+    events.set(id, { id, kind, date, symbol, ...(total ? { amount: total } : {}) });
+  };
+  for (const row of rows) {
+    const amount = cleanText(row.amount);
+    add("exDividend", usDate(row.exOrEffDate), amount);
+    add("dividendPayment", usDate(row.paymentDate), amount);
   }
-  return [...events.values()];
+  const exDate = usDate(data.exDividendDate);
+  const payDate = usDate(data.dividendPaymentDate);
+  if (exDate && !events.has(`exDividend:${symbol}:${exDate}`)) add("exDividend", exDate, undefined);
+  if (payDate && !events.has(`dividendPayment:${symbol}:${payDate}`)) add("dividendPayment", payDate, exDate && events.get(`exDividend:${symbol}:${exDate}`)?.amount);
+  return [...events.values()].sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
 }
 
 /** Rows Nasdaq returns for `queryDate`, which are the previous day's releases. */
@@ -147,9 +156,28 @@ async function loadDividends(deps: MarketDeps, symbol: string): Promise<unknown>
   return dataOf(body) ? body : getJson(deps, url(first === "etf" ? "stocks" : "etf"), "Nasdaq dividends");
 }
 
-async function inBatches<T>(jobs: (() => Promise<T>)[], size: number): Promise<PromiseSettledResult<T>[]> {
+/** Leaves room under the route's 30-second limit, so whatever Nasdaq has answered by then is still returned. */
+export const CALENDAR_BUDGET_MS = 22_000;
+
+async function inBatches<T>(jobs: (() => Promise<T>)[], size: number, budgetMs: number): Promise<PromiseSettledResult<T>[]> {
+  const outOfTime = () => new MarketFailure("timeout", "Market calendar: out of time");
+  let expired = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      expired = true;
+      reject(outOfTime());
+    }, budgetMs);
+  });
+  deadline.catch(() => {});
   const out: PromiseSettledResult<T>[] = [];
-  for (let i = 0; i < jobs.length; i += size) out.push(...(await Promise.allSettled(jobs.slice(i, i + size).map((job) => job()))));
+  try {
+    for (let i = 0; i < jobs.length; i += size) {
+      out.push(...(await Promise.allSettled(jobs.slice(i, i + size).map((job) => (expired ? Promise.reject(outOfTime()) : Promise.race([job(), deadline]))))));
+    }
+  } finally {
+    clearTimeout(timer);
+  }
   return out;
 }
 
@@ -177,7 +205,7 @@ export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefa
       run: async () => parseEconomic((await cache.load(`cal:economic:${day}`, 3 * HOUR, DAY, () => getJson(deps, `https://api.nasdaq.com/api/calendar/economicevents?date=${day}`, "Nasdaq economic calendar"))).value, day),
     })),
   ];
-  const results = await inBatches(jobs.map((job) => job.run), 8);
+  const results = await inBatches(jobs.map((job) => job.run), 8, CALENDAR_BUDGET_MS);
   const events: CalendarEvent[] = [];
   const errors: CalendarResponse["errors"] = [];
   results.forEach((result, i) => {
