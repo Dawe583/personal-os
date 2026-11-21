@@ -899,6 +899,7 @@ export const en = {
   "budget.imported": "{count} transactions imported",
   "budget.importDuplicates": "{count} already there",
   "budget.importSkipped": "{count} rows without a date or amount",
+  "budget.importForeign": "{count} in another currency than {currency} left out",
   "budget.importUnreadable": "No date and amount columns found in this file",
   "budget.prevMonth": "Previous month",
   "budget.nextMonth": "Next month",

@@ -271,8 +271,9 @@ const transaction = (t: Obj, at: string): Transaction => {
   expectField(isStr(t.description), `${at}.description`);
   expectField(optional(t.categoryId, isStr), `${at}.categoryId`);
   expectField(isDate(t.createdAt), `${at}.createdAt`);
-  const { id, date, amount, description, categoryId, createdAt } = t as unknown as Transaction;
-  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt };
+  expectField(optional(t.categorizedAt, isDate), `${at}.categorizedAt`);
+  const { id, date, amount, description, categoryId, createdAt, categorizedAt } = t as unknown as Transaction;
+  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}) };
 };
 
 function budget(value: unknown): Budget {

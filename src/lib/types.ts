@@ -129,6 +129,8 @@ export interface Transaction {
   description: string;
   categoryId?: ID;
   createdAt: string;
+  /** When the category was last set by hand; payee suggestions follow the latest. */
+  categorizedAt?: string;
 }
 
 export interface Budget {

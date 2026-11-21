@@ -296,7 +296,9 @@ export const useStore = create<Store>()((set_, get_) => ({
     set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions, ...added] } }));
     return added;
   },
-  updateTransaction: (id, patch) => set_((s) => ({ budget: { ...s.budget, transactions: patchById<Transaction>(s.budget.transactions, id, patch) } })),
+  updateTransaction: (id, patch) => set_((s) => ({
+    budget: { ...s.budget, transactions: patchById<Transaction>(s.budget.transactions, id, "categoryId" in patch ? { ...patch, categorizedAt: new Date().toISOString() } : patch) },
+  })),
   deleteTransaction: (id) => set_((s) => ({ budget: { ...s.budget, transactions: s.budget.transactions.filter((t) => t.id !== id) } })),
   restoreTransaction: (transaction) => set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
 

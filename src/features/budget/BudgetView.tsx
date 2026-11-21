@@ -38,12 +38,13 @@ export function BudgetView() {
   const importFile = async (picked: File | undefined) => {
     if (!picked) return;
     const { addTransactions } = useStore.getState();
-    const result = importStatement(await picked.text(), useStore.getState().budget.transactions, new Date().toISOString());
+    const { transactions, currency } = useStore.getState().budget;
+    const result = importStatement(await picked.text(), transactions, new Date().toISOString(), currency);
     if (!result.recognized) return void toast.error(t("budget.importUnreadable"));
     const room = MAX_TRANSACTIONS - useStore.getState().budget.transactions.length;
     addTransactions(result.added.slice(0, Math.max(0, room)));
     toast.success(t("budget.imported", { count: String(Math.min(result.added.length, Math.max(0, room))) }), {
-      description: [result.duplicates && t("budget.importDuplicates", { count: String(result.duplicates) }), result.skipped && t("budget.importSkipped", { count: String(result.skipped) })].filter(Boolean).join(" · ") || undefined,
+      description: [result.duplicates && t("budget.importDuplicates", { count: String(result.duplicates) }), result.skipped && t("budget.importSkipped", { count: String(result.skipped) }), result.foreign && t("budget.importForeign", { count: String(result.foreign), currency })].filter(Boolean).join(" · ") || undefined,
     });
     const latest = result.added.map((a) => a.date).sort().at(-1);
     if (latest) setMonth(monthOf(latest));

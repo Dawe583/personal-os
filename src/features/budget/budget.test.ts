@@ -42,7 +42,7 @@ describe("parseBankDate", () => {
 
 describe("detectColumns", () => {
   it("finds Czech and English headers, preferring a signed amount", () => {
-    expect(detectColumns(["Datum zaúčtování", "Částka", "Měna", "Název protiúčtu", "Zpráva pro příjemce"])).toEqual({ date: 0, amount: 1, description: [3, 4] });
+    expect(detectColumns(["Datum zaúčtování", "Částka", "Měna", "Název protiúčtu", "Zpráva pro příjemce"])).toEqual({ date: 0, amount: 1, currency: 2, description: [3, 4] });
     expect(detectColumns(["Date", "Description", "Amount"])).toEqual({ date: 0, amount: 2, description: [1] });
   });
 
@@ -51,6 +51,8 @@ describe("detectColumns", () => {
   });
 
   it("gives up without a date or an amount", () => {
+    expect(detectColumns(["Value date", "Booking date", "Amount", "Payee"])).toEqual({ date: 1, amount: 2, description: [3] });
+    expect(detectColumns(["Date", "Value Date", "Amount (Debit)", "Amount (Credit)", "Payee"])).toEqual({ date: 0, debit: 2, credit: 3, description: [4] });
     expect(detectColumns(["Account", "Balance"])).toBeUndefined();
     expect(detectColumns(["Date", "Note"])).toBeUndefined();
   });
@@ -130,5 +132,27 @@ describe("months", () => {
     expect(monthProgress("2026-11", "2026-11-15")).toBe(0.5);
     expect(monthProgress("2026-10", "2026-11-15")).toBe(1);
     expect(monthProgress("2026-12", "2026-11-15")).toBe(0);
+  });
+});
+
+describe("importStatement edge cases", () => {
+  const at = "2026-11-21T10:00:00.000Z";
+  it("finds a semicolon header even when descriptions hold more commas", () => {
+    const csv = ["Datum;Částka;Popis", "01.11.2026;-10;a, b, c, d", "02.11.2026;-20;e, f, g, h"].join("\n");
+    expect(importStatement(csv, [], at).added.map((t) => t.amount)).toEqual([-10, -20]);
+  });
+
+  it("leaves out rows in another currency than the budget", () => {
+    const csv = ["Date;Amount;Currency;Payee", "2026-11-01;-100;EUR;Hotel", "2026-11-02;-250;CZK;Bakery", "2026-11-03;-30;;Kiosk"].join("\n");
+    const result = importStatement(csv, [], at, "CZK");
+    expect(result).toMatchObject({ foreign: 1 });
+    expect(result.added.map((t) => t.description)).toEqual(["Bakery", "Kiosk"]);
+    expect(importStatement(["Date,Amount,Payee", "2026-11-01,-12 EUR,Hotel"].join("\n"), [], at, "CZK").foreign).toBe(1);
+    expect(importStatement(csv, [], at).foreign).toBe(0);
+  });
+
+  it("follows a category corrected by hand over newer imports", () => {
+    const tx = (id: string, categoryId: string, createdAt: string, categorizedAt?: string) => ({ id, date: "2026-11-01", amount: -1, description: "Kaufland", categoryId, createdAt, ...(categorizedAt ? { categorizedAt } : {}) });
+    expect(suggestCategory("KAUFLAND", [tx("a", "fun", "2026-11-01T00:00:00Z", "2026-11-20T00:00:00Z"), tx("b", "food", "2026-11-10T00:00:00Z")])).toBe("fun");
   });
 });

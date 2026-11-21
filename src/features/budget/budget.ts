@@ -1,4 +1,4 @@
-import { parseCsv } from "@/lib/csv";
+import { detectDelimiter, parseCsv } from "@/lib/csv";
 import type { Budget, BudgetCategory, DayKey, ID, Transaction } from "@/lib/types";
 
 export { emptyBudget } from "@/lib/seed";
@@ -41,6 +41,7 @@ export interface Columns {
   /** Separate money-out and money-in columns, used when there is no signed amount column. */
   debit?: number;
   credit?: number;
+  currency?: number;
   description: number[];
 }
 
@@ -49,6 +50,8 @@ const HEADERS = {
   amount: /^(částka|castka|amount|objem|suma|hodnota|value)/,
   debit: /(debit|výdaj|vydaj|withdrawal|money out|odchozí)/,
   credit: /(credit|příjem|prijem|deposit|money in|příchozí)/,
+  currency: /^(měna|mena|currency|ccy)$/,
+  dateLike: /(datum|date)/,
   description: /(popis|description|zpráva|zprava|message|protistrana|název protiúčtu|nazev|merchant|payee|obchodník|poznámka|poznamka|note|details|reference)/,
 };
 
@@ -57,13 +60,16 @@ export function detectColumns(header: string[]): Columns | undefined {
   const names = header.map((h) => h.trim().toLowerCase());
   const find = (pattern: RegExp, skip: number[] = []) => names.findIndex((n, i) => !skip.includes(i) && pattern.test(n));
   const date = find(HEADERS.date);
-  const amount = find(HEADERS.amount, [date]);
+  // `Value date` is a date and `Amount (debit)` is unsigned money out, so neither is a signed amount.
+  const notAmount = names.flatMap((n, i) => (HEADERS.dateLike.test(n) || HEADERS.debit.test(n) || HEADERS.credit.test(n) ? [i] : []));
+  const amount = find(HEADERS.amount, [date, ...notAmount]);
   const debit = amount < 0 ? find(HEADERS.debit, [date]) : -1;
   const credit = amount < 0 ? find(HEADERS.credit, [date, debit]) : -1;
-  const used = [date, amount, debit, credit];
+  const currency = find(HEADERS.currency, [date, amount, debit, credit]);
+  const used = [date, amount, debit, credit, currency];
   const description = names.map((n, i) => (!used.includes(i) && HEADERS.description.test(n) ? i : -1)).filter((i) => i >= 0).slice(0, 3);
   if (date < 0 || (amount < 0 && (debit < 0 || credit < 0))) return undefined;
-  return { date, ...(amount >= 0 ? { amount } : { debit, credit }), description };
+  return { date, ...(amount >= 0 ? { amount } : { debit, credit }), ...(currency >= 0 ? { currency } : {}), description };
 }
 
 /** Lowercased first words of a description without numbers, so `KAUFLAND 1234 PRAHA` and `Kaufland 99 Praha` match. */
@@ -71,12 +77,13 @@ export function payeeKey(description: string): string {
   return description.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z\s]/g, " ").split(/\s+/).filter((w) => w.length > 1).slice(0, 3).join(" ");
 }
 
-/** The category last given to a transaction with the same payee. */
+/** The category last given to a transaction with the same payee, so a later correction wins. */
 export function suggestCategory(description: string, transactions: Transaction[]): ID | undefined {
   const key = payeeKey(description);
   if (!key) return undefined;
+  const at = (t: Transaction) => t.categorizedAt ?? t.createdAt;
   let best: Transaction | undefined;
-  for (const t of transactions) if (t.categoryId && payeeKey(t.description) === key && (!best || t.createdAt > best.createdAt || (t.createdAt === best.createdAt && t.date > best.date))) best = t;
+  for (const t of transactions) if (t.categoryId && payeeKey(t.description) === key && (!best || at(t) > at(best) || (at(t) === at(best) && t.date > best.date))) best = t;
   return best?.categoryId;
 }
 
@@ -86,6 +93,8 @@ export interface ImportResult {
   added: Omit<Transaction, "id">[];
   duplicates: number;
   skipped: number;
+  /** Rows in another currency than the budget's, left out rather than counted at the wrong value. */
+  foreign: number;
   /** False when no header row with a date and an amount was found. */
   recognized: boolean;
 }
@@ -94,14 +103,20 @@ export interface ImportResult {
  * Reads a bank statement CSV. Rows already in `existing` are left out (a statement can be imported again safely),
  * and new rows get the category last used for their payee.
  */
-export function importStatement(text: string, existing: Transaction[], createdAt: string): ImportResult {
-  const rows = parseCsv(text);
-  const headerAt = rows.findIndex((row) => detectColumns(row));
-  if (headerAt < 0) return { added: [], duplicates: 0, skipped: rows.length, recognized: false };
+export function importStatement(text: string, existing: Transaction[], createdAt: string, currency?: string): ImportResult {
+  let rows: string[][] = [];
+  let headerAt = -1;
+  // Commas inside descriptions can outnumber the real delimiter, so take the first one that yields a header.
+  for (const delimiter of new Set([detectDelimiter(text), ";", ",", "\t"])) {
+    rows = parseCsv(text, delimiter);
+    headerAt = rows.findIndex((row) => detectColumns(row));
+    if (headerAt >= 0) break;
+  }
+  if (headerAt < 0) return { added: [], duplicates: 0, skipped: rows.length, foreign: 0, recognized: false };
   const columns = detectColumns(rows[headerAt])!;
   const seen = new Map<string, number>();
   for (const t of existing) seen.set(fingerprint(t), (seen.get(fingerprint(t)) ?? 0) + 1);
-  const result: ImportResult = { added: [], duplicates: 0, skipped: 0, recognized: true };
+  const result: ImportResult = { added: [], duplicates: 0, skipped: 0, foreign: 0, recognized: true };
   for (const row of rows.slice(headerAt + 1)) {
     const date = parseBankDate(row[columns.date] ?? "");
     const amount = columns.amount !== undefined
@@ -113,6 +128,13 @@ export function importStatement(text: string, existing: Transaction[], createdAt
         })();
     if (!date || amount === undefined || amount === 0) {
       result.skipped++;
+      continue;
+    }
+    const code = (columns.currency !== undefined ? row[columns.currency] : undefined)?.trim().toUpperCase()
+      || /\b[A-Z]{3}\b/.exec(row[columns.amount ?? columns.debit!] ?? "")?.[0]
+      || (/kč/i.test(row[columns.amount ?? columns.debit!] ?? "") ? "CZK" : undefined);
+    if (currency && code && /^[A-Z]{3}$/.test(code) && code !== currency) {
+      result.foreign++;
       continue;
     }
     const description = [...new Set(columns.description.map((i) => row[i]?.trim()).filter(Boolean))].join(" · ").slice(0, 200);
