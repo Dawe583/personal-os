@@ -321,7 +321,7 @@ export function HealthView() {
     <Page title={t("nav.health")} subtitle={t("health.subtitle")}>
       <Overview today={today} onPick={setMetric} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.3fr]">
-        <DayLog key={date} date={date} setDate={setDate} today={today} />
+        <DayLog date={date} setDate={setDate} today={today} />
         <div className="space-y-4">
           <Trends metric={metric} setMetric={setMetric} today={today} date={date} setDate={setDate} />
           <Goals />
