@@ -71,7 +71,7 @@ export function MarketsGlance({ className }: { className?: string }) {
           const fresh = online && quote === latest && latest && isFreshQuote(latest, now.getTime());
           return (
             <li key={x.id} className="min-w-0">
-              <Link href={`/finance?symbol=${x.id}`} className="glass-soft flex h-full min-h-[84px] flex-col justify-between gap-2 rounded-2xl p-3 transition-colors hover:bg-fill active:scale-[0.985]">
+              <Link href={`/finance?symbol=${x.id}`} className="glass-soft lift flex h-full min-h-[84px] flex-col justify-between gap-2 rounded-2xl p-3">
                 <span className="flex items-start justify-between gap-2">
                   <span className="min-w-0">
                     <span className="block truncate text-[13.5px] leading-tight font-semibold">{instrumentName(t, x)}</span>
