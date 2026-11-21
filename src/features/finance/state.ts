@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { DEFAULT_INSTRUMENTS, normalizeId, proxyTarget, unitFor } from "./market/instruments";
+import { cleanTodayPins, DEFAULT_INSTRUMENTS, MAX_TODAY_PINS, normalizeId, proxyTarget, unitFor } from "./market/instruments";
 import { RANGES, type AssetClass, type Instrument, type RangeId } from "./market/types";
 
 export const INDICATOR_IDS = ["ema", "sma", "bb", "donchian", "vwap", "ichimoku", "volume", "rsi", "macd", "stoch", "atr", "adx", "roc", "williams", "mfi"] as const;
@@ -25,6 +25,8 @@ interface FinanceState {
   filter: WatchFilter;
   /** Tickers the user added, shown after the built-in instruments. */
   custom: Instrument[];
+  todayPins: string[];
+  toggleTodayPin: (id: string) => void;
   setMode: (mode: FinanceMode) => void;
   select: (id: string) => void;
   setRange: (range: RangeId) => void;
@@ -74,6 +76,11 @@ export const useFinance = create<FinanceState>()(
       indicators: ["ema", "volume"],
       filter: "all",
       custom: [],
+      todayPins: [],
+      toggleTodayPin: (id) => set((s) => ({
+        todayPins: s.todayPins.includes(id) ? s.todayPins.filter((pin) => pin !== id)
+          : s.todayPins.length < MAX_TODAY_PINS ? cleanTodayPins([...s.todayPins, id], [...DEFAULT_INSTRUMENTS, ...s.custom]) : s.todayPins,
+      })),
       setMode: (mode) => set({ mode }),
       select: (selected) => set({ selected }),
       setRange: (range) => set({ range }),
@@ -86,7 +93,11 @@ export const useFinance = create<FinanceState>()(
         set((s) => ({ custom: [...s.custom, item] }));
         return true;
       },
-      removeCustom: (id) => set((s) => ({ custom: s.custom.filter((x) => x.id !== id), selected: s.selected === id ? "SPX" : s.selected })),
+      removeCustom: (id) => set((s) => ({
+        custom: s.custom.filter((x) => x.id !== id),
+        selected: s.selected === id ? "SPX" : s.selected,
+        todayPins: s.todayPins.filter((pin) => pin !== id),
+      })),
     }),
     {
       name: FINANCE_KEY,
@@ -105,14 +116,15 @@ export const useFinance = create<FinanceState>()(
           indicators: Array.isArray(p.indicators) ? INDICATOR_IDS.filter((id) => (p.indicators as unknown[]).includes(id)) : current.indicators,
           filter: p.filter === "custom" || CLASSES.some((c) => c === p.filter) ? (p.filter as WatchFilter) : "all",
           custom,
+          todayPins: cleanTodayPins(p.todayPins, [...DEFAULT_INSTRUMENTS, ...custom]),
         };
       },
     },
   ),
 );
 
-export function financePreferences({ mode, selected, range, chartType, indicators, filter, custom }: FinanceState) {
-  return { mode, selected, range, chartType, indicators, filter, custom };
+export function financePreferences({ mode, selected, range, chartType, indicators, filter, custom, todayPins }: FinanceState) {
+  return { mode, selected, range, chartType, indicators, filter, custom, todayPins };
 }
 
 /** Built-in instruments followed by the user's own. */

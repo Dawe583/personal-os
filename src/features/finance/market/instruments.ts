@@ -17,6 +17,15 @@ export const DEFAULT_INSTRUMENTS: Instrument[] = [
 /** The four instruments on the market overview cards. */
 export const OVERVIEW_IDS = ["SPX", "NDX", "XAUUSD", "BTCUSD"];
 
+export const GLANCE_IDS = ["SPX", "XAUUSD", "DXY", "BTCUSD"] as const;
+export const MAX_TODAY_PINS = 4;
+
+export function cleanTodayPins(value: unknown, instruments: readonly Instrument[]): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids = new Set(instruments.map((instrument) => instrument.id));
+  return [...new Set(value.filter((id): id is string => typeof id === "string" && ids.has(id)))].slice(0, MAX_TODAY_PINS);
+}
+
 /** Built-in instruments whose feed symbol differs from the id. Spot metals and the ICE dollar index come straight from the feed, not from ETFs. */
 const CNBC_SYMBOLS: Record<string, { feedSymbol: string; venue: string }> = {
   SPX: { feedSymbol: ".SPX", venue: "S&P Dow Jones Indices" },

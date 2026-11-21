@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarBlank, CaretDown, Flag, Star } from "@/components/icons";
+import { CalendarBlank, CaretDown, Flag, Play, Star } from "@/components/icons";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Badge, CheckCircle } from "@/components/ui/primitives";
@@ -61,6 +61,7 @@ export function TaskRow({
   showProject = true,
   showFocus = true,
   stacked = false,
+  onStartFocus,
   className,
 }: {
   task: Task;
@@ -69,6 +70,7 @@ export function TaskRow({
   showFocus?: boolean;
   /** Keep the title on its own line above the badges at every width, for narrow columns. */
   stacked?: boolean;
+  onStartFocus?: (id: Task["id"]) => void;
   className?: string;
 }) {
   const t = useT();
@@ -88,7 +90,7 @@ export function TaskRow({
       <div className={cn(
         "min-h-12 gap-3 px-2.5 py-2",
         stacked ? "grid items-start gap-x-2 gap-y-1" : "flex items-center",
-        stacked && (canFocus ? "grid-cols-[22px_minmax(0,1fr)_32px]" : "grid-cols-[22px_minmax(0,1fr)]"),
+        stacked && "grid-cols-[22px_minmax(0,1fr)_auto]",
       )}>
         <CheckCircle checked={done} onChange={() => toggle(task)} label={done ? t("tasks.markTodo") : t("tasks.markDone")} color={task.priority >= 2 ? PRIORITY_COLOR[task.priority] : undefined} />
         <button type="button" onClick={() => openTask(task.id)} className={cn("flex min-w-0 flex-1 flex-col items-start gap-1 text-left", !stacked && "sm:flex-row sm:items-center sm:gap-3")}>
@@ -114,6 +116,18 @@ export function TaskRow({
             <CaretDown className={cn("size-3 transition-transform", expanded && "rotate-180")} />
           </button>
         )}
+        {(canFocus || (!done && onStartFocus)) && <div className={cn("flex items-center", stacked && "col-start-3 row-start-1")}>
+        {!done && onStartFocus && (
+          <button
+            type="button"
+            aria-label={t("today.startTaskFocus", { title: task.title })}
+            title={t("focus.start")}
+            onClick={() => onStartFocus(task.id)}
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-fg-muted hover:bg-fill-strong hover:text-fg"
+          >
+            <Play className="size-4" />
+          </button>
+        )}
         {canFocus && (
           <button
             type="button"
@@ -125,13 +139,13 @@ export function TaskRow({
             }}
             className={cn(
               "grid size-8 shrink-0 place-items-center rounded-lg transition-[opacity,color] hover:bg-fill-strong",
-              stacked && "col-start-3 row-start-1",
               focused ? "text-warning" : "text-fg-subtle opacity-100 hover:text-fg sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100",
             )}
           >
             <Star className="size-4" weight={focused ? "fill" : "regular"} />
           </button>
         )}
+        </div>}
       </div>
       {progress && expanded && <SubtaskChecklist task={task} id={checklistId} className="pr-2.5 pb-2 pl-[46px]" />}
     </div>

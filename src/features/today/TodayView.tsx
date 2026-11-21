@@ -1,17 +1,20 @@
 "use client";
 
-import { ArrowBendUpRight, ArrowRight, CalendarCheck, ChartBar, Flame, Notebook, Plus, Sparkle, Star, Target, Trophy } from "@/components/icons";
+import { ArrowRight, CalendarCheck, ChartBar, Flame, Notebook, Plus, Sparkle, Star, Target, Trophy } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, CheckCircleMark, EmptyState, Input, ProgressBar, ProgressRing, Stagger } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircleMark, EmptyState, ProgressBar, ProgressRing, Stagger } from "@/components/ui/primitives";
 import { MarketsGlance } from "@/features/finance/MarketsGlance";
 import { FocusCard } from "@/features/focus/FocusCard";
+import { useFocus } from "@/features/focus/state";
+import { fromTemplate } from "@/features/notes/templates";
 import { TaskRow } from "@/features/tasks/TaskRow";
 import { dailyBrief } from "@/lib/assistant";
 import { completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastNDays } from "@/lib/dates";
@@ -19,11 +22,11 @@ import { completedPerDay, focusTasks, MAX_FOCUS, suggestNext, unfinishedToday } 
 import { formatLongDate, formatRelativeTime, formatWeekday } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
-import { spring } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { useRollUnfinished } from "./rollover";
+import { WeeklyAgenda } from "./WeeklyAgenda";
+import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
 
 function greetingKey(hour: number) {
   return hour < 5 ? "today.greeting.night" : hour < 11 ? "today.greeting.morning" : hour < 18 ? "today.greeting.afternoon" : "today.greeting.evening";
@@ -33,15 +36,37 @@ export function TodayView() {
   const t = useT();
   const locale = useLocale();
   const today = useToday();
+  const router = useRouter();
   const tasks = useStore((s) => s.tasks);
   const habits = useStore((s) => s.habits);
   const notes = useStore((s) => s.notes);
   const goals = useStore((s) => s.goals);
   const name = useStore((s) => s.settings.name);
-  const { addTask, toggleHabit, toggleFocus } = useStore.getState();
-  const { openNote, openCapture, openTask } = useUI.getState();
-  const [draft, setDraft] = useState("");
-  const rollUnfinished = useRollUnfinished();
+  const focusLog = useFocus((s) => s.log);
+  const { toggleHabit, toggleFocus } = useStore.getState();
+  const { openNote, openCapture } = useUI.getState();
+  const showNote = (kind: "daily" | "reflection") => {
+    const { notes, addNote } = useStore.getState();
+    const { openNote, startNote } = useUI.getState();
+    const entry = kind === "daily" ? fromTemplate(notes, "daily", locale, today) : null;
+    const existing = entry && "existing" in entry ? entry.existing : kind === "reflection"
+      ? notes.find((note) => note.tags.includes(reviewTag(today))) : undefined;
+    const note = existing ?? addNote(entry && "draft" in entry ? entry.draft : reflectionDraft(review, locale));
+    if (existing) openNote(note.id);
+    else startNote(note.id);
+    const url = `/notes#note=${encodeURIComponent(note.id)}${existing ? "" : "&edit=1"}`;
+    if (navigator.onLine) router.push(url);
+    else window.location.assign(url);
+  };
+  const startTaskFocus = (id: string) => {
+    if (!useFocus.getState().startTask(id)) {
+      toast(t("today.focusBusy"));
+      return;
+    }
+    const timer = document.getElementById("focus-timer");
+    timer?.focus({ preventScroll: true });
+    timer?.scrollIntoView({ block: "nearest" });
+  };
 
   const focus = useMemo(() => focusTasks(tasks, today), [tasks, today]);
   const suggestions = useMemo(() => suggestNext(tasks.filter((x) => x.focus !== today), today, 6), [tasks, today]);
@@ -69,8 +94,7 @@ export function TodayView() {
       rate: active.some((h) => isScheduled(h, d.day)) ? Math.round(completionRate(active, [d.day]) * 100) : null,
     }));
   }, [tasks, habits, today, locale]);
-  const weekTotal = week.reduce((n, d) => n + d.count, 0);
-  const habitRate = completionRate(habits.filter((h) => !h.archived), lastNDays(7, today));
+  const review = useMemo(() => reviewSnapshot(tasks, habits, { log: focusLog }, today), [tasks, habits, focusLog, today]);
   const topStreak = Math.max(0, ...habits.map((h) => currentStreak(h, today)));
   const recentNotes = useMemo(() => [...notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4), [notes]);
   const brief = useMemo(() => dailyBrief({ tasks, habits, goals, notes }, today, locale), [tasks, habits, goals, notes, today, locale]);
@@ -118,7 +142,7 @@ export function TodayView() {
               {focus.map((task, i) => (
                 <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="glass-soft flex items-center gap-2 rounded-2xl pl-3.5">
                   <span className="tabular w-3 text-sm font-semibold text-fg-subtle">{i + 1}</span>
-                  <TaskRow task={task} today={today} stacked className="min-w-0 flex-1 hover:bg-transparent" />
+                  <TaskRow task={task} today={today} stacked onStartFocus={startTaskFocus} className="min-w-0 flex-1 hover:bg-transparent" />
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -154,61 +178,7 @@ export function TodayView() {
           </ol>
         </Card>
 
-        <Card className="lg:col-span-3">
-          <CardHeader icon={<CalendarCheck />} title={t("today.agenda")} action={agenda.length > 0 ? <span className="tabular text-xs text-fg-subtle">{agenda.length}</span> : undefined} />
-          <div className="-mx-2.5 flex flex-col">
-            {agenda.length === 0 && <p className="px-2.5 py-3 text-sm text-fg-muted">{t("today.agendaEmpty")}</p>}
-            {agenda.slice(0, 6).map((task) => (
-              <TaskRow key={task.id} task={task} today={today} stacked />
-            ))}
-            {agenda.length > 6 && (
-              <Link href="/tasks" className="px-2.5 py-2 text-[13px] font-medium text-accent-text hover:underline">
-                {t("today.moreTasks", { n: agenda.length - 6 })}
-              </Link>
-            )}
-          </div>
-          <AnimatePresence initial={false}>
-            {agenda.length > 0 && (
-              <motion.div key="roll" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={spring.gentle} className="overflow-hidden">
-                <button
-                  type="button"
-                  data-testid="roll-unfinished"
-                  onClick={() => rollUnfinished(today)}
-                  className="mt-2 flex h-10 w-full items-center gap-2.5 rounded-xl border border-dashed border-hairline-strong px-3 text-[13px] font-medium text-fg-muted transition-colors hover:border-accent hover:text-accent-text [&_svg]:size-4 [&_svg]:shrink-0"
-                >
-                  <ArrowBendUpRight />
-                  <span className="min-w-0 flex-1 truncate text-left">{t("today.rollOver")}</span>
-                  <span className="tabular text-xs text-fg-subtle">{agenda.length}</span>
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <form
-            className="mt-2 flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!draft.trim()) return;
-              const task = addTask({ title: draft, due: today });
-              setDraft("");
-              toast(t("capture.taskSaved"), {
-                description: task.title,
-                action: {
-                  label: t("common.open"),
-                  onClick: () => {
-                    // Release focus before the modal hides the agenda and toast.
-                    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-                    openTask(task.id);
-                  },
-                },
-              });
-            }}
-          >
-            <Input className="min-w-0" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("today.addForToday")} aria-label={t("today.addForToday")} />
-            <Button type="submit" variant="glass" size="icon" aria-label={t("common.add")} disabled={!draft.trim()}>
-              <Plus />
-            </Button>
-          </form>
-        </Card>
+        <WeeklyAgenda tasks={tasks} today={today} overdue={agenda.filter((task) => task.due! < today)} onStartFocus={startTaskFocus} />
 
         <FocusCard className="lg:col-span-6" />
 
@@ -260,11 +230,11 @@ export function TodayView() {
           <CardHeader icon={<ChartBar />} title={t("today.week")} />
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="tabular text-3xl font-semibold tracking-tight">{weekTotal}</p>
+              <p className="tabular text-3xl font-semibold tracking-tight">{review.completed.length}</p>
               <p className="text-xs text-fg-muted">{t("today.weekDone")}</p>
             </div>
             <div className="text-right">
-              <p className="tabular text-lg font-semibold tracking-tight">{Math.round(habitRate * 100)}%</p>
+              <p className="tabular text-lg font-semibold tracking-tight">{review.habitPercent}%</p>
               <p className="text-xs text-fg-muted">{t("today.weekHabits")}</p>
             </div>
           </div>
@@ -305,6 +275,8 @@ export function TodayView() {
               </ComposedChart>
             </ResponsiveContainer>
           </div>
+          <p className="mt-3 text-xs text-fg-muted">{t("today.weekFocus", review.focus)}</p>
+          <Button className="mt-2" size="sm" variant="ghost" onClick={() => showNote("reflection")}>{t("today.reflection")}</Button>
         </Card>
 
         <Card className="lg:col-span-3">
@@ -357,10 +329,7 @@ export function TodayView() {
             icon={<Notebook />}
             title={t("today.recentNotes")}
             action={
-              <Button size="sm" variant="ghost" onClick={() => openCapture("note")}>
-                <Plus />
-                {t("capture.note")}
-              </Button>
+              <Button size="sm" variant="ghost" onClick={() => showNote("daily")}>{t("today.dailyNote")}</Button>
             }
           />
           {recentNotes.length === 0 ? (

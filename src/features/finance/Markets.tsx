@@ -49,7 +49,7 @@ export function Markets() {
     [select],
   );
   const showAlerts = useCallback(() => document.getElementById("finance-alerts")?.scrollIntoView({ behavior: "smooth", block: "start" }), []);
-  usePriceAlertWatcher(live.quotes, showAlerts);
+  usePriceAlertWatcher(live.latest, showAlerts);
   const overview = OVERVIEW_IDS.flatMap((id) => instruments.find((x) => x.id === id) ?? []);
 
   const onSelect = useCallback(

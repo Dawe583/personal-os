@@ -19,7 +19,7 @@ export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
 
-/** Sample workspace shown on first run so every module has something to explore. Clearable in Settings. */
+/** Optional sample workspace for exploring the modules. */
 export function seedData(locale: Locale, now: Date = new Date()): AppData {
   const today = dayKey(now);
   const iso = (offsetDays: number, hour = 9) => {

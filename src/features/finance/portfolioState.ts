@@ -70,5 +70,6 @@ export const useTriggeredCount = (): number => usePortfolio((s) => s.alerts.redu
 
 export function readFinanceBackup(): FinanceBackup {
   const { positions, alerts } = usePortfolio.getState();
-  return { positions, alerts, customTickers: useFinance.getState().custom };
+  const { custom: customTickers, todayPins } = useFinance.getState();
+  return { positions, alerts, customTickers, todayPins };
 }

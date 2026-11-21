@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { WifiSlash } from "@/components/icons";
-import { Button } from "@/components/ui/primitives";
+import { Button, Card } from "@/components/ui/primitives";
 import { FocusPill, FocusPillSpacer } from "@/features/focus/FocusPill";
 import { downloadDeviceBackup } from "@/lib/backup-device";
 import { useOnline } from "@/lib/hooks";
@@ -72,7 +72,9 @@ function StorageIssue() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const t = useT();
   const hydrated = useStore((s) => s.hydrated);
+  const needsWorkspaceChoice = useStore((s) => s.needsWorkspaceChoice);
   const collapsed = useStore((s) => s.settings.sidebarCollapsed);
   return (
     <>
@@ -81,12 +83,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         id="main"
         className={cn(
           "pb-safe-dock min-h-dvh transition-[padding] duration-200 lg:pb-10",
-          collapsed ? "lg:pl-[68px]" : "lg:pl-(--sidebar-w)",
+          hydrated && (collapsed ? "lg:pl-[68px]" : "lg:pl-(--sidebar-w)"),
         )}
       >
         <StorageIssue />
         {hydrated && <OfflineStatus />}
-        {hydrated ? children : <Skeleton />}
+        {hydrated ? children : needsWorkspaceChoice ? (
+          <div className="mx-auto max-w-lg px-4 pt-16 sm:pt-28">
+            <Card strong>
+              <h1 className="text-xl font-semibold">{t("onboarding.title")}</h1>
+              <p className="mt-2 text-sm text-fg-muted">{t("onboarding.description")}</p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Button variant="primary" onClick={() => useStore.getState().startWorkspace(false)}>{t("onboarding.empty")}</Button>
+                <Button onClick={() => useStore.getState().startWorkspace(true)}>{t("onboarding.sample")}</Button>
+              </div>
+            </Card>
+          </div>
+        ) : <Skeleton />}
         {hydrated && <FocusPillSpacer />}
       </main>
       {hydrated && <FocusPill />}

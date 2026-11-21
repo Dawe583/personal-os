@@ -15,6 +15,7 @@ import { displaySymbol, instrumentName, Pill } from "./parts";
 import { lookupInstrument, RowButton, usePortfolioDefault } from "./Portfolio";
 import { alertHit, alertsCsv, dueAlerts, MAX_ALERTS, parseAmount, type AlertDirection } from "./portfolio";
 import { usePortfolio, useTriggeredCount } from "./portfolioState";
+import { isFreshQuote } from "./quote-cache";
 
 /**
  * Checks the armed alerts against every fresh set of quotes and announces the ones that crossed their target.
@@ -25,9 +26,11 @@ export function usePriceAlertWatcher(quotes: Record<string, MarketQuote>, onOpen
   const locale = useLocale();
   const alerts = usePortfolio((s) => s.alerts);
   useEffect(() => {
+    if (!navigator.onLine) return;
     // Read from the store, not the render: StrictMode runs this twice and the second pass must find nothing left to fire.
     const { alerts: current, markTriggered } = usePortfolio.getState();
-    const due = dueAlerts(current, quotes);
+    const now = Date.now();
+    const due = dueAlerts(current, Object.fromEntries(Object.entries(quotes).filter(([, quote]) => isFreshQuote(quote, now))));
     if (due.length === 0) return;
     markTriggered(due.map(({ alert, price }) => ({ id: alert.id, price })));
     for (const { alert, price } of due) {

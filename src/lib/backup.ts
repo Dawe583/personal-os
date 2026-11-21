@@ -1,6 +1,6 @@
 import { ACCENTS } from "./accents";
 import { cleanAlerts, cleanPositions, MAX_ALERTS, MAX_POSITIONS, type Position, type PriceAlert } from "@/features/finance/portfolio";
-import { DEFAULT_INSTRUMENTS, normalizeId, unitFor, proxyTarget } from "@/features/finance/market/instruments";
+import { cleanTodayPins, DEFAULT_INSTRUMENTS, normalizeId, unitFor, proxyTarget } from "@/features/finance/market/instruments";
 import type { Instrument } from "@/features/finance/market/types";
 import type { FocusHistory } from "./focus";
 import { DEFAULT_SETTINGS, emptyData } from "./seed";
@@ -18,6 +18,7 @@ export interface FinanceBackup {
   positions: Position[];
   alerts: PriceAlert[];
   customTickers: Instrument[];
+  todayPins?: string[];
 }
 
 export interface Backup {
@@ -286,5 +287,7 @@ function validateFinance(value: unknown): FinanceBackup {
     return item;
   });
   expectField(customTickers.length <= 28, "finance.customTickers");
-  return { positions, alerts, customTickers };
+  const todayPins = cleanTodayPins(value.todayPins, [...DEFAULT_INSTRUMENTS, ...customTickers]);
+  expectField(value.todayPins === undefined || Array.isArray(value.todayPins) && todayPins.length === value.todayPins.length, "finance.todayPins");
+  return { positions, alerts, customTickers, ...(value.todayPins === undefined ? {} : { todayPins }) };
 }

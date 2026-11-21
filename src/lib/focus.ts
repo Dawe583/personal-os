@@ -52,6 +52,13 @@ export function start(timer: FocusTimer, now: number): FocusTimer {
   return { ...timer, status: "running", endsAt: now + left, remainingMs: left };
 }
 
+/** Start or resume work on a task without replacing a session or break already in progress. */
+export function startTaskFocus(timer: FocusTimer, taskId: ID, now: number): FocusTimer | null {
+  if (timer.status === "idle") return start({ ...setMode(timer, "focus"), taskId }, now);
+  if (timer.mode !== "focus" || timer.taskId !== taskId) return null;
+  return start(timer, now);
+}
+
 export function pause(timer: FocusTimer, now: number): FocusTimer {
   if (timer.status !== "running") return timer;
   return { ...timer, status: "paused", endsAt: null, remainingMs: remainingMs(timer, now) };

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
-import { Button, Segmented, Select, Textarea } from "@/components/ui/primitives";
+import { Button, Field, Input, Segmented, Select, Textarea } from "@/components/ui/primitives";
 import { addDays } from "@/lib/dates";
 import { parseTags } from "@/lib/domain";
 import { useToday } from "@/lib/hooks";
@@ -13,8 +13,6 @@ import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Priority } from "@/lib/types";
 import { useUI } from "@/lib/ui";
-
-type DueChoice = "none" | "today" | "tomorrow";
 
 function CaptureForm() {
   const t = useT();
@@ -24,7 +22,7 @@ function CaptureForm() {
   const { setCaptureKind, closeCapture, openTask, openNote } = useUI.getState();
   const projects = useStore((s) => s.projects);
   const [text, setText] = useState("");
-  const [due, setDue] = useState<DueChoice>("today");
+  const [due, setDue] = useState(() => useUI.getState().captureDue ?? today);
   const [priority, setPriority] = useState<Priority>(0);
   // Opened from a project view, a new task belongs to that project unless the user picks another.
   const [projectId, setProjectId] = useState(() => {
@@ -41,7 +39,7 @@ function CaptureForm() {
         title: value.replace(/\s*\n\s*/g, " "),
         priority,
         projectId: projectId || undefined,
-        due: due === "today" ? today : due === "tomorrow" ? addDays(today, 1) : undefined,
+        due: due || undefined,
       });
       toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
     } else {
@@ -86,7 +84,7 @@ function CaptureForm() {
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (kind === "task" ? !e.shiftKey : e.metaKey || e.ctrlKey)) {
+          if (!e.nativeEvent.isComposing && e.key === "Enter" && (kind === "task" ? !e.shiftKey : e.metaKey || e.ctrlKey)) {
             e.preventDefault();
             save();
           }
@@ -96,17 +94,15 @@ function CaptureForm() {
         className="text-base"
       />
       {kind === "task" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented<DueChoice>
-            label={t("tasks.due")}
-            value={due}
-            onChange={setDue}
-            options={[
-              { value: "today", label: t("due.today") },
-              { value: "tomorrow", label: t("due.tomorrow") },
-              { value: "none", label: t("due.none") },
-            ]}
-          />
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label={t("tasks.due")}>
+            <Input type="date" value={due} aria-label={t("tasks.due")} onChange={(e) => setDue(e.target.value)} className="h-9 w-auto" />
+          </Field>
+          <div className="flex flex-wrap gap-1">
+            <Button size="sm" onClick={() => setDue(today)}>{t("due.today")}</Button>
+            <Button size="sm" onClick={() => setDue(addDays(today, 1))}>{t("due.tomorrow")}</Button>
+            <Button size="sm" onClick={() => setDue("")}>{t("due.none")}</Button>
+          </div>
           <Segmented<`${Priority}`>
             label={t("tasks.priority")}
             value={`${priority}`}

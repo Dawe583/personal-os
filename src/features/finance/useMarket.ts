@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { MacroResponse } from "./market/macroSeries";
-import type { HistoryResponse, MarketError, MarketQuote, QuotesResponse, RangeId } from "./market/types";
+import { MAX_QUOTE_SYMBOLS, type HistoryResponse, type MarketError, type MarketQuote, type QuotesResponse, type RangeId } from "./market/types";
 
 const QUOTE_POLL_MS = 20_000;
 const HISTORY_POLL_MS: Record<RangeId, number> = { "1D": 60_000, "1W": 5 * 60_000, "1M": 10 * 60_000, "3M": 30 * 60_000, "1Y": 30 * 60_000, ALL: 60 * 60_000 };
@@ -58,6 +58,8 @@ export function useMacro() {
 
 export interface QuotesState {
   quotes: Record<string, MarketQuote>;
+  /** Quotes from the latest request only, not last-known display values. */
+  latest: Record<string, MarketQuote>;
   errors: Record<string, MarketError>;
   /** True when the last request did not reach the API at all (offline, server error). */
   unreachable: boolean;
@@ -71,31 +73,52 @@ export interface QuotesState {
 export function useQuotes(ids: readonly string[], { spark = true }: { spark?: boolean } = {}): QuotesState {
   const key = ids.join(",");
   const [nonce, setNonce] = useState(0);
-  const [state, setState] = useState<Pick<QuotesState, "quotes" | "errors" | "unreachable" | "updatedAt">>({ quotes: {}, errors: {}, unreachable: false, updatedAt: null });
+  const [state, setState] = useState<Pick<QuotesState, "quotes" | "latest" | "errors" | "unreachable" | "updatedAt"> & { key: string; requestedAt: number }>({
+    key: "", requestedAt: 0, quotes: {}, latest: {}, errors: {}, unreachable: false, updatedAt: null,
+  });
 
   const load = useCallback(
     async (signal: AbortSignal) => {
       if (!key) return;
-      try {
-        const body = await getJson<QuotesResponse>(`/api/market/quotes?symbols=${encodeURIComponent(key)}&n=${nonce}${spark ? "" : "&spark=0"}`, signal);
-        if (signal.aborted) return;
-        const quotes = Object.fromEntries(body.quotes.map((q) => [q.id, q]));
-        const errors = Object.fromEntries(body.errors.map(({ id, ...error }) => [id, error]));
-        setState((prev) => ({
-          quotes: { ...prev.quotes, ...quotes },
-          errors,
-          unreachable: false,
-          updatedAt: Date.now(),
-        }));
-      } catch {
-        if (!signal.aborted) setState((prev) => ({ ...prev, unreachable: true }));
-      }
+      const requestedAt = performance.now();
+      const symbols = key.split(",");
+      const batches = Array.from({ length: Math.ceil(symbols.length / MAX_QUOTE_SYMBOLS) }, (_, i) => symbols.slice(i * MAX_QUOTE_SYMBOLS, (i + 1) * MAX_QUOTE_SYMBOLS));
+      const results = await Promise.allSettled(batches.map((batch) =>
+        getJson<QuotesResponse>(`/api/market/quotes?symbols=${encodeURIComponent(batch.join(","))}&n=${nonce}${spark ? "" : "&spark=0"}`, signal),
+      ));
+      if (signal.aborted) return;
+      const errors: Record<string, MarketError> = {};
+      const latest: Record<string, MarketQuote> = {};
+      let anyResponse = false;
+      results.forEach((result, i) => {
+        if (result.status === "fulfilled") {
+          anyResponse = true;
+          for (const { id, ...error } of result.value.errors) errors[id] = error;
+          for (const quote of result.value.quotes) if (!errors[quote.id]) latest[quote.id] = quote;
+        } else {
+          for (const id of batches[i]) errors[id] = { code: "upstream", message: "" };
+        }
+      });
+      setState((prev) => prev.requestedAt > requestedAt ? prev : ({
+        key, requestedAt, quotes: { ...prev.quotes, ...latest }, latest, errors,
+        unreachable: !anyResponse, updatedAt: anyResponse ? Date.now() : prev.updatedAt,
+      }));
     },
     [key, nonce, spark],
   );
   usePolling(load, QUOTE_POLL_MS);
+  useEffect(() => {
+    const clearLatest = () => setState((prev) => ({ ...prev, latest: {}, unreachable: true, requestedAt: performance.now() }));
+    window.addEventListener("offline", clearLatest);
+    return () => window.removeEventListener("offline", clearLatest);
+  }, []);
 
-  return { ...state, loading: state.updatedAt === null && !state.unreachable, refresh: useCallback(() => setNonce((n) => n + 1), []) };
+  return {
+    ...state,
+    latest: state.key === key ? state.latest : {},
+    loading: state.updatedAt === null && !state.unreachable,
+    refresh: useCallback(() => setNonce((n) => n + 1), []),
+  };
 }
 
 export interface HistoryState {

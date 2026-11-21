@@ -38,7 +38,7 @@ export function FocusCard({ className }: { className?: string }) {
   const statusLabel = status === "paused" ? t("focus.status.paused") : status === "idle" ? t("focus.status.idle") : mode === "focus" ? t("focus.status.focus") : t("focus.status.break");
 
   return (
-    <Card className={cn("grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]", className)} aria-label={t("focus.title")}>
+    <Card id="focus-timer" tabIndex={-1} className={cn("grid scroll-mt-4 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]", className)} aria-label={t("focus.title")}>
       <ProgressRing value={status === "idle" ? 0 : progress(timer, now)} size={104} stroke={8} color={modeColor(mode)} label={t("focus.remaining")} className="order-1">
         <div className="text-center">
           <p role="timer" aria-live="off" className="tabular text-[22px] leading-none font-semibold tracking-tight">
