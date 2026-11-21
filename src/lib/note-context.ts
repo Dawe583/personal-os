@@ -8,19 +8,20 @@ const STOP_WORDS = new Set("a an the is are was were be to of in on for and or w
 const keywords = (value: string) => new Set((normalize(value).match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => word.length > 1 && !STOP_WORDS.has(word)));
 
 function contentLines(body: string): string[] {
-  let fence: { character: string; length: number } | undefined;
+  let fence: { character: string; length: number; indent: number } | undefined;
   let listIndent: number | undefined;
   const lines: string[] = [];
   for (const line of body.split(/\r?\n/)) {
     const indent = line.match(/^\s*/)![0].replace(/\t/g, "    ").length;
     const marker = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
     if (fence) {
-      if (marker && marker[1][0] === fence.character && marker[1].length >= fence.length && !marker[2].trim()) fence = undefined;
+      if (marker && indent >= fence.indent && indent <= fence.indent + 3
+        && marker[1][0] === fence.character && marker[1].length >= fence.length && !marker[2].trim()) fence = undefined;
       continue;
     }
-    if (marker) {
+    if (marker && (indent <= 3 || (listIndent !== undefined && indent > listIndent))) {
       if (listIndent !== undefined && indent <= listIndent) listIndent = undefined;
-      fence = { character: marker[1][0], length: marker[1].length };
+      fence = { character: marker[1][0], length: marker[1].length, indent: indent <= 3 ? 0 : indent };
       continue;
     }
     const listItem = /^\s*(?:[-*+]|\d+[.)])\s+/.test(line);

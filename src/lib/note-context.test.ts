@@ -32,6 +32,21 @@ describe("selected note context", () => {
     expect(noteContextReply([nested], "Extract tasks", "en").actions).toEqual(titles.map((title) => ({ type: "add_task", title })));
   });
 
+  it.each(["```", "~~~", "   ```"])("does not close a top-level %s fence with an indented delimiter", (opening) => {
+    const delimiter = opening.trim();
+    const fenced = { ...note, body: `${opening}\n    ${delimiter}\n- [ ] Hidden code\n   ${delimiter}\n- [ ] Visible task` };
+    expect(inspectNote(fenced).checklist).toEqual(["Visible task"]);
+    expect(summarizeNotes([fenced], "en")).not.toContain("Hidden code");
+    expect(noteContextReply([fenced], "Extract tasks", "en").actions).toEqual([{ type: "add_task", title: "Visible task" }]);
+  });
+
+  it("matches nested-list fences relative to their indentation and ignores standalone indented openers", () => {
+    const nested = { ...note, body: "- Project\n    ````\n        ````\n    - [ ] Hidden code\n    ~~~~\n    ```\n    - [ ] Still hidden\n    `````\n    - [ ] Visible task" };
+    expect(inspectNote(nested).checklist).toEqual(["Visible task"]);
+    expect(noteContextReply([nested], "Extract tasks", "en").actions).toEqual([{ type: "add_task", title: "Visible task" }]);
+    expect(inspectNote({ ...note, body: "    ```\n- [ ] Visible task" }).checklist).toEqual(["Visible task"]);
+  });
+
   it("retrieves by keyword overlap, case and diacritic insensitive, citing the title", () => {
     const notes = [{ ...note, title: "Výlet", body: "PŘÍŠTÍ výlet bude v Brně. Rozpočet výlet stojí 500 Kč." }, { ...note, title: "Other", body: "Výlet." }];
     const answer = answerFromNotes(notes, "Jaky je rozpocet vylet?", "cs");
