@@ -5,7 +5,7 @@ import type { Instrument } from "@/features/finance/market/types";
 import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth } from "./seed";
-import { WORKOUT_KINDS } from "./types";
+import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
 import type { AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
@@ -323,7 +323,6 @@ function oneEntryPerDay(entries: DiaryEntry[]): DiaryEntry[] {
   return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export const MAX_WORKOUTS_PER_DAY = 50;
 const isSleep = (v: unknown) => isNum(v) && v >= 0 && v <= 24;
 const isWeight = (v: unknown) => isNum(v) && v >= 20 && v <= 500;
 
@@ -338,7 +337,7 @@ function health(value: unknown): Health {
   if (!isObj(value) || !isObj(value.goals) || !Array.isArray(value.days)) throw new BackupParseError("shape", "health");
   const g = value.goals;
   expectField(isNum(g.sleep) && g.sleep > 0 && g.sleep <= 24, "health.goals.sleep");
-  expectField(Number.isInteger(g.activeMinutes) && (g.activeMinutes as number) >= 0 && (g.activeMinutes as number) <= 10_080, "health.goals.activeMinutes");
+  expectField(Number.isInteger(g.activeMinutes) && (g.activeMinutes as number) >= 0 && (g.activeMinutes as number) <= MAX_ACTIVE_MINUTES, "health.goals.activeMinutes");
   expectField(optional(g.weight, isWeight), "health.goals.weight");
   const byDay = new Map<string, HealthDay>();
   value.days.forEach((d, i) => {

@@ -203,6 +203,11 @@ export interface HealthDay {
   updatedAt: string;
 }
 
+/** Most workouts one day can hold; backups with more are rejected. */
+export const MAX_WORKOUTS_PER_DAY = 50;
+/** Highest weekly active-minutes goal: every minute of the week. */
+export const MAX_ACTIVE_MINUTES = 10_080;
+
 export interface HealthGoals {
   /** Hours a night. */
   sleep: number;

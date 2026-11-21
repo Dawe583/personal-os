@@ -6,6 +6,7 @@ import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, seedData } from "./seed";
+import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
 import type { AppData, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
@@ -92,7 +93,8 @@ interface Actions {
   restoreDiaryEntry: (entry: DiaryEntry) => void;
   /** Sets or (with `null`) clears a day's sleep hours and weight. */
   logHealth: (date: DayKey, patch: { sleep?: number | null; weight?: number | null }) => void;
-  addWorkout: (date: DayKey, input: Omit<Workout, "id">) => Workout;
+  /** Adds a workout, or returns undefined when the day already holds `MAX_WORKOUTS_PER_DAY`. */
+  addWorkout: (date: DayKey, input: Omit<Workout, "id">) => Workout | undefined;
   removeWorkout: (date: DayKey, id: ID) => void;
   restoreWorkout: (date: DayKey, workout: Workout) => void;
   setHealthGoals: (patch: Partial<HealthGoals>) => void;
@@ -342,13 +344,20 @@ export const useStore = create<Store>()((set_, get_) => ({
     return next;
   }) } })),
   addWorkout: (date, input) => {
-    const workout: Workout = { id: uid(), kind: input.kind, minutes: Math.round(input.minutes) };
+    if ((get_().health.days.find((d) => d.date === date)?.workouts.length ?? 0) >= MAX_WORKOUTS_PER_DAY) return undefined;
+    const workout: Workout = { id: uid(), kind: input.kind, minutes: Math.min(1440, Math.max(1, Math.round(input.minutes))) };
     set_((s) => ({ health: { ...s.health, days: editHealthDay(s.health.days, date, (d) => ({ ...d, workouts: [...d.workouts, workout] })) } }));
     return workout;
   },
   removeWorkout: (date, id) => set_((s) => ({ health: { ...s.health, days: editHealthDay(s.health.days, date, (d) => ({ ...d, workouts: d.workouts.filter((w) => w.id !== id) })) } })),
   restoreWorkout: (date, workout) => set_((s) => ({ health: { ...s.health, days: editHealthDay(s.health.days, date, (d) => ({ ...d, workouts: [...d.workouts.filter((w) => w.id !== workout.id), workout] })) } })),
-  setHealthGoals: (patch) => set_((s) => ({ health: { ...s.health, goals: { ...s.health.goals, ...patch } } })),
+  setHealthGoals: (patch) => set_((s) => {
+    const goals = { ...s.health.goals, ...patch };
+    goals.sleep = Math.min(24, Math.max(0.5, goals.sleep));
+    goals.activeMinutes = Math.min(MAX_ACTIVE_MINUTES, Math.max(0, Math.round(goals.activeMinutes)));
+    if (goals.weight !== undefined) goals.weight = Math.min(500, Math.max(20, goals.weight));
+    return { health: { ...s.health, goals } };
+  }),
   restoreTransaction: (transaction) => set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
 
   setSettings: (patch) => set_((s) => ({ settings: { ...s.settings, ...patch } })),

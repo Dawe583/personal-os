@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { get } from "idb-keyval";
+import { createBackup, parseBackup } from "./backup";
 import { emptyData } from "./seed";
 import { DB_KEY, JOURNAL_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
@@ -339,7 +340,7 @@ describe("health", () => {
     const { logHealth, addWorkout, removeWorkout, restoreWorkout, setHealthGoals } = useStore.getState();
     logHealth("2026-11-20", { sleep: 7.5 });
     logHealth("2026-11-20", { weight: 78.2 });
-    const run = addWorkout("2026-11-20", { kind: "run", minutes: 29.6 });
+    const run = addWorkout("2026-11-20", { kind: "run", minutes: 29.6 })!;
     expect(useStore.getState().health.days).toMatchObject([{ date: "2026-11-20", sleep: 7.5, weight: 78.2, workouts: [{ kind: "run", minutes: 30 }] }]);
     removeWorkout("2026-11-20", run.id);
     restoreWorkout("2026-11-20", run);
@@ -349,5 +350,16 @@ describe("health", () => {
     expect(useStore.getState().health.days).toEqual([]);
     setHealthGoals({ sleep: 7 });
     expect(useStore.getState().health.goals).toMatchObject({ sleep: 7, activeMinutes: 150 });
+  });
+
+  it("keeps health data within what a backup can restore", () => {
+    const { addWorkout, setHealthGoals } = useStore.getState();
+    for (let i = 0; i < 50; i++) expect(addWorkout("2026-11-21", { kind: "walk", minutes: 10 })).toBeDefined();
+    expect(addWorkout("2026-11-21", { kind: "walk", minutes: 10 })).toBeUndefined();
+    expect(useStore.getState().health.days.find((d) => d.date === "2026-11-21")?.workouts).toHaveLength(50);
+    setHealthGoals({ activeMinutes: 15_000 });
+    expect(useStore.getState().health.goals.activeMinutes).toBe(10_080);
+    const data = useStore.getState();
+    expect(() => parseBackup(JSON.stringify(createBackup({ ...emptyData(), health: data.health })))).not.toThrow();
   });
 });
