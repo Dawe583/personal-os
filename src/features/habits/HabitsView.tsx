@@ -316,12 +316,12 @@ export function HabitsView() {
               {habits.map((h) => {
                 const streak = currentStreak(h, today);
                 return (
-                  <div key={h.id} className="flex min-h-[52px] flex-wrap items-center gap-x-2 gap-y-2.5 border-t border-hairline py-2.5 first:border-t-0 sm:flex-nowrap sm:py-0 sm:first:border-t">
-                    <span className="text-xl leading-none">{h.emoji}</span>
+                  <div key={h.id} className="-mx-2 flex min-h-[56px] flex-wrap items-center gap-x-2.5 gap-y-2.5 rounded-xl border-t border-hairline px-2 py-2.5 transition-colors first:border-t-0 hover:bg-fill sm:flex-nowrap sm:py-0 sm:first:border-t">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl text-lg leading-none" style={{ background: `color-mix(in oklab, ${h.color} 16%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${h.color} 22%, transparent)` }}>{h.emoji}</span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14.5px] font-medium">{h.name}</p>
                       <p className="tabular flex items-center gap-1 text-[11.5px] text-fg-subtle">
-                        <Flame className={cn("size-3", streak > 0 && "text-warning")} />
+                        <Flame weight={streak > 0 ? "fill" : undefined} className={cn("size-3", streak > 0 && "text-warning")} />
                         {t("habits.streak", { n: streak })} · {t("habits.best", { n: bestStreak(h) })}
                       </p>
                     </div>

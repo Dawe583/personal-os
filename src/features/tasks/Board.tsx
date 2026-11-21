@@ -73,9 +73,9 @@ function BoardCard({ task, column, today, onMove }: { task: Task; column: TaskSt
         data-task-card={task.id}
         aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
         className={cn(
-          "cursor-grab touch-manipulation transition-[background,border-color,box-shadow] duration-150 active:cursor-grabbing",
+          "cursor-grab touch-manipulation transition-[background,border-color,box-shadow,translate] duration-150 active:cursor-grabbing",
           // While it is dragged the card turns into the slot it will land in.
-          isDragging ? "rounded-2xl border-[1.5px] border-dashed border-accent/70 bg-accent-soft p-3" : cardCls,
+          isDragging ? "rounded-2xl border-[1.5px] border-dashed border-accent/70 bg-accent-soft p-3" : cn(cardCls, "hover:-translate-y-px hover:border-hairline-strong hover:!shadow-(--shadow-lift)"),
         )}
       >
         <div className={cn(isDragging && "invisible")}>
