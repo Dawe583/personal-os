@@ -83,7 +83,7 @@ export async function checkDailyReminder(): Promise<void> {
     localStorage.setItem(REMINDERS_KEY, JSON.stringify(next));
     useReminders.setState(next, true);
     const locale = workspace.settings.locale;
-    if (timed.length) await showReminder(timed.map((task) => `${task.time} ${task.title}`).join("\n"), locale, "personal-os-task");
+    if (timed.length) await showReminder(timed.map((task) => `${task.time} ${task.title}`).join("\n"), locale, `personal-os-task:${taskReminderKey(timed[0])}`);
     if (daily) await showReminder(reminderBody(content, locale), locale);
   });
 }

@@ -107,7 +107,7 @@ describe("device reminders", () => {
       await checkDailyReminder();
       await checkDailyReminder();
       expect(showNotification).toHaveBeenCalledTimes(2);
-      expect(showNotification).toHaveBeenCalledWith("Reminders", expect.objectContaining({ tag: "personal-os-task", body: "09:30 Meeting" }));
+      expect(showNotification).toHaveBeenCalledWith("Reminders", expect.objectContaining({ tag: "personal-os-task:m@2026-02-02T09:30", body: "09:30 Meeting" }));
       expect(JSON.parse(storage.get(REMINDERS_KEY)!)).toMatchObject({ lastNotified: "2026-02-02", notifiedTasks: ["m@2026-02-02T09:30"] });
     } finally {
       workspace.tasks.pop();
