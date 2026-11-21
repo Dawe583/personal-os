@@ -191,6 +191,11 @@ export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefa
   const days = Array.from({ length: ECONOMIC_DAYS }, (_, i) => addDays(today, i + 1));
   const enc = encodeURIComponent;
   const jobs: { id: string; run: () => Promise<CalendarEvent[]> }[] = [
+    // Economic days go first: they are shared by every user, so usually cached, and a slow ticker must not crowd them out.
+    ...days.map((day) => ({
+      id: `economic:${addDays(day, -1)}`,
+      run: async () => parseEconomic((await cache.load(`cal:economic:${day}`, 3 * HOUR, DAY, () => getJson(deps, `https://api.nasdaq.com/api/calendar/economicevents?date=${day}`, "Nasdaq economic calendar"))).value, day),
+    })),
     ...symbols.flatMap((symbol) => [
       {
         id: `earnings:${symbol}`,
@@ -202,10 +207,6 @@ export async function getCalendar(ids: string[], deps: MarketDeps = calendarDefa
       },
       { id: `dividends:${symbol}`, run: async () => parseDividends((await cache.load(`cal:dividends:${symbol}`, 6 * HOUR, 2 * DAY, () => loadDividends(deps, symbol))).value, symbol) },
     ]),
-    ...days.map((day) => ({
-      id: `economic:${addDays(day, -1)}`,
-      run: async () => parseEconomic((await cache.load(`cal:economic:${day}`, 3 * HOUR, DAY, () => getJson(deps, `https://api.nasdaq.com/api/calendar/economicevents?date=${day}`, "Nasdaq economic calendar"))).value, day),
-    })),
   ];
   const results = await inBatches(jobs.map((job) => job.run), 8, CALENDAR_BUDGET_MS);
   const events: CalendarEvent[] = [];

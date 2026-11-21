@@ -138,13 +138,13 @@ describe("getCalendar", () => {
   it("returns what Nasdaq answered when another lookup outlasts the time budget", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      const { deps: d } = deps((url) => (url.includes("/analyst/AAPL/") ? (new Promise<Response>(() => {}) as unknown as Response) : url.includes("/dividends") ? json(dividendsBody) : json({ data: { rows: [] } })));
+      const { deps: d } = deps((url) => (url.includes("/analyst/AAPL/") ? (new Promise<Response>(() => {}) as unknown as Response) : json(url.endsWith("2026-11-25") ? economicBody : { data: { rows: [] } })));
       const pending = getCalendar(["AAPL"], d);
       await vi.advanceTimersByTimeAsync(CALENDAR_BUDGET_MS);
       const res = await pending;
-      expect(res.events.map((e) => e.kind)).toEqual(["exDividend", "dividendPayment"]);
-      // The hung lookup holds up the first batch, so the last economic day is never started.
-      expect(res.errors.map((e) => [e.id, e.code])).toEqual([["earnings:AAPL", "timeout"], ["economic:2026-11-30", "timeout"]]);
+      expect(res.events.map((e) => e.kind)).toEqual(["economic", "economic"]);
+      // The hung lookup holds up the first batch, so the ticker's dividends are never asked for.
+      expect(res.errors.map((e) => [e.id, e.code])).toEqual([["earnings:AAPL", "timeout"], ["dividends:AAPL", "timeout"]]);
     } finally {
       vi.useRealTimers();
     }
