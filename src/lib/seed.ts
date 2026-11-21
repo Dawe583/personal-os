@@ -1,6 +1,6 @@
 import { addDays, dayKey, isScheduled, lastNDays } from "./dates";
 import { PALETTE } from "./accents";
-import type { AppData, Budget, DiaryEntry, Habit, Health, HealthDay, Locale, Mood, Settings, WorkoutKind } from "./types";
+import type { AppData, Budget, DiaryEntry, Flashcard, Habit, Health, HealthDay, Learning, Locale, Mood, Settings, WorkoutKind } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -16,9 +16,10 @@ export const DEFAULT_SETTINGS: Settings = {
 export const emptyBudget = (): Budget => ({ currency: "CZK", categories: [], transactions: [], subscriptions: [] });
 
 export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 150 }, days: [] });
+export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -214,5 +215,33 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     };
   });
   const health: Health = { goals: { sleep: 8, activeMinutes: 150, weight: 76 }, days: healthDays };
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, settings: { ...DEFAULT_SETTINGS, locale } };
+  const card = (n: number, deck: string, front: string, back: string, due: number, interval: number, reps: number): Flashcard => ({ id: `fc-${n}`, deck, front, back, due: addDays(today, due), interval, ease: 2.5, reps, lapses: 0, createdAt: iso(20) });
+  const spanish = t("Španělština", "Spanish");
+  const money = t("Finance", "Finance");
+  const learning: Learning = {
+    yearlyBooks: 12,
+    books: [
+      { id: "b-1", title: "Atomic Habits", author: "James Clear", status: "reading", pages: 320, page: 182, startedOn: addDays(today, -12), createdAt: iso(12), updatedAt: iso(1) },
+      { id: "b-2", title: "Deep Work", author: "Cal Newport", status: "reading", pages: 296, page: 64, startedOn: addDays(today, -4), createdAt: iso(4), updatedAt: iso(2) },
+      { id: "b-3", title: t("Malý princ", "The Little Prince"), author: "Antoine de Saint-Exupéry", status: "done", pages: 96, page: 96, rating: 5, startedOn: addDays(today, -40), finishedOn: addDays(today, -33), createdAt: iso(40), updatedAt: iso(33) },
+      { id: "b-4", title: "The Psychology of Money", author: "Morgan Housel", status: "done", pages: 256, page: 256, rating: 4, startedOn: addDays(today, -70), finishedOn: addDays(today, -52), createdAt: iso(70), updatedAt: iso(52) },
+      { id: "b-5", title: "Thinking, Fast and Slow", author: "Daniel Kahneman", status: "want", pages: 499, page: 0, createdAt: iso(8), updatedAt: iso(8) },
+      { id: "b-6", title: "Range", author: "David Epstein", status: "want", page: 0, createdAt: iso(3), updatedAt: iso(3) },
+    ],
+    articles: [
+      { id: "a-1", url: "https://paulgraham.com/greatwork.html", title: "How to Do Great Work", createdAt: iso(2) },
+      { id: "a-2", url: "https://nextjs.org/blog", title: "Next.js blog", createdAt: iso(1) },
+      { id: "a-3", url: "https://www.cnb.cz/en/monetary-policy/", title: t("ČNB – měnová politika", "CNB monetary policy"), readOn: addDays(today, -1), createdAt: iso(5) },
+    ],
+    cards: [
+      card(1, spanish, t("děkuji", "thank you"), "gracias", 0, 1, 1),
+      card(2, spanish, t("zítra", "tomorrow"), "mañana", 0, 4, 2),
+      card(3, spanish, t("knihovna", "library"), "la biblioteca", 0, 0, 0),
+      card(4, spanish, t("dobré ráno", "good morning"), "buenos días", 6, 10, 3),
+      card(5, money, "P/E", t("Cena akcie dělená ziskem na akcii", "Share price divided by earnings per share"), 0, 3, 2),
+      card(6, money, t("Pravidlo 4 %", "4% rule"), t("Roční výběr 4 % portfolia vydrží zhruba 30 let", "Withdrawing 4% of the portfolio a year lasts about 30 years"), 25, 30, 4),
+    ],
+    reviews: Object.fromEntries([1, 2, 3, 5, 6, 8, 9, 12, 13, 15].map((n, i) => [addDays(today, -n), [8, 12, 5, 9, 14, 6, 10, 4, 7, 11][i]])),
+  };
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, settings: { ...DEFAULT_SETTINGS, locale } };
 }

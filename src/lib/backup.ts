@@ -4,16 +4,16 @@ import { cleanTodayPins, DEFAULT_INSTRUMENTS, normalizeId, unitFor, proxyTarget 
 import type { Instrument } from "@/features/finance/market/types";
 import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
-import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth } from "./seed";
-import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
-import type { AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
+import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning } from "./seed";
+import { BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
+import type { Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 8;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, BACKUP_VERSION];
+export const BACKUP_VERSION = 9;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -44,6 +44,7 @@ export interface BackupSummary {
   subscriptions: number;
   diary: number;
   health: number;
+  learning: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -92,6 +93,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     subscriptions: data.budget?.subscriptions?.length ?? 0,
     diary: data.diary?.length ?? 0,
     health: data.health?.days.length ?? 0,
+    learning: (data.learning?.books.length ?? 0) + (data.learning?.articles.length ?? 0) + (data.learning?.cards.length ?? 0),
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -260,6 +262,7 @@ export function parseBackup(text: string): Backup {
     budget: raw.budget === undefined ? emptyBudget() : budget(raw.budget),
     diary: raw.diary === undefined ? [] : oneEntryPerDay(list(raw.diary, "diary", diaryEntry)),
     health: raw.health === undefined ? emptyHealth() : health(raw.health),
+    learning: raw.learning === undefined ? emptyLearning() : learning(raw.learning),
     settings: settings(raw.settings),
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";
@@ -360,6 +363,65 @@ function health(value: unknown): Health {
   });
   const goals = { sleep: g.sleep as number, activeMinutes: g.activeMinutes as number, ...(isNum(g.weight) ? { weight: g.weight } : {}) };
   return { goals, days: [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)) };
+}
+
+export const MAX_LEARNING_TEXT = 2_000;
+const isText = (v: unknown, max = MAX_LEARNING_TEXT) => isStr(v) && v.trim().length > 0 && v.length <= max;
+const isCount = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
+
+const book = (b: Obj, at: string): Book => {
+  expectField(isText(b.title, 300), `${at}.title`);
+  expectField(optional(b.author, (v) => isText(v, 300)), `${at}.author`);
+  expectField(oneOf(BOOK_STATUSES)(b.status), `${at}.status`);
+  expectField(optional(b.pages, (v) => isCount(v, 100_000) && (v as number) > 0), `${at}.pages`);
+  expectField(isCount(b.page, 100_000) && (b.pages === undefined || b.pages === null || (b.page as number) <= (b.pages as number)), `${at}.page`);
+  expectField(optional(b.rating, (v) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 5), `${at}.rating`);
+  expectField(optional(b.startedOn, isRealDay), `${at}.startedOn`);
+  expectField(optional(b.finishedOn, isRealDay), `${at}.finishedOn`);
+  expectField(isDate(b.createdAt), `${at}.createdAt`);
+  expectField(isDate(b.updatedAt), `${at}.updatedAt`);
+  const { id, title, author, status, pages, page, rating, startedOn, finishedOn, createdAt, updatedAt } = b as unknown as Book;
+  return { id, title, ...(author ? { author } : {}), status, ...(pages ? { pages } : {}), page, ...(rating ? { rating } : {}), ...(startedOn ? { startedOn } : {}), ...(finishedOn ? { finishedOn } : {}), createdAt, updatedAt };
+};
+
+const article = (a: Obj, at: string): Article => {
+  expectField(isText(a.url) && /^https?:\/\//i.test(a.url as string), `${at}.url`);
+  expectField(isText(a.title, 500), `${at}.title`);
+  expectField(optional(a.readOn, isRealDay), `${at}.readOn`);
+  expectField(isDate(a.createdAt), `${at}.createdAt`);
+  const { id, url, title, readOn, createdAt } = a as unknown as Article;
+  return { id, url, title, ...(readOn ? { readOn } : {}), createdAt };
+};
+
+const flashcard = (c: Obj, at: string): Flashcard => {
+  expectField(isText(c.deck, 100), `${at}.deck`);
+  expectField(isText(c.front), `${at}.front`);
+  expectField(isText(c.back), `${at}.back`);
+  expectField(isRealDay(c.due), `${at}.due`);
+  expectField(isCount(c.interval, 36_500), `${at}.interval`);
+  expectField(isNum(c.ease) && c.ease >= 1 && c.ease <= 10, `${at}.ease`);
+  expectField(isCount(c.reps, 100_000), `${at}.reps`);
+  expectField(isCount(c.lapses, 100_000), `${at}.lapses`);
+  expectField(isDate(c.createdAt), `${at}.createdAt`);
+  const { id, deck, front, back, due, interval, ease, reps, lapses, createdAt } = c as unknown as Flashcard;
+  return { id, deck, front, back, due, interval, ease, reps, lapses, createdAt };
+};
+
+function learning(value: unknown): Learning {
+  if (!isObj(value) || !isObj(value.reviews)) throw new BackupParseError("shape", "learning");
+  expectField(isCount(value.yearlyBooks, 1000) && (value.yearlyBooks as number) > 0, "learning.yearlyBooks");
+  const reviews: Learning["reviews"] = {};
+  for (const [day, n] of Object.entries(value.reviews)) {
+    expectField(isRealDay(day) && isCount(n, 100_000), `learning.reviews.${day}`);
+    reviews[day] = n as number;
+  }
+  return {
+    books: list(value.books, "learning.books", book),
+    articles: list(value.articles, "learning.articles", article),
+    cards: list(value.cards, "learning.cards", flashcard),
+    yearlyBooks: value.yearlyBooks as number,
+    reviews,
+  };
 }
 
 function budget(value: unknown): Budget {

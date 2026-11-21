@@ -222,6 +222,60 @@ export interface Health {
   days: HealthDay[];
 }
 
+export const BOOK_STATUSES = ["want", "reading", "done"] as const;
+export type BookStatus = (typeof BOOK_STATUSES)[number];
+
+export interface Book {
+  id: ID;
+  title: string;
+  author?: string;
+  status: BookStatus;
+  /** Page count, when known; progress is then shown as a share of it. */
+  pages?: number;
+  page: number;
+  /** 1 to 5 stars. */
+  rating?: number;
+  startedOn?: DayKey;
+  finishedOn?: DayKey;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Article {
+  id: ID;
+  url: string;
+  title: string;
+  readOn?: DayKey;
+  createdAt: string;
+}
+
+export const GRADES = ["again", "hard", "good", "easy"] as const;
+export type Grade = (typeof GRADES)[number];
+
+export interface Flashcard {
+  id: ID;
+  deck: string;
+  front: string;
+  back: string;
+  due: DayKey;
+  /** Days between the last two reviews; 0 for a new or forgotten card. */
+  interval: number;
+  ease: number;
+  reps: number;
+  lapses: number;
+  createdAt: string;
+}
+
+export interface Learning {
+  books: Book[];
+  articles: Article[];
+  cards: Flashcard[];
+  /** Books to finish per calendar year. */
+  yearlyBooks: number;
+  /** Cards reviewed per day, for the review activity chart. */
+  reviews: Record<DayKey, number>;
+}
+
 export interface AppData {
   projects: Project[];
   tasks: Task[];
@@ -232,5 +286,6 @@ export interface AppData {
   budget: Budget;
   diary: DiaryEntry[];
   health: Health;
+  learning: Learning;
   settings: Settings;
 }
