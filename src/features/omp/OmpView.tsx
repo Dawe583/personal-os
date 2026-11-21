@@ -22,9 +22,12 @@ const PHASE_COLORS: Record<CollabPhase, string> = {
   ended: "var(--danger)",
 };
 
+const subscribeNever = () => () => {};
+
 export function OmpView() {
   const t = useT();
   const [client, setClient] = useState<CollabClient | null>(null);
+  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
 
   const connect = (prefs: OmpPrefs) => {
     writeOmpPrefs(prefs);
@@ -33,14 +36,14 @@ export function OmpView() {
 
   return (
     <Page title={t("omp.title")} subtitle={t("omp.subtitle")} actions={client && <Button onClick={() => setClient(null)}><LinkBreak />{t("omp.disconnect")}</Button>}>
-      {client ? <Session client={client} onReconnect={() => client.connect()} /> : <ConnectForm onConnect={connect} />}
+      {client ? <Session client={client} onReconnect={() => client.connect()} /> : mounted && <ConnectForm onConnect={connect} />}
     </Page>
   );
 }
 
 function ConnectForm({ onConnect }: { onConnect: (prefs: OmpPrefs) => void }) {
   const t = useT();
-  const [prefs, setPrefs] = useState<OmpPrefs>(() => (typeof window === "undefined" ? { link: "", name: "", remember: false } : readOmpPrefs()));
+  const [prefs, setPrefs] = useState<OmpPrefs>(readOmpPrefs);
   const [touched, setTouched] = useState(false);
   const parsed = useMemo(() => parseCollabLink(prefs.link), [prefs.link]);
   const invalid = touched && prefs.link.trim() !== "" && !parsed;
@@ -213,7 +216,9 @@ function Transcript({ snap }: { snap: CollabSnapshot }) {
   const endRef = useRef<HTMLDivElement>(null);
   const entries = snap.entries.slice(-MAX_RENDERED_ENTRIES);
   const streamText = snap.stream?.content.map((c) => (c.type === "text" ? c.text : "")).join("").length ?? 0;
-  useEffect(() => endRef.current?.scrollIntoView({ block: "end" }), [entries.length, streamText, snap.tools.length]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [entries.length, streamText, snap.tools.length]);
 
   if (!entries.length && !snap.stream && snap.phase === "live" && !snap.loading) {
     return <EmptyState icon={<TerminalWindow />} title={t("omp.empty")} />;
