@@ -3,7 +3,7 @@ const VERSION = new URL(self.location.href).searchParams.get("build") ?? "legacy
 const PAGES = `pos-pages-${VERSION}`;
 const ASSETS = `pos-assets-${VERSION}`;
 const RUNTIME = `pos-runtime-${VERSION}`;
-const ROUTES = ["/", "/tasks", "/notes", "/habits", "/assistant", "/finance", "/settings"];
+const ROUTES = ["/", "/tasks", "/notes", "/habits", "/assistant", "/finance", "/omp", "/settings"];
 const MAX_ASSETS = 300;
 
 self.addEventListener("notificationclick", (event) => {
