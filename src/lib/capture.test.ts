@@ -139,4 +139,15 @@ describe("resolveCapture", () => {
     expect(resolveCapture(parseCapture("Plan", today), projects, "p1")).toEqual({ title: "Plan", projectId: "p1", taggedProject: false });
     expect(resolveCapture(parseCapture("Plan", today), projects, "gone").projectId).toBeUndefined();
   });
+
+  it("reads a spaced am/pm time after a prefix, with a date or a rhythm before it", () => {
+    expect(parseCapture("Call tomorrow at 3 pm", today)).toMatchObject({ title: "Call", due: "2026-11-21", time: "15:00" });
+    expect(parseCapture("Call every week at 3 pm", today)).toMatchObject({ title: "Call", recurrence: "weekly", time: "15:00" });
+  });
+
+  it("puts a timed or repeating task without a date on the fallback day", () => {
+    expect(parseCapture("Dentist at 14:00", today, "2026-11-25")).toMatchObject({ due: "2026-11-25", time: "14:00" });
+    expect(parseCapture("Dentist tomorrow at 14:00", today, "2026-11-25")).toMatchObject({ due: "2026-11-21" });
+    expect(parseCapture("Run daily", today, "2026-11-25")).toMatchObject({ due: "2026-11-25" });
+  });
 });

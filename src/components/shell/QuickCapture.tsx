@@ -37,7 +37,7 @@ function CaptureForm() {
   // What the text says (`Pay rent every month 1.12. !!`) fills every field the user has not set by hand.
   const [touched, setTouched] = useState<{ due?: boolean; time?: boolean; priority?: boolean; projectId?: boolean; recurrence?: boolean }>({});
   const touch = (field: keyof typeof touched) => setTouched((prev) => ({ ...prev, [field]: true }));
-  const parsed = parseCapture(text.replace(/\s*\n\s*/g, " "), today);
+  const parsed = parseCapture(text.replace(/\s*\n\s*/g, " "), today, due || today);
   const resolved = resolveCapture(parsed, projects);
   const effectiveRecurrence = touched.recurrence || parsed.recurrence === "none" ? recurrence : parsed.recurrence;
   const effective = {

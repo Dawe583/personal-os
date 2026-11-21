@@ -118,6 +118,7 @@ function trailingPhrase(words: string[], raw: string[], today: DayKey): Phrase |
       const count = /^\d{1,3}$/.test(at(2)) ? Number(at(2)) : NUMBERS[at(2)];
       if (count) return { words: 3, due: shift(today, count, UNITS[last]) };
     }
+    if (AT.has(at(3)) && (last === "am" || last === "pm") && clock(`${at(2)}${last}`)) return { words: 3, time: clock(`${at(2)}${last}`) };
     if (EVERY.has(at(3)) && (at(2) === "working" || at(2) === "pracovni") && (last === "day" || last === "den")) return { words: 3, recurrence: "weekdays" };
   }
 
@@ -154,9 +155,10 @@ function trailingPhrase(words: string[], raw: string[], today: DayKey): Phrase |
  * Reads natural-language capture in Czech and English. `!p1`-`!p3` (or `!`, `!!`, `!!!`) set the priority with p1 the
  * highest and `#tag` collects tags anywhere in the line. At the end of the line, up to one date (`tomorrow`, `pátek`,
  * `next week`, `za 3 dny`, `15.12.`), one time (`14:00`, `v 9:30`, `at 3pm`) and one rhythm (`every week`, `denně`, `každé pondělí`) are read in either order.
- * A repeating task without a date starts today. The rest is the title; a phrase is never read when it is the whole title.
+ * A timed or repeating task without a date starts on `fallbackDue` (today unless the capture was opened for another day).
+ * The rest is the title; a phrase is never read when it is the whole title.
  */
-export function parseCapture(text: string, today: DayKey): ParsedCapture {
+export function parseCapture(text: string, today: DayKey, fallbackDue: DayKey = today): ParsedCapture {
   let priority: Priority = 0;
   const tags: string[] = [];
   const raw = text.trim().split(/\s+/).filter(Boolean).filter((word) => {
@@ -197,9 +199,9 @@ export function parseCapture(text: string, today: DayKey): ParsedCapture {
     if (phrase.recurrence) recurrence = phrase.recurrence;
     raw.splice(raw.length - phrase.words);
   }
-  if (time) due ??= today;
+  if (time) due ??= fallbackDue;
   if (recurrence !== "none") {
-    due ??= today;
+    due ??= fallbackDue;
     if (recurrence === "weekdays") while (weekdayOf(due) === 0 || weekdayOf(due) === 6) due = addDays(due, 1);
   }
   return { title: raw.join(" "), priority, due, ...(time ? { time } : {}), tags, recurrence };
