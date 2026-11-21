@@ -173,14 +173,17 @@ export function TasksView() {
       aria-selected={effective === id}
       onClick={() => setFilter(id)}
       className={cn(
-        "flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors [&_svg]:size-3.5",
-        effective === id ? "glass-strong border-transparent text-fg !shadow-(--shadow-glass)" : "border-hairline text-fg-muted hover:bg-fill",
+        "relative flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[13px] font-medium transition-colors [&_svg]:size-3.5",
+        effective === id ? "border-transparent text-fg" : "border-hairline text-fg-muted hover:bg-fill hover:text-fg",
       )}
     >
-      {opts.color && <span className="size-2 rounded-full" style={{ background: opts.color }} />}
-      {opts.icon}
-      {label}
-      <span className="tabular text-xs text-fg-subtle">{opts.count}</span>
+      {effective === id && <motion.span layoutId="tasks-list-filter" aria-hidden className="glass-strong absolute inset-0 rounded-full !shadow-(--shadow-pill)" transition={spring.indicator} />}
+      <span className="relative flex items-center gap-2">
+        {opts.color && <span className="size-2 rounded-full" style={{ background: opts.color, boxShadow: `0 0 0 3px color-mix(in oklab, ${opts.color} 18%, transparent)` }} />}
+        {opts.icon}
+        {label}
+        <span className="tabular text-xs text-fg-subtle">{opts.count}</span>
+      </span>
     </button>
   );
   const countOpen = (pred: (x: Task) => boolean) => tasks.filter((x) => x.status !== "done" && pred(x)).length;

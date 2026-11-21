@@ -1,8 +1,10 @@
 "use client";
 
+import { motion } from "motion/react";
 import { Plus, Pulse, X } from "@/components/icons";
 import { Button, Card, CardHeader } from "@/components/ui/primitives";
 import { useLocale, useT } from "@/lib/i18n";
+import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "./format";
 import type { AssetClass, Instrument, MarketError, MarketQuote } from "./market/types";
@@ -65,9 +67,10 @@ export function Watchlist({
                 role="radio"
                 aria-checked={active}
                 onClick={() => setFilter(f.value)}
-                className={cn("h-8 shrink-0 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors", active ? "bg-accent text-accent-fg" : "bg-fill text-fg-muted hover:bg-fill-strong hover:text-fg")}
+                className={cn("relative h-8 shrink-0 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors", active ? "text-accent-fg" : "bg-fill text-fg-muted hover:bg-fill-strong hover:text-fg")}
               >
-                {f.label}
+                {active && <motion.span layoutId="watchlist-filter" aria-hidden transition={spring.indicator} className="absolute inset-0 rounded-full bg-accent bg-[linear-gradient(180deg,rgb(255_255_255/0.16),transparent)] shadow-accent" />}
+                <span className="relative">{f.label}</span>
               </button>
             );
           })}
@@ -90,7 +93,7 @@ export function Watchlist({
                 aria-current={active ? "true" : undefined}
                 className={cn("flex min-h-[62px] w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors", active ? "bg-accent-soft" : "hover:bg-fill")}
               >
-                <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", active ? "bg-accent text-accent-fg" : "bg-fill text-fg-muted")}>
+                <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl transition-colors", active ? "bg-accent text-accent-fg shadow-accent" : "bg-fill text-fg-muted")}>
                   <Icon className="size-[18px]" />
                 </span>
                 <span className="min-w-0 flex-1">

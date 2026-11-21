@@ -125,8 +125,8 @@ export function SettingsView() {
                   aria-label={t(`accent.${id}`)}
                   title={t(`accent.${id}`)}
                   onClick={() => setSettings({ accent: id })}
-                  className="grid size-8 place-items-center rounded-full text-white transition-transform hover:scale-110"
-                  style={{ background: ACCENTS[id].swatch }}
+                  className={cn("grid size-8 place-items-center rounded-full text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_2px_6px_-2px_rgb(0_0_0/0.3)] transition-[transform,box-shadow] hover:scale-110 active:scale-95", settings.accent === id && "ring-2 ring-offset-2 ring-offset-(--bg)")}
+                  style={{ background: ACCENTS[id].swatch, "--tw-ring-color": ACCENTS[id].swatch } as React.CSSProperties}
                 >
                   {settings.accent === id && <Check className="size-4" weight="bold" />}
                 </button>

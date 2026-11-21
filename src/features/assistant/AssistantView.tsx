@@ -102,7 +102,7 @@ function Transcript({ chat, onAction, busy = false }: {
     <div className="flex flex-col gap-3" aria-live="polite">
       {chat.map((m) =>
         m.role === "user" ? (
-          <div key={m.id} className="ml-auto min-w-0 max-w-[85%] rounded-[20px] rounded-br-md bg-accent px-4 py-2.5 text-[14.5px] whitespace-pre-wrap text-accent-fg [overflow-wrap:anywhere]">
+          <div key={m.id} className="ml-auto min-w-0 max-w-[85%] rounded-[20px] rounded-br-md bg-accent bg-[linear-gradient(180deg,rgb(255_255_255/0.14),transparent)] px-4 py-2.5 text-[14.5px] shadow-accent whitespace-pre-wrap text-accent-fg [overflow-wrap:anywhere]">
             {m.content}
           </div>
         ) : (
