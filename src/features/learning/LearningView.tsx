@@ -107,8 +107,8 @@ function Review({ today }: { today: DayKey }) {
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (!card || e.defaultPrevented || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-    const inReview = e.target === document.body || (e.target instanceof Element && !!e.target.closest("#learning-review"));
-    if (e.key === " " && inReview) {
+    // A focused button handles Space itself (the card flips, a grade or deck is chosen).
+    if (e.key === " " && e.target === document.body) {
       e.preventDefault();
       setFlipped((f) => !f);
     } else if (flipped && /^[1-4]$/.test(e.key)) {
