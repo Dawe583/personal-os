@@ -16,6 +16,9 @@ test("logs a night's sleep, a weight and a workout, undoes a delete and keeps it
   await log.getByRole("button", { name: "0.1 kg more" }).click();
   await expect(log.getByLabel("Weight in kilograms")).toHaveValue("78.4");
   await log.getByRole("button", { name: "0.1 kg less" }).click();
+  await log.getByLabel("Hours slept").fill("13");
+  await expect(log).toContainText("13 h");
+  await log.getByRole("button", { name: "7 h", exact: true }).click();
   await log.getByRole("radio", { name: "Strength" }).click();
   await log.getByRole("button", { name: "45 min" }).click();
   await log.getByRole("button", { name: "Add workout" }).click();

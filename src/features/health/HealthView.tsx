@@ -138,7 +138,7 @@ function DayLog({ date, setDate, today }: { date: DayKey; setDate: (d: DayKey) =
           <input
             type="range"
             min={0}
-            max={12}
+            max={24}
             step={0.25}
             aria-label={t("health.sleptHours")}
             value={sleep ?? goal}
