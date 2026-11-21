@@ -325,7 +325,8 @@ export const useStore = create<Store>()((set_, get_) => ({
     return entry;
   },
   deleteDiaryEntry: (id) => set_((s) => ({ diary: s.diary.filter((e) => e.id !== id) })),
-  restoreDiaryEntry: (entry) => set_((s) => ({ diary: [...s.diary.filter((e) => e.id !== entry.id && e.date !== entry.date), entry].sort((a, b) => a.date.localeCompare(b.date)) })),
+  // A page written for that day since the delete wins over the undo.
+  restoreDiaryEntry: (entry) => set_((s) => (s.diary.some((e) => e.date === entry.date && e.id !== entry.id) ? {} : { diary: [...s.diary.filter((e) => e.id !== entry.id), entry].sort((a, b) => a.date.localeCompare(b.date)) })),
   restoreTransaction: (transaction) => set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
 
   setSettings: (patch) => set_((s) => ({ settings: { ...s.settings, ...patch } })),

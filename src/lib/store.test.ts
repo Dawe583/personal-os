@@ -319,3 +319,17 @@ describe("budget", () => {
     expect(useStore.getState().budget.subscriptions.map((s) => s.name)).toEqual(["Video", "Music"]);
   });
 });
+
+describe("journal", () => {
+  it("keeps a page written after a delete when the old page's undo comes later", () => {
+    const { saveDiaryEntry, deleteDiaryEntry, restoreDiaryEntry } = useStore.getState();
+    const old = saveDiaryEntry({ date: "2026-11-20", mood: 2, text: "first" });
+    deleteDiaryEntry(old.id);
+    const fresh = saveDiaryEntry({ date: "2026-11-20", mood: 5, text: "rewritten" });
+    restoreDiaryEntry(old);
+    expect(useStore.getState().diary).toEqual([fresh]);
+    deleteDiaryEntry(fresh.id);
+    restoreDiaryEntry(fresh);
+    expect(useStore.getState().diary).toEqual([fresh]);
+  });
+});
