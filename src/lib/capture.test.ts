@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { parseCapture, resolveCapture } from "./capture";
+
+// Friday.
+const today = "2026-11-20";
+
+describe("parseCapture", () => {
+  it("keeps a plain title untouched", () => {
+    expect(parseCapture("Buy milk", today)).toEqual({ title: "Buy milk", priority: 0, due: undefined, tags: [], recurrence: "none" });
+  });
+
+  it("reads priority, tags and a trailing due word", () => {
+    expect(parseCapture("Buy hardware wallet !p1 #Personal tomorrow", today)).toEqual({
+      title: "Buy hardware wallet",
+      priority: 3,
+      due: "2026-11-21",
+      tags: ["personal"],
+      recurrence: "none",
+    });
+    expect(parseCapture("Zavolat mámě !! dnes", today)).toMatchObject({ title: "Zavolat mámě", priority: 2, due: today });
+    expect(parseCapture("Úklid zítra", today).due).toBe("2026-11-21");
+    expect(parseCapture("Úklid ZITRA", today).due).toBe("2026-11-21");
+  });
+
+  it("does not eat a phrase that is the whole title", () => {
+    expect(parseCapture("tomorrow", today)).toMatchObject({ title: "tomorrow", due: undefined });
+    expect(parseCapture("in 2 days", today)).toMatchObject({ title: "in 2 days", due: undefined });
+    expect(parseCapture("every day", today)).toMatchObject({ title: "every day", recurrence: "none" });
+  });
+
+  it("reads relative days in both languages", () => {
+    expect(parseCapture("Pay invoice day after tomorrow", today).due).toBe("2026-11-22");
+    expect(parseCapture("Zaplatit fakturu pozítří", today).due).toBe("2026-11-22");
+    expect(parseCapture("Renew passport in 3 days", today)).toMatchObject({ title: "Renew passport", due: "2026-11-23" });
+    expect(parseCapture("Prodloužit pas za 2 týdny", today)).toMatchObject({ title: "Prodloužit pas", due: "2026-12-04" });
+    expect(parseCapture("Dentist in a week", today).due).toBe("2026-11-27");
+    expect(parseCapture("Report next month", today).due).toBe("2026-12-20");
+    expect(parseCapture("Revize příští týden", today).due).toBe("2026-11-27");
+  });
+
+  it("reads weekdays as the next one after today", () => {
+    expect(parseCapture("Gym monday", today).due).toBe("2026-11-23");
+    expect(parseCapture("Gym friday", today).due).toBe("2026-11-27");
+    expect(parseCapture("Call Anna on wed", today).due).toBe("2026-11-25");
+    expect(parseCapture("Schůzka ve středu", today)).toMatchObject({ title: "Schůzka", due: "2026-11-25" });
+    expect(parseCapture("Nákup v sobotu", today).due).toBe("2026-11-21");
+    expect(parseCapture("Nákup pátek", today).due).toBe("2026-11-27");
+  });
+
+  it("leaves short Czech words alone", () => {
+    expect(parseCapture("Zeptat se jestli ne", today)).toMatchObject({ title: "Zeptat se jestli ne", due: undefined });
+    expect(parseCapture("Look at the sun", today).due).toBeUndefined();
+  });
+
+  it("reads explicit dates, rolling a past day and month to next year", () => {
+    expect(parseCapture("Christmas gifts 24.12.", today).due).toBe("2026-12-24");
+    expect(parseCapture("Christmas gifts 24. 12.", today)).toMatchObject({ title: "Christmas gifts", due: "2026-12-24" });
+    expect(parseCapture("Taxes 31.3.", today).due).toBe("2027-03-31");
+    expect(parseCapture("Taxes 31.3.2028", today).due).toBe("2028-03-31");
+    expect(parseCapture("Ship it 2026-12-01", today).due).toBe("2026-12-01");
+    expect(parseCapture("Ship it by 2026-12-01", today)).toMatchObject({ title: "Ship it", due: "2026-12-01" });
+  });
+
+  it("ignores impossible dates and version numbers", () => {
+    expect(parseCapture("Fix 31.2.", today).due).toBeUndefined();
+    expect(parseCapture("Upgrade to 3.5", today)).toMatchObject({ title: "Upgrade to 3.5", due: undefined });
+  });
+
+  it("reads a rhythm and starts it today or on the named day", () => {
+    expect(parseCapture("Water plants every day", today)).toMatchObject({ title: "Water plants", recurrence: "daily", due: today });
+    expect(parseCapture("Zalít květiny denně", today)).toMatchObject({ recurrence: "daily", due: today });
+    expect(parseCapture("Weekly review každý týden", today)).toMatchObject({ title: "Weekly review", recurrence: "weekly" });
+    expect(parseCapture("Team sync every monday", today)).toMatchObject({ title: "Team sync", recurrence: "weekly", due: "2026-11-23" });
+    expect(parseCapture("Úklid každou sobotu", today)).toMatchObject({ title: "Úklid", recurrence: "weekly", due: "2026-11-21" });
+    expect(parseCapture("Standup every working day", today)).toMatchObject({ title: "Standup", recurrence: "weekdays", due: today });
+    expect(parseCapture("Standup pracovní dny", today)).toMatchObject({ title: "Standup", recurrence: "weekdays" });
+  });
+
+  it("moves a weekday rhythm that would start on a weekend to Monday", () => {
+    expect(parseCapture("Standup every weekday", "2026-11-21")).toMatchObject({ recurrence: "weekdays", due: "2026-11-23" });
+  });
+
+  it("reads a date and a rhythm in either order", () => {
+    expect(parseCapture("Pay rent every month 1.12. !! #home", today)).toEqual({ title: "Pay rent", priority: 2, due: "2026-12-01", tags: ["home"], recurrence: "monthly" });
+    expect(parseCapture("Pay rent 1.12. monthly", today)).toMatchObject({ title: "Pay rent", due: "2026-12-01", recurrence: "monthly" });
+  });
+
+  it("reads one date only", () => {
+    expect(parseCapture("Move tomorrow to friday", today)).toMatchObject({ title: "Move tomorrow to", due: "2026-11-27" });
+  });
+});
+
+describe("resolveCapture", () => {
+  const projects = [{ id: "p1", name: "Side project" }, { id: "p2", name: "Home" }];
+
+  it("files the task under the first tag naming a project and keeps other tags in the title", () => {
+    const parsed = parseCapture("Fix roof #home #urgent", today);
+    expect(resolveCapture(parsed, projects)).toEqual({ title: "Fix roof #urgent", projectId: "p2", taggedProject: true });
+    expect(resolveCapture(parseCapture("Ship #side-project", today), projects).projectId).toBe("p1");
+  });
+
+  it("falls back to the given project", () => {
+    expect(resolveCapture(parseCapture("Plan", today), projects, "p1")).toEqual({ title: "Plan", projectId: "p1", taggedProject: false });
+    expect(resolveCapture(parseCapture("Plan", today), projects, "gone").projectId).toBeUndefined();
+  });
+});
