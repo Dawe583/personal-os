@@ -5,10 +5,11 @@ import { persist } from "zustand/middleware";
 import { DEFAULT_INSTRUMENTS, normalizeId, proxyTarget, unitFor } from "./market/instruments";
 import { RANGES, type AssetClass, type Instrument, type RangeId } from "./market/types";
 
-export const INDICATOR_IDS = ["ema", "sma", "bb", "vwap", "ichimoku", "volume", "rsi", "macd", "stoch", "atr"] as const;
+export const INDICATOR_IDS = ["ema", "sma", "bb", "donchian", "vwap", "ichimoku", "volume", "rsi", "macd", "stoch", "atr", "adx", "roc", "williams", "mfi"] as const;
 export type IndicatorId = (typeof INDICATOR_IDS)[number];
+export const VOLUME_INDICATORS: readonly IndicatorId[] = ["volume", "vwap", "mfi"];
 export type ChartType = "candles" | "area";
-export type FinanceMode = "markets" | "embed";
+export type FinanceMode = "markets" | "overview" | "embed";
 export type WatchFilter = "all" | AssetClass | "custom";
 
 const CLASSES: AssetClass[] = ["index", "stock", "etf", "metal", "fx", "crypto"];
@@ -96,7 +97,7 @@ export const useFinance = create<FinanceState>()(
         const ids = new Set([...BUILT_IN, ...custom.map((x) => x.id)]);
         return {
           ...current,
-          mode: p.mode === "embed" ? "embed" : "markets",
+          mode: p.mode === "embed" || p.mode === "overview" ? p.mode : "markets",
           selected: typeof p.selected === "string" && ids.has(p.selected) ? p.selected : current.selected,
           range: RANGES.find((r) => r === p.range) ?? current.range,
           chartType: p.chartType === "area" ? "area" : "candles",

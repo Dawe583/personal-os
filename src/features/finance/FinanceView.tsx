@@ -1,14 +1,17 @@
 "use client";
 
-import { Browsers, ChartLineUp } from "@/components/icons";
+import { Bank, Browsers, ChartLineUp } from "@/components/icons";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { Page } from "@/components/shell/Page";
 import { Segmented } from "@/components/ui/primitives";
 import { useT } from "@/lib/i18n";
+import { Benchmarks } from "./Benchmarks";
 import { EmbedPanel } from "./EmbedPanel";
+import { MacroDashboard } from "./MacroDashboard";
 import { Markets } from "./Markets";
 import { normalizeId } from "./market/instruments";
+import { SectorDashboard } from "./SectorDashboard";
 import { useFinance, useInstruments, type FinanceMode } from "./state";
 
 /** `/finance?symbol=BTCUSD` (used by Spotlight) opens the markets tab on that instrument when it is in the watchlist. */
@@ -42,6 +45,7 @@ export function FinanceView() {
       onChange={setMode}
       options={[
         { value: "markets", label: t("finance.tab.markets"), icon: <ChartLineUp /> },
+        { value: "overview", label: t("finance.tab.overview"), icon: <Bank /> },
         { value: "embed", label: t("finance.tab.embed"), icon: <Browsers /> },
       ]}
       className="max-sm:w-full"
@@ -55,7 +59,13 @@ export function FinanceView() {
       <Suspense fallback={null}>
         <SymbolFromUrl />
       </Suspense>
-      {mode === "markets" ? <Markets /> : <EmbedPanel />}
+      {mode === "markets" ? <Markets /> : mode === "embed" ? <EmbedPanel /> : (
+        <div className="flex flex-col gap-4">
+          <Benchmarks />
+          <SectorDashboard />
+          <MacroDashboard />
+        </div>
+      )}
     </Page>
   );
 }

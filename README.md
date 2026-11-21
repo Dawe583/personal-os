@@ -11,7 +11,7 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **Notes** | Markdown notes, tags, `[[wiki links]]` with autocomplete and backlinks, templates (daily note, meeting note, project brief, trade journal), web bookmarks, diacritics-insensitive full-text search, export of a note as a `.md` file. |
 | **Habits & Goals** | Weekly check-ins, current and best streaks, 30-day completion and trend, a 12-week activity heatmap, 15-week history per habit, measurable goals with one-click milestones, weekly review numbers. |
 | **Assistant** | Daily summary, inbox triage, project breakdown, weekly review. It proposes changes and applies them only after you approve. |
-| **Finance** | Live market tracker inspired by [OpenTerminal](https://github.com/ErTasselli/OpenTerminal): quotes and charts for indices, stocks, spot gold and silver, DXY and crypto, ten technical indicators, your own tickers, a portfolio with live value, profit and loss, an allocation donut with unrealized profit and loss per asset class, price alerts, CSV export of holdings and alerts, and an optional embed of your OpenTerminal deployment. |
+| **Finance** | Live quotes and charts with 15 technical indicators, custom tickers, a portfolio and allocation, price alerts, CSV export, and an optional [OpenTerminal](https://github.com/ErTasselli/OpenTerminal) embed. The Overview compares global benchmarks, VIX and U.S. sectors, and shows official macroeconomic data. |
 | **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import. |
 
 Everywhere: `⌘K` / `Ctrl+K` for Spotlight (search plus instant actions: new task or note, note templates, start or pause a 25-minute focus session, light and dark theme, Czech and English, jump to a market), `N` for quick capture, and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
@@ -65,6 +65,8 @@ All data is stored in the browser on the device. The workspace (tasks, notes, ha
 Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe. Sync across devices is on the roadmap.
 
 Price alerts are checked each time quotes refresh (every 20 seconds while the app is open on Today or Finance). They do not run in the background.
+
+The Finance Overview uses CNBC quotes for benchmarks and the 11 S&P 500 sector ETFs. The Federal Reserve, New York Fed, ECB and U.S. Bureau of Labor Statistics provide the macro series. Each macro reading shows its observation date and the change since the previous observation. ECB rates are reference rates, not live prices. No API keys are required.
 
 ## More
 

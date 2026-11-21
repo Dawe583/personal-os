@@ -67,6 +67,8 @@ export interface MarketQuote {
   marketState: MarketState;
   /** ISO time of the price. */
   asOf: string;
+  /** Trading date when the provider reports a date but no timestamp. */
+  sessionDate?: string;
   source: SourceInfo;
   /** True when the provider failed and this is the last good value. */
   stale: boolean;
