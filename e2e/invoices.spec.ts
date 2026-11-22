@@ -114,6 +114,26 @@ test("filters clients by keyboard, traps dialog focus, and restores its trigger"
   await expect(list.getByRole("row")).toHaveCount(8);
 });
 
+test("saves pending edits before changing rows and reopens the active invoice on a phone", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/invoices");
+  const list = page.getByTestId("inv-list");
+  const detail = page.getByTestId("inv-detail");
+  await detail.getByLabel("Client", { exact: true }).fill("Saved on row change");
+  await list.getByRole("row").filter({ hasText: "2026007" }).click();
+  await expect(detail.getByLabel("Client", { exact: true })).toHaveValue("Fitko Praha");
+  await list.getByRole("row").filter({ hasText: "2026006" }).click();
+  await expect(detail.getByLabel("Client", { exact: true })).toHaveValue("Saved on row change");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await list.getByRole("row").filter({ hasText: "2026006" }).scrollIntoViewIfNeeded();
+  await expect(detail).not.toBeInViewport();
+  await list.getByRole("row").filter({ hasText: "2026006" }).click();
+  await expect.poll(async () => (await detail.boundingBox())?.y ?? Infinity).toBeLessThan(100);
+  await page.reload();
+  await expect(detail.getByLabel("Client", { exact: true })).toHaveValue("Saved on row change");
+});
+
 for (const width of [320, 390]) {
   test(`keeps invoice table and creation dialog within ${width}px`, async ({ page }) => {
     const height = width === 320 ? 568 : 844;
@@ -167,7 +187,7 @@ for (const width of [320, 390]) {
       await body.hover();
       await page.mouse.wheel(0, 800);
       await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-      await expect(dialog.getByLabel("Popis")).toBeInViewport();
+      await expect(dialog.getByLabel("Za co")).toBeInViewport();
     }
     await dialog.getByRole("button", { name: "Zrušit", exact: true }).click();
     await expect(dialog).not.toBeVisible();

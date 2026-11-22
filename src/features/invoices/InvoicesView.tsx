@@ -245,6 +245,12 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
+  const selectRow = (id: ID) => {
+    // Commit pending edits before replacing the keyed detail editor.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest("#inv-detail")) active.blur();
+    onSelect(id);
+  };
   const shown = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
     return invoices
@@ -277,7 +283,7 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
       ) : (
         <Table variant="secondary">
           <Table.ScrollContainer>
-          <Table.Content aria-label={t("inv.all")} selectionMode="single" selectionBehavior="replace" disallowEmptySelection selectedKeys={selected ? new Set([selected]) : new Set()} onSelectionChange={(keys) => { if (keys !== "all") { const id = keys.values().next().value; if (id) onSelect(String(id)); } }}>
+          <Table.Content aria-label={t("inv.all")} onRowAction={(id) => selectRow(String(id))}>
             <Table.Header>
               <Table.Column isRowHeader>{t("inv.client")}</Table.Column>
               <Table.Column className="w-24 text-right sm:w-32">{t("inv.amount")}</Table.Column>
@@ -287,7 +293,7 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
             {shown.map((inv) => {
               const status = invoiceStatus(inv, today);
               return (
-                <Table.Row key={inv.id} id={inv.id} textValue={`${inv.client} ${inv.number}`} className="cursor-pointer">
+                <Table.Row key={inv.id} id={inv.id} textValue={`${inv.client} ${inv.number}`} aria-current={selected === inv.id ? "true" : undefined} className="cursor-pointer">
                   <Table.Cell>
                     <span className="block truncate text-[13px] font-semibold" title={inv.client}>{inv.client}</span>
                     <span className="tabular mt-0.5 block text-[10px] text-fg-subtle">{inv.number}</span>
