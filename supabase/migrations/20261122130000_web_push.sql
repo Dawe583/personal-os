@@ -67,8 +67,9 @@ set search_path = ''
 as $$
 declare
   now_at timestamptz := now();
-  tomorrow date := (now_at at time zone reminder_zone)::date + 1;
+  today date := (now_at at time zone reminder_zone)::date;
   previous public.web_push_subscriptions%rowtype;
+  next_slot timestamptz;
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(owner_id::text, 91811));
   delete from public.web_push_subscriptions s where s.owner = owner_id and s.expires_at <= now_at;
@@ -92,12 +93,18 @@ begin
     return;
   end if;
 
+  next_slot := public.web_push_at(today + 1, reminder_time, reminder_zone);
+  -- A change applies tomorrow; let today's already scheduled occurrence finish.
+  if (previous.next_at at time zone reminder_zone)::date = today
+    and previous.next_at > now_at - interval '15 minutes'
+  then next_slot := previous.next_at; end if;
+
   return query
     insert into public.web_push_subscriptions as s
       (endpoint, owner, p256dh, auth_key, wall_time, zone, starts_at, next_at, expires_at)
     values (push_endpoint, owner_id, push_p256dh, push_auth, reminder_time, reminder_zone,
-      coalesce(previous.starts_at, public.web_push_at(tomorrow, time '00:00', reminder_zone)),
-      public.web_push_at(tomorrow, reminder_time, reminder_zone), now_at + interval '30 days')
+      coalesce(previous.starts_at, public.web_push_at(today + 1, time '00:00', reminder_zone)),
+      next_slot, now_at + interval '30 days')
     on conflict (endpoint) do update set
       p256dh = excluded.p256dh, auth_key = excluded.auth_key,
       wall_time = excluded.wall_time, zone = excluded.zone,
@@ -126,7 +133,8 @@ begin
     ),
     claimed as (
       update public.web_push_subscriptions s
-      set next_at = public.web_push_next_after(now(), s.wall_time, s.zone)
+      set next_at = greatest(public.web_push_next_after(now(), s.wall_time, s.zone),
+        public.web_push_at((due.next_at at time zone s.zone)::date + 1, s.wall_time, s.zone))
       from due where s.endpoint = due.endpoint
       returning s.endpoint, s.p256dh, s.auth_key, s.revision, due.next_at
     )
