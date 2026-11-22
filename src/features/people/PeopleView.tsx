@@ -53,11 +53,15 @@ function Avatar({ name, size = 40, ring }: { name: string; size?: number; ring?:
 function useLog() {
   const t = useT();
   const { logTouch, deleteTouch } = useStore.getState();
-  return (contact: Contact, kind: TouchKind, on?: DayKey, note?: string) => {
+  return (contact: Contact, kind: TouchKind, on?: DayKey, note?: string): boolean => {
     logTouch(contact.id, { kind, on, note });
     const touch = useStore.getState().people.find((c) => c.id === contact.id)?.touches.find((x) => !contact.touches.some((old) => old.id === x.id));
-    if (!touch) return void toast.error(t("people.historyFull", { name: contact.name }));
-    toast.success(t("people.logged", { name: contact.name }), touch ? { action: { label: t("common.undo"), onClick: () => deleteTouch(contact.id, touch.id) } } : undefined);
+    if (!touch) {
+      toast.error(t("people.historyFull", { name: contact.name }));
+      return false;
+    }
+    toast.success(t("people.logged", { name: contact.name }), { action: { label: t("common.undo"), onClick: () => deleteTouch(contact.id, touch.id) } });
+    return true;
   };
 }
 
@@ -320,7 +324,7 @@ function Detail({ contact, today, onDeleted }: { contact: Contact; today: DayKey
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!on || on > today) return;
-    log(contact, kind, on, note);
+    if (!log(contact, kind, on, note)) return;
     setNote("");
     setOn(today);
   };
