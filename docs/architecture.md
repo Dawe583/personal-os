@@ -21,7 +21,7 @@ public/                   service worker, web app manifest, icons
 
 ## Data
 
-- One Zustand workspace store holds projects, tasks, notes, habits, goals, local assistant chat, Budget (including subscriptions), Journal, Health, Learning, People, Documents, Invoices and settings. Finance and Focus use separate device stores.
+- One Zustand workspace store holds projects, tasks, notes, habits, goals, local assistant chat, Budget (including subscriptions), Journal, Health, Learning, People, Documents, Invoices, Jobs and settings. Finance and Focus use separate device stores.
 - Every change is written to IndexedDB (`idb-keyval`, key `personal-os:v1`), debounced by 250 ms and flushed when the tab is hidden. Reads never touch the network.
 - Days are stored as local `YYYY-MM-DD` keys, so a habit ticked at 23:30 stays on that day in any time zone.
 - Business rules live in `lib/domain.ts` and `lib/dates.ts` as pure functions. The store and the assistant both call them, and the unit tests cover them directly.
@@ -108,6 +108,16 @@ Gold, silver and the dollar index never fall back to ETFs. If a user adds GLD, S
 `features/finance/indicators.ts` computes indicator series with `null` during warm-up. The chart is TradingView Lightweight Charts v5; the Ichimoku cloud and Bollinger fill are drawn by a small series primitive. Custom watchlist tickers, chart preferences and Today pins live in `features/finance/state.ts`. Today can pin built-in or custom instruments and shows last-known quotes from its device cache when fresh data is unavailable. Finance has separate Markets, Overview and optional OpenTerminal tabs.
 
 Market Calendar combines eligible stocks and funds from the watchlist with portfolio symbols. The endpoint caps lookups and can return partial results when a provider fails.
+
+## Fixed-price jobs
+
+`lib/jobs.ts` validates the job domain and calculates the approved price/plan, actual plus remaining minutes, forecast cost and project margin. Money is integer hundredths in CZK, EUR, USD or GBP; time is integer minutes. Original scope, price, time, deadline and cost assumptions are immutable through store actions. Later forecasts are separate; each work entry snapshots its cost rate, and a missing rate or remaining estimate means unknown, not zero. Logging work does not automatically reduce the remaining estimate.
+
+An extra-work proposal affects price, planned minutes and deadline only after a recorded approval with evidence and timestamp. A decision cannot be overwritten or removed independently. This is a manual record of the client's documented consent, not an electronic signature. Jobs are independent of Tasks and Focus; neither creates or deletes work entries.
+
+`/jobs` is precached; `?job=<id>` opens even a newly created job offline. Jobs use the same IndexedDB, cross-tab persistence, recovery journal and version-13 backups as the workspace. Older backups restore without jobs. They are not part of account sync or the client portal. Internal work CSV includes rates and notes; the client billing brief uses an explicit allowlist of agreed scope, approved extras, prices and deadline. It neither creates an invoice nor records payment.
+
+CSV import requires a header row, mapped ISO date and whole-minute columns, and an optional description. Preview reports ready/duplicate/invalid rows, with a bounded visual preview. The commit rechecks current work and capacity (5,000 entries per job); imported rows use the current cost rate. No new server or database migration is needed.
 
 ## Local reminders
 
