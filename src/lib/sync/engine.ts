@@ -1,4 +1,5 @@
 import { mergeRecord } from "./merge";
+import { isExtraKind, validExtraId, validExtraPayload } from "./extra-records";
 import { keyOf, parseKey, sameData } from "./records";
 import type { Conflict, Op, PushOp, PushResult, RecordData, RecordKey, RemoteRecord, SyncBackend, SyncKind, SyncState, Versioned } from "./types";
 
@@ -12,6 +13,10 @@ export const MAX_RECORD_BYTES = 240_000;
 
 function tooLarge(data: RecordData | null): boolean {
   return data !== null && new TextEncoder().encode(JSON.stringify(data)).length > MAX_RECORD_BYTES;
+}
+
+function canSend(op: Op): boolean {
+  return !tooLarge(op.data) && (!isExtraKind(op.kind) || (validExtraId(op.id) && (op.data === null || validExtraPayload(op.kind, op.id, op.data))));
 }
 
 export function emptyState(account: string): SyncState {
@@ -28,7 +33,8 @@ function opsFor(state: SyncState, key: RecordKey): Op[] {
 
 /** What this device last told the server, or the server's copy if nothing is waiting. */
 function expected(state: SyncState, key: RecordKey): RecordData | null {
-  return opsFor(state, key).at(-1)?.data ?? state.base[key]?.data ?? null;
+  const last = opsFor(state, key).at(-1);
+  return last ? last.data : state.base[key]?.data ?? null;
 }
 
 export function hasConflict(state: SyncState, key: RecordKey): boolean {
@@ -77,7 +83,7 @@ export function nextBatch(state: SyncState, max = BATCH): { state: SyncState; op
     if (seen.has(key) || ops.length >= max) return o;
     seen.add(key);
     if (hold && o.data === null && !o.sent) return o;
-    if (!o.sent && tooLarge(o.data)) return o;
+    if (!o.sent && !canSend(o)) return o;
     const sent: Op = o.sent ? o : { ...o, sent: true, base: next.base[key]?.rev ?? null };
     ops.push({ op: sent.op, kind: sent.kind, id: sent.id, base: sent.base ?? null, data: sent.data });
     return sent;
@@ -233,7 +239,7 @@ export async function syncOnce({ backend, read, write, save, newId, now = () => 
     await commit(applyPull(state, records, newId, now()));
     if (records.length < PULL_PAGE) break;
   }
-  if (state.outbox.some((o) => !o.sent && !(state.heldDeletes && o.data === null) && !tooLarge(o.data))) {
+  if (state.outbox.some((o) => !o.sent && !(state.heldDeletes && o.data === null) && canSend(o))) {
     state = capture(state, read(), newId);
     const batch = nextBatch(state);
     state = batch.state;

@@ -1,9 +1,9 @@
 import type { AppData, Note, Project, Task } from "../types";
-import { SYNC_KINDS, type RecordData, type RecordKey, type SyncKind } from "./types";
+import { SYNC_KINDS, type LegacySyncKind, type RecordData, type RecordKey, type SyncKind } from "./types";
 
 export type SyncedData = Pick<AppData, "projects" | "tasks" | "notes">;
 
-const LISTS = { project: "projects", task: "tasks", note: "notes" } as const satisfies Record<SyncKind, keyof SyncedData>;
+const LISTS = { project: "projects", task: "tasks", note: "notes" } as const satisfies Record<LegacySyncKind, keyof SyncedData>;
 
 export function keyOf(kind: SyncKind, id: string): RecordKey {
   return `${kind}:${id}`;
