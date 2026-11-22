@@ -1,0 +1,68 @@
+"use client";
+
+import { ComboBox } from "@heroui/react/combo-box";
+import { Input } from "@heroui/react/input";
+import { Label } from "@heroui/react/label";
+import { ListBox } from "@heroui/react/list-box";
+import { Radio } from "@heroui/react/radio";
+import { RadioGroup } from "@heroui/react/radio-group";
+import { Select } from "@heroui/react/select";
+import { cn } from "@/lib/utils";
+
+// Portaled controls need the same semantic tokens as the Invoices page.
+export const INVOICE_THEME = "invoice-theme";
+
+export function InvoiceSelect({ label, value, onChange, options, className, hideLabel = false }: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly string[];
+  className?: string;
+  hideLabel?: boolean;
+}) {
+  return (
+    <Select aria-label={hideLabel ? label : undefined} value={value} onChange={(key) => { if (key !== null) onChange(String(key)); }} className={cn("min-w-0", className)}>
+      {!hideLabel && <Label>{label}</Label>}
+      <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
+      <Select.Popover className={INVOICE_THEME}>
+        <ListBox>{options.map((option) => <ListBox.Item key={option} id={option} textValue={option}><Label>{option}</Label><ListBox.ItemIndicator /></ListBox.Item>)}</ListBox>
+      </Select.Popover>
+    </Select>
+  );
+}
+
+export function ClientPicker({ label, value, onChange, clients, autoFocus }: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  clients: readonly string[];
+  autoFocus?: boolean;
+}) {
+  return (
+    <ComboBox allowsCustomValue inputValue={value} onInputChange={onChange} className="min-w-0" menuTrigger="input">
+      <Label>{label}</Label>
+      <ComboBox.InputGroup>
+        <Input maxLength={200} autoFocus={autoFocus} />
+        <ComboBox.Trigger />
+      </ComboBox.InputGroup>
+      <ComboBox.Popover className={INVOICE_THEME}>
+        <ListBox items={clients.map((client) => ({ id: client }))}>
+          {(client) => <ListBox.Item id={client.id} textValue={client.id}><Label>{client.id}</Label><ListBox.ItemIndicator /></ListBox.Item>}
+        </ListBox>
+      </ComboBox.Popover>
+    </ComboBox>
+  );
+}
+
+export function InvoiceSegments<T extends string>({ label, value, onChange, options }: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: { value: T; label: string }[];
+}) {
+  return (
+    <RadioGroup aria-label={label} orientation="horizontal" value={value} onChange={(next) => { const option = options.find((option) => option.value === next); if (option) onChange(option.value); }} className="invoice-segments">
+      {options.map((option) => <Radio key={option.value} value={option.value} onFocus={(event) => event.currentTarget.closest(".radio")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" })}><Radio.Content><Label>{option.label}</Label></Radio.Content></Radio>)}
+    </RadioGroup>
+  );
+}

@@ -1263,6 +1263,7 @@ export const cs: Record<MessageKey, string> = {
   "inv.export": "Export CSV",
   "inv.exported": "Exportováno {count} faktur",
   "inv.all": "Faktury",
+  "inv.current": "Aktuálně otevřená faktura",
   "inv.filter.all": "Vše",
   "inv.filter.open": "Otevřené",
   "inv.filter.overdue": "Po splatnosti",

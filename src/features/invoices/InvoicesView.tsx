@@ -1,11 +1,19 @@
 "use client";
 
 import { ChartLine, CheckCircle, DownloadSimple, MagnifyingGlass, Plus, ReceiptText, Trash, UsersThree } from "@/components/icons";
-import { AnimatePresence, motion } from "motion/react";
+import { Button } from "@heroui/react/button";
+import { Input } from "@heroui/react/input";
+import { Modal } from "@heroui/react/modal";
+import { Table } from "@heroui/react/table";
+import { TextArea as Textarea } from "@heroui/react/textarea";
+import { I18nProvider } from "react-aria-components/I18nProvider";
+import { motion } from "motion/react";
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
-import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, ProgressRing, Segmented, Select, Stagger, Textarea } from "@/components/ui/primitives";
+import { AnimatedNumber, Card, CardHeader, EmptyState, Field, ProgressRing, Stagger } from "@/components/ui/primitives";
+import { ClientPicker, INVOICE_THEME, InvoiceSegments as Segmented, InvoiceSelect } from "./controls";
+import "./invoices.css";
 import { addDays, diffDays } from "@/lib/dates";
 import { DEFAULT_TERMS, FLAT_RATES, incomeByClient, incomeByMonth, invoiceStatus, invoiceYears, invoicesCsv, nextInvoiceNumber, outstanding, overdueInvoices, taxBase, type InvoiceStatus } from "@/lib/invoices";
 import { formatMonthShort, formatNumber, formatShortDay } from "@/lib/format";
@@ -49,7 +57,7 @@ function useDraft(value: string) {
 function StatusPill({ status }: { status: InvoiceStatus }) {
   const t = useT();
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ color: STATUS_COLOR[status], background: `color-mix(in oklab, ${STATUS_COLOR[status]} 14%, transparent)` }}>
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-medium min-[480px]:px-2 min-[480px]:text-[11px]" style={{ color: STATUS_COLOR[status], background: `color-mix(in oklab, ${STATUS_COLOR[status]} 14%, transparent)` }}>
       <span className={cn("size-1.5 rounded-full", status === "overdue" && "animate-pulse")} style={{ background: STATUS_COLOR[status] }} />
       {t(`inv.status.${status}`)}
     </span>
@@ -174,7 +182,7 @@ function Charts({ year, currency, today }: { year: number; currency: string; tod
   );
 }
 
-function NewInvoice({ today, currency, onAdded }: { today: DayKey; currency: string; onAdded: (id: ID) => void }) {
+function NewInvoice({ today, currency, onAdded, onCancel }: { today: DayKey; currency: string; onAdded: (id: ID) => void; onCancel: () => void }) {
   const t = useT();
   const invoices = useStore((s) => s.invoices);
   const addInvoice = useStore((s) => s.addInvoice);
@@ -186,7 +194,7 @@ function NewInvoice({ today, currency, onAdded }: { today: DayKey; currency: str
   const [due, setDue] = useState(addDays(today, DEFAULT_TERMS));
   const [description, setDescription] = useState("");
   const value = Number(amount.replace(",", "."));
-  const ok = client.trim() && value > 0 && issued && due;
+  const ok = Boolean(client.trim() && Number.isFinite(value) && value > 0 && issued && due && due >= issued);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!ok) return;
@@ -198,21 +206,33 @@ function NewInvoice({ today, currency, onAdded }: { today: DayKey; currency: str
     onAdded(inv.id);
   };
   return (
-    <motion.form initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} onSubmit={submit} className="mb-3 space-y-2 overflow-hidden">
-      <p className="text-xs text-fg-subtle">{t("inv.number")}: <span className="tabular font-medium text-fg">{nextInvoiceNumber(invoices, Number(issued.slice(0, 4)) || Number(today.slice(0, 4)))}</span></p>
-      <div className="grid gap-2 sm:grid-cols-[1fr_9rem_6rem]">
-        <Field label={t("inv.client")}><Input value={client} onChange={(e) => setClient(e.target.value)} list="inv-clients" maxLength={200} autoFocus /></Field>
-        <Field label={t("inv.amount")}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        <Field label={t("inv.currency")}><Select value={cur} onChange={(e) => setCur(e.target.value)}>{[...new Set([...CURRENCIES, currency])].map((c) => <option key={c}>{c}</option>)}</Select></Field>
-      </div>
-      <datalist id="inv-clients">{clients.map((c) => <option key={c} value={c} />)}</datalist>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Field label={t("inv.issued")}><Input type="date" value={issued} onChange={(e) => { setIssued(e.target.value); if (e.target.value) setDue(addDays(e.target.value, DEFAULT_TERMS)); }} /></Field>
-        <Field label={t("inv.due")}><Input type="date" value={due} min={issued} onChange={(e) => setDue(e.target.value)} /></Field>
-      </div>
-      <Field label={t("inv.description")}><Input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} /></Field>
-      <Button type="submit" variant="primary" className="w-full" disabled={!ok}><Plus />{t("inv.create")}</Button>
-    </motion.form>
+    <Modal.Dialog>
+      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+        <Modal.CloseTrigger aria-label={t("common.close")} />
+        <Modal.Header>
+          <Modal.Icon><ReceiptText /></Modal.Icon>
+          <Modal.Heading>{t("inv.new")}</Modal.Heading>
+          <p className="text-xs text-fg-subtle">{t("inv.number")}: <span className="tabular font-medium text-fg">{nextInvoiceNumber(invoices, Number(issued.slice(0, 4)) || Number(today.slice(0, 4)))}</span></p>
+        </Modal.Header>
+        <Modal.Body className="space-y-4">
+          <ClientPicker label={t("inv.client")} value={client} onChange={setClient} clients={clients} autoFocus />
+          <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
+            <Field label={t("inv.amount")}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+            <InvoiceSelect label={t("inv.currency")} value={cur} onChange={setCur} options={[...new Set([...CURRENCIES, currency])]} />
+          </div>
+          {/* Keep platform-native date pickers in the PWA, styled with HeroUI. */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t("inv.issued")}><Input type="date" value={issued} onChange={(e) => { setIssued(e.target.value); if (e.target.value) setDue(addDays(e.target.value, DEFAULT_TERMS)); }} /></Field>
+            <Field label={t("inv.due")}><Input type="date" value={due} min={issued} onChange={(e) => setDue(e.target.value)} /></Field>
+          </div>
+          <Field label={t("inv.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={2000} /></Field>
+        </Modal.Body>
+        <Modal.Footer className="flex-wrap">
+          <Button type="button" variant="tertiary" onPress={onCancel}>{t("common.cancel")}</Button>
+          <Button type="submit" variant="primary" isDisabled={!ok}><Plus />{t("inv.create")}</Button>
+        </Modal.Footer>
+      </form>
+    </Modal.Dialog>
   );
 }
 
@@ -225,6 +245,12 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
+  const selectRow = (id: ID) => {
+    // Commit pending edits before replacing the keyed detail editor.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest("#inv-detail")) active.blur();
+    onSelect(id);
+  };
   const shown = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
     return invoices
@@ -233,11 +259,19 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
   }, [invoices, filter, query, today]);
   return (
     <Card data-testid="inv-list">
-      <CardHeader title={t("inv.all")} icon={<ReceiptText />} action={<Button size="sm" variant={adding ? "ghost" : "glass"} onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Plus />{t("inv.new")}</Button>} />
-      <AnimatePresence>{adding && <NewInvoice today={today} currency={currency} onAdded={(id) => { setAdding(false); onSelect(id); }} />}</AnimatePresence>
+      <CardHeader title={t("inv.all")} icon={<ReceiptText />} action={
+        <Modal isOpen={adding} onOpenChange={setAdding}>
+          <Button size="sm" variant="secondary"><Plus />{t("inv.new")}</Button>
+          <Modal.Backdrop className={INVOICE_THEME}>
+            <Modal.Container>
+              <NewInvoice today={today} currency={currency} onCancel={() => setAdding(false)} onAdded={(id) => { setAdding(false); onSelect(id); }} />
+            </Modal.Container>
+          </Modal.Backdrop>
+        </Modal>
+      } />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative min-w-40 flex-1">
-          <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
+          <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-fg-subtle" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("inv.search")} aria-label={t("inv.search")} className="pl-9" />
         </div>
         <Segmented value={filter} onChange={setFilter} label={t("inv.all")} options={FILTERS.map((f) => ({ value: f, label: t(`inv.filter.${f}`) }))} />
@@ -247,28 +281,48 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
       ) : shown.length === 0 ? (
         <EmptyState icon={<MagnifyingGlass />} title={t("inv.noMatch")} />
       ) : (
-        <ul className="-mx-2 space-y-0.5">
-          <AnimatePresence initial={false}>
+        <Table variant="secondary">
+          <Table.ScrollContainer onKeyDownCapture={(event) => {
+            // React Aria row actions use Enter; preserve Space activation too,
+            // without intercepting keys on nested payment buttons.
+            const target = event.target;
+            if (event.key !== " " || !(target instanceof HTMLElement) || !["row", "gridcell", "rowheader"].includes(target.getAttribute("role") ?? "")) return;
+            const id = target.closest<HTMLElement>("[data-invoice-id]")?.dataset.invoiceId;
+            if (id) {
+              event.preventDefault();
+              event.stopPropagation();
+              selectRow(id);
+            }
+          }}>
+          <Table.Content aria-label={t("inv.all")} onRowAction={(id) => selectRow(String(id))}>
+            <Table.Header>
+              <Table.Column isRowHeader>{t("inv.client")}</Table.Column>
+              <Table.Column className="w-24 text-right sm:w-32">{t("inv.amount")}</Table.Column>
+              <Table.Column className="w-10 sm:w-12"><span className="sr-only">{t("inv.markPaid")}</span></Table.Column>
+            </Table.Header>
+            <Table.Body>
             {shown.map((inv) => {
               const status = invoiceStatus(inv, today);
               return (
-                <motion.li key={inv.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={cn("flex items-center gap-2 rounded-xl px-2 py-2 transition-colors", selected === inv.id ? "bg-accent/10" : "hover:bg-fill")}>
-                  <button type="button" onClick={() => onSelect(inv.id)} aria-current={selected === inv.id} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                    <span className="tabular grid h-10 w-14 shrink-0 place-items-center rounded-lg bg-fill text-[11px] font-semibold text-fg-muted">{inv.number.slice(-3)}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2"><span className="truncate text-sm font-medium">{inv.client}</span><StatusPill status={status} /></span>
-                      <span className="block truncate text-xs text-fg-subtle">{inv.number} · {dueLabel(inv, today)}</span>
-                    </span>
-                    <span className="tabular shrink-0 text-sm font-semibold">{money(inv.amount, inv.currency, inv.amount % 1 ? 2 : 0)}</span>
-                  </button>
-                  <motion.button type="button" whileTap={{ scale: 0.85 }} onClick={() => togglePaid(inv, today)} aria-label={`${inv.paidOn ? t("inv.markUnpaid") : t("inv.markPaid")} ${inv.number}`} title={inv.paidOn ? t("inv.markUnpaid") : t("inv.markPaid")} className={cn("grid size-8 shrink-0 place-items-center rounded-full transition-colors [&_svg]:size-5", inv.paidOn ? "text-success" : "text-fg-subtle hover:bg-fill hover:text-success")}>
-                    <CheckCircle />
-                  </motion.button>
-                </motion.li>
+                <Table.Row key={inv.id} id={inv.id} textValue={`${inv.client} ${inv.number}`} data-invoice-id={inv.id} data-current={selected === inv.id ? "true" : undefined} className="cursor-pointer">
+                  <Table.Cell>
+                    {selected === inv.id && <span className="sr-only">{t("inv.current")}. </span>}
+                    <span aria-current={selected === inv.id ? "true" : undefined} className="block truncate text-[13px] font-semibold" title={inv.client}>{inv.client}</span>
+                    <span className="tabular mt-0.5 block truncate text-[10px] text-fg-subtle" title={inv.number}>{inv.number}</span>
+                    <span className="mt-1 block"><StatusPill status={status} /></span>
+                    <span className="mt-1 block text-[10px] text-fg-subtle">{dueLabel(inv, today)}</span>
+                  </Table.Cell>
+                  <Table.Cell className="tabular wrap-anywhere text-right text-xs font-semibold sm:text-sm">{money(inv.amount, inv.currency, inv.amount % 1 ? 2 : 0)}</Table.Cell>
+                  <Table.Cell>
+                    <Button isIconOnly size="sm" variant="ghost" onPress={() => togglePaid(inv, today)} aria-label={`${t(inv.paidOn ? "inv.markUnpaid" : "inv.markPaid")} ${inv.number}`} className={cn("size-8 min-w-0 rounded-full", inv.paidOn ? "text-success" : "text-fg-subtle")}><CheckCircle /></Button>
+                  </Table.Cell>
+                </Table.Row>
               );
             })}
-          </AnimatePresence>
-        </ul>
+            </Table.Body>
+          </Table.Content>
+          </Table.ScrollContainer>
+        </Table>
       )}
     </Card>
   );
@@ -296,25 +350,25 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
         <div className="relative overflow-hidden rounded-2xl p-4 text-white" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${STATUS_COLOR[status]} 85%, black), color-mix(in oklab, var(--accent) 70%, black))` }}>
           <div aria-hidden className="absolute -right-6 -top-6 size-28 rounded-full bg-white/10" />
-          <p className="text-xs uppercase tracking-widest opacity-80">{invoice.number}</p>
+          <p className="truncate text-xs uppercase tracking-widest opacity-80" title={invoice.number}>{invoice.number}</p>
           <h2 className="truncate text-xl font-semibold">{invoice.client}</h2>
           <p className="tabular mt-2 text-3xl font-semibold tracking-tight">{money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0)}</p>
           <p className="mt-1 text-xs opacity-90">{dueLabel(invoice, today)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant={invoice.paidOn ? "glass" : "primary"} onClick={() => togglePaid(invoice, today)}><CheckCircle />{invoice.paidOn ? t("inv.markUnpaid") : t("inv.markPaid")}</Button>
+          <Button variant={invoice.paidOn ? "secondary" : "primary"} onPress={() => togglePaid(invoice, today)}><CheckCircle />{invoice.paidOn ? t("inv.markUnpaid") : t("inv.markPaid")}</Button>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("inv.number")}><Input value={number} onChange={(e) => setNumber(e.target.value)} onBlur={() => number !== invoice.number && updateInvoice(invoice.id, { number })} onKeyDown={blur} maxLength={50} /></Field>
           <Field label={t("inv.client")}><Input value={client} onChange={(e) => setClient(e.target.value)} onBlur={() => client !== invoice.client && updateInvoice(invoice.id, { client })} onKeyDown={blur} maxLength={200} /></Field>
           <Field label={t("inv.amount")}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => { const n = Number(amount.replace(",", ".")); if (n > 0) updateInvoice(invoice.id, { amount: n }); else setAmount(String(invoice.amount)); }} onKeyDown={blur} /></Field>
-          <Field label={t("inv.currency")}><Select value={invoice.currency} onChange={(e) => updateInvoice(invoice.id, { currency: e.target.value })}>{[...new Set([...CURRENCIES, invoice.currency])].map((c) => <option key={c}>{c}</option>)}</Select></Field>
+          <InvoiceSelect label={t("inv.currency")} value={invoice.currency} onChange={(currency) => updateInvoice(invoice.id, { currency })} options={[...new Set([...CURRENCIES, invoice.currency])]} />
           <Field label={t("inv.issued")}><Input type="date" value={invoice.issued} onChange={(e) => e.target.value && updateInvoice(invoice.id, { issued: e.target.value })} /></Field>
           <Field label={t("inv.due")}><Input type="date" value={invoice.due} min={invoice.issued} onChange={(e) => e.target.value && updateInvoice(invoice.id, { due: e.target.value })} /></Field>
           <Field label={t("inv.paidOn")}><Input type="date" value={invoice.paidOn ?? ""} onChange={(e) => setInvoicePaid(invoice.id, e.target.value || undefined)} /></Field>
         </div>
         <Field label={t("inv.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => description !== (invoice.description ?? "") && updateInvoice(invoice.id, { description })} rows={2} maxLength={2000} /></Field>
-        <div className="flex justify-end"><Button variant="ghost" className="text-danger" onClick={remove}><Trash />{t("inv.delete")}</Button></div>
+        <div className="flex justify-end"><Button variant="ghost" className="text-danger" onPress={remove}><Trash />{t("inv.delete")}</Button></div>
       </motion.div>
     </Card>
   );
@@ -322,6 +376,7 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
 
 export function InvoicesView() {
   const t = useT();
+  const locale = useLocale();
   const today = useToday();
   const invoices = useStore((s) => s.invoices);
   const budgetCurrency = useStore((s) => s.budget.currency);
@@ -337,7 +392,7 @@ export function InvoicesView() {
   const selected = invoices.find((i) => i.id === selectedId) ?? overdueInvoices(invoices, today)[0]?.invoice ?? [...invoices].sort((a, b) => b.issued.localeCompare(a.issued))[0];
   const select = (id: ID) => {
     setSelectedId(id);
-    if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => document.getElementById("inv-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => document.getElementById("inv-detail")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }));
   };
   const exportCsv = () => {
     const { csv, count } = invoicesCsv(invoices, year);
@@ -348,18 +403,18 @@ export function InvoicesView() {
     toast.success(t("inv.exported", { count: String(count) }));
   };
   return (
+    <I18nProvider locale={locale}>
+    <div className={INVOICE_THEME}>
     <Page
       title={t("nav.invoices")}
       subtitle={t("inv.subtitle")}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {currencies.length > 1 && (
-            <Select aria-label={t("inv.reportCurrency")} value={currency} onChange={(e) => setReportCurrency(e.target.value)} className="w-24">
-              {currencies.map((c) => <option key={c}>{c}</option>)}
-            </Select>
+            <InvoiceSelect hideLabel label={t("inv.reportCurrency")} value={currency} onChange={setReportCurrency} options={currencies} className="w-24" />
           )}
-          <Select aria-label={t("inv.year")} value={year} onChange={(e) => setYear(Number(e.target.value))} className="w-24">{years.map((y) => <option key={y} value={y}>{y}</option>)}</Select>
-          <Button variant="glass" onClick={exportCsv}><DownloadSimple />{t("inv.export")}</Button>
+          <InvoiceSelect hideLabel label={t("inv.year")} value={String(year)} onChange={(value) => setYear(Number(value))} options={years.map(String)} className="w-24" />
+          <Button variant="secondary" onPress={exportCsv}><DownloadSimple />{t("inv.export")}</Button>
         </div>
       }
     >
@@ -367,10 +422,12 @@ export function InvoicesView() {
       <Charts year={year} currency={currency} today={today} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />
-        <div id="inv-detail" className="lg:sticky lg:top-4 lg:self-start">
+        <div id="inv-detail" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
           {selected && <Detail key={selected.id} invoice={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}
         </div>
       </div>
     </Page>
+    </div>
+    </I18nProvider>
   );
 }

@@ -1,0 +1,72 @@
+/* Apple-style HeroUI pilot. Reuse Ink & Paper, including every user accent. */
+.invoice-theme {
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --surface: var(--bg-elevated);
+  --surface-foreground: var(--fg);
+  --surface-secondary: var(--glass-soft);
+  --surface-secondary-foreground: var(--fg);
+  --surface-tertiary: var(--fill-strong);
+  --surface-tertiary-foreground: var(--fg);
+  --overlay: var(--bg-elevated);
+  --overlay-foreground: var(--fg);
+  --muted: var(--fg-muted);
+  --border: var(--hairline);
+  --separator: var(--hairline);
+  --separator-tertiary: var(--hairline);
+  --default: var(--fill);
+  --default-foreground: var(--fg);
+  --default-hover: var(--fill-strong);
+  --field-background: var(--bg-elevated);
+  --field-foreground: var(--fg);
+  --field-placeholder: var(--fg-subtle);
+  --field-border: var(--hairline-strong);
+  --field-border-hover: var(--fg-subtle);
+  --field-border-focus: var(--accent);
+  --field-focus: var(--bg-elevated);
+  --field-hover: var(--glass-soft);
+  --field-border-width: 1px;
+  --field-shadow: 0 1px 2px rgb(0 0 0 / 0.025);
+  --accent-foreground: var(--accent-fg);
+  --accent-hover: color-mix(in oklch, var(--accent) 90%, var(--fg));
+  --accent-soft-foreground: var(--accent-text);
+  --focus: var(--accent);
+  --radius: 0.75rem;
+  --field-radius: 0.75rem;
+  --overlay-shadow: var(--shadow-float);
+  --surface-shadow: var(--shadow-glass);
+  --segment: var(--bg-elevated);
+  --segment-foreground: var(--fg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
+}
+
+.invoice-theme .workspace-card { border-radius: 20px; }
+.invoice-theme :is(.input, .textarea, .select__trigger, .combo-box__input-group) { width: 100%; min-width: 0; }
+.invoice-theme .label { font-size: 12px; font-weight: 500; color: var(--fg-muted); }
+.invoice-theme .button { font-weight: 550; letter-spacing: -0.01em; }
+.invoice-theme .button svg { width: 18px; height: 18px; flex-shrink: 0; }
+.invoice-theme .modal__dialog { width: min(100%, 38rem); border: 1px solid var(--hairline); border-radius: 24px; background: var(--bg-elevated); }
+.invoice-theme .modal__body { padding-block: 8px; }
+.invoice-theme .table__content { table-layout: fixed; width: 100%; }
+.invoice-theme .table__column { font-size: 11px; font-weight: 500; color: var(--fg-subtle); }
+.invoice-theme :is(.table__cell, .table__column) { padding-inline: 10px; }
+.invoice-theme .table__row[data-current="true"] .table__cell { background: var(--accent-soft); }
+.invoice-theme .table__row[data-focus-visible="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.invoice-theme .invoice-segments { display: flex; flex-flow: row nowrap; gap: 2px; max-width: 100%; overflow-x: auto; padding: 3px; border: 1px solid var(--hairline); border-radius: 11px; background: var(--fill); }
+.invoice-theme .invoice-segments .radio { flex: 1 0 auto; min-width: max-content; align-items: stretch; }
+.invoice-theme .invoice-segments .radio__content { display: flex; justify-content: center; min-height: 30px; padding: 5px 10px; border-radius: 8px; white-space: nowrap; }
+.invoice-theme .invoice-segments .radio[data-selected="true"] .radio__content { background: var(--bg-elevated); box-shadow: var(--shadow-pill); }
+.invoice-theme .invoice-segments .radio__content[data-focus-visible="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.invoice-theme .invoice-segments .label { color: inherit; }
+
+@media (max-width: 479px) {
+  .invoice-theme .invoice-segments { width: 100%; }
+  .invoice-theme .invoice-segments .radio__content { padding-inline: 7px; }
+  .invoice-theme :is(.table__cell, .table__column) { padding-inline: 5px; }
+  .invoice-theme .modal__dialog { border-radius: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invoice-theme, .invoice-theme *, .invoice-theme *::before, .invoice-theme *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
