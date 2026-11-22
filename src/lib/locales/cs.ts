@@ -1539,6 +1539,7 @@ export const cs: Record<MessageKey, string> = {
   "jobs.noColumn": "Bez popisu",
   "jobs.preview": "{count} připraveno · {duplicates} duplicit · {invalid} chybných řádků",
   "jobs.previewLimit": "Zobrazeno prvních 20 připravených záznamů. Import zahrne všechny připravené záznamy.",
+  "jobs.csvMalformed": "Neuzavřené uvozovky v CSV skrývají další řádky. Před importem je uzavři; žádné záznamy se nepřidají.",
   "jobs.importCommit": "Importovat připravené záznamy",
   "jobs.capacity": "Import překračuje limit 5 000 záznamů na zakázku.",
   "jobs.addChange": "Navrhnout vícepráci",

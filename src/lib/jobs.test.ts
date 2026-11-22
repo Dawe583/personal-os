@@ -39,14 +39,19 @@ describe("job budget", () => {
 });
 
 describe("job work import", () => {
+  it("uses the header dialect even when semicolon notes contain many commas", () => {
+    const preview = previewJobWork("date;minutes;note\n2026-11-02;60;One, two, three, four, five", { date: 0, minutes: 1, note: 2 }, []);
+    expect(preview.entries).toEqual([{ date: "2026-11-02", minutes: 60, note: "One, two, three, four, five" }]);
+  });
+  it("blocks all work on unterminated quotes but accepts escaped and multiline notes", () => {
+    const mapping = { date: 0, minutes: 1, note: 2 };
+    expect(previewJobWork('date,minutes,note\n2026-11-02,60,"Open\n2026-11-03,120,Lost', mapping, [])).toMatchObject({ entries: [], malformed: true });
+    expect(previewJobWork('date,minutes,note\n2026-11-02,60,"One\n""two"""', mapping, []).entries[0].note).toBe('One\n"two"');
+  });
   it("does not reimport spreadsheet-safe exported work as extra billable time", () => {
     const j = job();
     j.work = ["-Design", "=HYPERLINK(1)", "+Build", "@Review"].map((note, i) => ({ id: `work-${i}`, date: "2026-11-02", minutes: 60, note, costRateMinor: 65000 }));
     expect(previewJobWork(jobWorkCsv(j), { date: 0, minutes: 1, note: 2 }, j.work)).toMatchObject({ entries: [], duplicates: 4 });
-  });
-  it("uses the header dialect even when semicolon notes contain many commas", () => {
-    const preview = previewJobWork("date;minutes;note\n2026-11-02;60;One, two, three, four, five", { date: 0, minutes: 1, note: 2 }, []);
-    expect(preview.entries).toEqual([{ date: "2026-11-02", minutes: 60, note: "One, two, three, four, five" }]);
   });
   it("maps columns, skips duplicates, validates dates and limits, and rechecks existing work", () => {
     const csv = 'description;day;duration\n"Build; header";2026-11-02;120\n"Build; header";2026-11-02;120\nbad;2026-02-30;60\nlong;2026-11-02;1441\nmissing;2026-11-02;\n';

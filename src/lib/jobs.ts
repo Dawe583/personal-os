@@ -93,14 +93,29 @@ export type WorkMapping = { date: number; minutes: number; note: number };
 // safety marker as equivalent for deduplication, without changing imported notes.
 const workKey = (w: Pick<JobWork, "date" | "minutes" | "note">) => JSON.stringify([w.date, w.minutes, w.note.trim().replace(/^'(?=[=+\-@\t\r])/, "")]);
 
-/** Preview and re-check at commit time: same-file and already-booked duplicates are skipped. */
-/** Choose the dialect from the header, not punctuation in notes. */
-export function parseJobWorkCsv(csv: string): string[][] {
-  return parseCsv(csv, detectDelimiter(csv.split(/\r?\n/, 1)[0]));
+/** Header determines the dialect; commas in free-form notes are not column separators. */
+export function parseJobWorkCsv(csv: string): string[][] | undefined {
+  const delimiter = detectDelimiter(csv.split(/\r?\n/, 1)[0]);
+  const source = csv.replace(/^\ufeff/, "");
+  let quoted = false;
+  let fieldStart = true;
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (quoted) {
+      if (c === '"' && source[i + 1] === '"') i++;
+      else if (c === '"') quoted = false;
+    } else if (c === '"' && fieldStart) {
+      quoted = true;
+      fieldStart = false;
+    } else fieldStart = c === delimiter || c === "\r" || c === "\n";
+  }
+  return quoted ? undefined : parseCsv(csv, delimiter);
 }
 
+/** Preview and re-check at commit time: same-file and already-booked duplicates are skipped. */
 export function previewJobWork(csv: string, mapping: WorkMapping, existing: JobWork[]) {
   const rows = parseJobWorkCsv(csv);
+  if (!rows) return { entries: [], invalid: 0, duplicates: 0, malformed: true };
   const seen = new Set(existing.map(workKey));
   const entries: Omit<JobWork, "id" | "costRateMinor">[] = [];
   let invalid = 0;

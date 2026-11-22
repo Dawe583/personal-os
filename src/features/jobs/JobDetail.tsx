@@ -90,6 +90,7 @@ function WorkImport({ job }: { job: Job }) {
     <div className="mt-4 space-y-4"><p className="text-xs leading-relaxed text-fg-muted">{t("jobs.importHint")}</p>
       <Input aria-label={t("jobs.import")} type="file" accept=".csv,text/csv" onChange={async (e) => { const file = e.target.files?.[0]; if (file && file.size <= 1000000) changeCsv(await file.text()); else if (file) toast.error(t("jobs.csvLimit")); e.target.value = ""; }} />
       <Field label={t("jobs.csv")}><TextArea rows={4} maxLength={1000000} value={csv} onChange={(e) => changeCsv(e.target.value)} placeholder={'date,minutes,note\n2026-11-01,60,Design'} /></Field>
+      {preview.malformed && <p role="alert" className="text-xs text-danger">{t("jobs.csvMalformed")}</p>}
       {header.length > 0 && <>
         <div className="grid gap-3 sm:grid-cols-3">{(["date", "minutes", "note"] as const).map((field) => <AppleSelect key={field} label={t(`jobs.${field}`)} options={field === "note" ? [`-1: ${t("jobs.noColumn")}`, ...options] : options} value={options[mapping[field]] ?? (field === "note" ? `-1: ${t("jobs.noColumn")}` : options[0])} onChange={(value) => setMapping({ ...mapping, [field]: Number(value.split(":")[0]) })} />)}</div>
         <p role="status" className="text-xs text-fg-muted">{t("jobs.preview", { count: preview.entries.length, duplicates: preview.duplicates, invalid: preview.invalid })}</p>
