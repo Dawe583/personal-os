@@ -70,7 +70,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
   });
 }
 
-test("starts a launch from a cold offline job link and consumes cancelled entry requests", async ({ page, context }) => {
+for (const offline of [false, true]) test(`repeats job entries and consumes cancelled requests ${offline ? "offline" : "online"}`, async ({ page, context }) => {
   await page.goto("/jobs");
   await page.getByRole("button", { name: "Start empty", exact: true }).click();
   await page.getByRole("button", { name: "New job", exact: true }).click();
@@ -81,9 +81,11 @@ test("starts a launch from a cold offline job link and consumes cancelled entry 
   await job.getByLabel("Planned hours", { exact: true }).fill("50");
   await job.getByLabel("Included scope and revisions", { exact: true }).fill("PRIVATE scope");
   await job.getByRole("button", { name: "Create job", exact: true }).click();
-  await page.waitForFunction(async () => { await navigator.serviceWorker.ready; return !!navigator.serviceWorker.controller; });
-  await context.setOffline(true);
-  await page.reload();
+  if (offline) {
+    await page.waitForFunction(async () => { await navigator.serviceWorker.ready; return !!navigator.serviceWorker.controller; });
+    await context.setOffline(true);
+    await page.reload();
+  }
   await page.getByRole("link", { name: "New launch", exact: true }).click();
   const launch = page.getByRole("dialog", { name: "New launch" });
   await expect(launch.getByLabel("Launch name", { exact: true })).toHaveValue("Linked release");
@@ -93,8 +95,11 @@ test("starts a launch from a cold offline job link and consumes cancelled entry 
   await page.getByRole("button", { name: "New launch", exact: true }).click();
   await expect(launch.getByLabel("Launch name", { exact: true })).toHaveValue("");
   await expect(launch.getByRole("combobox", { name: "Client", exact: true })).toHaveValue("");
-  await launch.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.goto("/jobs");
+  await launch.getByLabel("Launch name", { exact: true }).fill("Standalone release");
+  await launch.getByRole("combobox", { name: "Client", exact: true }).fill("Independent client");
+  await launch.getByRole("button", { name: "Start checks" }).click();
+  await expect(page.getByRole("heading", { name: "Standalone release", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Jobs", exact: true }).click();
   await page.getByTestId("jobs-list").getByRole("link").filter({ hasText: "Linked release" }).click();
   await page.getByRole("link", { name: "New launch", exact: true }).click();
   await expect(launch.getByLabel("Launch name", { exact: true })).toHaveValue("Linked release");
@@ -108,4 +113,8 @@ test("starts a launch from a cold offline job link and consumes cancelled entry 
   await cold.goto(runUrl);
   await expect(cold.getByTestId("launch-handover")).toContainText("4 checks block handover");
   await cold.close();
+  await page.getByRole("link", { name: "Open job", exact: true }).click();
+  await page.getByRole("link", { name: "New launch", exact: true }).click();
+  await expect(launch.getByLabel("Launch name", { exact: true })).toHaveValue("Linked release");
+  await launch.getByRole("button", { name: "Cancel", exact: true }).click();
 });
