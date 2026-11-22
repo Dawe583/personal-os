@@ -420,13 +420,13 @@ export function InvoicesView() {
     >
       <Overview year={year} currency={currency} today={today} />
       <div className="flex flex-col">
-      <div className="order-1 lg:order-0"><Charts year={year} currency={currency} today={today} /></div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />
-        <div id="inv-detail" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
-          {selected && <Detail key={selected.id} invoice={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}
+        <div className="order-1 lg:order-0"><Charts year={year} currency={currency} today={today} /></div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+          <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />
+          <div id="inv-detail" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+            {selected && <Detail key={selected.id} invoice={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}
+          </div>
         </div>
-      </div>
       </div>
     </Page>
     </div>

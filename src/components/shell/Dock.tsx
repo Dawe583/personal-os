@@ -69,21 +69,21 @@ export function Dock() {
           {groups.map((group) => <section key={group.label}>
             <h3 className="mb-2.5 text-[11px] font-semibold tracking-[0.08em] text-fg-subtle uppercase">{group.label}</h3>
             <div className="grid grid-cols-4 gap-1.5">
-          {group.items.map((n) => {
-            const active = isActive(pathname, n.href);
-            return (
-              <ShellLink
-                key={n.href}
-                href={n.href}
-                onClick={() => setMore(false)}
-                aria-current={active ? "page" : undefined}
-                className={cn("flex min-w-0 flex-col items-center gap-2 rounded-2xl px-1 py-2.5 text-center text-[11px] leading-snug font-medium transition-[background,transform] hover:bg-fill active:scale-95", active ? "bg-accent-soft text-accent-text" : "text-fg")}
-              >
-                <span data-module-tone={n.tone} className="module-tile grid size-11 place-items-center rounded-[14px]"><n.icon aria-hidden weight={active ? "fill" : "duotone"} className="size-6" /></span>
-                {t(n.label)}
-              </ShellLink>
-            );
-          })}
+              {group.items.map((n) => {
+                const active = isActive(pathname, n.href);
+                return (
+                  <ShellLink
+                    key={n.href}
+                    href={n.href}
+                    onClick={() => setMore(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={cn("flex min-w-0 flex-col items-center gap-2 rounded-2xl px-1 py-2.5 text-center text-[11px] leading-snug font-medium transition-[background,transform] hover:bg-fill active:scale-95", active ? "bg-accent-soft text-accent-text" : "text-fg")}
+                  >
+                    <span data-module-tone={n.tone} className="module-tile grid size-11 place-items-center rounded-[14px]"><n.icon aria-hidden weight={active ? "fill" : "duotone"} className="size-6" /></span>
+                    {t(n.label)}
+                  </ShellLink>
+                );
+              })}
             </div>
           </section>)}
           <ShellLink href={SETTINGS_NAV.href} onClick={() => setMore(false)} className="flex min-h-11 items-center gap-3 rounded-xl bg-fill px-3 text-sm font-medium"><SETTINGS_NAV.icon aria-hidden weight="duotone" className="size-5 text-fg-muted" />{t(SETTINGS_NAV.label)}</ShellLink>
