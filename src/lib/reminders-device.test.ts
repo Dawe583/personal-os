@@ -122,7 +122,7 @@ describe("device reminders", () => {
   });
 
   it("leaves timed tasks on-device while the push pilot owns daily delivery", async () => {
-    const ownsDaily = vi.spyOn(push, "pushOwnsDaily").mockReturnValue(true);
+    const ownsDaily = vi.spyOn(push, "pushOwnsDaily").mockResolvedValue(true);
     saveReminderPreferences({ enabled: true });
     workspace.tasks.push({ id: "m", title: "Meeting", status: "todo", due: "2026-02-02", order: 1, time: "09:30" } as never);
     try {
@@ -131,12 +131,21 @@ describe("device reminders", () => {
         tag: "personal-os-task:m@2026-02-02T09:30",
       }));
       expect(JSON.parse(storage.get(REMINDERS_KEY)!)).not.toHaveProperty("lastNotified");
-      ownsDaily.mockReturnValue(false);
+      ownsDaily.mockResolvedValue(false);
       await checkDailyReminder();
       expect(showNotification).toHaveBeenLastCalledWith("Reminders", expect.objectContaining({ tag: "personal-os-daily" }));
     } finally {
       workspace.tasks.pop();
       ownsDaily.mockRestore();
     }
+  });
+
+  it("does not repeat a daily push on the day the user opts out", async () => {
+    saveReminderPreferences({ enabled: true });
+    const match = vi.fn(async () => new Response(String(Date.now())));
+    vi.stubGlobal("caches", { match });
+    await checkDailyReminder();
+    expect(match).toHaveBeenCalledWith("/daily-push-receipt", { cacheName: "pos-reminder-receipts" });
+    expect(showNotification).not.toHaveBeenCalled();
   });
 });

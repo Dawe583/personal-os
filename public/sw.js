@@ -11,12 +11,19 @@ self.addEventListener("push", (event) => {
   try { data = event.data?.json(); } catch { return; }
   if (data?.type !== "daily") return;
   const cs = self.navigator.language?.toLowerCase().startsWith("cs");
-  event.waitUntil(self.registration.showNotification("Personal OS", {
-    body: cs ? "Otevřete Personal OS a zkontrolujte dnešní plán." : "Open Personal OS to check today's plan.",
-    tag: "personal-os-daily",
-    icon: "/icons/icon-192.png",
-    data: { url: "/" },
-  }));
+  const show = async () => {
+    await self.registration.showNotification("Personal OS", {
+      body: cs ? "Otevřete Personal OS a zkontrolujte dnešní plán." : "Open Personal OS to check today's plan.",
+      tag: "personal-os-daily",
+      icon: "/icons/icon-192.png",
+      data: { url: "/" },
+    });
+    try {
+      const receipts = await caches.open("pos-reminder-receipts");
+      await receipts.put("/daily-push-receipt", new Response(String(Date.now())));
+    } catch { /* The OS notification was already shown. */ }
+  };
+  event.waitUntil(self.navigator.locks ? self.navigator.locks.request("personal-os:reminders:v1", show) : show());
 });
 
 self.addEventListener("notificationclick", (event) => {

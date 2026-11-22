@@ -5,7 +5,7 @@ import { Button, Input } from "@/components/ui/primitives";
 import { useT } from "@/lib/i18n";
 import { useReminders } from "@/lib/reminders-device";
 import { useSync } from "@/lib/sync/client";
-import { parsePushState, pushSnapshot, pushSupported, savePushFromClick, stopPush, subscribePushState } from "@/lib/web-push/device";
+import { parsePushState, pushSnapshot, pushSupported, pushWorkerReady, savePushFromClick, stopPush, subscribePushState } from "@/lib/web-push/device";
 
 export function WebPushSettings({ onPermissionChange }: { onPermissionChange: (permission: NotificationPermission) => void }) {
   const t = useT();
@@ -23,8 +23,23 @@ export function WebPushSettings({ onPermissionChange }: { onPermissionChange: (p
   useEffect(() => {
     if (!supported) return;
     let mounted = true;
-    void navigator.serviceWorker.ready.then((worker) => { if (mounted) setRegistration(worker); });
-    return () => { mounted = false; };
+    let active: ServiceWorker | null = null;
+    const refresh = () => {
+      void navigator.serviceWorker.ready.then((worker) => {
+        if (!mounted) return;
+        active?.removeEventListener("statechange", refresh);
+        active = worker.active;
+        if (active?.state === "activating") active.addEventListener("statechange", refresh);
+        setRegistration(pushWorkerReady(worker) ? worker : null);
+      });
+    };
+    refresh();
+    navigator.serviceWorker.addEventListener("controllerchange", refresh);
+    return () => {
+      mounted = false;
+      active?.removeEventListener("statechange", refresh);
+      navigator.serviceWorker.removeEventListener("controllerchange", refresh);
+    };
   }, [supported]);
 
   useEffect(() => {
@@ -72,6 +87,7 @@ export function WebPushSettings({ onPermissionChange }: { onPermissionChange: (p
             {t(saved ? "reminders.pushSave" : "reminders.pushEnable")}
           </Button>
         </div>}
+      {supported && signedIn && !registration && <p className="mt-2 text-[13px] text-fg-muted">{t("reminders.pushWorkerWaiting")}</p>}
       {saved && <Button type="button" variant="ghost" className="mt-2" disabled={busy} onClick={disable}>{t("reminders.pushDisable")}</Button>}
       {(message || savedStatus) && <p role="status" className="mt-2 text-[13px] text-fg-muted">{t(message ?? savedStatus!)}</p>}
     </section>

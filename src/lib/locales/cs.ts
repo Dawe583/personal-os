@@ -771,6 +771,7 @@ export const cs: Record<MessageKey, string> = {
   "reminders.pushHint": "Volitelný pilot. Obecné oznámení nahradí místní denní souhrn v otevřené i zavřené aplikaci, i když není co připomenout. Server dostane jen odběr prohlížeče a čas s časovým pásmem a přiřadí je k účtu. Pilot neodesílá data pracovního prostoru. Doručení není zaručeno.",
   "reminders.pushUnsupported": "Tento prohlížeč pilot nepodporuje. Na iPhonu nebo iPadu přidejte Personal OS na plochu a spusťte ho odtud.",
   "reminders.pushSignIn": "Přihlaste se v části Synchronizace mezi zařízeními. Synchronizaci pracovního prostoru zapínat nemusíte.",
+  "reminders.pushWorkerWaiting": "Čeká se na aktualizaci aplikace. Pokud se nic nemění, zavřete všechny karty Personal OS a otevřete aplikaci znovu.",
   "reminders.pushTime": "Čas push připomínky",
   "reminders.pushEnable": "Zapnout na tomto zařízení",
   "reminders.pushSave": "Uložit nebo obnovit",

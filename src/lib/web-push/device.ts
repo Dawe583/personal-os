@@ -1,6 +1,6 @@
 "use client";
 
-import { isClockTime } from "@/lib/dates";
+import { dayKey, isClockTime } from "@/lib/dates";
 import { supabase, syncConfigured } from "@/lib/sync/supabase";
 
 const vapidKey = process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_KEY ?? "";
@@ -58,10 +58,32 @@ function save(state: PushState | null) {
   window.dispatchEvent(new Event(CHANGE));
 }
 
-export function pushOwnsDaily(now: number): boolean {
+export function pushWorkerReady(registration: ServiceWorkerRegistration) {
+  return !!registration.active && registration.active.state === "activated"
+    && new URL(registration.active.scriptURL).searchParams.get("build") === process.env.NEXT_PUBLIC_SW_BUILD;
+}
+
+export async function pushOwnsDaily(now: number): Promise<boolean> {
   if (!pushConfigured) return false;
   const state = parsePushState(pushSnapshot());
-  return !!state && !state.unsubscribed && now >= state.startsAt && now < state.expiresAt;
+  if (!state || state.unsubscribed || now < state.startsAt || now >= state.expiresAt) return false;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return (await registration?.pushManager.getSubscription())?.endpoint === state.endpoint;
+  } catch {
+    return false;
+  }
+}
+
+export async function pushDeliveredToday(today: string) {
+  try {
+    const receipt = await caches.match("/daily-push-receipt", { cacheName: "pos-reminder-receipts" });
+    if (!receipt) return false;
+    const deliveredAt = Number(await receipt.text());
+    return Number.isFinite(deliveredAt) && dayKey(new Date(deliveredAt)) === today;
+  } catch {
+    return false;
+  }
 }
 
 async function api(method: "PUT" | "DELETE", body: object) {
@@ -79,7 +101,7 @@ function lock<T>(task: () => Promise<T>): Promise<T> {
 }
 
 export function savePushFromClick(registration: ServiceWorkerRegistration, time: string): Promise<void> {
-  if (!pushConfigured || !pushSupported() || !isClockTime(time)) return Promise.reject(new Error("Push unavailable"));
+  if (!pushConfigured || !pushSupported() || !pushWorkerReady(registration) || !isClockTime(time)) return Promise.reject(new Error("Push unavailable"));
   if (parsePushState(pushSnapshot())?.status === "stopping") return Promise.reject(new Error("Push removal pending"));
 
   // Safari requires subscribe() in the click handler, before any awaited work.

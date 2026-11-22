@@ -19,6 +19,7 @@ beforeEach(async () => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_WEB_PUSH_VAPID_KEY", "a".repeat(87));
   vi.stubEnv("NEXT_PUBLIC_DISABLE_SW", "");
+  vi.stubEnv("NEXT_PUBLIC_SW_BUILD", "push-build");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-03-02T12:00:00Z"));
   const events = new EventTarget();
@@ -32,7 +33,10 @@ beforeEach(async () => {
   unsubscribe = vi.fn(async () => true);
   const subscription = { endpoint, toJSON: () => ({ endpoint, keys, expirationTime: 24 }), unsubscribe };
   subscribe = vi.fn(async () => subscription);
-  registration = { active: {}, pushManager: { subscribe, getSubscription: async () => subscription } } as unknown as ServiceWorkerRegistration;
+  registration = {
+    active: { scriptURL: "https://personal.example/sw.js?build=push-build", state: "activated" },
+    pushManager: { subscribe, getSubscription: async () => subscription },
+  } as unknown as ServiceWorkerRegistration;
   vi.stubGlobal("navigator", {
     serviceWorker: { getRegistration: async () => registration },
     locks: { request: (_key: string, callback: () => Promise<unknown>) => callback() },
@@ -57,7 +61,7 @@ describe("closed-app reminder consent", () => {
   const saveSchedule = () => device.savePushFromClick(registration, "08:30");
 
   it("makes no subscription or server request by default", async () => {
-    expect(device.pushOwnsDaily(Date.now())).toBe(false);
+    expect(await device.pushOwnsDaily(Date.now())).toBe(false);
     expect(await device.stopPush()).toBe(true);
     expect(subscribe).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
@@ -72,9 +76,18 @@ describe("closed-app reminder consent", () => {
     expect(JSON.parse(request.body)).toEqual({
       subscription: { endpoint, keys }, time: "08:30", zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
-    expect(device.pushOwnsDaily(Date.now())).toBe(false);
-    expect(device.pushOwnsDaily(Date.parse(startsAt))).toBe(true);
-    expect(device.pushOwnsDaily(Date.parse(expiresAt))).toBe(false);
+    expect(await device.pushOwnsDaily(Date.now())).toBe(false);
+    expect(await device.pushOwnsDaily(Date.parse(startsAt))).toBe(true);
+    expect(await device.pushOwnsDaily(Date.parse(expiresAt))).toBe(false);
+    vi.spyOn(registration.pushManager, "getSubscription").mockResolvedValue(null);
+    expect(await device.pushOwnsDaily(Date.parse(startsAt))).toBe(false);
+  });
+
+  it("does not enroll using a worker from an older release", async () => {
+    const oldRegistration = { active: { scriptURL: "https://personal.example/sw.js?build=old", state: "activated" } };
+    await expect(device.savePushFromClick(oldRegistration as ServiceWorkerRegistration, "08:30")).rejects.toThrow();
+    expect(subscribe).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("keeps an uncertain enrollment until the server explicitly confirms removal", async () => {
@@ -86,7 +99,7 @@ describe("closed-app reminder consent", () => {
     expect(await device.stopPush()).toBe(false);
     expect(unsubscribe).toHaveBeenCalledOnce();
     expect(device.parsePushState(device.pushSnapshot())).toMatchObject({ status: "stopping", unsubscribed: true });
-    expect(device.pushOwnsDaily(Date.parse(startsAt))).toBe(false);
+    expect(await device.pushOwnsDaily(Date.parse(startsAt))).toBe(false);
 
     fetcher.mockResolvedValueOnce(new Response(null, { status: 204 }));
     expect(await device.stopPush()).toBe(true);

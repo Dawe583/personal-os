@@ -769,6 +769,7 @@ export const en = {
   "reminders.pushHint": "Optional pilot. A generic notification replaces the on-device daily summary, whether the app is open or closed, even when nothing is due. Only the browser subscription and reminder time with its time zone are sent and associated with your account. The pilot doesn't send workspace data. Delivery is not guaranteed.",
   "reminders.pushUnsupported": "This browser doesn't support the pilot. On iPhone or iPad, install Personal OS on the Home Screen and open it from there.",
   "reminders.pushSignIn": "Sign in under Sync between devices. You don't need to enable workspace sync.",
+  "reminders.pushWorkerWaiting": "Waiting for the app update. If this persists, close all Personal OS tabs and reopen it.",
   "reminders.pushTime": "Push reminder time",
   "reminders.pushEnable": "Enable on this device",
   "reminders.pushSave": "Save or renew",
