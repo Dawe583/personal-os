@@ -11,7 +11,7 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **Notes** | Markdown notes, tags, `[[wiki links]]` with autocomplete and backlinks, templates (daily note, meeting note, project brief, trade journal), web bookmarks, diacritics-insensitive full-text search, export of a note as a `.md` file. |
 | **Habits & Goals** | Weekly check-ins, current and best streaks, 30-day completion and trend, a 12-week activity heatmap, 15-week history per habit, measurable goals with one-click milestones, weekly review numbers. |
 | **Journal** | Daily entries, mood, streak, past entries and search. |
-| **Health** | Sleep, weight and workout logs, goals and trends. |
+| **Health** | Sleep, weight and workout logs, goals and trends. [Apple Health ZIP/XML import](docs/apple-health-import.md) with a preview and duplicate protection. |
 | **Learning** | Track books and articles and review flashcards on a spaced schedule. |
 | **People** | Contacts with birthdays, reach-out reminders and an interaction timeline. |
 | **Documents** | Track expiry and renewal dates, with local reminders before deadlines. |
