@@ -75,7 +75,7 @@ export function HealthImportView() {
               <span className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-accent/10 text-accent-text"><UploadSimple className="size-7" /></span>
               <h2 className="text-base font-semibold tracking-tight">{t("healthImport.chooseTitle")}</h2>
               <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-fg-muted">{t("healthImport.fileHint")}</p>
-              <input ref={input} type="file" accept=".zip,.xml,application/zip,application/xml,text/xml" aria-label={t("healthImport.choose")} className="sr-only" tabIndex={-1}
+              <input ref={input} type="file" accept=".zip,.xml,application/zip,application/xml,text/xml" aria-label={t("healthImport.choose")} aria-hidden="true" className="sr-only" tabIndex={-1}
                 onChange={(e) => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (file) read(file); }} />
               <Button variant="primary" className="mt-5" onPress={() => input.current?.click()} isDisabled={progress !== null}><UploadSimple />{t("healthImport.choose")}</Button>
               <p className="mt-3 text-xs text-fg-subtle">{t("healthImport.limits")}</p>

@@ -17,6 +17,7 @@ test("previews a ZIP, protects manual data, filters dates, persists and prevents
   await page.getByLabel("Weight in kilograms").fill("75");
   await page.getByLabel("Weight in kilograms").press("Enter");
   await page.getByRole("link", { name: "Import health data" }).click();
+  await expect(page.getByRole("button", { name: "Choose health export", exact: true })).toHaveCount(1);
   await page.getByLabel("Choose health export", { exact: true }).setInputFiles(exported);
   const preview = page.getByTestId("health-import-preview");
   await expect(preview).toBeVisible();
@@ -28,10 +29,10 @@ test("previews a ZIP, protects manual data, filters dates, persists and prevents
   expect(controlSize?.width).toBeLessThanOrEqual(28);
   expect(controlSize?.height).toBeLessThanOrEqual(28);
   await page.getByLabel("From", { exact: true }).fill("2026-11-22");
-  await expect(preview).toContainText("1 days to save");
-  await expect(preview).toContainText("1 unchanged or skipped");
+  await expect(preview).toContainText("Days to save: 1");
+  await expect(preview).toContainText("Unchanged or skipped: 1");
   await page.getByRole("button", { name: "Import selected data" }).click();
-  await expect(page.getByTestId("health-import-result")).toContainText("Saved 1 days");
+  await expect(page.getByTestId("health-import-result")).toContainText("Days saved: 1");
   await page.getByRole("link", { name: "View health overview" }).click();
   await expect(page.getByLabel("Weight in kilograms")).toHaveValue("75");
   await expect(page.getByLabel("Hours slept")).toHaveValue("8");
@@ -46,7 +47,7 @@ test("previews a ZIP, protects manual data, filters dates, persists and prevents
   await page.getByText("Replace existing sleep and weight", { exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "Replace existing sleep and weight" })).toBeChecked();
   await page.getByRole("button", { name: "Import selected data" }).click();
-  await expect(page.getByTestId("health-import-result")).toContainText("0 workouts");
+  await expect(page.getByTestId("health-import-result")).toContainText("Workouts: 0");
   await page.getByRole("link", { name: "View health overview" }).click();
   await expect(page.getByLabel("Weight in kilograms")).toHaveValue("80");
   await expect(page.getByTestId("health-workouts").getByRole("listitem")).toHaveCount(1);
