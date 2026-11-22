@@ -96,7 +96,7 @@ describe("local cashflow", () => {
     expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...data, cashflow: [{ ...plan(), months: 99 }] } }))).toThrow();
     const legacy = { ...data } as Partial<typeof data>;
     delete legacy.cashflow;
-    expect(parseBackup(JSON.stringify({ ...backup, version: 14, data: legacy })).data.cashflow).toEqual([]);
+    for (const version of [14, 15]) expect(parseBackup(JSON.stringify({ ...backup, version, data: legacy })).data.cashflow).toEqual([]);
   });
 
   it("records later actual receipts once, excluding payments already in the opening balance", () => {
@@ -148,5 +148,13 @@ describe("local cashflow", () => {
     expect(upcomingReserveBreach(f, p, "2026-02-05")).toBe("2026-02-05");
     expect(upcomingReserveBreach(f, p, "2026-02-15")).toBe("2026-04-02");
     expect(upcomingReserveBreach(f, p, "2026-05-01")).toBeUndefined();
+  });
+
+  it("does not treat projected unpaid receipts as cash already received in Today warnings", () => {
+    const data = { ...emptyData(), invoices: [invoice({ amount: 1500 })], budget: { ...emptyData().budget, subscriptions: [sub({ amount: 1000, next: "2026-02-02" })] } };
+    const p = plan();
+    expect(upcomingReserveBreach(forecastCashflow(data, p), p, "2026-02-15")).toBe("2026-02-15");
+    const funded = { ...p, balanceMinor: 300000 };
+    expect(upcomingReserveBreach(forecastCashflow(data, funded), funded, "2026-02-15")).toBe("2026-04-02");
   });
 });

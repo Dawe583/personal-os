@@ -149,7 +149,11 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
 /** Ignore recovered historical breaches; warn about the current or next shortfall. */
 export function upcomingReserveBreach(forecast: ReturnType<typeof forecastCashflow>, plan: CashflowPlan, today: string) {
   if (today > forecast.end) return undefined;
-  const balance = forecast.dailyBalances.filter((d) => d.date <= today).at(-1)?.balance ?? plan.balanceMinor;
+  // A projected receipt in a saved outlook is not evidence of cash received.
+  // Only paid invoices can carry past income into Today's reserve estimate.
+  const unpaid = new Set(forecast.invoiceRisks.map(({ invoice }) => invoice.id));
+  const unrealized = forecast.events.filter((e) => e.date <= today && (e.source === "job" || e.source === "offer" || (e.source === "invoice" && unpaid.has(e.id)))).reduce((sum, e) => sum + e.amountMinor, 0);
+  const balance = (forecast.dailyBalances.filter((d) => d.date <= today).at(-1)?.balance ?? plan.balanceMinor) - unrealized;
   if (balance < plan.reserveMinor) return today;
-  return forecast.dailyBalances.find((d) => d.date > today && d.balance < plan.reserveMinor)?.date;
+  return forecast.dailyBalances.find((d) => d.date > today && d.balance - unrealized < plan.reserveMinor)?.date;
 }
