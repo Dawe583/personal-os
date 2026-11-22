@@ -1,0 +1,33 @@
+.health-import-theme {
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --surface: var(--bg-elevated);
+  --surface-foreground: var(--fg);
+  --default: var(--fill);
+  --default-foreground: var(--fg);
+  --default-hover: var(--fill-strong);
+  --muted: var(--fg-muted);
+  --border: var(--hairline);
+  --separator: var(--hairline);
+  --field-background: var(--bg-elevated);
+  --field-foreground: var(--fg);
+  --field-border: var(--hairline-strong);
+  --field-border-hover: var(--fg-subtle);
+  --field-border-focus: var(--accent);
+  --field-focus: var(--bg-elevated);
+  --field-hover: var(--glass-soft);
+  --field-border-width: 1px;
+  --accent-foreground: var(--accent-fg);
+  --accent-hover: color-mix(in oklch, var(--accent) 90%, var(--fg));
+  --accent-soft-foreground: var(--accent-text);
+  --focus: var(--accent);
+  --radius: 0.75rem;
+  --field-radius: 0.75rem;
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
+}
+.health-import-theme .workspace-card { border-radius: 22px; }
+.health-import-theme .button { font-weight: 550; letter-spacing: -0.01em; }
+.health-import-theme .button svg { width: 18px; height: 18px; flex-shrink: 0; }
+.health-import-theme .input { width: 100%; min-width: 0; }
+.health-import-theme .label { font-size: 12px; font-weight: 500; color: var(--fg-muted); }

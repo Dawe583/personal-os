@@ -3,7 +3,7 @@ const VERSION = new URL(self.location.href).searchParams.get("build") ?? "legacy
 const PAGES = `pos-pages-${VERSION}`;
 const ASSETS = `pos-assets-${VERSION}`;
 const RUNTIME = `pos-runtime-${VERSION}`;
-const ROUTES = ["/", "/tasks", "/notes", "/habits", "/journal", "/health", "/learning", "/people", "/documents", "/invoices", "/offers", "/jobs", "/assistant", "/finance", "/market-calendar", "/omp", "/budget", "/subscriptions", "/settings"];
+const ROUTES = ["/", "/tasks", "/notes", "/habits", "/journal", "/health", "/health/import", "/learning", "/people", "/documents", "/invoices", "/offers", "/jobs", "/assistant", "/finance", "/market-calendar", "/omp", "/budget", "/subscriptions", "/settings"];
 const MAX_ASSETS = 300;
 
 self.addEventListener("push", (event) => {
@@ -55,7 +55,18 @@ async function precache() {
       await pages.put(route, res);
     }
     if (urls.size === 0) throw new Error("Missing offline assets");
-    await assets.addAll([...urls].map((url) => new Request(url, { cache: "reload" })));
+    // Worker bootstraps and their dependencies are referenced by route JS, not
+    // HTML. Follow same-origin hashed chunk references before declaring ready.
+    for (const url of urls) {
+      if (urls.size > MAX_ASSETS) throw new Error("Too many offline assets");
+      const res = await fetch(url, { cache: "reload" });
+      if (!res.ok || res.redirected) throw new Error("Missing offline asset");
+      if (url.endsWith(".js")) {
+        const code = await res.clone().text();
+        for (const match of code.matchAll(/["'](?:\/_next\/)?(static\/chunks\/[^"'\s?]+\.js)["']/g)) urls.add(`/_next/${match[1]}`);
+      }
+      await assets.put(url, res);
+    }
   } catch (error) {
     await Promise.all([caches.delete(PAGES), caches.delete(ASSETS)]);
     throw error;
@@ -94,8 +105,14 @@ async function networkFirst(request, cacheKey) {
 }
 
 async function cacheFirst(request) {
-  const precached = await (await caches.open(ASSETS)).match(request);
-  if (precached) return precached;
+  // Hashed static paths identify immutable assets; worker bootstrap queries
+  // contain execution parameters, not different script content.
+  const precached = await (await caches.open(ASSETS)).match(request, { ignoreSearch: true });
+  if (precached) {
+    // A cached Response retains its original URL without query/fragment config.
+    // A new Response has no URL, preserving the requested worker bootstrap URL.
+    return new Response(precached.body, { status: precached.status, statusText: precached.statusText, headers: precached.headers });
+  }
   const cache = await caches.open(RUNTIME);
   const hit = await cache.match(request);
   if (hit) return hit;
