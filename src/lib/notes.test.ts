@@ -7,6 +7,7 @@ import { withWikiLinks } from "./wiki";
 
 const db = vi.hoisted(() => ({ value: undefined as unknown, failRead: false, writes: 0 }));
 vi.mock("idb-keyval", () => ({
+  createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: () => undefined }),
   get: vi.fn(async () => { if (db.failRead) throw new Error("read failed"); return structuredClone(db.value); }),
   update: vi.fn(async (_key: string, updater: (value: unknown) => unknown) => {
     const next = updater(structuredClone(db.value));

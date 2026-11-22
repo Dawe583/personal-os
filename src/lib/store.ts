@@ -1,6 +1,6 @@
 "use client";
 
-import { get, update } from "idb-keyval";
+import { createStore, get, update } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
@@ -18,6 +18,19 @@ import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
 
 export const DB_KEY = "personal-os:v1";
+// Older cached clients rewrite DB_KEY without fields they do not recognize.
+// Save Jobs alongside it atomically so their next write cannot erase this domain.
+export const JOBS_KEY = "personal-os:jobs:v1";
+const workspaceDB = createStore("keyval-store", "keyval");
+
+async function readWorkspace(): Promise<unknown> {
+  const stored: unknown = await get(DB_KEY);
+  if (!isAppData(stored) || Object.hasOwn(stored, "jobs")) return stored;
+  const jobs: unknown = await get(JOBS_KEY);
+  if (jobs === undefined) return stored;
+  if (!Array.isArray(jobs) || !jobs.every(validJob)) throw new Error("Invalid saved jobs");
+  return { ...stored, jobs };
+}
 export const THEME_KEY = "personal-os:theme";
 /** Synchronous copy of an unsaved change, written when the page closes before the debounced save ran. */
 export const JOURNAL_KEY = "personal-os:v1:journal";
@@ -190,7 +203,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     set_({ saveStatus: "loading" });
     let stored: unknown;
     try {
-      stored = await get(DB_KEY);
+      stored = await readWorkspace();
       if (stored !== undefined && !isAppData(stored)) throw new Error("Invalid saved workspace");
     } catch {
       if (!get_().hydrated) set_((state) => ({
@@ -209,7 +222,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     const { journal, raw } = readJournal() ?? {};
     const recovered = !!journal && (journal.base === knownStamp || journal.inFlight === knownStamp && knownStamp !== undefined);
     if (recovered) ownedJournal = raw;
-    if (recovered) data = journal.data;
+    if (recovered) data = Object.hasOwn(journal.data, "jobs") ? journal.data : { ...journal.data, jobs: isAppData(stored) ? stored.jobs ?? [] : [] };
     const migrateCalendar = !recovered && legacyCalendarSelected();
     if (!data) {
       set_({ needsWorkspaceChoice: true, settings: { ...DEFAULT_SETTINGS, locale: detectLocale() } });
@@ -657,10 +670,11 @@ async function writeWorkspace(data: AppData) {
   writingStamp = stamp;
   try {
     // Read and compare inside the same IndexedDB transaction as the write.
-    await update(DB_KEY, (stored: unknown) => {
+    await workspaceDB("readwrite", (objectStore) => update(DB_KEY, (stored: unknown) => {
       if (stampOf(stored) !== base || (stored !== undefined && !isAppData(stored))) throw new WorkspaceConflict();
+      objectStore.put(data.jobs, JOBS_KEY);
       return { ...data, stamp };
-    });
+    }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;
     try {
       localStorage.removeItem(LEGACY_TASKS_VIEW_KEY);
@@ -733,7 +747,7 @@ async function pullFromStorage() {
   if (pending || inFlight || replacing || !useStore.getState().hydrated) return;
   const base = knownStamp;
   try {
-    const stored = await get(DB_KEY);
+    const stored = await readWorkspace();
     const stamp = stampOf(stored);
     if (!isAppData(stored) || stamp === knownStamp || knownStamp !== base || pending || inFlight || replacing) return;
     knownStamp = stamp;

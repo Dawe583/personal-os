@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { get } from "idb-keyval";
 import { createBackup, parseBackup } from "./backup";
 import { emptyData } from "./seed";
-import { DB_KEY, JOURNAL_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
+import { DB_KEY, JOURNAL_KEY, JOBS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
-const db = vi.hoisted(() => ({ value: undefined as unknown, put: vi.fn() }));
+const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, put: vi.fn() }));
 const { put } = db;
 vi.mock("idb-keyval", () => ({
-  get: vi.fn(async () => db.value),
+  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : db.value),
+  createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown) => { db.jobs = value; } }),
   update: vi.fn(async (key, updater) => {
     const next = updater(db.value);
     await db.put(key, next);
@@ -18,6 +19,7 @@ vi.mock("idb-keyval", () => ({
 beforeEach(() => {
   useStore.setState({ ...emptyData(), hydrated: false, needsWorkspaceChoice: false, recovery: undefined, saveStatus: "loading" });
   db.value = emptyData();
+  db.jobs = undefined;
   vi.clearAllMocks();
 });
 
@@ -155,6 +157,26 @@ describe("persistence lifecycle", () => {
     await useStore.getState().hydrate();
     return { window, document };
   }
+
+  it("recovers jobs after an older tab omits the domain, without resurrecting intentional deletions", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      const job = useStore.getState().addJob({ title: "Saved job", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "Web" })!;
+      await saveWorkspace();
+      expect(db.jobs).toEqual([job]);
+      const legacy: Record<string, unknown> = { ...(db.value as Record<string, unknown>), stamp: "old-tab-save" };
+      delete legacy.jobs;
+      db.value = legacy;
+      useStore.setState({ hydrated: false, jobs: [] });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().jobs[0].id).toBe(job.id);
+      expect(get).toHaveBeenCalledWith(JOBS_KEY);
+      useStore.getState().deleteJob(job.id);
+      await saveWorkspace();
+      expect(db.jobs).toEqual([]);
+    } finally { stop(); }
+  });
 
   it("persists jobs and restores them from storage after hydration", async () => {
     await browser();
