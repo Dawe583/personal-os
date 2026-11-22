@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { get } from "idb-keyval";
 import { normalizeBookmarkUrl } from "./bookmarks";
 import { backlinksOf, extractLinks, findNoteByTitle } from "./domain";
 import { emptyData } from "./seed";
@@ -7,6 +8,7 @@ import { withWikiLinks } from "./wiki";
 
 const db = vi.hoisted(() => ({ value: undefined as unknown, failRead: false, writes: 0 }));
 vi.mock("idb-keyval", () => ({
+  getMany: vi.fn(async (keys: string[]) => Promise.all(keys.map((key) => get(key)))),
   createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: () => undefined }),
   get: vi.fn(async () => { if (db.failRead) throw new Error("read failed"); return structuredClone(db.value); }),
   update: vi.fn(async (_key: string, updater: (value: unknown) => unknown) => {

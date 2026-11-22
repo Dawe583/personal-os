@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { get } from "idb-keyval";
+import { get, getMany } from "idb-keyval";
 import { createBackup, parseBackup } from "./backup";
 import { offerClientText, offerStage, offerTotals, validOffer } from "./offers";
 import { emptyData } from "./seed";
-import { DB_KEY, JOURNAL_KEY, JOBS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
+import { DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
 const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, put: vi.fn() }));
 const { put } = db;
 vi.mock("idb-keyval", () => ({
   get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : db.value),
+  getMany: vi.fn(async (keys: string[]) => Promise.all(keys.map((key) => get(key)))),
   createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown, key: string) => {
     if (key === "personal-os:jobs:v1") db.jobs = value;
     if (key === "personal-os:offers:v1") db.offers = value;
@@ -177,6 +178,7 @@ describe("persistence lifecycle", () => {
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs[0].id).toBe(job.id);
       expect(get).toHaveBeenCalledWith(JOBS_KEY);
+      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY]);
       useStore.getState().deleteJob(job.id);
       await saveWorkspace();
       expect(db.jobs).toEqual([]);
@@ -193,6 +195,23 @@ describe("persistence lifecycle", () => {
       useStore.setState({ hydrated: false, jobs: [] });
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs).toEqual([job]);
+    } finally { stop(); }
+  });
+
+  it("clears both workspace and protected Jobs when current Settings replaces with empty data", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      useStore.getState().addJob({ title: "Private", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "Scope" });
+      expect(await saveWorkspace()).toBe(true);
+      expect(await replaceSavedWorkspace(emptyData())).toBe(true);
+      expect(db.jobs).toEqual([]);
+      const legacy: Record<string, unknown> = { ...(db.value as Record<string, unknown>), stamp: "legacy-after-clear" };
+      delete legacy.jobs;
+      db.value = legacy;
+      useStore.setState({ hydrated: false });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().jobs).toEqual([]);
     } finally { stop(); }
   });
 
@@ -231,6 +250,32 @@ describe("persistence lifecycle", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     useStore.getState().addTask({ title: "Stopped" });
     expect(put).not.toHaveBeenCalled();
+  });
+
+  it("keeps an offer restored by Undo when the page reloads during the deletion save", async () => {
+    const { window } = await browser();
+    const stop = startPersistence();
+    useStore.setState({ hydrated: true });
+    const offer = useStore.getState().addOffer({ title: "Shop", client: "Bakery", currency: "CZK", inquiry: "Need a shop", receivedOn: "2026-11-01" })!;
+    await saveWorkspace();
+    useStore.getState().deleteOffer(offer.id);
+    const deleting = saveWorkspace();
+    useStore.getState().restoreOffer(offer);
+    window.dispatchEvent(new Event("pagehide"));
+    const journal = localStorage.getItem(JOURNAL_KEY)!;
+    const { base, inFlight } = JSON.parse(journal);
+    expect(inFlight).toBeDefined();
+    await deleting;
+    await saveWorkspace();
+    stop();
+    expect((db.value as { offers: unknown[] }).offers).toEqual([offer]);
+    for (const stamp of [base, inFlight]) {
+      localStorage.setItem(JOURNAL_KEY, journal);
+      useStore.setState({ ...emptyData(), hydrated: false });
+      vi.mocked(get).mockResolvedValueOnce({ ...emptyData(), stamp });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().offers).toEqual([offer]);
+    }
   });
 
   it("does not write unhydrated data", async () => {

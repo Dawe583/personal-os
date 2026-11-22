@@ -87,18 +87,30 @@ export function jobClientSummary(job: Job, locale: Locale): string {
 }
 
 export function jobWorkCsv(job: Job): string {
-  return toCsv([["date", "minutes", "note", "cost_rate", "currency"], ...job.work.map((w) => [w.date, w.minutes, w.note, w.costRateMinor === undefined ? undefined : w.costRateMinor / 100, job.currency])]);
+  // The extra JSON cell is lossless even when the human-readable note needs
+  // spreadsheet formula protection (which otherwise conflates -text and '-text).
+  return toCsv([["date", "minutes", "note", "cost_rate", "currency", "personal_os_note_json_v1"], ...job.work.map((w) => [w.date, w.minutes, w.note, w.costRateMinor === undefined ? undefined : w.costRateMinor / 100, job.currency, JSON.stringify(w.note)])]);
 }
 
 export type WorkMapping = { date: number; minutes: number; note: number };
-// Spreadsheet exports prefix formula-like text with an apostrophe. Treat that
-// safety marker as equivalent for deduplication, without changing imported notes.
-const workKey = (w: Pick<JobWork, "date" | "minutes" | "note">) => JSON.stringify([w.date, w.minutes, w.note.trim().replace(/^'(?=[=+\-@\t\r])/, "")]);
+const workKey = (w: Pick<JobWork, "date" | "minutes" | "note">) => JSON.stringify([w.date, w.minutes, w.note.trim()]);
 
 /** Header determines the dialect; commas in free-form notes are not column separators. */
 export function parseJobWorkCsv(csv: string): string[][] | undefined {
-  const delimiter = detectDelimiter(csv.split(/\r?\n/, 1)[0]);
   const source = csv.replace(/^\ufeff/, "");
+  let header = "";
+  let headerQuoted = false;
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (c === '"') {
+      if (headerQuoted && source[i + 1] === '"') i++;
+      else headerQuoted = !headerQuoted;
+    } else if (!headerQuoted) {
+      if (c === "\r" || c === "\n") break;
+      header += c;
+    }
+  }
+  const delimiter = detectDelimiter(header);
   let quoted = false;
   let fieldStart = true;
   for (let i = 0; i < source.length; i++) {
@@ -118,6 +130,7 @@ export function parseJobWorkCsv(csv: string): string[][] | undefined {
 export function previewJobWork(csv: string, mapping: WorkMapping, existing: JobWork[]) {
   const rows = parseJobWorkCsv(csv);
   if (!rows) return { entries: [], invalid: 0, duplicates: 0, malformed: true };
+  const losslessNotes = mapping.note === 2 && ["date", "minutes", "note", "cost_rate", "currency", "personal_os_note_json_v1"].every((name, i) => rows[0]?.[i] === name);
   const seen = new Set(existing.map(workKey));
   const entries: Omit<JobWork, "id" | "costRateMinor">[] = [];
   let invalid = 0;
@@ -126,7 +139,14 @@ export function previewJobWork(csv: string, mapping: WorkMapping, existing: JobW
     const date = row[mapping.date]?.trim();
     const n = row[mapping.minutes]?.trim();
     const minutes = n ? Number(n.replace(",", ".")) : NaN;
-    const note = row[mapping.note]?.trim() ?? "";
+    let note = row[mapping.note]?.trim() ?? "";
+    if (losslessNotes) {
+      try {
+        const original: unknown = JSON.parse(row[5]);
+        if (typeof original !== "string") throw new Error("Invalid note");
+        note = original.trim();
+      } catch { invalid++; continue; }
+    }
     if (!realJobDay(date) || !Number.isInteger(minutes) || minutes <= 0 || minutes > 1440 || !text(note)) { invalid++; continue; }
     const entry = { date, minutes, note };
     const key = workKey(entry);

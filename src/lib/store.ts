@@ -1,6 +1,6 @@
 "use client";
 
-import { createStore, get, update } from "idb-keyval";
+import { createStore, getMany, update } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
@@ -27,16 +27,15 @@ const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
-  const stored: unknown = await get(DB_KEY);
+  const [stored, ...saved]: unknown[] = await getMany([DB_KEY, ...SIDE_DOMAINS.map((domain) => domain.key)]);
   if (!isAppData(stored)) return stored;
   let merged: AppData = stored;
-  for (const { field, key, valid } of SIDE_DOMAINS) {
-    if (Object.hasOwn(stored, field)) continue;
-    const saved: unknown = await get(key);
-    if (saved === undefined) continue;
-    if (!Array.isArray(saved) || !saved.every(valid)) throw new Error(`Invalid saved ${field}`);
-    merged = { ...merged, [field]: saved };
-  }
+  SIDE_DOMAINS.forEach(({ field, valid }, i) => {
+    const items = saved[i];
+    if (Object.hasOwn(stored, field) || items === undefined) return;
+    if (!Array.isArray(items) || !items.every(valid)) throw new Error(`Invalid saved ${field}`);
+    merged = { ...merged, [field]: items };
+  });
   return merged;
 }
 export const THEME_KEY = "personal-os:theme";
