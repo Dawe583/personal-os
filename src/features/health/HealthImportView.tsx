@@ -1,0 +1,144 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@heroui/react/button";
+import { Checkbox } from "@heroui/react/checkbox";
+import { Input } from "@heroui/react/input";
+import { Label } from "@heroui/react/label";
+import { ArrowLeft, BedIcon, CheckCircle, HeartPulse, ScaleIcon, ShieldCheck, UploadSimple } from "@/components/icons";
+import { Page } from "@/components/shell/Page";
+import { Card, CardHeader } from "@/components/ui/primitives";
+import { formatNumber, formatShortDay } from "@/lib/format";
+import { useToday } from "@/lib/hooks";
+import { useLocale, useT } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
+import type { HealthImport, HealthImportErrorCode, ImportSummary } from "./apple-health";
+import { mergeHealthImport } from "./health-import-merge";
+import "./health-import.css";
+
+export function HealthImportView() {
+  const t = useT(), locale = useLocale(), today = useToday();
+  const existing = useStore((s) => s.health.days);
+  const [data, setData] = useState<HealthImport | null>(null);
+  const [name, setName] = useState("");
+  const [error, setError] = useState<HealthImportErrorCode | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [replace, setReplace] = useState(false);
+  const [result, setResult] = useState<ImportSummary | null>(null);
+  const worker = useRef<Worker | null>(null);
+  const input = useRef<HTMLInputElement | null>(null);
+  useEffect(() => () => worker.current?.terminate(), []);
+
+  const cancel = () => { worker.current?.terminate(); worker.current = null; setProgress(null); };
+  const read = (file: File) => {
+    cancel(); setData(null); setResult(null); setError(null); setName(file.name); setReplace(false);
+    if (file.size > 64 * 1024 * 1024) { setError("size"); return; }
+    setProgress(0);
+    try {
+      const active = new Worker(new URL("./apple-health.worker.ts", import.meta.url));
+      worker.current = active;
+      active.onmessage = ({ data: message }: MessageEvent<{ progress?: number; result?: HealthImport; error?: HealthImportErrorCode }>) => {
+        if (worker.current !== active) return;
+        if (message.progress !== undefined) setProgress(message.progress);
+        if (message.result) {
+          setData(message.result);
+          setFrom(message.result.days[0].date); setTo(message.result.days.at(-1)!.date);
+          cancel();
+        }
+        if (message.error) { setError(message.error); cancel(); }
+      };
+      active.onerror = () => { if (worker.current === active) { setError("xml"); cancel(); } };
+      active.postMessage({ file, today });
+    } catch { setError("file"); cancel(); }
+  };
+  const options = { from, to, replace };
+  const validRange = !!from && !!to && from <= to && to <= today;
+  const preview = data && validRange ? mergeHealthImport(existing, data.days, options, "") : null;
+  const selected = data?.days.filter((d) => d.date >= from && d.date <= to) ?? [];
+  const commit = () => {
+    if (!data || !validRange) return;
+    // Recompute against the current store, not the potentially stale preview.
+    setResult(useStore.getState().importHealth(data.days, options)); setData(null);
+  };
+
+  return (
+    <Page title={t("healthImport.title")} subtitle={t("healthImport.subtitle")} className="health-import-theme"
+      actions={<Link href="/health" className="inline-flex items-center gap-2 rounded-xl border border-hairline px-4 py-2.5 text-sm font-medium hover:bg-fill"><ArrowLeft className="size-4" />{t("nav.health")}</Link>}>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(260px,1fr)]">
+        <div className="min-w-0 space-y-5">
+          <Card>
+            <CardHeader title={t("healthImport.fileTitle")} icon={<HeartPulse />} />
+            <div className="rounded-2xl border border-dashed border-accent/35 bg-accent/4 px-5 py-7 text-center">
+              <span className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-accent/10 text-accent-text"><UploadSimple className="size-7" /></span>
+              <h2 className="text-base font-semibold tracking-tight">{t("healthImport.chooseTitle")}</h2>
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-fg-muted">{t("healthImport.fileHint")}</p>
+              <input ref={input} type="file" accept=".zip,.xml,application/zip,application/xml,text/xml" aria-label={t("healthImport.choose")} className="sr-only" tabIndex={-1}
+                onChange={(e) => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (file) read(file); }} />
+              <Button variant="primary" className="mt-5" onPress={() => input.current?.click()} isDisabled={progress !== null}><UploadSimple />{t("healthImport.choose")}</Button>
+              <p className="mt-3 text-xs text-fg-subtle">{t("healthImport.limits")}</p>
+            </div>
+            {progress !== null && <div className="mt-4 space-y-3" role="status">
+              <p className="text-sm text-fg-muted">{t("healthImport.reading", { progress })}</p>
+              <progress className="w-full accent-[var(--accent)]" aria-label={t("healthImport.processing")} value={progress} max={100} />
+              <Button variant="tertiary" size="sm" onPress={cancel}>{t("common.cancel")}</Button>
+            </div>}
+            {error && <p role="alert" className="mt-4 rounded-xl bg-danger/10 p-3 text-sm text-danger">{t(`healthImport.error.${error}`)}</p>}
+          </Card>
+
+          {result && <Card className="border-success/25" data-testid="health-import-result">
+            <div role="status" className="flex items-start gap-3"><CheckCircle className="mt-0.5 size-6 shrink-0 text-success" /><div>
+              <h2 className="font-semibold">{t("healthImport.done")}</h2>
+              <p className="mt-1 text-sm text-fg-muted">{t("healthImport.saved", { ...result })}</p>
+              <Link href="/health" className="mt-4 inline-block text-sm font-medium text-accent-text underline underline-offset-4">{t("healthImport.view")}</Link>
+            </div></div>
+          </Card>}
+
+          {data && <Card data-testid="health-import-preview">
+            <CardHeader title={t("healthImport.preview")} action={<span className="max-w-52 truncate" title={name}>{name}</span>} />
+            <div className="mb-5 grid grid-cols-3 gap-2">
+              {[{ icon: BedIcon, label: t("health.sleep"), count: selected.filter((d) => d.sleep !== undefined).length }, { icon: ScaleIcon, label: t("health.weight"), count: selected.filter((d) => d.weight !== undefined).length }, { icon: HeartPulse, label: t("health.workouts"), count: selected.reduce((n, d) => n + d.workouts.length, 0) }].map(({ icon: Icon, label, count }) =>
+                <div key={label} className="rounded-2xl bg-fill p-3"><Icon className="mb-2 size-5 text-accent-text" /><p className="tabular text-2xl font-semibold">{formatNumber(locale, count)}</p><p className="mt-1 text-xs text-fg-muted">{label}</p></div>)}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label htmlFor="health-import-from">{t("healthImport.from")}</Label><Input id="health-import-from" type="date" value={from} max={to || today} onChange={(e) => setFrom(e.target.value)} /></div>
+              <div><Label htmlFor="health-import-to">{t("healthImport.to")}</Label><Input id="health-import-to" type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} /></div>
+            </div>
+            {!validRange && <p role="alert" className="mt-2 text-sm text-danger">{t("healthImport.rangeError")}</p>}
+            <div className="my-4 rounded-xl bg-fill p-3">
+              <Checkbox isSelected={replace} onChange={setReplace}>
+                <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><Label>{t("healthImport.replace")}</Label></Checkbox.Content>
+              </Checkbox>
+              <p className="mt-2 text-xs leading-relaxed text-fg-muted">{t(replace ? "healthImport.replaceHint" : "healthImport.keepHint")}</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-80 text-left text-sm">
+                <caption className="sr-only">{t("healthImport.preview")}</caption>
+                <thead className="border-b border-hairline text-xs text-fg-subtle"><tr>{[t("health.date"), t("health.sleep"), t("health.weight"), t("health.activity")].map((h) => <th scope="col" key={h} className="px-2 py-3 font-medium">{h}</th>)}</tr></thead>
+                <tbody>{selected.slice(0, 7).map((d) => <tr key={d.date} className="border-b border-hairline/60"><th scope="row" className="px-2 py-3 font-medium">{formatShortDay(locale, d.date)}</th><td className="px-2 py-3">{d.sleep === undefined ? "—" : `${formatNumber(locale, d.sleep, { maximumFractionDigits: 2 })} h`}</td><td className="px-2 py-3">{d.weight === undefined ? "—" : `${formatNumber(locale, d.weight)} kg`}</td><td className="px-2 py-3">{d.workouts.length ? `${d.workouts.reduce((n, w) => n + w.minutes, 0)} min` : "—"}</td></tr>)}</tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-fg-subtle">{t("healthImport.showing", { shown: Math.min(7, selected.length), total: selected.length })}</p>
+            <p className="mt-3 text-xs leading-relaxed text-fg-muted">{t("healthImport.sources", { sources: data.sources.join(", ") || "Apple Health" })}</p>
+            <p className="mt-2 text-xs text-fg-subtle">{t("healthImport.ignored", { ignored: data.ignored, invalid: data.invalid })}</p>
+            <div className="mt-5 border-t border-hairline pt-4">
+              <p className="text-sm" aria-live="polite">{preview ? t("healthImport.summary", { ...preview.summary }) : t("healthImport.rangeError")}</p>
+              {preview && !preview.summary.days && <p className="mt-2 text-sm text-fg-muted">{t("healthImport.noChanges")}</p>}
+              <div className="mt-4 flex flex-wrap gap-2"><Button variant="primary" onPress={commit} isDisabled={!preview?.summary.days}>{t("healthImport.confirm")}</Button><Button variant="tertiary" onPress={() => setData(null)}>{t("common.cancel")}</Button></div>
+            </div>
+          </Card>}
+        </div>
+
+        <aside className="min-w-0 space-y-5">
+          <Card><CardHeader title={t("healthImport.guide")} /><ol className="space-y-4 text-sm leading-relaxed text-fg-muted">{[t("healthImport.step1"), t("healthImport.step2"), t("healthImport.step3")].map((step, i) => <li key={step} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-fill text-xs font-semibold text-fg">{i + 1}</span>{step}</li>)}</ol>
+            <a href="https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios" target="_blank" rel="noreferrer" className="mt-5 inline-block text-xs font-medium text-accent-text underline underline-offset-4">{t("healthImport.appleGuide")}</a>
+          </Card>
+          <Card><CardHeader title={t("healthImport.privacy")} icon={<ShieldCheck />} /><p className="text-sm leading-relaxed text-fg-muted">{t("healthImport.privacyHint")}</p></Card>
+          <Card><CardHeader title="Huawei Health" /><p className="text-sm leading-relaxed text-fg-muted">{t("healthImport.huawei")}</p></Card>
+        </aside>
+      </div>
+    </Page>
+  );
+}

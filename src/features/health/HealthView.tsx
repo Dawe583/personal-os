@@ -2,6 +2,7 @@
 
 import { BedIcon, BikeIcon, DumbbellIcon, FootprintsIcon, HeartPulse, Minus, PersonIcon, Plus, Pulse, ScaleIcon, Target, Trash, TrendDown, TrendUp, WavesIcon, type Icon } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useState } from "react";
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
@@ -90,6 +91,13 @@ function Overview({ today, onPick }: { today: DayKey; onPick: (metric: Metric) =
 function WeightField({ date, value }: { date: DayKey; value?: number }) {
   const t = useT();
   const [draft, setDraft] = useState(value === undefined ? "" : String(value));
+  const [saved, setSaved] = useState(value);
+  // Next preserves this route while importing on a sibling screen. Reflect external
+  // changes without remounting the focused field on every manual keystroke.
+  if (saved !== value) {
+    setSaved(value);
+    setDraft(value === undefined ? "" : String(value));
+  }
   const commit = (text: string) => {
     const n = Number(text.replace(",", "."));
     if (!text.trim()) useStore.getState().logHealth(date, { weight: null });
@@ -318,7 +326,7 @@ export function HealthView() {
   const date = picked ?? today;
   const setDate = (d: DayKey) => setPicked(d > today ? today : d);
   return (
-    <Page title={t("nav.health")} subtitle={t("health.subtitle")}>
+    <Page title={t("nav.health")} subtitle={t("health.subtitle")} actions={<Link href="/health/import" className="rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill">{t("healthImport.title")}</Link>}>
       <Overview today={today} onPick={setMetric} />
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <DayLog date={date} setDate={setDate} today={today} />
