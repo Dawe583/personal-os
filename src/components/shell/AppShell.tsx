@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const needsWorkspaceChoice = useStore((s) => s.needsWorkspaceChoice);
   const collapsed = useStore((s) => s.settings.sidebarCollapsed);
   return (
-    <>
+    <div className={cn(hydrated && "workspace-frame", collapsed && "workspace-frame-collapsed")}>
       {hydrated && <Sidebar />}
       <main
         id="main"
@@ -106,6 +106,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       {hydrated && <FocusPill />}
       {hydrated && <ReminderAgent />}
       {hydrated && <Dock />}
-    </>
+    </div>
   );
 }

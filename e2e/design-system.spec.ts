@@ -36,3 +36,26 @@ test("keeps collapsed navigation discoverable with keyboard focus", async ({ pag
   await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
   await expect(nav.getByRole("link", { name: "Notes", exact: true })).toHaveAttribute("aria-current", "page");
 });
+
+for (const width of [320, 390]) {
+  test(`keeps populated editors and financial rows inside a ${width}px viewport`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+    for (const route of ["/", "/people", "/documents", "/budget", "/health", "/notes", "/tasks"]) {
+      await page.goto(route);
+      await expect(page.locator("h1").first()).toBeVisible();
+      // Wait for card entrance and chart layout, then sample several frames:
+      // a single passing frame during animation can hide a persistent overflow.
+      await page.locator(".workspace-page").evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise((resolve) => setTimeout(resolve, 750));
+      });
+      for (let frame = 0; frame < 3; frame++) {
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `${route} at ${width}px, frame ${frame}`).toBeLessThanOrEqual(1);
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+      }
+    }
+  });
+}

@@ -42,7 +42,7 @@ function Overview({ today, onPick }: { today: DayKey; onPick: (metric: Metric) =
   const streak = activeStreak(days, today);
   const weight = weightChange(days, today);
   const toGoal = weight && goals.weight !== undefined ? Math.round((weight.latest - goals.weight) * 10) / 10 : null;
-  const tile = "flex cursor-pointer items-center gap-4 text-left transition-transform hover:-translate-y-0.5";
+  const tile = "health-metric";
 
   return (
     <Stagger className="grid gap-4 md:grid-cols-3" data-testid="health-overview">
@@ -52,7 +52,7 @@ function Overview({ today, onPick }: { today: DayKey; onPick: (metric: Metric) =
         </ProgressRing>
         <div className="min-w-0">
           <p className="text-xs font-medium text-fg-muted">{t("health.lastNight")}</p>
-          <p className="tabular text-2xl font-semibold tracking-tight">{lastNight === null ? "—" : hours(locale, lastNight)}</p>
+          <p className="metric-value tabular font-semibold">{lastNight === null ? "—" : hours(locale, lastNight)}</p>
           <p className="truncate text-xs text-fg-subtle">{avg === null ? t("health.goalOf", { goal: hours(locale, goals.sleep) }) : t("health.avg7", { value: hours(locale, avg) })}</p>
           <p className={cn("truncate text-xs", debt > 0 ? "text-warning" : "text-success")}>{debt > 0 ? t("health.debt", { value: hours(locale, debt) }) : t("health.noDebt")}</p>
         </div>
@@ -63,7 +63,7 @@ function Overview({ today, onPick }: { today: DayKey; onPick: (metric: Metric) =
         </ProgressRing>
         <div className="min-w-0">
           <p className="text-xs font-medium text-fg-muted">{t("health.week")}</p>
-          <p className="tabular text-2xl font-semibold tracking-tight"><AnimatedNumber value={minutes} /> min</p>
+          <p className="metric-value tabular font-semibold"><AnimatedNumber value={minutes} /> min</p>
           <p className="truncate text-xs text-fg-subtle">{t("health.goalOf", { goal: `${goals.activeMinutes} min` })}</p>
           {streak > 0 && <p className="truncate text-xs text-accent-text">{t("health.streak", { count: String(streak) })}</p>}
         </div>
@@ -72,7 +72,7 @@ function Overview({ today, onPick }: { today: DayKey; onPick: (metric: Metric) =
         <div className="glass-soft grid size-[76px] shrink-0 place-items-center rounded-full text-warning"><ScaleIcon className="size-7" /></div>
         <div className="min-w-0">
           <p className="text-xs font-medium text-fg-muted">{t("health.weight")}</p>
-          <p className="tabular text-2xl font-semibold tracking-tight">{weight ? kg(locale, weight.latest) : "—"}</p>
+          <p className="metric-value tabular font-semibold">{weight ? kg(locale, weight.latest) : "—"}</p>
           {!weight && <p className="text-xs text-fg-subtle">{t("health.noWeight")}</p>}
           {weight?.change != null && (
             <p className={cn("flex items-center gap-1 text-xs", weight.change <= 0 ? "text-success" : "text-warning")}>
@@ -320,7 +320,7 @@ export function HealthView() {
   return (
     <Page title={t("nav.health")} subtitle={t("health.subtitle")}>
       <Overview today={today} onPick={setMetric} />
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.3fr]">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <DayLog date={date} setDate={setDate} today={today} />
         <div className="space-y-4">
           <Trends metric={metric} setMetric={setMetric} today={today} date={date} setDate={setDate} />

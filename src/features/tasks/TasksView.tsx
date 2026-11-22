@@ -173,11 +173,11 @@ export function TasksView() {
       aria-selected={effective === id}
       onClick={() => setFilter(id)}
       className={cn(
-        "relative flex h-9 shrink-0 items-center rounded-full border px-3.5 text-[13px] font-medium transition-colors [&_svg]:size-3.5",
-        effective === id ? "border-transparent text-fg" : "border-hairline text-fg-muted hover:bg-fill hover:text-fg",
+        "relative flex h-10 shrink-0 items-center rounded-lg border px-3.5 text-[13px] font-semibold transition-colors [&_svg]:size-3.5",
+        effective === id ? "border-transparent text-accent-text" : "border-transparent text-fg-muted hover:bg-fill hover:text-fg",
       )}
     >
-      {effective === id && <motion.span layoutId="tasks-list-filter" aria-hidden className="glass-strong absolute inset-0 rounded-full !shadow-(--shadow-pill)" transition={spring.indicator} />}
+      {effective === id && <motion.span layoutId="tasks-list-filter" aria-hidden className="absolute inset-0 rounded-lg bg-accent-soft" transition={spring.indicator} />}
       <span className="relative flex items-center gap-2">
         {opts.color && <span className="size-2 rounded-full" style={{ background: opts.color, boxShadow: `0 0 0 3px color-mix(in oklab, ${opts.color} 18%, transparent)` }} />}
         {opts.icon}
@@ -210,7 +210,7 @@ export function TasksView() {
         </>
       }
     >
-      <div role="tablist" aria-label={t("tasks.projects")} className="scrollbar-none -mx-4 mb-2 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">
+      <div role="tablist" aria-label={t("tasks.projects")} className="scrollbar-none mb-3 flex items-center gap-1 overflow-x-auto rounded-xl border border-hairline bg-bg-elevated p-1.5 lg:flex-wrap">
         {chip("all", t("common.all"), { count: countOpen(() => true) })}
         {chip("inbox", t("tasks.inbox"), { icon: <Tray />, count: countOpen((x) => !x.projectId) })}
         {projects.map((p) => chip(p.id, p.name, { color: p.color, count: countOpen((x) => x.projectId === p.id) }))}
@@ -317,9 +317,9 @@ export function TasksView() {
         ) : (
           <motion.div key="tasks" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
             {view === "list" ? (
-            <Card className="px-2.5 sm:px-4">
+            <Card className="task-list-card px-2.5 sm:px-4">
               <form
-                className="mb-3 flex gap-2 px-1"
+                className="mb-4 flex gap-2 border-b border-hairline px-1 pb-4"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!draft.trim()) return;

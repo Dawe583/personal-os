@@ -211,8 +211,8 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
   };
 
   return (
-    <Card className="flex min-h-[60dvh] flex-col gap-4">
-      <div className="flex items-center gap-2">
+    <Card className="note-editor flex min-h-[65dvh] flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-hairline pb-4">
         <Button variant="ghost" size="icon-sm" onClick={onBack} aria-label={t("common.back")} className="lg:hidden">
           <ArrowLeft />
         </Button>
@@ -547,17 +547,17 @@ export function NotesView() {
                   }
                 />
               ) : (
-                <ul className="flex flex-col gap-0.5">
+                <ul className="flex flex-col gap-1.5">
                   {list.map((n) => (
                     <li key={n.id}>
                       <button
                         type="button"
                         onClick={() => openNote(n.id)}
                         aria-current={n.id === noteId ? "true" : undefined}
-                        className={cn("relative flex w-full flex-col gap-1 rounded-2xl px-3.5 py-3 text-left transition-colors", n.id !== noteId && "hover:bg-fill")}
+                        className={cn("relative flex w-full flex-col gap-2 rounded-xl border border-transparent px-4 py-4 text-left transition-colors", n.id !== noteId && "hover:border-hairline hover:bg-fill")}
                       >
                         {n.id === noteId && (
-                          <motion.span layoutId="notes-active" aria-hidden transition={spring.indicator} className="absolute inset-0 rounded-2xl bg-fill-strong shadow-[inset_0_1px_0_var(--specular)]">
+                          <motion.span layoutId="notes-active" aria-hidden transition={spring.indicator} className="absolute inset-0 rounded-xl border border-accent/20 bg-accent-soft/60">
                             <span className="absolute top-1/2 left-0 h-6 w-[3px] -translate-y-1/2 rounded-full bg-accent" />
                           </motion.span>
                         )}

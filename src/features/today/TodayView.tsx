@@ -109,8 +109,8 @@ export function TodayView() {
       subtitle={formatLongDate(locale)}
       actions={<Button variant="primary" onClick={() => openCapture()}><Plus />{t("capture.title")}</Button>}
     >
-      <div className="grid gap-5 lg:grid-cols-6">
-        <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-6 lg:p-7">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-72 lg:p-7">
           <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />
           <ProgressRing value={progress} size={96} stroke={7} label={t("today.dayProgress")}>
             <div className="text-center">
@@ -139,13 +139,15 @@ export function TodayView() {
           </div>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <FocusCard compact className="lg:col-span-4" />
+
+        <Card className="lg:col-span-7">
           <CardHeader icon={<Star />} title={t("today.top3")} action={<span className="tabular text-xs text-fg-subtle">{focus.length}/{MAX_FOCUS}</span>} />
           <ol className="flex flex-col gap-2">
             <AnimatePresence initial={false} mode="popLayout">
               {focus.map((task, i) => (
-                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="glass-soft flex items-center gap-2 rounded-2xl pl-3 transition-[border-color,box-shadow] hover:border-hairline-strong hover:shadow-(--shadow-glass)">
-                  <span className="tabular grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent-text">{i + 1}</span>
+                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="priority-row flex items-center gap-3 rounded-xl border border-hairline bg-fill/40 py-1.5 pl-4 transition-colors hover:border-accent/30 hover:bg-accent-soft/30">
+                  <span className="tabular shrink-0 text-xl font-semibold tracking-tight text-fg-subtle/60">0{i + 1}</span>
                   <TaskRow task={task} today={today} stacked onStartFocus={startTaskFocus} className="min-w-0 flex-1 hover:bg-transparent" />
                 </motion.li>
               ))}
@@ -184,9 +186,7 @@ export function TodayView() {
 
         <WeeklyAgenda tasks={tasks} today={today} overdue={agenda.filter((task) => task.due! < today)} onStartFocus={startTaskFocus} />
 
-        <FocusCard className="lg:col-span-6" />
-
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-4">
           <CardHeader
             icon={<Target />}
             title={t("today.habits")}
@@ -236,7 +236,7 @@ export function TodayView() {
           )}
         </Card>
 
-        <Card className="lg:col-span-4">
+        <Card className="lg:col-span-8">
           <CardHeader icon={<ChartBar />} title={t("today.week")} />
           <div className="flex items-end justify-between gap-3">
             <div>
@@ -289,7 +289,7 @@ export function TodayView() {
           <Button className="mt-2" size="sm" variant="ghost" onClick={() => showNote("reflection")}>{t("today.reflection")}</Button>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <Card className="lg:col-span-6">
           <CardHeader icon={<Sparkle />} title={t("nav.assistant")} />
           <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-fg-muted">
             {brief.points.slice(0, 4).map((p, i) => (
@@ -305,7 +305,7 @@ export function TodayView() {
           </Link>
         </Card>
 
-        <Card className="lg:col-span-3">
+        <Card className="lg:col-span-6">
           <CardHeader
             icon={<Trophy />}
             title={t("today.goals")}
@@ -334,7 +334,7 @@ export function TodayView() {
           )}
         </Card>
 
-        <Card className="lg:col-span-6">
+        <Card className="lg:col-span-12">
           <CardHeader
             icon={<Notebook />}
             title={t("today.recentNotes")}
@@ -347,7 +347,8 @@ export function TodayView() {
           ) : (
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {recentNotes.map((n) => (
-                <Link key={n.id} href="/notes" onClick={() => openNote(n.id)} className="glass-soft lift flex min-h-24 flex-col gap-1 rounded-2xl p-3.5">
+                <Link key={n.id} href="/notes" onClick={() => openNote(n.id)} className="lift flex min-h-36 flex-col gap-2 rounded-xl border border-hairline bg-fill/40 p-4">
+                  <Notebook aria-hidden weight="duotone" className="mb-1 size-5 text-accent-text" />
                   <span className="truncate text-[14.5px] font-medium">{n.title || t("notes.untitled")}</span>
                   <span className="line-clamp-2 flex-1 text-[13px] text-fg-muted">{n.body.replace(/[#>*`\[\]_-]/g, "").trim() || n.url}</span>
                   <span className="text-[11.5px] text-fg-subtle">{formatRelativeTime(locale, n.updatedAt)}</span>
@@ -356,7 +357,7 @@ export function TodayView() {
             </div>
           )}
         </Card>
-        <MarketsGlance className="lg:col-span-6" />
+        <MarketsGlance className="lg:col-span-12" />
       </div>
     </Page>
   );

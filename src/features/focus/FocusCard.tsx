@@ -17,7 +17,7 @@ import { useFocus, useFocusClock } from "./state";
 export const modeColor = (mode: FocusMode) => (mode === "focus" ? "var(--accent)" : "var(--success)");
 
 /** Pomodoro-style timer on Today: presets, start / pause / reset, an optional linked task and today's session count. */
-export function FocusCard({ className }: { className?: string }) {
+export function FocusCard({ className, compact = false }: { className?: string; compact?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const today = useToday();
@@ -38,7 +38,7 @@ export function FocusCard({ className }: { className?: string }) {
   const statusLabel = status === "paused" ? t("focus.status.paused") : status === "idle" ? t("focus.status.idle") : mode === "focus" ? t("focus.status.focus") : t("focus.status.break");
 
   return (
-    <Card id="focus-timer" tabIndex={-1} className={cn("grid scroll-mt-4 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]", className)} aria-label={t("focus.title")}>
+    <Card id="focus-timer" tabIndex={-1} className={cn("grid scroll-mt-4 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4", !compact && "sm:grid-cols-[auto_minmax(0,1fr)_auto]", className)} aria-label={t("focus.title")}>
       <ProgressRing value={status === "idle" ? 0 : progress(timer, now)} size={104} stroke={8} color={modeColor(mode)} label={t("focus.remaining")} className="order-1">
         <div className="text-center">
           <p role="timer" aria-live="off" className="tabular text-[22px] leading-none font-semibold tracking-tight">
@@ -51,7 +51,7 @@ export function FocusCard({ className }: { className?: string }) {
         </div>
       </ProgressRing>
 
-      <div className="order-3 col-span-2 flex min-w-0 flex-col gap-3 sm:order-2 sm:col-span-1">
+      <div className={cn("order-3 col-span-2 flex min-w-0 flex-col gap-3", !compact && "sm:order-2 sm:col-span-1")}>
         <header className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
           <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight text-fg">
             <span className="shrink-0 text-fg-subtle [&_svg]:size-[18px]">
@@ -66,7 +66,7 @@ export function FocusCard({ className }: { className?: string }) {
           label={t("focus.preset")}
           value={mode}
           onChange={timer.setMode}
-          className="h-auto w-full flex-wrap sm:w-fit sm:flex-nowrap [&>button]:h-8 [&>button]:min-w-max sm:[&>button]:flex-none"
+          className={cn("h-auto w-full flex-wrap [&>button]:h-8 [&>button]:min-w-max", !compact && "sm:w-fit sm:flex-nowrap sm:[&>button]:flex-none")}
           options={FOCUS_MODES.map((m) => ({
             value: m,
             label: (
@@ -129,7 +129,7 @@ export function FocusCard({ className }: { className?: string }) {
         </div>
       </div>
 
-      <div className="order-2 flex min-w-0 flex-col items-start gap-3 sm:order-3 sm:items-end">
+      <div className={cn("order-2 flex min-w-0 flex-col gap-3", compact ? "items-end" : "items-start sm:order-3 sm:items-end")}>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
           <span className="flex items-center gap-1" role="img" aria-label={t("focus.cycle", { n: cycle, total: LONG_BREAK_EVERY })}>
             {Array.from({ length: LONG_BREAK_EVERY }, (_, i) => (
