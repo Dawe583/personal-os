@@ -71,6 +71,20 @@ test("does not reset an active focus session when reselecting its preset", async
   await expect(focus.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
 });
 
+test("reveals a shared icon button hint on hover and keyboard focus", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const reset = page.locator("#focus-timer").getByRole("button", { name: "Reset timer", exact: true });
+  await page.locator("#focus-timer").getByRole("button", { name: "Start", exact: true }).click();
+  await reset.hover();
+  await expect(page.getByRole("tooltip", { name: "Reset timer", exact: true })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await reset.focus();
+  await expect(page.getByRole("tooltip", { name: "Reset timer", exact: true })).toBeVisible();
+  await reset.click();
+  await expect(reset).toBeDisabled();
+});
+
 test("keeps collapsed navigation discoverable with keyboard focus", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");

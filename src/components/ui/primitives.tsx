@@ -4,6 +4,7 @@ import { Check } from "@/components/icons";
 import { Button as HeroButton } from "@heroui/react/button";
 import { Input as HeroInput } from "@heroui/react/input";
 import { TextArea as HeroTextarea } from "@heroui/react/textarea";
+import { Tooltip as HeroTooltip } from "@heroui/react/tooltip";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type HTMLMotionProps } from "motion/react";
 import { useEffect, useId, type ComponentProps, type ReactNode } from "react";
 import { rise, spring, stagger } from "@/lib/motion";
@@ -36,12 +37,11 @@ export function Button({
   title,
   ...props
 }: Omit<ComponentProps<typeof HeroButton>, "variant" | "size" | "className" | "children"> & { disabled?: boolean; title?: string; variant?: ButtonVariant; size?: ButtonSize; className?: string; children?: ReactNode }) {
-  return (
+  const button = (
     <HeroButton
       type={type}
       variant="ghost"
       isDisabled={disabled || isDisabled}
-      {...{ title }}
       className={cn(
         "workspace-button shrink-0 font-medium transition-[background,filter,color,box-shadow,border-color] duration-200 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.15em] [&_svg]:shrink-0",
         buttonVariants[variant],
@@ -51,6 +51,9 @@ export function Button({
       {...props}
     />
   );
+  // React Aria deliberately filters native `title`; use its accessible tooltip
+  // trigger context without adding a wrapper or another keyboard stop.
+  return title ? <HeroTooltip delay={350}>{button}<HeroTooltip.Content className="z-[100] max-w-64 rounded-lg border border-hairline text-fg">{title}</HeroTooltip.Content></HeroTooltip> : button;
 }
 
 export function Card({ className, strong, interactive, ...props }: HTMLMotionProps<"section"> & { strong?: boolean; interactive?: boolean }) {
