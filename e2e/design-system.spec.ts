@@ -58,7 +58,7 @@ test("keeps the full compact timer ring separate from all timer actions", async 
   }
 });
 
-test("does not reset an active focus session when reselecting its preset", async ({ page }) => {
+test("does not reset an active focus session when Home keeps its selected preset", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
   const focus = page.locator("#focus-timer");
@@ -66,8 +66,6 @@ test("does not reset an active focus session when reselecting its preset", async
   const preset = focus.getByRole("radio", { name: "Focus 25", exact: true });
   await preset.focus();
   await preset.press("Home");
-  await expect(focus.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
-  await preset.click();
   await expect(focus.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
 });
 

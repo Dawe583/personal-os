@@ -219,7 +219,7 @@ export function Segmented<T extends string>({
             tabIndex={active || !options.some((option) => option.value === value) && o === options[0] ? 0 : -1}
             aria-label={o.title}
             title={o.title}
-            onClick={() => { if (!active) onChange(o.value); }}
+            onClick={() => onChange(o.value)}
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
               event.preventDefault();

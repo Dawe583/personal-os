@@ -286,6 +286,13 @@ test("fills Quick capture fields from a natural-language task", async ({ page })
   await draft.fill("Pay rent every month 1.12. !!");
   await expect(capture.getByLabel("Due date")).toHaveValue("2026-12-01");
   await expect(capture.getByLabel("Repeat")).toHaveValue("monthly");
+  // Confirm an already-suggested priority, then remove its shorthand. The
+  // explicit choice must survive re-parsing instead of reverting to none.
+  const priority = capture.getByRole("radiogroup", { name: "Priority", exact: true });
+  await expect(priority.getByRole("radio", { name: "Medium", exact: true })).toBeChecked();
+  await priority.getByRole("radio", { name: "Medium", exact: true }).click();
+  await draft.fill("Pay rent every month 1.12.");
+  await expect(priority.getByRole("radio", { name: "Medium", exact: true })).toBeChecked();
   await capture.getByLabel("Repeat").selectOption("weekly");
   await draft.press("Enter");
   await page.goto("/tasks");
@@ -293,4 +300,5 @@ test("fills Quick capture fields from a natural-language task", async ({ page })
   await expect(task).toBeVisible();
   await task.click();
   await expect(page.getByRole("dialog").getByLabel("Due date")).toHaveValue("2026-12-01");
+  await expect(page.getByRole("dialog").getByRole("radio", { name: "Medium", exact: true })).toBeChecked();
 });
