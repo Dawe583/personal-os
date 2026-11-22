@@ -2,6 +2,7 @@
 
 import { CaretRight, MagnifyingGlass } from "@/components/icons";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { spring } from "@/lib/motion";
@@ -32,13 +33,13 @@ export function Page({
   const current = [...NAV, SETTINGS_NAV].find((item) => isActive(pathname, item.href));
   const PageIcon = current?.icon;
   return (
-    <div className={cn("workspace-page mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+18px)] sm:px-6 lg:px-9 lg:pt-7", wide ? "max-w-[1480px]" : "max-w-[1280px]", className)}>
+    <div data-module-tone={current?.tone} className={cn("workspace-page mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+18px)] sm:px-6 lg:px-9 lg:pt-7", wide ? "max-w-[1480px]" : "max-w-[1280px]", className)}>
       <div className="mb-6 hidden items-center gap-2 border-b border-hairline pb-4 text-[11px] font-medium text-fg-subtle lg:flex">
-        <span>Personal OS</span><CaretRight aria-hidden className="size-3" /><span className="text-fg-muted">{current ? t(current.label) : t("shell.workspace")}</span>
+        <Link href="/" className="transition-colors hover:text-fg">Personal OS</Link><CaretRight aria-hidden className="size-3" /><span className="text-fg-muted">{current ? t(current.label) : t("shell.workspace")}</span>
       </div>
       <motion.header initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={spring.gentle} className="page-heading mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-4 lg:mb-8">
         <div className="flex min-w-[min(100%,220px)] flex-1 items-center gap-3 sm:gap-3.5">
-          {PageIcon && <span className="page-icon grid size-10 shrink-0 place-items-center rounded-xl sm:size-12 sm:rounded-2xl"><PageIcon aria-hidden weight="duotone" className="size-6 sm:size-7" /></span>}
+          {PageIcon && <span className="page-icon grid size-11 shrink-0 place-items-center rounded-[14px] sm:size-13 sm:rounded-[17px]"><PageIcon aria-hidden weight="duotone" className="size-6 sm:size-7" /></span>}
           <div className="min-w-0">
             <h1 className="text-[27px] leading-[1.2] font-semibold tracking-[-0.045em] wrap-anywhere text-fg lg:text-[32px]">{title}</h1>
             {subtitle && <p className="mt-1.5 text-[12px] font-medium text-fg-muted sm:text-[13px]">{subtitle}</p>}

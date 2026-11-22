@@ -1,6 +1,9 @@
 "use client";
 
 import { Check } from "@/components/icons";
+import { Button as HeroButton } from "@heroui/react/button";
+import { Input as HeroInput } from "@heroui/react/input";
+import { TextArea as HeroTextarea } from "@heroui/react/textarea";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type HTMLMotionProps } from "motion/react";
 import { useEffect, useId, type ComponentProps, type ReactNode } from "react";
 import { rise, spring, stagger } from "@/lib/motion";
@@ -28,15 +31,19 @@ export function Button({
   size = "md",
   className,
   type = "button",
+  disabled,
+  isDisabled,
+  title,
   ...props
-}: HTMLMotionProps<"button"> & { variant?: ButtonVariant; size?: ButtonSize }) {
+}: Omit<ComponentProps<typeof HeroButton>, "variant" | "size" | "className" | "children"> & { disabled?: boolean; title?: string; variant?: ButtonVariant; size?: ButtonSize; className?: string; children?: ReactNode }) {
   return (
-    <motion.button
+    <HeroButton
       type={type}
-      whileTap={{ scale: 0.96 }}
-      transition={spring.snappy}
+      variant="ghost"
+      isDisabled={disabled || isDisabled}
+      {...{ title }}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-[background,filter,color,box-shadow,border-color] duration-200 select-none disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.15em] [&_svg]:shrink-0",
+        "workspace-button shrink-0 font-medium transition-[background,filter,color,box-shadow,border-color] duration-200 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.15em] [&_svg]:shrink-0",
         buttonVariants[variant],
         buttonSizes[size],
         className,
@@ -57,7 +64,7 @@ export function Stagger({ className, ...props }: HTMLMotionProps<"div">) {
 
 export function CardHeader({ title, icon, action, className }: { title: ReactNode; icon?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <header className={cn("card-heading mb-5 flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-hairline pb-4", className)}>
+    <header className={cn("card-heading mb-5 flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
       <h2 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-[-0.02em] text-fg">
         {icon && <span aria-hidden className="icon-tile size-8 shrink-0 rounded-[10px] [&_svg]:size-[18px]">{icon}</span>}
         <span className="min-w-0 wrap-anywhere">{title}</span>
@@ -69,9 +76,9 @@ export function CardHeader({ title, icon, action, className }: { title: ReactNod
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return (
-    <input
+    <HeroInput
       className={cn(
-        "h-10 w-full min-w-0 rounded-lg border border-hairline bg-bg-elevated px-3 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]",
+        "workspace-field h-10 w-full min-w-0 rounded-xl border border-hairline bg-bg-elevated px-3 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]",
         className,
       )}
       {...props}
@@ -81,9 +88,9 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return (
-    <textarea
+    <HeroTextarea
       className={cn(
-        "w-full min-w-0 resize-none rounded-lg border border-hairline bg-bg-elevated px-3 py-2.5 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]",
+        "workspace-field w-full min-w-0 resize-none rounded-xl border border-hairline bg-bg-elevated px-3 py-2.5 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]",
         className,
       )}
       {...props}
@@ -197,7 +204,7 @@ export function Segmented<T extends string>({
 }) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-hairline bg-fill p-0.5", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("inline-flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border border-hairline bg-fill p-0.5", className)}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -206,9 +213,19 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={active || !options.some((option) => option.value === value) && o === options[0] ? 0 : -1}
             aria-label={o.title}
             title={o.title}
             onClick={() => onChange(o.value)}
+            onKeyDown={(event) => {
+              if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+              event.preventDefault();
+              const index = options.indexOf(o);
+              const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : (index + (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1) + options.length) % options.length;
+              onChange(options[next].value);
+              const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+              buttons?.[next]?.focus();
+            }}
             onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" })}
             className={cn(
               "relative inline-flex h-full min-w-max flex-1 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2 [&_svg]:size-4",
@@ -290,14 +307,14 @@ export function ProgressBar({ value, color = "var(--accent)", className }: { val
 
 export function EmptyState({ icon, title, hint, action, className }: { icon: ReactNode; title: ReactNode; hint?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
+    <div className={cn("empty-state flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={spring.bouncy}
-        className="relative mb-2 grid size-16 place-items-center rounded-[20px] bg-[linear-gradient(145deg,var(--accent-soft),transparent)] text-accent-text shadow-[inset_0_1px_0_var(--specular),0_0_0_1px_var(--hairline)] [&_svg]:size-7"
+        aria-hidden="true"
+        className="empty-state-icon relative mb-3 grid size-16 place-items-center rounded-[20px] [&_svg]:size-7"
       >
-        <span aria-hidden className="absolute inset-0 -z-10 rounded-[20px] bg-accent opacity-20 blur-xl" />
         {icon}
       </motion.div>
       <p className="text-sm font-medium text-fg">{title}</p>
@@ -328,10 +345,10 @@ export function AnimatedNumber({ value, format = (n) => String(Math.round(n)) }:
 }
 
 /** `wrapSub` lets the line under the number run onto a second line instead of ending in an ellipsis. */
-export function Stat({ label, value, sub, wrapSub, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; wrapSub?: boolean; className?: string }) {
+export function Stat({ label, value, sub, icon, wrapSub, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; icon?: ReactNode; wrapSub?: boolean; className?: string }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <p className="truncate text-xs font-medium text-fg-muted">{label}</p>
+      <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-fg-muted">{icon && <span aria-hidden className="text-accent-text [&_svg]:size-3.5">{icon}</span>}<span className="truncate">{label}</span></p>
       <p className="tabular mt-1 text-2xl font-semibold tracking-tight">{value}</p>
       {sub && <p className={cn("mt-0.5 text-xs text-fg-subtle", wrapSub ? "line-clamp-2 leading-snug wrap-anywhere" : "truncate")}>{sub}</p>}
     </div>
