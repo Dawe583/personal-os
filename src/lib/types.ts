@@ -389,6 +389,49 @@ export interface Job {
   updatedAt: string;
 }
 
+/** A client inquiry and its calculation. Money uses integer hundredths; time uses minutes. */
+export interface OfferWork {
+  id: ID;
+  title: string;
+  minutes: number;
+  /** Hourly price charged to the client. */
+  rateMinor: number;
+}
+
+export interface OfferExpense {
+  id: ID;
+  title: string;
+  /** Internal purchase cost; never part of client output. */
+  costMinor: number;
+  priceMinor: number;
+}
+
+export interface Offer {
+  id: ID;
+  title: string;
+  client: string;
+  currency: string;
+  /** open covers both a fresh inquiry and a calculation in progress. */
+  status: "open" | "sent" | "approved" | "declined";
+  inquiry: string;
+  source?: string;
+  receivedOn: DayKey;
+  scope: string;
+  work: OfferWork[];
+  expenses: OfferExpense[];
+  contingencyPercent: number;
+  discountPercent: number;
+  costRateMinor?: number;
+  validUntil?: DayKey;
+  deliveryDays?: number;
+  sentAt?: string;
+  decidedAt?: string;
+  decisionNote?: string;
+  jobId?: ID;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppData {
   projects: Project[];
   tasks: Task[];
@@ -404,5 +447,6 @@ export interface AppData {
   documents: Doc[];
   invoices: Invoice[];
   jobs: Job[];
+  offers: Offer[];
   settings: Settings;
 }
