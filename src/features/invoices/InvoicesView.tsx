@@ -306,6 +306,7 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
               return (
                 <Table.Row key={inv.id} id={inv.id} textValue={`${inv.client} ${inv.number}`} data-invoice-id={inv.id} data-current={selected === inv.id ? "true" : undefined} className="cursor-pointer">
                   <Table.Cell>
+                    {selected === inv.id && <span className="sr-only">{t("inv.current")}. </span>}
                     <span aria-current={selected === inv.id ? "true" : undefined} className="block truncate text-[13px] font-semibold" title={inv.client}>{inv.client}</span>
                     <span className="tabular mt-0.5 block truncate text-[10px] text-fg-subtle" title={inv.number}>{inv.number}</span>
                     <span className="mt-1 block"><StatusPill status={status} /></span>

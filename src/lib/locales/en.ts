@@ -1261,6 +1261,7 @@ export const en = {
   "inv.export": "Export CSV",
   "inv.exported": "Exported {count} invoices",
   "inv.all": "Invoices",
+  "inv.current": "Current invoice",
   "inv.filter.all": "All",
   "inv.filter.open": "Open",
   "inv.filter.overdue": "Overdue",
