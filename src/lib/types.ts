@@ -1,3 +1,5 @@
+import type { LaunchRun } from "./launches";
+
 export type ID = string;
 /** Local calendar day, `YYYY-MM-DD`. Day-based data is stored this way so it never shifts with time zones. */
 export type DayKey = string;
@@ -462,5 +464,6 @@ export interface AppData {
   jobs: Job[];
   offers: Offer[];
   cashflow: CashflowPlan[];
+  launches: LaunchRun[];
   settings: Settings;
 }

@@ -4,17 +4,18 @@ import { createBackup, parseBackup } from "./backup";
 import { canSendOffer, offerClientText, offerJobScope, offerStage, offerToJob, offerTotals, validOffer } from "./offers";
 import { emptyData } from "./seed";
 import { newCashflowPlan } from "./cashflow";
-import { CASHFLOW_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
+import { CASHFLOW_KEY, LAUNCHES_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
-const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, cashflow: undefined as unknown, put: vi.fn() }));
+const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, cashflow: undefined as unknown, launches: undefined as unknown, put: vi.fn() }));
 const { put } = db;
 vi.mock("idb-keyval", () => ({
-  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : key === "personal-os:cashflow:v1" ? db.cashflow : db.value),
+  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : key === "personal-os:cashflow:v1" ? db.cashflow : key === "personal-os:launches:v1" ? db.launches : db.value),
   getMany: vi.fn(async (keys: string[]) => Promise.all(keys.map((key) => get(key)))),
   createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown, key: string) => {
     if (key === "personal-os:jobs:v1") db.jobs = value;
     if (key === "personal-os:offers:v1") db.offers = value;
     if (key === "personal-os:cashflow:v1") db.cashflow = value;
+    if (key === "personal-os:launches:v1") db.launches = value;
   } }),
   update: vi.fn(async (key, updater) => {
     const next = updater(db.value);
@@ -29,6 +30,7 @@ beforeEach(() => {
   db.jobs = undefined;
   db.offers = undefined;
   db.cashflow = undefined;
+  db.launches = undefined;
   vi.clearAllMocks();
 });
 
@@ -71,6 +73,33 @@ describe("jobs", () => {
     s.addJobChange(job.id, { title: "Extra", priceMinor: 50, minutes: 60, delayDays: 0 });
     s.decideJobChange(job.id, useStore.getState().jobs[0].changes[0].id, "approved", " ");
     expect(useStore.getState().jobs[0]).toMatchObject({ work: [], directCostMinor: 0, changes: [{ status: "proposed" }] });
+  });
+});
+
+describe("launch handover", () => {
+  it("creates one task per exception and cannot hand over before every check is resolved", () => {
+    const s = useStore.getState();
+    const run = s.addLaunch({ title: "PRIVATE Web", client: "PRIVATE Client" })!;
+    s.handOverLaunch(run.id);
+    expect(useStore.getState().launches[0].handedOverAt).toBeUndefined();
+    s.assessLaunch(run.id, "form", { result: "waived", note: "PRIVATE Missing email", evidenceUrl: "https://internal.example/proof?token=secret", exceptionReason: "PRIVATE agreement" });
+    const task = s.launchExceptionTask(run.id, "form")!;
+    expect(s.launchExceptionTask(run.id, "form")?.id).toBe(task.id);
+    expect(useStore.getState().tasks).toHaveLength(1);
+    expect(task.note).toContain(`/launches?run=${run.id}`);
+    expect(JSON.stringify(task)).not.toMatch(/PRIVATE|internal\.example|secret/);
+    run.checks.forEach((c) => s.assessLaunch(run.id, c.id, { result: "passed", note: "Verified", evidenceUrl: "", exceptionReason: "" }));
+    s.handOverLaunch(run.id);
+    const done = useStore.getState().launches[0];
+    expect(done.handedOverAt).toBeTruthy();
+    s.assessLaunch(run.id, "form", { result: "failed", note: "Changed", evidenceUrl: "", exceptionReason: "" });
+    s.handOverLaunch(run.id);
+    expect(useStore.getState().launches[0]).toEqual(done);
+    s.deleteLaunch(run.id);
+    s.restoreLaunch(done);
+    s.restoreLaunch(run);
+    expect(useStore.getState().launches).toEqual([done]);
+    expect(useStore.getState().tasks).toHaveLength(1);
   });
 });
 
@@ -167,6 +196,26 @@ describe("persistence lifecycle", () => {
     return { window, document };
   }
 
+  it("saves separately and recovers runs from an older-client workspace", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      const s = useStore.getState();
+      const run = s.addLaunch({ title: "Web", client: "Client" })!;
+      await saveWorkspace();
+      expect(db.launches).toEqual([run]);
+      const stored = { ...emptyData(), stamp: "older-client" } as Record<string, unknown>;
+      delete stored.launches;
+      db.value = stored;
+      useStore.setState({ ...emptyData(), hydrated: false });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().launches).toEqual([run]);
+      s.clearAll();
+      await saveWorkspace();
+      expect(db.launches).toEqual([]);
+    } finally { stop(); }
+  });
+
   it("recovers jobs after an older tab omits the domain, without resurrecting intentional deletions", async () => {
     await browser();
     const stop = startPersistence();
@@ -181,7 +230,7 @@ describe("persistence lifecycle", () => {
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs[0].id).toBe(job.id);
       expect(get).toHaveBeenCalledWith(JOBS_KEY);
-      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY, CASHFLOW_KEY]);
+      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY, CASHFLOW_KEY, LAUNCHES_KEY]);
       useStore.getState().deleteJob(job.id);
       await saveWorkspace();
       expect(db.jobs).toEqual([]);

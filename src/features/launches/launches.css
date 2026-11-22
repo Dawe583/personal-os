@@ -1,0 +1,15 @@
+.launch-row .module-tile { place-items: center; }
+.launches-theme .launch-row { transition: background 160ms; }
+.launches-theme .launch-row:hover { background: var(--fill); }
+.launches-theme .launch-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.launches-theme .launch-badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 4px 9px; background: var(--fill); color: var(--fg-muted); font-size: 11px; font-weight: 550; }
+.launches-theme .launch-badge[data-tone="success"] { color: var(--success); background: color-mix(in oklab, var(--success) 10%, transparent); }
+.launches-theme .launch-badge[data-tone="danger"] { color: var(--danger); background: color-mix(in oklab, var(--danger) 10%, transparent); }
+.launches-theme .launch-step { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border: 1px solid var(--hairline); border-radius: 11px; color: var(--fg-muted); font-size: 12px; }
+.launches-theme .launch-step[data-result="passed"] { color: var(--success); border-color: color-mix(in oklab, var(--success) 25%, transparent); }
+.launches-theme .launch-summary { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; }
+.launch-results .invoice-segments { flex-wrap: wrap; }
+@media (max-width: 479px) {
+  .launches-theme [data-testid="launch-metrics"] > div { padding: 12px 9px; }
+  .launches-theme [data-testid="launch-metrics"] > div > p:first-child { font-size: 10px; }
+}
