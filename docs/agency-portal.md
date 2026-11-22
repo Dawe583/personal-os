@@ -2,6 +2,8 @@
 
 The portal is a separate, online-only surface. Use a dedicated Supabase project for it; do not reuse the Personal OS sync project. Client accounts have read-only access, not access to administration, uploads, or other clients.
 
+Open `/portal/demo` to try the portal with sample data, without signing in. To enable private portals, set `PORTAL_SUPABASE_URL` and `PORTAL_SUPABASE_PUBLISHABLE_KEY` on the deployment. Use the publishable key, never the service role or a secret key. Clients can sign in at `/portal` or use their direct `/portal/<slug>` link; the link itself does not grant access.
+
 ## Provision a client
 
 1. Apply the repository's `*_agency_portal.sql` migration to the portal project. Keep its `agency-portal` Storage bucket private.
