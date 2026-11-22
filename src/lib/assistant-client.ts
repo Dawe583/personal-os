@@ -1,4 +1,5 @@
 import type { ChatAction, ChatMessage, Locale, Note } from "./types";
+import { REPORT_BODY_LIMIT, REPORT_TASK_LIMIT, REPORT_TITLE_LIMIT, type ReportDraft, type ReportTask } from "./client-reports";
 
 export const CLOUD_MESSAGE_LIMIT = 1500;
 export const CLOUD_HISTORY_LIMIT = 8;
@@ -58,4 +59,20 @@ export async function askWeeklyReview(input: string, locale: Locale, access: str
   }, access, signal) as { review?: WeeklyReviewDraft };
   if (!review?.title || !review.body) throw new Error("failed");
   return review;
+}
+
+export async function askClientReport(project: string, weekOf: string, tasks: ReportTask[], notes: CloudNotes, locale: Locale, access: string, signal: AbortSignal) {
+  const { report } = await postAssistant({
+    mode: "client_report",
+    locale,
+    project: project.slice(0, REPORT_TITLE_LIMIT),
+    weekOf,
+    tasks: tasks.slice(0, REPORT_TASK_LIMIT).map(({ title, status, due }) => ({
+      title: title.slice(0, REPORT_TITLE_LIMIT), status, ...(due ? { due } : {}),
+    })),
+    ...selectedNotesPayload(notes),
+  }, access, signal) as { report?: ReportDraft };
+  if (typeof report?.title !== "string" || typeof report.body !== "string" || !report.title.trim() || !report.body.trim()
+    || report.title.length > REPORT_TITLE_LIMIT || report.body.length > REPORT_BODY_LIMIT) throw new Error("failed");
+  return report;
 }
