@@ -1,8 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function expectVisibleTotals(page: Page) {
+  const amounts = page.getByTestId("inv-overview").locator(".overview-amount");
+  await expect(amounts).toHaveCount(3);
+  for (const amount of await amounts.all()) await expect(amount).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  for (const amount of await page.getByTestId("inv-overview").locator(".overview-amount").all()) {
+  for (const amount of await amounts.all()) {
     // Document overflow alone misses totals clipped inside overflow-hidden cards.
     expect(await amount.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
