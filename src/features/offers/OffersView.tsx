@@ -10,7 +10,8 @@ import { TextArea } from "@heroui/react/textarea";
 import { ArrowLeft, ArrowRight, DownloadSimple, Plus, Trash, Tray } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, CardHeader, EmptyState, Field } from "@/components/ui/primitives";
-import { dayKey, addDays } from "@/lib/dates";
+import { dayKey } from "@/lib/dates";
+import { navigateOffline } from "@/lib/pwa";
 import { formatShortDay } from "@/lib/format";
 import { matches } from "@/lib/domain";
 import { JOB_CURRENCIES } from "@/lib/jobs";
@@ -26,7 +27,7 @@ type Stage = ReturnType<typeof offerStage>;
 
 function useGo() {
   const router = useRouter();
-  return (href: string) => { if (!navigateJobOffline(href)) router.push(href); };
+  return (href: string) => { if (!(href.startsWith("/offers") ? navigateJobOffline(href) : navigateOffline(href))) router.push(href); };
 }
 
 function StageBadge({ stage }: { stage: Stage }) {
@@ -167,7 +168,7 @@ function TermsForm({ offer }: { offer: Offer }) {
   const [discount, setDiscount] = useState(String(offer.discountPercent));
   const [costRate, setCostRate] = useState(offer.costRateMinor === undefined ? "" : String(offer.costRateMinor / 100));
   const [delivery, setDelivery] = useState(offer.deliveryDays === undefined ? "" : String(offer.deliveryDays));
-  const [validUntil, setValidUntil] = useState(offer.validUntil ?? addDays(dayKey(), 14));
+  const [validUntil, setValidUntil] = useState(offer.validUntil ?? "");
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     useStore.getState().updateOffer(offer.id, { scope, contingencyPercent: Math.round(numeric(buffer) ?? 0), discountPercent: Math.round(numeric(discount) ?? 0), costRateMinor: minor(costRate), deliveryDays: numeric(delivery) === undefined ? undefined : Math.round(numeric(delivery)!), validUntil: validUntil || undefined });

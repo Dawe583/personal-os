@@ -3,7 +3,7 @@
 import { createStore, getMany, update } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
-import { dayKey } from "./dates";
+import { addDays, dayKey } from "./dates";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
 import { patchBook, schedule, START_EASE } from "./learning";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning, seedData } from "./seed";
@@ -539,7 +539,7 @@ export const useStore = create<Store>()((set_, get_) => ({
   addOffer: (input) => {
     const now = new Date().toISOString();
     const offer: Offer = { ...input, title: input.title.trim(), client: input.client.trim(), inquiry: input.inquiry.trim(), ...(input.source?.trim() ? { source: input.source.trim() } : { source: undefined }),
-      id: uid(), status: "open", scope: "", work: [], expenses: [], contingencyPercent: 0, discountPercent: 0, createdAt: now, updatedAt: now };
+      id: uid(), status: "open", scope: "", work: [], expenses: [], contingencyPercent: 0, discountPercent: 0, validUntil: addDays(dayKey(), 14), createdAt: now, updatedAt: now };
     if (!offer.source) delete offer.source;
     if (!validOffer(offer)) return;
     set_((s) => ({ offers: [...s.offers, offer] }));
