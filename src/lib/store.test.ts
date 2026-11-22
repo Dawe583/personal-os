@@ -430,6 +430,8 @@ describe("documents", () => {
     const car = addDoc({ title: "  Car insurance ", kind: "insurance", expires: "2026-05-20", every: 12, provider: "  ", amount: 4900, currency: "CZK" });
     expect(car).toMatchObject({ title: "Car insurance", notice: 30, amount: 4900, currency: "CZK" });
     expect(car).not.toHaveProperty("provider");
+    updateDoc(car.id, { amount: 0.004 });
+    expect(useStore.getState().documents.find((d) => d.id === car.id)).not.toHaveProperty("currency");
     updateDoc(car.id, { provider: " Allianz ", amount: 0, notice: 9999 });
     let saved = useStore.getState().documents.find((d) => d.id === car.id)!;
     expect(saved).toMatchObject({ provider: "Allianz", notice: 365 });
