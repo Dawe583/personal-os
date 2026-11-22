@@ -68,7 +68,8 @@ export function SubscriptionsView() {
               const canBook = !sub.cancelled && last && sub.currency === budget.currency && !isBooked(sub, last, budget.transactions);
               const category = sub.categoryId ? categories.get(sub.categoryId) : undefined;
               return (
-                <li key={sub.id} className={cn("group flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm", sub.cancelled && "opacity-55")}>
+                <li key={sub.id} className={cn("group flex flex-col gap-3 py-4 text-sm sm:flex-row sm:items-center", sub.cancelled && "opacity-55")}>
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                   <SubscriptionIcon name={sub.name} />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 font-medium">
@@ -85,14 +86,17 @@ export function SubscriptionsView() {
                       {sub.cycle !== "monthly" && !sub.cancelled ? ` · ${t("subs.perMonth", { amount: money(locale, sub.currency, Math.round(monthlyCost(sub) * 100) / 100) })}` : ""}
                     </p>
                   </div>
+                  </div>
+                  <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
                   {canBook && (
                     <Button size="sm" variant="ghost" onClick={() => book(sub, last)}>{t("subs.book", { date: formatDue(locale, last, today) })}</Button>
                   )}
-                  <span className="w-28 text-right font-medium tabular-nums">
+                  <span className="ml-auto min-w-0 text-right font-medium tabular-nums sm:w-28">
                     {money(locale, sub.currency, sub.amount)}
                     <span className="block text-xs font-normal text-fg-subtle">{t(`subs.cycle.${sub.cycle}`)}</span>
                   </span>
                   <Button size="icon" variant="ghost" className="size-8" aria-label={t("common.edit")} onClick={() => setEditing(sub)}><PencilSimple /></Button>
+                  </div>
                 </li>
               );
             })}
