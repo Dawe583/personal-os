@@ -6,7 +6,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@heroui/react/button";
 import { Input } from "@heroui/react/input";
 import { TextArea } from "@heroui/react/textarea";
-import { ArrowLeft, DownloadSimple, Plus, Trash } from "@/components/icons";
+import { ArrowLeft, DownloadSimple, Plus, Rocket, Trash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, CardHeader, EmptyState, Field, ProgressBar } from "@/components/ui/primitives";
 import { downloadCsv } from "@/lib/csv";
@@ -171,6 +171,7 @@ export function JobDetail({ id }: { id: string }) {
   if (!job) return <JobFrame><Page title={t("jobs.notFound")}><Link href="/jobs" className="text-accent-text underline">{t("jobs.back")}</Link></Page></JobFrame>;
   return <JobFrame><Page title={job.title} subtitle={job.client} actions={<><JobStatus job={job} /><Button variant="secondary" onPress={() => useStore.getState().updateJob(job.id, { status: job.status === "active" ? "completed" : "active" })}>{t(job.status === "active" ? "jobs.finish" : "jobs.reopen")}</Button></>}>
     <Link href="/jobs" className="mb-5 inline-flex items-center gap-2 text-sm text-fg-muted hover:text-fg"><ArrowLeft className="size-4" />{t("jobs.back")}</Link>
+    <Link href={`/launches?new=1&job=${encodeURIComponent(job.id)}`} className="mb-5 ml-5 inline-flex items-center gap-2 text-sm text-accent-text hover:underline"><Rocket className="size-4" />{t("launches.new")}</Link>
     <div className="mb-5"><AppleSegments label={t("jobs.tabs")} value={tab} onChange={setTab} options={(["budget", "work", "changes"] as const).map((value) => ({ value, label: t(`jobs.${value}`) }))} /></div>
     {tab === "budget" ? <Budget job={job} /> : tab === "work" ? <WorkLog job={job} /> : <Changes job={job} />}
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4"><p className="text-xs text-fg-subtle">{t("jobs.local")}</p><Button variant="tertiary" className="text-danger" onPress={() => { useStore.getState().deleteJob(job.id); go("/jobs"); toast(t("jobs.removed"), { action: { label: t("common.undo"), onClick: () => { useStore.getState().restoreJob(job); go(`/jobs?job=${encodeURIComponent(job.id)}`); } } }); }}><Trash />{t("jobs.delete")}</Button></div>
