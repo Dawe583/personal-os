@@ -6,7 +6,8 @@ export type ExtraData = Pick<AppData, "habits" | "goals">;
 
 export const isExtraKind = (kind: unknown): kind is ExtraKind => kind === "habit" || kind === "goal";
 const object = (value: unknown): value is RecordData => !!value && typeof value === "object" && !Array.isArray(value);
-const text = (value: unknown): value is string => typeof value === "string" && !value.includes("\0");
+const text = (value: unknown): value is string =>
+  typeof value === "string" && !value.includes("\0") && !/\p{Surrogate}/u.test(value);
 export const validExtraId = (id: unknown): id is string => text(id) && id.length > 0 && [...id].length <= 100;
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const unique = <T>(values: T[]) => [...new Set(values)].sort();
@@ -15,6 +16,12 @@ function realDay(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function utcTimestamp(value: unknown): value is string {
+  return typeof value === "string"
+    && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{3})?Z$/.test(value)
+    && realDay(value.slice(0, 10));
 }
 
 function milestone(value: unknown): Milestone | undefined {
@@ -27,7 +34,7 @@ export function decodeExtra(kind: "goal", id: string, value: unknown): Goal | un
 export function decodeExtra(kind: ExtraKind, id: string, value: unknown): Habit | Goal | undefined;
 export function decodeExtra(kind: ExtraKind, id: string, value: unknown): Habit | Goal | undefined {
   if (!object(value) || !validExtraId(id) || value.id !== id || !text(value.color)
-      || !text(value.createdAt) || !Number.isFinite(Date.parse(value.createdAt))) return;
+      || !utcTimestamp(value.createdAt)) return;
   const common = { id, color: value.color, createdAt: value.createdAt };
   if (kind === "habit") {
     if (!text(value.name) || !text(value.emoji) || !Array.isArray(value.days) || !Array.isArray(value.log)
@@ -57,7 +64,8 @@ export function extraRecords({ habits, goals }: ExtraData): Map<RecordKey, Recor
   for (const [kind, list] of [["habit", habits], ["goal", goals]] as const) {
     for (const item of list) {
       const key = keyOf(kind, item.id);
-      const itemData = decodeExtra(kind, item.id, item);
+      const created = utcTimestamp(item.createdAt) ? item.createdAt : new Date(item.createdAt).toJSON();
+      const itemData = decodeExtra(kind, item.id, { ...item, createdAt: created });
       records.set(key, itemData && !records.has(key) ? toData(itemData) : { id: item.id, invalidLocal: true });
     }
   }

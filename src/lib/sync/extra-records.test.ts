@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Goal, Habit } from "../types";
 import { emptyState, syncOnce } from "./engine";
-import { applyExtraRecords, extraRecords, type ExtraData } from "./extra-records";
+import { applyExtraRecords, decodeExtra, extraRecords, type ExtraData } from "./extra-records";
 import { MemoryServer } from "./memory-backend";
 import { mergeRecord } from "./merge";
 import { recordsOf, toData } from "./records";
@@ -56,6 +56,13 @@ describe("habit and goal sync records", () => {
     await phone.sync();
     expect(phone.data).toEqual(desktop.data);
     expect(phone.data.habits[0].log).toEqual(["2026-11-21", "2026-11-22"]);
+  });
+
+  it("projects imported timestamps to UTC and rejects incompatible wire records", () => {
+    const imported = habit({ createdAt: "2026-11-22T01:00:00+01:00", emoji: "📕" });
+    expect(extraRecords({ habits: [imported], goals: [] }).get("habit:h")).toMatchObject({ createdAt, emoji: "📕" });
+    expect(decodeExtra("habit", "h", habit({ createdAt: "2026-02-29T00:00:00Z" }))).toBeUndefined();
+    expect(decodeExtra("habit", "h", habit({ name: "\ud800" }))).toBeUndefined();
   });
 
   it("merges milestones by ID in stable order, but not two resolutions of the same edit", () => {
