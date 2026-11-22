@@ -70,6 +70,8 @@ The opt-in cloud assistant uses its own in-memory transcript, never historical l
 
 **Plan a project** in cloud chat prepares an editable prompt; opening it does not send anything. The model can suggest an ordered set of tasks with next steps without reading the workspace. The assistant only **proposes** actions (`add_task`, `add_note`); the usual store commands run only on approval. Approved cloud planning tasks go to the inbox and keep the proposed next steps in the task note.
 
+**Draft a weekly review** sends a separate request with the user's reflection, app language and any notes they explicitly include. No chat history or other workspace data is attached. The model returns one editable Markdown note draft, not actions. Nothing is saved until the user selects **Save review to Notes**; the local weekly overview still works offline.
+
 ## Finance and market data
 
 The market modules use Next.js route handlers to fetch from fixed upstream providers. Clients send ticker symbols or search terms, not upstream URLs:
@@ -118,9 +120,15 @@ Settings and the Tasks calendar toolbar download `personal-os.ics` as `text/cale
 
 ## Sync between devices
 
-Optional, and only for projects, tasks and notes. Everything lives in `lib/sync/`; the store stays the single local write path and does not know about sync.
+Optional for projects, tasks and notes. Habits and goals require a separate opt-in on each device. The store stays the single local write path.
 
 - **Server** (`supabase/migrations/*_sync.sql`). One row per record in `sync_records (owner, kind, id, rev, data)`; `data` is null for a deletion, which stays as a tombstone. Each account has its own revision counter in `sync_owners`. Clients read their rows through row-level security and write only through the `sync_push` function, which locks the account's counter, applies an op only if its `base` revision still matches the stored one, and records the op id in `sync_ops` so a retried request is answered without writing again. A stale op gets the stored copy back instead.
 - **Engine** (`engine.ts`, pure). Local edits are captured by diffing the workspace against what the device last told the server, into an outbox of ops with stable ids. An op is frozen with its base revision when first sent. Pull reads records above a cursor. A record changed on both sides is merged three-way against the last agreed copy (`merge.ts`): different fields combine, tags merge as a set, checklist items merge by id, and the same field changed differently becomes a conflict the user resolves in Settings. Server revisions, not device clocks, decide what is newer.
 - **Runtime** (`client.ts`). Syncs on load, after edits (1.5 s debounce), on focus, when the device comes online and every 30 s while visible, one tab at a time through the Web Locks API. Sync state (cursor, confirmed revisions, outbox, conflicts) is kept in IndexedDB under `personal-os:v1:sync`. The Supabase client is loaded only on builds that set the project variables.
 - The next occurrence of a repeating task gets an id derived from the finished task, so two devices completing the same occurrence file one next task.
+
+### Habits and goals
+
+- `sync_extra_*` uses independent records, revisions and outbox state. Older clients still see only projects, tasks and notes. Server availability is disabled by default and checked on every extension RPC along with the authenticated account ID.
+- Habit check-ins merge as a set of local calendar days. Goal milestones merge by ID. Goal progress is an absolute value; competing values, incompatible changes to target or unit, and edit-versus-delete conflicts require an explicit choice.
+- The device binds extension consent to the signed-in account; another account cannot merge that local copy silently. Taking the account copy sets local data aside before replacing it and will not resume as a merge after an interrupted setup. Imports and workspace resets pause the extension for review before any resulting records can sync.

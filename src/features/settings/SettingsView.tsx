@@ -18,6 +18,7 @@ import { useT } from "@/lib/i18n";
 import { promptInstall, useInstallState } from "@/lib/pwa";
 import { emptyData, seedData } from "@/lib/seed";
 import { replaceSavedWorkspace, snapshot, useStore } from "@/lib/store";
+import { replaceWorkspaceWithSyncReview } from "@/lib/sync/extra-client";
 import type { AccentId, Locale, ThemeMode } from "@/lib/types";
 import type { MessageKey } from "@/lib/locales/en";
 import { useUI } from "@/lib/ui";
@@ -256,7 +257,7 @@ export function SettingsView() {
               setApplying(true);
               const { settings } = useStore.getState();
               const data = confirm === "clear" ? emptyData(settings) : { ...seedData(settings.locale), settings };
-              if (await replaceSavedWorkspace(data)) {
+              if (await replaceWorkspaceWithSyncReview(() => replaceSavedWorkspace(data))) {
                 setConfirm(null);
                 toast.success(t("settings.done"));
               } else {
@@ -306,7 +307,7 @@ export function SettingsView() {
             onCancel={() => setPending(null)}
             onConfirm={async () => {
               setApplying(true);
-              if (await restoreDeviceBackup(pending.backup)) {
+              if (await replaceWorkspaceWithSyncReview(() => restoreDeviceBackup(pending.backup))) {
                 setPending(null);
                 toast.success(t("settings.imported"));
               } else {
@@ -414,7 +415,7 @@ function PasswordDialog({
   );
 }
 
-const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "transactions", "subscriptions", "diary", "health", "learning", "people", "documents", "focusDays", "focusSessions", "positions", "alerts", "customTickers"] as const satisfies readonly (keyof BackupSummary)[];
+const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "transactions", "subscriptions", "diary", "health", "learning", "people", "documents", "invoices", "focusDays", "focusSessions", "positions", "alerts", "customTickers"] as const satisfies readonly (keyof BackupSummary)[];
 
 function RestorePreview({
   file,
