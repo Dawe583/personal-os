@@ -424,3 +424,25 @@ describe("people", () => {
   });
 });
 
+describe("documents", () => {
+  it("adds, cleans, renews and restores documents", () => {
+    const { addDoc, updateDoc, renewDoc, deleteDoc, restoreDoc } = useStore.getState();
+    const car = addDoc({ title: "  Car insurance ", kind: "insurance", expires: "2026-05-20", every: 12, provider: "  ", amount: 4900, currency: "CZK" });
+    expect(car).toMatchObject({ title: "Car insurance", notice: 30, amount: 4900, currency: "CZK" });
+    expect(car).not.toHaveProperty("provider");
+    updateDoc(car.id, { provider: " Allianz ", amount: 0, notice: 9999 });
+    let saved = useStore.getState().documents.find((d) => d.id === car.id)!;
+    expect(saved).toMatchObject({ provider: "Allianz", notice: 365 });
+    expect(saved).not.toHaveProperty("amount");
+    expect(saved).not.toHaveProperty("currency");
+    renewDoc(car.id, "2026-05-01");
+    expect(useStore.getState().documents.find((d) => d.id === car.id)!.expires).toBe("2027-05-20");
+    renewDoc(car.id, "2026-05-01", "2028-01-01");
+    saved = useStore.getState().documents.find((d) => d.id === car.id)!;
+    expect(saved.expires).toBe("2028-01-01");
+    deleteDoc(car.id);
+    expect(useStore.getState().documents.some((d) => d.id === car.id)).toBe(false);
+    restoreDoc(saved);
+    expect(useStore.getState().documents.find((d) => d.id === car.id)).toEqual(saved);
+  });
+});

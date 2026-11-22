@@ -1135,7 +1135,6 @@ export const cs: Record<MessageKey, string> = {
   "docs.status.ok": "Platné",
   "docs.status.none": "Bez data",
   "docs.until": "Platí do {date}",
-||||||| df2cf42
   "people.historyFull": "Historie kontaktu {name} je plná: smažte starší záznamy",
   "people.showAll": "Zobrazit všech {count}",
   "people.showFewer": "Zobrazit méně",

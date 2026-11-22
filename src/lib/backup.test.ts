@@ -94,6 +94,22 @@ describe("backup", () => {
     expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, learning: overRead } }))).toThrow();
   });
 
+  it("restores documents, reads older backups without them and rejects broken dates and costs", () => {
+    const backup = createBackup(data, NOW);
+    expect(data.documents.length).toBeGreaterThan(0);
+    expect(parseBackup(JSON.stringify(backup)).data.documents).toEqual(data.documents);
+    expect(summarizeBackup(data).documents).toBe(data.documents.length);
+    const old = { ...backup.data } as Record<string, unknown>;
+    delete old.documents;
+    expect(parseBackup(JSON.stringify({ ...backup, version: 10, data: old })).data.documents).toEqual([]);
+    const bad = (patch: object) => () => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, documents: [{ ...data.documents[0], ...patch }] } }));
+    expect(bad({ expires: "2026-02-30" })).toThrow();
+    expect(bad({ kind: "boat" })).toThrow();
+    expect(bad({ amount: 100, currency: "czk" })).toThrow();
+    expect(bad({ amount: undefined, currency: "CZK" })).toThrow();
+    expect(bad({ notice: -1 })).toThrow();
+  });
+
   it("restores contacts, reads older backups without them and rejects broken birthdays and touches", () => {
     const backup = createBackup(data, NOW);
     expect(data.people.length).toBeGreaterThan(0);
