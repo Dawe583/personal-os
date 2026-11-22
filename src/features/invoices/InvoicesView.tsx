@@ -57,7 +57,7 @@ function useDraft(value: string) {
 function StatusPill({ status }: { status: InvoiceStatus }) {
   const t = useT();
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ color: STATUS_COLOR[status], background: `color-mix(in oklab, ${STATUS_COLOR[status]} 14%, transparent)` }}>
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-medium min-[480px]:px-2 min-[480px]:text-[11px]" style={{ color: STATUS_COLOR[status], background: `color-mix(in oklab, ${STATUS_COLOR[status]} 14%, transparent)` }}>
       <span className={cn("size-1.5 rounded-full", status === "overdue" && "animate-pulse")} style={{ background: STATUS_COLOR[status] }} />
       {t(`inv.status.${status}`)}
     </span>

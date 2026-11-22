@@ -62,7 +62,7 @@ export function InvoiceSegments<T extends string>({ label, value, onChange, opti
 }) {
   return (
     <RadioGroup aria-label={label} orientation="horizontal" value={value} onChange={(next) => { const option = options.find((option) => option.value === next); if (option) onChange(option.value); }} className="invoice-segments">
-      {options.map((option) => <Radio key={option.value} value={option.value}><Radio.Content><Label>{option.label}</Label></Radio.Content></Radio>)}
+      {options.map((option) => <Radio key={option.value} value={option.value} onFocus={(event) => event.currentTarget.closest(".radio")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" })}><Radio.Content><Label>{option.label}</Label></Radio.Content></Radio>)}
     </RadioGroup>
   );
 }

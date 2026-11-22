@@ -119,10 +119,27 @@ for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
     await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+    await page.goto("/settings");
+    await page.getByRole("radio", { name: "Čeština", exact: true }).click();
     await page.goto("/invoices");
     const list = page.getByTestId("inv-list");
     await expect(list.getByRole("grid")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const filters = list.getByRole("radiogroup");
+    const labels = filters.locator(".label");
+    for (let index = 1; index < await labels.count(); index++) {
+      const previous = await labels.nth(index - 1).boundingBox();
+      const current = await labels.nth(index).boundingBox();
+      if (!previous || !current) throw new Error("Filter labels are not visible");
+      expect(previous.x + previous.width + 8).toBeLessThanOrEqual(current.x);
+    }
+    const lastFilter = filters.getByRole("radio", { name: "Zaplacené", exact: true });
+    await lastFilter.focus();
+    const filterBounds = await filters.boundingBox();
+    const labelBounds = await labels.last().boundingBox();
+    if (!filterBounds || !labelBounds) throw new Error("Filter label is not visible");
+    expect(labelBounds.x).toBeGreaterThanOrEqual(filterBounds.x);
+    expect(labelBounds.x + labelBounds.width).toBeLessThanOrEqual(filterBounds.x + filterBounds.width);
     for (const row of await list.getByRole("row").all()) {
       const cells = await row.locator("td").all();
       for (let index = 1; index < cells.length; index++) {
@@ -132,15 +149,15 @@ for (const width of [320, 390]) {
         expect(left.x + left.width).toBeLessThanOrEqual(right.x + 1);
       }
     }
-    await list.getByRole("button", { name: "New invoice", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "New invoice" });
-    await expect(dialog.getByLabel("Amount")).toBeVisible();
+    await list.getByRole("button", { name: "Nová faktura", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Nová faktura" });
+    await expect(dialog.getByLabel("Částka")).toBeVisible();
     const bounds = await dialog.boundingBox();
     if (!bounds) throw new Error("Invoice dialog is not visible");
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await dialog.getByRole("button", { name: "Zrušit", exact: true }).click();
     await expect(dialog).not.toBeVisible();
   });
 }
