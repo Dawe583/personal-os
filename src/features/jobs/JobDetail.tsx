@@ -15,10 +15,9 @@ import { formatShortDay } from "@/lib/format";
 import { jobBudget, jobClientSummary, jobWorkCsv, MAX_JOB_CHANGES, MAX_JOB_WORK, previewJobWork, realJobDay, type WorkMapping } from "@/lib/jobs";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import { navigateOffline } from "@/lib/pwa";
 import type { Job, JobChange } from "@/lib/types";
 import { toast } from "sonner";
-import { AppleSelect, AppleSegments, JobFrame, JobStatus, Metric, NumberField, minor, numeric, useJobFormat } from "./ui";
+import { AppleSelect, AppleSegments, JobFrame, JobStatus, Metric, NumberField, minor, numeric, useJobFormat, navigateJobOffline } from "./ui";
 
 function ForecastForm({ job }: { job: Job }) {
   const t = useT();
@@ -165,7 +164,7 @@ function ClientOutput({ job }: { job: Job }) {
 export function JobDetail({ id }: { id: string }) {
   const t = useT();
   const router = useRouter();
-  const go = (href: string) => { if (!navigateOffline(href)) router.push(href); };
+  const go = (href: string) => { if (!navigateJobOffline(href)) router.push(href); };
   const job = useStore((s) => s.jobs.find((j) => j.id === id));
   const [tab, setTab] = useState<"budget" | "work" | "changes">("budget");
   if (!job) return <JobFrame><Page title={t("jobs.notFound")}><Link href="/jobs" className="text-accent-text underline">{t("jobs.back")}</Link></Page></JobFrame>;

@@ -15,6 +15,13 @@ import "./jobs.css";
 export { InvoiceSelect as AppleSelect, InvoiceSegments as AppleSegments, ClientPicker } from "@/features/invoices/controls";
 export const APPLE_THEME = INVOICE_THEME;
 
+/** Query-only navigation stays in this loaded route, retaining Undo even offline. */
+export function navigateJobOffline(href: string) {
+  if (navigator.onLine) return false;
+  window.history.pushState(null, "", href);
+  return true;
+}
+
 export function JobStatus({ job }: { job: Job }) {
   const t = useT();
   const b = jobBudget(job);

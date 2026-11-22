@@ -15,9 +15,8 @@ import { JOB_CURRENCIES, jobBudget } from "@/lib/jobs";
 import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
-import { APPLE_THEME, AppleSelect, AppleSegments, ClientPicker, JobFrame, JobStatus, Metric, NumberField, minor, numeric, useJobFormat } from "./ui";
+import { APPLE_THEME, AppleSelect, AppleSegments, ClientPicker, JobFrame, JobStatus, Metric, NumberField, minor, numeric, useJobFormat, navigateJobOffline } from "./ui";
 import { JobDetail } from "./JobDetail";
-import { navigateOffline } from "@/lib/pwa";
 
 function CreateJob({ onCreated, close }: { onCreated: (id: string) => void; close: () => void }) {
   const t = useT();
@@ -69,7 +68,7 @@ function JobsOverview() {
   const shown = budgets.filter(({ job }) => (filter === "all" || job.status === filter) && matches(`${job.title} ${job.client}`, query))
     .sort((a, b) => Number(b.budget.atRisk) - Number(a.budget.atRisk) || b.job.updatedAt.localeCompare(a.job.updatedAt));
   return <JobFrame><Page title={t("nav.jobs")} subtitle={t("jobs.subtitle")} actions={
-    <Modal isOpen={adding} onOpenChange={setAdding}><Button onPress={() => setAdding(true)}><Plus />{t("jobs.new")}</Button><Modal.Backdrop className={APPLE_THEME}><Modal.Container><CreateJob close={() => setAdding(false)} onCreated={(id) => { setAdding(false); const href = `/jobs?job=${encodeURIComponent(id)}`; if (!navigateOffline(href)) router.push(href); }} /></Modal.Container></Modal.Backdrop></Modal>
+    <Modal isOpen={adding} onOpenChange={setAdding}><Button onPress={() => setAdding(true)}><Plus />{t("jobs.new")}</Button><Modal.Backdrop className={APPLE_THEME}><Modal.Container><CreateJob close={() => setAdding(false)} onCreated={(id) => { setAdding(false); const href = `/jobs?job=${encodeURIComponent(id)}`; if (!navigateJobOffline(href)) router.push(href); }} /></Modal.Container></Modal.Backdrop></Modal>
   }>
     <div className="grid gap-3 sm:grid-cols-3"><Metric label={t("jobs.active")} value={active.length} /><Metric label={t("jobs.risk")} value={active.filter(({ budget }) => budget.atRisk).length} danger /><Metric label={t("jobs.pending")} value={active.reduce((sum, { budget }) => sum + budget.pending, 0)} /></div>
     <Card className="mt-5" data-testid="jobs-list">
