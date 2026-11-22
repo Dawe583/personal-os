@@ -100,11 +100,11 @@ function Overview({ year, currency, today }: { year: number; currency: string; t
       <Card className="relative overflow-hidden">
         <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 size-40 rounded-full bg-accent/15 blur-2xl" />
         <p className="text-xs font-medium text-fg-muted">{t("inv.income", { year: String(year) })}</p>
-        <p className="overview-amount tabular mt-1 text-base font-semibold tracking-tight wrap-anywhere min-[360px]:text-xl sm:text-3xl"><AnimatedNumber value={income} format={(n) => money(n, currency)} /></p>
+        <p className="overview-amount tabular mt-1 text-base font-semibold tracking-tight wrap-anywhere min-[360px]:text-xl sm:text-2xl xl:text-3xl"><AnimatedNumber value={income} format={(n) => money(n, currency)} /></p>
         <p className="text-xs text-fg-subtle">{t("inv.paidCount", { count: String(paidCount) })}</p>
       </Card>
       <Card className="flex items-center gap-4">
-        <ProgressRing className="overview-instrument" value={billed ? income / billed : 1} size={76} stroke={7} color={late.length ? "var(--danger)" : "var(--success)"} label={t("inv.unpaid")}>
+        <ProgressRing className="hidden xl:grid" value={billed ? income / billed : 1} size={76} stroke={7} color={late.length ? "var(--danger)" : "var(--success)"} label={t("inv.unpaid")}>
           <span className="tabular text-sm font-semibold">{billed ? Math.round((income / billed) * 100) : 100}%</span>
         </ProgressRing>
         <div className="min-w-0">

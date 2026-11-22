@@ -389,7 +389,6 @@
 
 @media (max-width: 639px) {
   .compact-overview > .workspace-card { padding: 16px; gap: 12px; }
-  .invoice-overview .overview-instrument { display: none; }
   .learning-metric-header { gap: 8px; }
   .learning-metric-header > :first-child { display: none; }
   .health-metric { min-height: 132px; padding: 16px; }

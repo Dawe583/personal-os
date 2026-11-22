@@ -17,6 +17,16 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-24T18:00:00Z"));
 });
 
+test("keeps invoice totals readable through tablet and sidebar breakpoints", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/invoices");
+  for (const width of [640, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect(async () => expectVisibleTotals(page)).toPass();
+  }
+});
+
 test("issues an invoice, flags it overdue, marks it paid and counts it as income", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start empty" }).click();
