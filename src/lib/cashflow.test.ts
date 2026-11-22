@@ -151,7 +151,7 @@ describe("local cashflow", () => {
   });
 
   it("does not treat projected unpaid receipts as cash already received in Today warnings", () => {
-    const data = { ...emptyData(), invoices: [invoice({ amount: 1500 })], budget: { ...emptyData().budget, subscriptions: [sub({ amount: 1000, next: "2026-02-02" })] } };
+    const data = { ...emptyData(), invoices: [invoice({ amount: 1500, due: today })], budget: { ...emptyData().budget, subscriptions: [sub({ amount: 1000, next: "2026-02-02" })] } };
     const p = plan();
     expect(upcomingReserveBreach(forecastCashflow(data, p), p, "2026-02-15")).toBe("2026-02-15");
     const funded = { ...p, balanceMinor: 300000 };
