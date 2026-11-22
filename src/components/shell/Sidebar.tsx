@@ -28,9 +28,10 @@ export function Sidebar() {
       <ShellLink
         key={n.href}
         href={n.href}
+        aria-label={t(n.label)}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "relative flex h-11 items-center gap-3 rounded-[10px] px-3 text-[13px] font-medium transition-colors",
+          "group relative flex h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors",
           active ? "text-accent-text" : "text-fg-muted hover:bg-fill hover:text-fg",
           collapsed && "justify-center px-0",
         )}
@@ -44,7 +45,9 @@ export function Sidebar() {
             <span className="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-full bg-accent" />
           </motion.span>
         )}
-        <n.icon weight={active ? "duotone" : "regular"} className={cn("relative size-5 shrink-0", active && "text-accent-text")} />
+        <span className={cn("relative grid size-7 shrink-0 place-items-center rounded-lg transition-colors", active ? "bg-accent/15" : "group-hover:bg-fill-strong")}>
+          <n.icon aria-hidden weight="duotone" className="size-5" />
+        </span>
         {!collapsed && <span className="relative flex-1 truncate">{t(n.label)}</span>}
         {!collapsed && badge ? <span className="tabular relative min-w-5 rounded-md bg-fill px-1.5 py-0.5 text-center text-[11px] text-fg-muted">{badge}</span> : null}
       </ShellLink>
@@ -61,13 +64,13 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-hairline bg-bg-elevated p-3 transition-[width] duration-200 lg:flex",
+        "workspace-sidebar fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-hairline bg-bg-elevated p-3 transition-[width] duration-200 lg:flex",
         collapsed ? "w-[68px]" : "w-(--sidebar-w)",
       )}
     >
       <div className={cn("flex h-14 items-center gap-2.5 px-1.5", collapsed && "justify-center px-0")}>
         <Logo className="size-8 shrink-0 shadow-[0_4px_12px_-4px_var(--accent)] transition-transform duration-300 hover:scale-105 hover:-rotate-3" />
-        {!collapsed && <span className="flex-1 truncate text-[15px] font-semibold tracking-tight">Personal OS</span>}
+        {!collapsed && <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold tracking-tight">Personal OS</p><p className="mt-0.5 truncate text-[10px] font-medium text-fg-subtle">{t("shell.workspace")}</p></div>}
         {!collapsed && (
           <button
             type="button"
@@ -95,7 +98,7 @@ export function Sidebar() {
           {!collapsed && (
             <>
               <span className="flex-1 text-left">{t("shell.search")}</span>
-              <Kbd>⌘ K / Ctrl K</Kbd>
+              <Kbd>⌘ K</Kbd>
             </>
           )}
         </button>
@@ -105,7 +108,7 @@ export function Sidebar() {
           aria-label={t("capture.title")}
           whileTap={{ scale: 0.92 }}
           transition={spring.snappy}
-          className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-accent bg-[linear-gradient(180deg,rgb(255_255_255/0.16),transparent)] px-2 text-[13px] font-medium text-accent-fg shadow-accent transition-[filter] hover:brightness-[1.06]"
+          className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-2 text-[13px] font-semibold text-accent-fg shadow-accent transition-[filter] hover:brightness-110"
         >
           <Plus weight="bold" className="size-[18px]" />
           {!collapsed && <span className="truncate">{t("capture.title")}</span>}
@@ -113,8 +116,9 @@ export function Sidebar() {
       </div>
 
       <nav aria-label={t("shell.navigation")} className="mt-5 flex flex-1 flex-col gap-1 overflow-y-auto scrollbar-none">
+        {!collapsed && <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.12em] text-fg-subtle uppercase">{t("shell.everyday")}</p>}
         {NAV.filter((n) => n.primary).map((n) => item(n, n.href === "/tasks" ? openTasks : undefined))}
-        <div className="mx-3 my-3 border-t border-hairline" />
+        {collapsed ? <div className="mx-3 my-2 border-t border-hairline" /> : <p className="px-3 pt-5 pb-1 text-[10px] font-semibold tracking-[0.12em] text-fg-subtle uppercase">{t("shell.explore")}</p>}
         {NAV.filter((n) => !n.primary).map((n) => item(n))}
       </nav>
 

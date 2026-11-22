@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowRight, CalendarCheck, ChartBar, Flame, Notebook, Plus, Sparkle, Star, Target, Trophy } from "@/components/icons";
+import { HabitIcon } from "@/features/habits/HabitIcon";
+
+import { ArrowRight, CalendarCheck, ChartBar, Flame, Notebook, Plus, Sparkle, Star, SunHorizon, Target, Trophy } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -108,28 +110,29 @@ export function TodayView() {
       actions={<Button variant="primary" onClick={() => openCapture()}><Plus />{t("capture.title")}</Button>}
     >
       <div className="grid gap-5 lg:grid-cols-6">
-        <Card className="relative flex flex-col gap-5 overflow-hidden sm:flex-row sm:items-center lg:col-span-6">
-          <span aria-hidden className="pointer-events-none absolute -top-24 -left-16 size-72 rounded-full bg-accent opacity-[0.08] blur-3xl" />
+        <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-6 lg:p-7">
+          <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />
           <ProgressRing value={progress} size={96} stroke={7} label={t("today.dayProgress")}>
             <div className="text-center">
               <p className="tabular text-[22px] font-semibold tracking-tight"><AnimatedNumber value={Math.round(progress * 100)} />%</p>
               <p className="text-[11px] text-fg-muted">{t("today.ofDay")}</p>
             </div>
           </ProgressRing>
-          <div className="min-w-0 flex-1 sm:border-l sm:border-hairline sm:pl-5">
-            <p className="text-[15px] leading-relaxed wrap-anywhere text-fg">{brief.headline}</p>
-            <div className="mt-4 grid grid-cols-3 gap-2.5">
+          <div className="relative min-w-0 flex-1 sm:border-l sm:border-hairline sm:pl-6">
+            <p className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] text-fg-muted uppercase"><SunHorizon aria-hidden weight="duotone" className="size-4" />{t("today.dayProgress")}</p>
+            <p className="max-w-2xl text-[16px] leading-relaxed font-medium tracking-tight wrap-anywhere text-fg sm:text-[18px]">{brief.headline}</p>
+            <div className="mt-5 grid grid-cols-3 gap-2.5">
               {[
                 { icon: <CalendarCheck />, value: `${doneToday.length}/${doneToday.length + planned}`, label: t("today.stat.tasks") },
                 { icon: <Target />, value: `${habitsDone}/${todaysHabits.length}`, label: t("today.stat.habits") },
                 { icon: <Flame />, value: String(topStreak), label: t("today.stat.streak") },
               ].map((s) => (
-                <div key={s.label} className="glass-soft min-w-0 rounded-xl px-3 py-2.5">
+                <div key={s.label} className="min-w-0 rounded-xl border border-hairline bg-fill px-3 py-3">
                   <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted [&_svg]:size-3.5 [&_svg]:text-accent-text">
                     {s.icon}
                     <span className="truncate">{s.label}</span>
                   </p>
-                  <p className="tabular mt-0.5 text-xl font-semibold tracking-tight">{s.value}</p>
+                  <p className="tabular mt-1 text-[23px] font-semibold tracking-tight">{s.value}</p>
                 </div>
               ))}
             </div>
@@ -213,9 +216,9 @@ export function TodayView() {
                     >
                       <span
                         className="grid size-8 shrink-0 place-items-center rounded-[10px] text-lg leading-none transition-transform group-hover/check:scale-105"
-                        style={{ background: `color-mix(in oklab, ${h.color} 16%, transparent)` }}
+                        style={{ color: h.color, background: `color-mix(in oklab, ${h.color} 12%, transparent)` }}
                       >
-                        {h.emoji}
+                        <HabitIcon value={h.emoji} />
                       </span>
                       <span className={cn("min-w-0 flex-1 truncate text-[14.5px]", done && "text-fg-muted")}>{h.name}</span>
                       {streak > 0 && (

@@ -11,7 +11,7 @@ type ButtonSize = "sm" | "md" | "icon" | "icon-sm";
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:
-    "bg-accent bg-[linear-gradient(180deg,rgb(255_255_255/0.16),transparent)] text-accent-fg shadow-accent hover:brightness-[1.06] hover:shadow-[0_1px_2px_rgb(0_0_0/0.2),0_10px_26px_-8px_var(--accent)]",
+    "border border-transparent bg-accent text-accent-fg shadow-accent hover:brightness-110",
   glass: "bg-glass text-fg hover:bg-fill-strong border border-hairline hover:border-hairline-strong shadow-[inset_0_1px_0_var(--specular),0_1px_2px_rgb(0_0_0/0.04)]",
   ghost: "text-fg-muted hover:text-fg hover:bg-fill",
   danger: "text-danger hover:bg-danger/10",
@@ -58,8 +58,8 @@ export function Stagger({ className, ...props }: HTMLMotionProps<"div">) {
 export function CardHeader({ title, icon, action, className }: { title: ReactNode; icon?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <header className={cn("mb-4 flex min-h-8 items-center justify-between gap-3", className)}>
-      <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-[-0.015em] text-fg">
-        {icon && <span className="icon-tile size-7 shrink-0 rounded-lg [&_svg]:size-4">{icon}</span>}
+      <h2 className="flex min-w-0 items-center gap-2.5 text-[13px] font-semibold tracking-[-0.015em] text-fg">
+        {icon && <span aria-hidden className="icon-tile size-8 shrink-0 rounded-[10px] [&_svg]:size-[18px]">{icon}</span>}
         <span className="min-w-0 wrap-anywhere">{title}</span>
       </h2>
       {action}

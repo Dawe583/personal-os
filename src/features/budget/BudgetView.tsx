@@ -121,7 +121,7 @@ export function BudgetView() {
         </Card>
 
         <Card className="p-5">
-          <CardHeader title={t("budget.transactions")} />
+          <CardHeader icon={<Wallet />} title={t("budget.transactions")} />
           <TransactionForm month={month} today={today} />
           {summary.transactions.length === 0 ? (
             <EmptyState icon={<Wallet />} title={t("budget.empty")} hint={t("budget.emptyHint")} />

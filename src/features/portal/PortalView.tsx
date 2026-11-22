@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowDownToLine, ArrowRight, CalendarDays, FileText, Layers3, NotebookText } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, CalendarDays, FileText, Layers3, NotebookText } from "@/components/icons";
 import type { SubmitApproval } from "./approval-data";
 import type { PortalDashboardData, PortalFile, PortalReport } from "./data";
 import { PortalDeliverableReview } from "./PortalDeliverableReview";

@@ -1,6 +1,7 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
+import { IconContext } from "@phosphor-icons/react";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "sonner";
@@ -93,6 +94,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
+    <IconContext.Provider value={{ weight: "duotone", "aria-hidden": true }}>
     <TooltipProvider delayDuration={350}>
       {children}
       {hydrated && (
@@ -118,6 +120,7 @@ export function Providers({ children }: { children: ReactNode }) {
         }}
       />
     </TooltipProvider>
+    </IconContext.Provider>
     </MotionConfig>
   );
 }

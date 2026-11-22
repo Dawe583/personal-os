@@ -1,6 +1,21 @@
 import type { MessageKey } from "./en";
 
 export const cs: Record<MessageKey, string> = {
+  "shell.workspace": "Tvůj pracovní prostor",
+  "shell.everyday": "Každý den",
+  "shell.explore": "Objevuj",
+  "habits.icon.movement": "Pohyb",
+  "habits.icon.reading": "Čtení",
+  "habits.icon.mindfulness": "Všímavost",
+  "habits.icon.water": "Voda",
+  "habits.icon.sleep": "Spánek",
+  "habits.icon.writing": "Psaní",
+  "habits.icon.nutrition": "Výživa",
+  "habits.icon.strength": "Posilování",
+  "habits.icon.audio": "Poslech",
+  "habits.icon.tidying": "Úklid",
+  "habits.icon.medicine": "Léky",
+  "habits.icon.growth": "Růst",
   "nav.today": "Dnes",
   "nav.tasks": "Úkoly",
   "nav.notes": "Poznámky",

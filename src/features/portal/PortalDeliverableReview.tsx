@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays } from "@/components/icons";
 import { FEEDBACK_LIMIT, type ApprovalDecision, type ApprovalInput, type ApprovalRequest, type SubmitApproval } from "./approval-data";
 
 const formatDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
