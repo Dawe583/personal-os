@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test("issues an invoice, flags it overdue, marks it paid and counts it as income", async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-24T18:00:00Z"));
+});
+
+test("issues an invoice, flags it overdue, marks it paid and counts it as income", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start empty" }).click();
   await page.goto("/invoices");
@@ -45,7 +48,6 @@ test("issues an invoice, flags it overdue, marks it paid and counts it as income
 });
 
 test("keeps reporting currencies separate and does not call open invoices paid", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-11-24T18:00:00Z"));
   await page.goto("/");
   await page.getByRole("button", { name: "Start empty" }).click();
   await page.goto("/invoices");
