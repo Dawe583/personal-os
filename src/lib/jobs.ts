@@ -1,5 +1,5 @@
 import { addDays } from "./dates";
-import { parseCsv, toCsv } from "./csv";
+import { detectDelimiter, parseCsv, toCsv } from "./csv";
 import type { Job, JobChange, JobWork, Locale } from "./types";
 
 export const JOB_CURRENCIES = ["CZK", "EUR", "USD", "GBP"] as const;
@@ -92,8 +92,13 @@ export type WorkMapping = { date: number; minutes: number; note: number };
 const workKey = (w: Pick<JobWork, "date" | "minutes" | "note">) => JSON.stringify([w.date, w.minutes, w.note.trim()]);
 
 /** Preview and re-check at commit time: same-file and already-booked duplicates are skipped. */
+/** Choose the dialect from the header, not punctuation in notes. */
+export function parseJobWorkCsv(csv: string): string[][] {
+  return parseCsv(csv, detectDelimiter(csv.split(/\r?\n/, 1)[0]));
+}
+
 export function previewJobWork(csv: string, mapping: WorkMapping, existing: JobWork[]) {
-  const rows = parseCsv(csv);
+  const rows = parseJobWorkCsv(csv);
   const seen = new Set(existing.map(workKey));
   const entries: Omit<JobWork, "id" | "costRateMinor">[] = [];
   let invalid = 0;
