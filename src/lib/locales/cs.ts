@@ -1612,6 +1612,7 @@ export const cs: Record<MessageKey, string> = {
   "jobs.calendarDays": "kalendářních dní",
   "jobs.csvLimit": "Vyber CSV soubor do velikosti 1 MB.",
   "nav.offers": "Poptávky",
+  "nav.cashflow": "Cashflow",
   "settings.restore.offers": "Poptávky a kalkulace",
   "offers.subtitle": "Od poptávky přes kalkulaci ke schválené zakázce.",
   "offers.new": "Nová poptávka",

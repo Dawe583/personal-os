@@ -1610,6 +1610,7 @@ export const en = {
   "jobs.calendarDays": "calendar days",
   "jobs.csvLimit": "Choose a CSV file no larger than 1 MB.",
   "nav.offers": "Quotes",
+  "nav.cashflow": "Cashflow",
   "settings.restore.offers": "Quotes",
   "offers.subtitle": "From inquiry to calculation to approved job.",
   "offers.new": "New inquiry",
