@@ -97,21 +97,6 @@ describe("launch handover", () => {
     expect(useStore.getState().launches).toEqual([done]);
     expect(useStore.getState().tasks).toHaveLength(1);
   });
-  it("saves separately and recovers runs from an older-client workspace", async () => {
-    const s = useStore.getState();
-    const run = s.addLaunch({ title: "Web", client: "Client" })!;
-    await saveWorkspace();
-    expect(db.launches).toEqual([run]);
-    const stored = { ...emptyData(), stamp: (db.value as { stamp: string }).stamp } as Record<string, unknown>;
-    delete stored.launches;
-    db.value = stored;
-    useStore.setState({ ...emptyData(), hydrated: false });
-    await useStore.getState().hydrate();
-    expect(useStore.getState().launches).toEqual([run]);
-    s.clearAll();
-    await saveWorkspace();
-    expect(db.launches).toEqual([]);
-  });
 });
 
 describe("project recovery", () => {
@@ -206,6 +191,26 @@ describe("persistence lifecycle", () => {
     await useStore.getState().hydrate();
     return { window, document };
   }
+
+  it("saves separately and recovers runs from an older-client workspace", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      const s = useStore.getState();
+      const run = s.addLaunch({ title: "Web", client: "Client" })!;
+      await saveWorkspace();
+      expect(db.launches).toEqual([run]);
+      const stored = { ...emptyData(), stamp: "older-client" } as Record<string, unknown>;
+      delete stored.launches;
+      db.value = stored;
+      useStore.setState({ ...emptyData(), hydrated: false });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().launches).toEqual([run]);
+      s.clearAll();
+      await saveWorkspace();
+      expect(db.launches).toEqual([]);
+    } finally { stop(); }
+  });
 
   it("recovers jobs after an older tab omits the domain, without resurrecting intentional deletions", async () => {
     await browser();
