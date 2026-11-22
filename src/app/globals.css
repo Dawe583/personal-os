@@ -388,8 +388,6 @@
 
 @media (max-width: 639px) {
   .compact-overview > .workspace-card { padding: 16px; gap: 12px; }
-  .learning-goal { flex-direction: row; align-items: center; }
-  .learning-goal > :last-child { text-align: right; }
   .invoice-overview .overview-instrument { display: none; }
   .learning-metric-header { gap: 8px; }
   .learning-metric-header > :first-child { display: none; }
