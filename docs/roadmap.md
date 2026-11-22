@@ -2,35 +2,36 @@
 
 ## Available on main
 
+Merged code is listed here even when it needs deployment configuration. See [remaining release work](#remaining-release-work) before enabling services.
+
 | Area | What works today |
 | --- | --- |
 | Daily planning | Installable offline-first PWA with Today priorities and week agenda, Tasks list/board/calendar, subtasks and repeating tasks, linked Markdown notes, habits and goals, Focus timer, and daily and weekly reflection notes. |
 | Markets | Finance supports custom watchlist tickers, live quotes, charts and indicators, portfolio tracking and price alerts. Today can pin up to four instruments, including custom tickers, and labels cached quotes as last known. Market Calendar shows upcoming earnings and dividends for covered tickers and this week's U.S. and euro-area economic releases. |
-| Personal finance | Budget has monthly category limits and bank CSV import. Subscriptions show recurring costs and upcoming charges, which can be booked into Budget. |
-| Personal records | Journal tracks daily entries and mood; Health tracks sleep, weight and workouts; Learning tracks books, articles and spaced flashcard review; People tracks contacts, birthdays and reach-outs. |
-| Assistant and capture | Czech and English capture understands dates, times, repeats, priority and projects. The local assistant can break down projects and draft weekly reviews. Optional Cloud chat can draft editable weekly reviews from supplied reflections and included notes; saving still requires approval. |
-| Calendar and reminders | One-way `.ics` export for dated tasks (including times) and scheduled habits. Local notifications cover tasks and habits, upcoming subscription charges, birthdays and reach-outs. They require notification permission and the app to be running. |
-| Sync and backup | Optional Supabase sign-in syncs only projects, tasks and notes, with per-record conflict handling. Backups can be exported with password encryption. |
+| Personal finance | Budget has monthly category limits and bank CSV import. Subscriptions show upcoming charges that can be booked into Budget. Invoices track issued invoices, due dates and payments, with income by currency and CSV export. |
+| Personal records | Journal tracks daily entries and mood; Health tracks sleep, weight and workouts; Learning tracks books, articles and spaced flashcard review; People tracks contacts, birthdays and reach-outs; Documents tracks expiry and renewal dates. |
+| Assistant and capture | Czech and English capture understands dates, times, repeats, priority and projects. The local assistant can break down projects and draft weekly reviews. Optional Cloud chat proposes project tasks and drafts editable weekly reviews; applying or saving the result requires approval. |
+| Calendar and reminders | One-way `.ics` export for dated tasks and scheduled habits. Local notifications cover tasks, habits, subscriptions, contacts, documents and invoices while the app is running. The [Web Push pilot](web-push.md) adds a generic daily check-in with the app closed; it is off in production. |
+| Sync and backup | Optional Supabase sync covers projects, tasks and notes with per-record conflict handling. Habits and goals have separate server availability and per-device opt-in. Backups can be exported with password encryption. |
 | Integrations | Optional OpenTerminal embed in Finance and an Oh My Pi collaboration client for an existing room. Both require a network connection. |
-
-## In review
-
-Not counted as shipped while the pull requests are open:
-
-- [Document deadline tracking](https://github.com/Dawe583/personal-os/pull/40)
-- [Invoice and income tracking](https://github.com/Dawe583/personal-os/pull/41)
-- [Model-backed project planning in Cloud chat](https://github.com/Dawe583/personal-os/pull/42)
-
-## Later
-
-- Reminders with the app closed. This needs Web Push infrastructure; local notifications and price alerts do not run when the app is closed.
-- Native iOS after the PWA is complete, reusing the data model and sync.
 
 ## Agency Client Portal
 
-The portal runs separately from the Personal OS workspace and does not wait on Web Push.
+The portal is on main and does not depend on Web Push or workspace sync. `/portal/demo` uses sample data and no account. Private portals require a separate Supabase project and invited accounts.
 
 - The [portal foundation](agency-portal.md) gives each client a branded view of project status, deliverables and private files.
-- [Weekly reports](agency-portal.md#send-a-weekly-report) use selected project tasks and notes for an editable AI draft. Only the finished report appears in the client's portal.
-- [Deliverable approvals](agency-portal.md#review-a-deliverable) let designated clients approve or request changes and agency members see the outcome. Automated overdue reminders are a separate follow-up.
-- It is a separate, multi-tenant product with its own security and data boundaries. It reuses what fits from Personal OS: the design system, the task and note model, the approval-first assistant pattern and the sync layer.
+- [Weekly reports](agency-portal.md#send-a-weekly-report) use selected project tasks and notes for an editable AI draft. Only the report the agency explicitly publishes appears in the client's portal.
+- [Deliverable approvals](agency-portal.md#review-a-deliverable) let designated reviewers approve delivered work or request changes with feedback. Agency members see the outcome. Automated overdue reminders are a separate follow-up.
+
+## Remaining release work
+
+| Work | What remains |
+| --- | --- |
+| Web Push production pilot | Await David's approval before [provisioning](web-push.md#provision-after-approval). Configure the migration, keys, scheduler and single pilot account, then verify delivery with the app closed. Local checks do not prove device delivery. |
+| Physical iPhone QA | Run the [release checklist](release-checklist.md) on a real iPhone in Safari and as an installed Home Screen PWA. After the pilot is configured, verify closed-app push on iOS 16.4 or newer. |
+| Live Supabase and email | Verify workspace sign-in and sync across devices, including the habits/goals opt-in. In the separate portal project, verify delivery of invited email codes, scoped access to private files, report publication, and persistent approval decisions with disposable accounts in two tenants. |
+| Live AI | Verify Cloud project plans, weekly reviews and client report drafts against the configured model and quota store. Local browser tests use fixtures, not the deployed provider. |
+
+## Later
+
+- Native iOS after the PWA is complete, reusing the data model and sync.

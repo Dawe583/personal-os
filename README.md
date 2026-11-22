@@ -14,7 +14,9 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **Health** | Sleep, weight and workout logs, goals and trends. |
 | **Learning** | Track books and articles and review flashcards on a spaced schedule. |
 | **People** | Contacts with birthdays, reach-out reminders and an interaction timeline. |
-| **Assistant** | Local daily summary, inbox triage, project breakdown and weekly review. Optional Cloud chat can use explicitly selected notes. It proposes changes and applies them only after you approve. |
+| **Documents** | Track expiry and renewal dates, with local reminders before deadlines. |
+| **Invoices** | Track issued invoices, due dates and payments, review income by currency, and export CSV. |
+| **Assistant** | Local daily summary, inbox triage, project breakdown and weekly review. Optional Cloud chat can draft a project plan or an editable weekly review; nothing is applied or saved without approval. |
 | **Finance** | Live quotes and charts with 15 technical indicators, custom tickers, a portfolio and allocation, price alerts, CSV export, and an optional [OpenTerminal](https://github.com/ErTasselli/OpenTerminal) embed. The Overview compares global benchmarks, VIX and U.S. sectors, and shows official macroeconomic data. |
 | **Market Calendar** | Upcoming earnings and dividends for covered watchlist tickers and holdings, plus the week's U.S. and euro-area economic releases. |
 | **Budget** | Transactions, monthly category limits and bank CSV import. |
@@ -23,6 +25,12 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **Settings** | Appearance and language, install, local reminders, optional sync, backups with optional password encryption, and calendar (.ics) export of open dated tasks and active habits. |
 
 Everywhere: `⌘K` / `Ctrl+K` for Spotlight (search plus instant actions: new task or note, note templates, start or pause a 25-minute focus session, light and dark theme, Czech and English, jump to a market), `N` for quick capture (it understands dates, times, repeats, priority and projects in Czech or English, e.g. `Pay rent every month 1.12. !!`, `Zavolat Anně v pátek v 14:30 #domov`; a task with a time sorts first in its day, exports as a timed calendar event and, with reminders on, notifies at that time), and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
+
+### Agency Client Portal
+
+Open `/portal/demo` to try a branded portal with sample project status, deliverables, weekly reports and approval requests. In a private portal, invited clients see their own project and files, plus reports the agency has reviewed and published. Designated reviewers can approve delivered work or request changes with feedback; the agency sees the decision in the portal. The demo does not save decisions or require sign-in.
+
+Private portals are online-only and use a separate Supabase project from workspace sync. See [portal setup and permissions](docs/agency-portal.md).
 
 ## Run it
 
@@ -45,7 +53,7 @@ Requires Node.js 20.9 or newer.
 
 1. Push the repository to GitHub and open [vercel.com/new](https://vercel.com/new).
 2. Import the repository. Keep the detected defaults: framework **Next.js**, build command `next build`, no output directory, Node.js 20 or newer.
-3. Deploy. No environment variable is required.
+3. Deploy. No environment variable is required for the local workspace or the portal demo.
 
 From the command line the same thing is `npx vercel` for a preview and `npx vercel --prod` for production.
 
@@ -66,10 +74,13 @@ Cloud chat is off by default. To enable it, set the server-only variables in `.e
 - **API routes run per request.** The market handlers use `connection()` to avoid prerendering with Cache Components. A market feed gets 8 seconds; the routes ask for `maxDuration = 30`.
 - **Market data.** Quotes come from public CNBC, Kraken and Nasdaq endpoints, with no key. Successful answers are cached at Vercel's edge for a few seconds (`s-maxage`), errors never are. If a feed refuses Vercel's datacenter addresses, the route answers with JSON `{ "error": { "code": "blocked" } }` (HTTP 502), stocks fall back to Nasdaq, and the page shows the last good price marked as stale or "No quote" instead of failing. To check a deployment: `curl https://<your-app>.vercel.app/api/market/quotes?symbols=SPX,XAUUSD,DXY,BTCUSD`.
 - **PWA.** `next.config.ts` serves `/sw.js` with `no-store` so a new release reaches installed apps, and `/manifest.webmanifest` as `application/manifest+json` that is revalidated on every check. Installing and offline use need HTTPS, which Vercel provides on every deployment.
+- **Closed-app reminders.** The [Web Push pilot](docs/web-push.md) is on main but not enabled in production. Owner approval and configuration are pending. It sends a generic daily check-in to an opted-in installation, not task details or market alerts.
+
+See the [roadmap](docs/roadmap.md#remaining-release-work) for physical iPhone QA, live service verification and native iOS work.
 
 ## Where the data lives
 
-Workspace data and local assistant conversations stay in the browser unless you explicitly select notes for Cloud chat or enable optional sync below. The workspace lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Financial summaries run on-device; live market requests still send ticker symbols, not positions or alerts. If configured, the separate **Cloud chat** mode sends messages entered in that mode, recent cloud replies, the app language and only notes you explicitly select (up to five, with bounded title/body lengths) to the model provider. It never attaches local chat or the rest of the workspace. Changing note selection clears its local transcript but keeps the access token in memory. Leaving the mode clears both, not any copies the provider retains. Selected-note summaries, checklist extraction and keyword-based answers also work entirely on-device.
+Workspace data stays in the browser unless you enable optional sync, include specific sources in an AI request, or publish a client report. The workspace lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Financial summaries run on-device; live market requests still send ticker symbols, not positions or alerts. If configured, the separate **Cloud chat** mode sends messages entered in that mode, recent cloud replies, the app language and only notes you explicitly select (up to five, with bounded title/body lengths) to the model provider. It never attaches local chat or the rest of the workspace. Changing note selection clears its local transcript but keeps the access token in memory. Leaving the mode clears both, not any copies the provider retains. Selected-note summaries, checklist extraction and keyword-based answers also work entirely on-device. For client reports, only selected tasks and notes and report metadata go to the AI provider; only the final report goes to the portal when you publish it.
 
 Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts, custom watchlist tickers and Today market pins. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. **Export encrypted** writes the same backup protected by a password (AES-256-GCM, key from PBKDF2-SHA-256); importing it asks for the password and nothing is recoverable without it. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe.
 
@@ -83,16 +94,16 @@ Signing in under **Settings → Sync between devices** syncs projects, tasks and
 
 **Sync habits and goals** is a separate, off-by-default option when the server supports it. Preview both copies and explicitly choose to merge or use the account's copy. This includes habit history, goal text and milestones; these copies are not end-to-end encrypted. Other domains stay local. Pause only affects this device, and restoring or clearing the workspace requires a preview before sync can resume for habits and goals.
 
-Sync needs a Supabase project, which is a separate account (the free plan is enough for one person):
+Sync needs a Supabase project (the free plan is enough for one person):
 
-1. Create a project at [supabase.com](https://supabase.com/dashboard), then apply the schema: `npx supabase link --project-ref <ref>` and `npx supabase db push`.
+1. Create a project at [supabase.com](https://supabase.com/dashboard) and apply the [workspace sync migration](supabase/migrations/20261121000000_sync.sql). Apply only the migrations for the intended project; the portal migrations belong to the separate portal project.
 2. Under **Authentication → URL Configuration**, set the Site URL to your deployment and add `https://<your-app>/settings` to the redirect URLs.
 3. Under **Authentication → Emails**, add `{{ .Token }}` to the Magic Link template (see `supabase/templates/magic_link.html`) so the email also carries a code for the installed phone app.
 4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Project Settings → API) in Vercel and redeploy.
 
 For local development, `npx supabase start` runs the same stack in Docker, with sign-in emails at http://127.0.0.1:54324; put its API URL and publishable key in `.env.local`.
 
-To make the extension available on a test Supabase project, apply the separate `sync_extra` migration and run `update public.sync_extra_config set enabled = true where singleton;` as the database owner. Availability does not opt any device in. Set it back to `false` to stop extension requests without affecting legacy sync or deleting copies.
+To make the extension available on a test Supabase project, apply the separate [habits and goals migration](supabase/migrations/20261122000000_sync_extra.sql) and run `update public.sync_extra_config set enabled = true where singleton;` as the database owner. Availability does not opt any device in. Set it back to `false` to stop extension requests without affecting base sync or deleting copies.
 
 Price alerts are checked each time quotes refresh (every 20 seconds while the app is open on Today or Finance). They do not run in the background.
 
@@ -103,4 +114,5 @@ The Finance Overview uses CNBC quotes for benchmarks and the 11 S&P 500 sector E
 - [Design system](docs/design.md)
 - [Architecture](docs/architecture.md)
 - [PWA release checklist](docs/release-checklist.md)
-- [Roadmap](docs/roadmap.md), including the Agency Client Portal that follows Personal OS
+- [Agency Client Portal setup](docs/agency-portal.md)
+- [Roadmap](docs/roadmap.md)
