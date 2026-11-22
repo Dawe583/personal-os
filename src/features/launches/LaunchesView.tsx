@@ -108,7 +108,7 @@ function AssessmentForm({ run, check, close }: { run: LaunchRun; check: LaunchCh
     e.preventDefault();
     if (!canSave) return;
     useStore.getState().assessLaunch(run.id, check.id, input);
-    close(); toast.success(t("jobs.saved"));
+    close(); toast.success(t("launches.saved"));
   };
   return <Modal.Dialog><form onSubmit={save} className="flex min-h-0 flex-col">
     <Modal.CloseTrigger aria-label={t("common.close")} /><Modal.Header><Modal.Heading>{check.title}</Modal.Heading></Modal.Header>
