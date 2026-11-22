@@ -64,5 +64,5 @@ export type ReminderContent = ReturnType<typeof reminderContent>;
 export function isDailyReminderDue(prefs: ReminderPreferences, today: DayKey, now: Date, content: ReminderContent): boolean {
   if (!prefs.enabled || prefs.lastNotified === today || !validReminderTime(prefs.time) || !Number.isFinite(now.getTime())) return false;
   const [hour, minute] = prefs.time.split(":").map(Number);
-  return now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute && content.taskCount + content.habitCount + content.renewalCount > 0;
+  return now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute && content.taskCount + content.habitCount + content.renewalCount + content.reachOutCount + content.birthdayCount + content.docCount > 0;
 }

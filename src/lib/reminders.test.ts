@@ -52,6 +52,12 @@ describe("isDailyReminderDue", () => {
     expect(isDailyReminderDue({ ...prefs, lastNotified: "2026-02-01" }, today, at(23), content)).toBe(true);
   });
 
+  it("notifies when only birthdays or reach-outs are due", () => {
+    const quiet = reminderContent([], [], today);
+    expect(isDailyReminderDue(prefs, today, at(9), { ...quiet, birthdayCount: 1, birthdayTitles: ["Eva"] })).toBe(true);
+    expect(isDailyReminderDue(prefs, today, at(9), { ...quiet, reachOutCount: 1, reachOutTitles: ["Mum"] })).toBe(true);
+  });
+
   it("does not notify when disabled, empty or invalid", () => {
     expect(isDailyReminderDue(DEFAULT_REMINDERS, today, at(12), content)).toBe(false);
     expect(isDailyReminderDue(prefs, today, at(12), reminderContent([], [], today))).toBe(false);

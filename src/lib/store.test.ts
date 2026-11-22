@@ -406,6 +406,12 @@ describe("people", () => {
     const touches = useStore.getState().people[0].touches;
     expect(touches.map((t) => t.on)).toEqual(["2026-01-09", "2026-01-05", "2026-01-02"]);
     expect(touches[0].note).toBe("coffee");
+    const full = { ...useStore.getState().people[0], touches: Array.from({ length: 2000 }, (_, i) => ({ id: `t${i}`, on: "2025-01-01", kind: "call" as const })) };
+    restoreContact(full);
+    logTouch(eva.id, { kind: "call", on: "2026-01-10" });
+    expect(useStore.getState().people[0].touches).toHaveLength(2000);
+    expect(useStore.getState().people[0].touches[0].id).toBe("t0");
+    restoreContact({ ...full, touches });
     deleteTouch(eva.id, touches[1].id);
     updateContact(eva.id, { every: undefined, birthday: "05-02", name: " " });
     const saved = useStore.getState().people[0];

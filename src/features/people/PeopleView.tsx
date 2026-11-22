@@ -20,6 +20,7 @@ const KIND_ICON: Record<TouchKind, ReactNode> = { call: <Phone />, message: <Cha
 const CADENCE_KEY: Record<number, MessageKey> = { 7: "people.every7", 14: "people.every14", 30: "people.every30", 90: "people.every90", 365: "people.every365" };
 const BIRTHDAY_DAYS = 60;
 const WEEKS = 12;
+const RECENT_TOUCHES = 30;
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 const warmthColor = (w: number) => (w >= 0.5 ? "var(--success)" : w >= 0.25 ? "var(--warning)" : "var(--danger)");
 
@@ -52,10 +53,15 @@ function Avatar({ name, size = 40, ring }: { name: string; size?: number; ring?:
 function useLog() {
   const t = useT();
   const { logTouch, deleteTouch } = useStore.getState();
-  return (contact: Contact, kind: TouchKind, on?: DayKey, note?: string) => {
+  return (contact: Contact, kind: TouchKind, on?: DayKey, note?: string): boolean => {
     logTouch(contact.id, { kind, on, note });
     const touch = useStore.getState().people.find((c) => c.id === contact.id)?.touches.find((x) => !contact.touches.some((old) => old.id === x.id));
-    toast.success(t("people.logged", { name: contact.name }), touch ? { action: { label: t("common.undo"), onClick: () => deleteTouch(contact.id, touch.id) } } : undefined);
+    if (!touch) {
+      toast.error(t("people.historyFull", { name: contact.name }));
+      return false;
+    }
+    toast.success(t("people.logged", { name: contact.name }), { action: { label: t("common.undo"), onClick: () => deleteTouch(contact.id, touch.id) } });
+    return true;
   };
 }
 
@@ -309,6 +315,7 @@ function Detail({ contact, today, onDeleted }: { contact: Contact; today: DayKey
   const [kind, setKind] = useState<TouchKind>("call");
   const [on, setOn] = useState(today);
   const [note, setNote] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const noYear = !!contact.birthday && contact.birthday.length === 5;
   const birthdayInput = contact.birthday ? (noYear ? `2000-${contact.birthday}` : contact.birthday) : "";
   const next = nextReachOut(contact);
@@ -317,7 +324,7 @@ function Detail({ contact, today, onDeleted }: { contact: Contact; today: DayKey
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!on || on > today) return;
-    log(contact, kind, on, note);
+    if (!log(contact, kind, on, note)) return;
     setNote("");
     setOn(today);
   };
@@ -384,7 +391,7 @@ function Detail({ contact, today, onDeleted }: { contact: Contact; today: DayKey
         ) : (
           <ol className="relative ml-3 space-y-3 border-l border-hairline pl-5" data-testid="people-timeline">
             <AnimatePresence initial={false}>
-              {contact.touches.slice(0, 30).map((x) => (
+              {(showAll ? contact.touches : contact.touches.slice(0, RECENT_TOUCHES)).map((x) => (
                 <motion.li key={x.id} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }} className="group relative">
                   <span className="absolute top-0.5 -left-[31px] grid size-5 place-items-center rounded-full bg-accent text-white ring-4 ring-[var(--bg)] [&_svg]:size-3">{KIND_ICON[x.kind]}</span>
                   <div className="flex items-start gap-2">
@@ -398,6 +405,11 @@ function Detail({ contact, today, onDeleted }: { contact: Contact; today: DayKey
               ))}
             </AnimatePresence>
           </ol>
+        )}
+        {contact.touches.length > RECENT_TOUCHES && (
+          <Button size="sm" variant="ghost" className="mt-2" onClick={() => setShowAll((v) => !v)}>
+            {showAll ? t("people.showFewer") : t("people.showAll", { count: String(contact.touches.length) })}
+          </Button>
         )}
       </motion.div>
     </Card>
@@ -423,7 +435,7 @@ export function PeopleView() {
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <Contacts today={today} selected={selected?.id} onSelect={select} />
-        <div id="people-detail">{selected && <Detail contact={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}</div>
+        <div id="people-detail">{selected && <Detail key={selected.id} contact={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}</div>
       </div>
     </Page>
   );

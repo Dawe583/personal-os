@@ -436,7 +436,7 @@ export const useStore = create<Store>()((set_, get_) => ({
   logTouch: (id, { kind, on = dayKey(), note }) => {
     const text = note?.trim().slice(0, MAX_CONTACT_TEXT);
     const touch: Touch = { id: uid(), on, kind, ...(text ? { note: text } : {}) };
-    set_((s) => ({ people: s.people.map((c) => (c.id === id ? { ...c, touches: [touch, ...c.touches].sort((a, b) => b.on.localeCompare(a.on)).slice(0, MAX_TOUCHES), updatedAt: new Date().toISOString() } : c)) }));
+    set_((s) => ({ people: s.people.map((c) => (c.id === id && c.touches.length < MAX_TOUCHES ? { ...c, touches: [touch, ...c.touches].sort((a, b) => b.on.localeCompare(a.on)), updatedAt: new Date().toISOString() } : c)) }));
   },
   addDoc: (input) => {
     const now = new Date().toISOString();

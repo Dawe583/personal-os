@@ -1133,6 +1133,10 @@ export const en = {
   "docs.status.ok": "Valid",
   "docs.status.none": "No date",
   "docs.until": "Valid until {date}",
+||||||| df2cf42
+  "people.historyFull": "{name}'s history is full: delete older entries to log more",
+  "people.showAll": "Show all {count}",
+  "people.showFewer": "Show fewer",
   "people.subtitle": "Stay close to the people who matter",
   "people.inTouch": "In touch",
   "people.toReachOut": "{count} to reach out to",
