@@ -584,7 +584,8 @@ function cleanDoc<T extends Partial<Doc>>(d: T): T {
   if (d.every && Number.isInteger(d.every) && d.every > 0) out.every = Math.min(1200, d.every);
   else delete out.every;
   out.notice = Number.isInteger(d.notice) && d.notice! >= 0 ? Math.min(365, d.notice!) : DEFAULT_NOTICE;
-  if (d.amount && Number.isFinite(d.amount) && d.amount > 0 && d.currency) out.amount = Math.min(1e9, Math.round(d.amount * 100) / 100);
+  const amount = Number.isFinite(d.amount) ? Math.min(1e9, Math.round(d.amount! * 100) / 100) : 0;
+  if (amount > 0 && d.currency) out.amount = amount;
   else { delete out.amount; delete out.currency; }
   return out as T;
 }

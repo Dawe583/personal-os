@@ -412,7 +412,7 @@ function Detail({ doc, today, onDeleted }: { doc: Doc; today: DayKey; onDeleted:
           <Field label={t("docs.every")}>
             <Select value={doc.every ?? ""} onChange={(e) => updateDoc(doc.id, { every: e.target.value ? Number(e.target.value) : undefined })}>
               <option value="">{everyLabel()}</option>
-              {RENEW_MONTHS.map((m) => <option key={m} value={m}>{everyLabel(m)}</option>)}
+              {[...new Set([...RENEW_MONTHS, ...(doc.every ? [doc.every] : [])])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{everyLabel(m)}</option>)}
             </Select>
           </Field>
           <Field label={t("docs.notice")}>
