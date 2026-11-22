@@ -120,8 +120,16 @@ test("saves pending edits before changing rows and reopens the active invoice on
   await page.goto("/invoices");
   const list = page.getByTestId("inv-list");
   const detail = page.getByTestId("inv-detail");
+  const originalRow = list.getByRole("row").filter({ hasText: "2026006" });
+  const otherRow = list.getByRole("row").filter({ hasText: "2026007" });
+  await expect(list.locator('[aria-current="true"]')).toHaveText("Pekárna U Mostu");
+  await expect(originalRow.getByRole("gridcell").first()).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await detail.getByLabel("Client", { exact: true }).fill("Saved on row change");
-  await list.getByRole("row").filter({ hasText: "2026007" }).click();
+  await otherRow.click();
+  await page.mouse.move(0, 0);
+  await expect(list.locator('[aria-current="true"]')).toHaveText("Fitko Praha");
+  await expect(otherRow.getByRole("gridcell").first()).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(originalRow.getByRole("gridcell").first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(detail.getByLabel("Client", { exact: true })).toHaveValue("Fitko Praha");
   await list.getByRole("row").filter({ hasText: "2026006" }).click();
   await expect(detail.getByLabel("Client", { exact: true })).toHaveValue("Saved on row change");
