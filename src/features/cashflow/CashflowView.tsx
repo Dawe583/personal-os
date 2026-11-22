@@ -40,7 +40,7 @@ function PlanForm({ plan, cs }: { plan: CashflowPlan; cs: boolean }) {
   const pasteAmount = (event: ClipboardEvent<HTMLInputElement>) => {
     const text = event.clipboardData.getData("text").trim();
     const pattern = cs ? /^-?(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:,\d{1,2})?$/ : /^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
-    if (!pattern.test(text)) { event.preventDefault(); setPasteError(true); }
+    if (!pattern.test(text)) { event.preventDefault(); event.stopPropagation(); setPasteError(true); }
     else setPasteError(false);
   };
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -117,6 +117,7 @@ export function CashflowView() {
         <p className="mt-2 text-sm text-fg-muted">{cs ? "Překročení rezervy sledujeme den po dni; běžné výdaje rozkládáme rovnoměrně. Výhled není záruka platby." : "Reserve crossings are checked daily; baseline expenses are spread evenly. Forecasts are not payment guarantees."}</p>
       </Card>}
       {tab === "scenarios" && <Card><CardHeader title={cs ? "Co když…" : "What if…"} action={<Button size="sm" onPress={() => patch({ excludedJobIds: [], includedOfferIds: [] })}>{cs ? "Obnovit základ" : "Reset scenario"}</Button>} />
+        {!saved && <p className="mb-4 text-sm text-fg-muted">{cs ? "Scénář je zatím dočasný. Uloží se spolu s výchozím zůstatkem." : "Scenario changes stay temporary until you save your opening balance."}</p>}
         <p className="mb-4 text-sm text-fg-muted">{cs ? "Odeberte zakázku nebo počítejte s přijetím nabídky. Mění se jen scénář, nikdy původní data." : "Remove a job or assume an offer is accepted. Only this scenario changes, never the source records."}</p>
         <div className="grid gap-5 md:grid-cols-2"><div><h3 className="mb-2 text-xs font-semibold text-fg-muted">{cs ? "Bez zakázky" : "Without job"}</h3>{base.jobRows.map(({ job, remainingMinor }) => <Button key={job.id} className="mb-2 h-auto min-h-11 w-full justify-between whitespace-normal py-2 text-left" aria-pressed={plan.excludedJobIds.includes(job.id)} onPress={() => toggle("excludedJobIds", job.id)}><span>{plan.excludedJobIds.includes(job.id) ? "− " : "+ "}{job.title}</span><span className="shrink-0 text-xs">{money(remainingMinor)}</span></Button>)}</div>
           <div><h3 className="mb-2 text-xs font-semibold text-fg-muted">{cs ? "S přijatou nabídkou" : "With accepted offer"}</h3>{base.offerRows.filter(({ offer }) => offer.status !== "approved").map(({ offer }) => <Button key={offer.id} className="mb-2 h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left" aria-pressed={plan.includedOfferIds.includes(offer.id)} onPress={() => toggle("includedOfferIds", offer.id)}>{plan.includedOfferIds.includes(offer.id) ? "✓ " : "+ "}{offer.title}</Button>)}</div></div>

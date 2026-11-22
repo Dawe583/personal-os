@@ -146,11 +146,13 @@ test("rejects ambiguous pasted amounts and incomplete dates without replacing a 
   await balance.fill("1200.50");
   await page.getByRole("button", { name: "Save plan", exact: true }).click();
   const blocked = await balance.evaluate((input) => {
+    (input as HTMLInputElement).select();
     const clipboardData = new DataTransfer();
     clipboardData.setData("text/plain", "1200,50");
     return !input.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   });
   expect(blocked).toBe(true);
+  await expect(balance).toHaveValue("1,200.50");
   await expect(page.getByRole("alert").filter({ hasText: "Use the format 120,000.50." })).toBeVisible();
   await page.getByRole("button", { name: "Save plan", exact: true }).click();
   await page.reload();
