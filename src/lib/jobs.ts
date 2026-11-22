@@ -89,7 +89,9 @@ export function jobWorkCsv(job: Job): string {
 }
 
 export type WorkMapping = { date: number; minutes: number; note: number };
-const workKey = (w: Pick<JobWork, "date" | "minutes" | "note">) => JSON.stringify([w.date, w.minutes, w.note.trim()]);
+// Spreadsheet exports prefix formula-like text with an apostrophe. Treat that
+// safety marker as equivalent for deduplication, without changing imported notes.
+const workKey = (w: Pick<JobWork, "date" | "minutes" | "note">) => JSON.stringify([w.date, w.minutes, w.note.trim().replace(/^'(?=[=+\-@\t\r])/, "")]);
 
 /** Preview and re-check at commit time: same-file and already-booked duplicates are skipped. */
 /** Choose the dialect from the header, not punctuation in notes. */
