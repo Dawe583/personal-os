@@ -1,5 +1,6 @@
 "use client";
 
+import type { Offer } from "@/lib/types";
 import { HabitIcon } from "@/features/habits/HabitIcon";
 
 import { ArrowRight, CalendarCheck, ChartBar, Flame, Notebook, Plus, Sparkle, Star, SunHorizon, Target, Trophy } from "@/components/icons";
@@ -48,7 +49,7 @@ export function TodayView() {
   const goals = useStore((s) => s.goals);
   const jobs = useStore((s) => s.jobs);
   const riskJob = jobs.find((job) => job.status === "active" && jobBudget(job).atRisk);
-  const followUp = useStore((s) => s.offers.find((offer) => needsFollowUp(offer, dayKey())));
+  const followUp = useStore((s) => s.offers.filter((offer) => needsFollowUp(offer, dayKey())).reduce<Offer | undefined>((oldest, offer) => !oldest || offer.sentAt! < oldest.sentAt! ? offer : oldest, undefined));
   const name = useStore((s) => s.settings.name);
   const focusLog = useFocus((s) => s.log);
   const review = reviewSnapshot(tasks, habits, focusLog, today);
