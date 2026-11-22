@@ -2,7 +2,7 @@
 
 import { BedIcon, BikeIcon, DumbbellIcon, FootprintsIcon, HeartPulse, Minus, PersonIcon, Plus, Pulse, ScaleIcon, Target, Trash, TrendDown, TrendUp, WavesIcon, type Icon } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
+import { ShellLink } from "@/components/shell/ShellLink";
 import { useState } from "react";
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
@@ -326,7 +326,7 @@ export function HealthView() {
   const date = picked ?? today;
   const setDate = (d: DayKey) => setPicked(d > today ? today : d);
   return (
-    <Page title={t("nav.health")} subtitle={t("health.subtitle")} actions={<Link href="/health/import" className="rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill">{t("healthImport.title")}</Link>}>
+    <Page title={t("nav.health")} subtitle={t("health.subtitle")} actions={<ShellLink href="/health/import" className="rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill">{t("healthImport.title")}</ShellLink>}>
       <Overview today={today} onPick={setMetric} />
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <DayLog date={date} setDate={setDate} today={today} />
