@@ -76,14 +76,15 @@ describe("jobs", () => {
 describe("launch handover", () => {
   it("creates one task per exception and cannot hand over before every check is resolved", () => {
     const s = useStore.getState();
-    const run = s.addLaunch({ title: "Web", client: "Client" })!;
+    const run = s.addLaunch({ title: "PRIVATE Web", client: "PRIVATE Client" })!;
     s.handOverLaunch(run.id);
     expect(useStore.getState().launches[0].handedOverAt).toBeUndefined();
-    s.assessLaunch(run.id, "form", { result: "failed", note: "Missing email", evidenceUrl: "", exceptionReason: "" });
+    s.assessLaunch(run.id, "form", { result: "waived", note: "PRIVATE Missing email", evidenceUrl: "https://internal.example/proof?token=secret", exceptionReason: "PRIVATE agreement" });
     const task = s.launchExceptionTask(run.id, "form")!;
     expect(s.launchExceptionTask(run.id, "form")?.id).toBe(task.id);
     expect(useStore.getState().tasks).toHaveLength(1);
     expect(task.note).toContain(`/launches?run=${run.id}`);
+    expect(JSON.stringify(task)).not.toMatch(/PRIVATE|internal\.example|secret/);
     run.checks.forEach((c) => s.assessLaunch(run.id, c.id, { result: "passed", note: "Verified", evidenceUrl: "", exceptionReason: "" }));
     s.handOverLaunch(run.id);
     const done = useStore.getState().launches[0];

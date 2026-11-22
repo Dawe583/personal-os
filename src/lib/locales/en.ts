@@ -1733,6 +1733,7 @@ export const en = {
   "launches.record": "Record result",
   "launches.edit": "Edit result",
   "launches.createTask": "Create follow-up task",
+  "launches.taskPrivacy": "Follow-up tasks contain only the check label and a local link, not the client or private evidence. Tasks may sync according to your account settings.",
   "launches.openTask": "Open follow-up task",
   "launches.taskCreated": "Follow-up task created",
   "launches.clientSummary": "Client handover",

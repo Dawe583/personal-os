@@ -122,6 +122,7 @@ function CheckCard({ run, check, index }: { run: LaunchRun; check: LaunchCheck; 
     <div className="mt-4 flex flex-wrap gap-2">{!run.handedOverAt && <Modal isOpen={editing} onOpenChange={setEditing}><Button variant="secondary" size="sm" onPress={() => setEditing(true)}>{t(check.result === "pending" ? "launches.record" : "launches.edit")}</Button><Modal.Backdrop className={APPLE_THEME}><Modal.Container scroll="inside"><AssessmentForm key={`${check.checkedAt}:${check.result}`} run={run} check={check} close={() => setEditing(false)} /></Modal.Container></Modal.Backdrop></Modal>}
       {task ? <Button size="sm" variant="tertiary" onPress={() => useUI.getState().openTask(task.id)}>{t("launches.openTask")}</Button> : !run.handedOverAt && (check.result === "failed" || check.result === "waived") && <Button size="sm" variant="tertiary" onPress={() => { if (useStore.getState().launchExceptionTask(run.id, check.id)) toast.success(t("launches.taskCreated")); }}><Plus />{t("launches.createTask")}</Button>}
     </div>
+    {(check.result === "failed" || check.result === "waived") && <p className="mt-3 text-xs leading-relaxed text-fg-subtle">{t("launches.taskPrivacy")}</p>}
   </Card>;
 }
 

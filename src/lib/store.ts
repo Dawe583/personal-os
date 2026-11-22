@@ -611,8 +611,9 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (!run || run.handedOverAt || !check || (check.result !== "failed" && check.result !== "waived")) return;
     const existing = state.tasks.find((t) => t.id === check.taskId);
     if (existing) return existing;
-    const task = createTask(state.tasks, { title: `${run.title}: ${check.title}`,
-      note: [run.client, check.instruction, check.note, check.exceptionReason, check.evidenceUrl, `/launches?run=${encodeURIComponent(id)}`].filter(Boolean).join("\n\n"), priority: check.result === "failed" ? 3 : 2 });
+    // Tasks may sync. Only the procedure/check label and a local deep link may leave this domain.
+    const task = createTask(state.tasks, { title: `${run.template.title}: ${check.title}`,
+      note: `/launches?run=${encodeURIComponent(id)}`, priority: check.result === "failed" ? 3 : 2 });
     set_((s) => ({ tasks: [...s.tasks, task], launches: s.launches.map((r) => r.id === id ? { ...r, updatedAt: new Date().toISOString(), checks: r.checks.map((c) => c.id === checkId ? { ...c, taskId: task.id } : c) } : r) }));
     return task;
   },
