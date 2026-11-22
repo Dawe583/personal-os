@@ -77,6 +77,9 @@ test("generates only from chosen sources, then publishes the edited report to on
       }
       case "/rest/v1/portal_deliverables":
       case "/rest/v1/portal_files":
+      case "/rest/v1/portal_approval_requests":
+      case "/rest/v1/portal_approval_decisions":
+      case "/rest/v1/portal_approval_reviewers":
         return route.fulfill({ headers, json: [] });
       case "/rest/v1/portal_weekly_reports":
         if (request.method() === "POST") {
