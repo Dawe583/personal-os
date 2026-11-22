@@ -1,5 +1,5 @@
 @import "tailwindcss";
-/* HeroUI: shared prelude plus only the components used by workspace screens. */
+/* HeroUI Free: import only the controls used by the workspace. */
 @import "@heroui/styles/utilities";
 @import "@heroui/styles/variants";
 @import "@heroui/styles/themes/default" layer(theme);
@@ -16,6 +16,7 @@
 @import "@heroui/styles/components/input.css" layer(components);
 @import "@heroui/styles/components/select.css" layer(components);
 @import "@heroui/styles/components/textarea.css" layer(components);
+@import "@heroui/styles/components/tooltip.css" layer(components);
 @import "@heroui/styles/components/combo-box.css" layer(components);
 @import "@heroui/styles/components/modal.css" layer(components);
 @import "@fontsource-variable/inter";
@@ -65,7 +66,8 @@
   --warning: #b7791f;
   --danger: #ad3732;
 
-  --radius-card: 16px;
+  --radius-card: 20px;
+  --module-icon-lightness: 0.47;
   --sidebar-w: 248px;
   --dock-h: 68px;
 }
@@ -102,8 +104,63 @@
   --success: #6fcf97;
   --warning: #e5b567;
   --danger: #f08a84;
+  --module-icon-lightness: 0.8;
 
 }
+
+/* HeroUI controls and portaled forms share the workspace's semantic palette.
+   Keep this on the document so Radix and HeroUI portals inherit it too. */
+:root {
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --surface: var(--bg-elevated);
+  --surface-foreground: var(--fg);
+  --overlay: var(--bg-elevated);
+  --overlay-foreground: var(--fg);
+  --muted: var(--fg-muted);
+  --border: var(--hairline);
+  --separator: var(--hairline);
+  --default: var(--fill);
+  --default-foreground: var(--fg);
+  --default-hover: var(--fill-strong);
+  --field-background: var(--bg-elevated);
+  --field-foreground: var(--fg);
+  --field-placeholder: var(--fg-subtle);
+  --field-border: var(--hairline);
+  --field-border-hover: var(--hairline-strong);
+  --field-border-focus: var(--accent);
+  --field-hover: var(--glass-soft);
+  --field-focus: var(--bg-elevated);
+  --field-border-width: 1px;
+  --field-radius: 0.75rem;
+  --accent-foreground: var(--accent-fg);
+  --accent-soft-foreground: var(--accent-text);
+  --focus: var(--accent);
+}
+
+/* Module identity never changes the user's chosen action/accent color. */
+[data-module-tone="blue"] { --module-h: 250; }
+[data-module-tone="violet"] { --module-h: 295; }
+[data-module-tone="rose"] { --module-h: 10; }
+[data-module-tone="green"] { --module-h: 158; }
+[data-module-tone="amber"] { --module-h: 70; }
+[data-module-tone="slate"] { --module-h: 260; }
+[data-module-tone] {
+  --module-ink: oklch(var(--module-icon-lightness) 0.12 var(--module-h));
+  --module-tint: oklch(0.65 0.12 var(--module-h) / 0.1);
+  --module-line: oklch(0.65 0.12 var(--module-h) / 0.18);
+}
+.module-tile {
+  color: var(--module-ink, var(--accent-text));
+  background: var(--module-tint, var(--accent-soft));
+  box-shadow: inset 0 0 0 1px var(--module-line, var(--hairline));
+}
+.workspace-button { --button-bg-hover: var(--fill); }
+.workspace-button:focus-visible, .workspace-button[data-focus-visible="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.workspace-field { box-shadow: 0 1px 2px rgb(20 25 40 / 0.025); }
 
 @theme inline {
   --color-bg: var(--bg);
@@ -246,7 +303,9 @@
   --accent-text: oklch(0.86 var(--accent-c) var(--accent-h));
   --accent-soft: oklch(0.74 var(--accent-c) var(--accent-h) / 0.14);
   --accent-fg: #121722;
+  --module-icon-lightness: 0.8;
 }
+.workspace-sidebar .nav-icon { color: var(--module-ink); }
 
 /* The rail belongs to the whole document, not only the fixed navigation's
    viewport. This also keeps full-page captures honest when the page is long. */
@@ -269,10 +328,11 @@
 }
 
 .workspace-card {
-  box-shadow: 0 1px 2px rgb(20 25 40 / 0.035);
+  box-shadow: var(--shadow-glass);
 }
 .card-heading .icon-tile {
-  background: var(--accent-soft);
+  color: var(--module-ink, var(--accent-text));
+  background: var(--module-tint, var(--accent-soft));
   border-color: transparent;
   box-shadow: none;
 }
@@ -306,10 +366,37 @@
 }
 
 .page-icon {
-  background: var(--bg-elevated);
-  color: var(--accent-text);
-  border: 1px solid var(--hairline);
-  box-shadow: 0 3px 6px -3px rgb(20 25 40 / 0.12);
+  background: linear-gradient(145deg, var(--bg-elevated), var(--module-tint, var(--accent-soft)));
+  color: var(--module-ink, var(--accent-text));
+  border: 1px solid var(--module-line, var(--hairline));
+  box-shadow: inset 0 1px 0 var(--specular), 0 4px 10px -5px var(--module-line, var(--hairline));
+}
+.empty-state-icon {
+  color: var(--module-ink, var(--accent-text));
+  background: var(--module-tint, var(--accent-soft));
+  box-shadow: inset 0 0 0 1px var(--module-line, var(--hairline));
+}
+.empty-state-icon::before, .empty-state-icon::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border: 1px solid var(--module-line, var(--hairline));
+  border-radius: inherit;
+  transform: rotate(-13deg);
+}
+.empty-state-icon::after { transform: rotate(13deg); }
+
+@media (max-width: 639px) {
+  .compact-overview > .workspace-card { padding: 16px; gap: 12px; }
+  .learning-metric-header { gap: 8px; }
+  .learning-metric-header > :first-child { display: none; }
+  .health-metric { min-height: 132px; padding: 16px; }
+  .health-metric > :first-child { display: none; }
+  .health-metric > :last-child > :first-child { max-width: none; min-height: 22px; font-size: 12px; }
+  .health-metric .metric-value { margin-block: 6px; font-size: 25px; }
+  .daily-overview { gap: 16px; }
+  .daily-overview > .daily-progress-ring { display: none; }
 }
 
 .daily-overview {

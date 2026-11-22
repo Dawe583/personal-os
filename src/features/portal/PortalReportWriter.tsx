@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight, FileText, ShieldCheck } from "@/components/icons";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Page } from "@/components/shell/Page";
-import { Button, Card, Field, Input } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, EmptyState, Field, Input } from "@/components/ui/primitives";
 import { useT } from "@/lib/i18n";
 import { usePortalAuth, usePortalOtp } from "./auth";
 import type { PortalConfig } from "./config";
@@ -16,9 +17,9 @@ export function PortalReportWriter({ config }: { config: PortalConfig | null }) 
   const auth = usePortalAuth(config);
   return <Page title={t("reports.title")} subtitle={t("reports.subtitle")}>
     <div className="mx-auto max-w-3xl">
-      {!config ? <Card className="space-y-3">
-        <p>{t("reports.notConfigured")}</p>
-        <Link className="text-sm font-medium text-accent-text underline" href="/portal/demo">{t("reports.demo")}</Link>
+      {!config ? <Card>
+        <CardHeader icon={<ShieldCheck />} title={t("reports.title")} />
+        <EmptyState icon={<FileText />} title={t("reports.previewTitle")} hint={t("reports.notConfigured")} action={<Link className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-medium text-accent-fg shadow-sm transition-[filter] hover:brightness-110" href="/portal/demo">{t("reports.demo")}<ArrowRight aria-hidden className="size-4" /></Link>} />
       </Card>
         : !auth ? <p role="status">{t("reports.loading")}</p>
         : auth.userId ? <WriterSession key={auth.userId} db={auth.db} /> : <WriterSignIn db={auth.db} />}

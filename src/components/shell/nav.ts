@@ -5,33 +5,34 @@ export interface NavItem {
   href: string;
   label: MessageKey;
   icon: Icon;
+  tone: "blue" | "violet" | "rose" | "green" | "amber" | "slate";
   /** Shown in the phone dock; the rest live under "More". */
   primary?: boolean;
 }
 
 export const NAV: NavItem[] = [
-  { href: "/", label: "nav.today", icon: SunHorizon, primary: true },
-  { href: "/tasks", label: "nav.tasks", icon: CheckSquareOffset, primary: true },
-  { href: "/notes", label: "nav.notes", icon: Notebook, primary: true },
-  { href: "/habits", label: "nav.habits", icon: Target, primary: true },
-  { href: "/journal", label: "nav.journal", icon: BookOpen },
-  { href: "/health", label: "nav.health", icon: HeartPulse },
-  { href: "/learning", label: "nav.learning", icon: Brain },
-  { href: "/people", label: "nav.people", icon: UsersThree },
-  { href: "/documents", label: "nav.documents", icon: CalendarClock },
-  { href: "/invoices", label: "nav.invoices", icon: ReceiptText },
-  { href: "/offers", label: "nav.offers", icon: Tray },
-  { href: "/jobs", label: "nav.jobs", icon: Stack },
-  { href: "/launches", label: "nav.launches", icon: Rocket },
-  { href: "/assistant", label: "nav.assistant", icon: Sparkle },
-  { href: "/finance", label: "nav.finance", icon: ChartLineUp },
-  { href: "/market-calendar", label: "nav.marketCalendar", icon: CalendarDots },
-  { href: "/omp", label: "nav.omp", icon: TerminalWindow },
-  { href: "/budget", label: "nav.budget", icon: Wallet },
-  { href: "/subscriptions", label: "nav.subscriptions", icon: Repeat },
+  { href: "/", label: "nav.today", icon: SunHorizon, tone: "blue", primary: true },
+  { href: "/tasks", label: "nav.tasks", icon: CheckSquareOffset, tone: "blue", primary: true },
+  { href: "/notes", label: "nav.notes", icon: Notebook, tone: "amber", primary: true },
+  { href: "/habits", label: "nav.habits", icon: Target, tone: "green", primary: true },
+  { href: "/journal", label: "nav.journal", icon: BookOpen, tone: "amber" },
+  { href: "/health", label: "nav.health", icon: HeartPulse, tone: "rose" },
+  { href: "/learning", label: "nav.learning", icon: Brain, tone: "violet" },
+  { href: "/people", label: "nav.people", icon: UsersThree, tone: "rose" },
+  { href: "/documents", label: "nav.documents", icon: CalendarClock, tone: "blue" },
+  { href: "/invoices", label: "nav.invoices", icon: ReceiptText, tone: "green" },
+  { href: "/offers", label: "nav.offers", icon: Tray, tone: "amber" },
+  { href: "/jobs", label: "nav.jobs", icon: Stack, tone: "amber" },
+  { href: "/launches", label: "nav.launches", icon: Rocket, tone: "violet" },
+  { href: "/assistant", label: "nav.assistant", icon: Sparkle, tone: "violet" },
+  { href: "/finance", label: "nav.finance", icon: ChartLineUp, tone: "green" },
+  { href: "/market-calendar", label: "nav.marketCalendar", icon: CalendarDots, tone: "blue" },
+  { href: "/omp", label: "nav.omp", icon: TerminalWindow, tone: "slate" },
+  { href: "/budget", label: "nav.budget", icon: Wallet, tone: "green" },
+  { href: "/subscriptions", label: "nav.subscriptions", icon: Repeat, tone: "violet" },
 ];
 
-export const SETTINGS_NAV: NavItem = { href: "/settings", label: "nav.settings", icon: GearSix };
+export const SETTINGS_NAV: NavItem = { href: "/settings", label: "nav.settings", icon: GearSix, tone: "slate" };
 
 export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);

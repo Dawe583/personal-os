@@ -7,7 +7,7 @@ import { Button } from "@heroui/react/button";
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
 import { TextArea } from "@heroui/react/textarea";
-import { ArrowLeft, ArrowRight, DownloadSimple, Plus, Trash, Tray } from "@/components/icons";
+import { ArrowLeft, ArrowRight, CalendarClock, DownloadSimple, Plus, ReceiptText, Target, Trash, Tray } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, CardHeader, EmptyState, Field } from "@/components/ui/primitives";
 import { dayKey } from "@/lib/dates";
@@ -87,11 +87,11 @@ function OffersOverview() {
   return <JobFrame><Page title={t("nav.offers")} subtitle={t("offers.subtitle")} actions={
     <Modal isOpen={adding} onOpenChange={setAdding}><Button onPress={() => setAdding(true)}><Plus />{t("offers.new")}</Button><Modal.Backdrop className={APPLE_THEME}><Modal.Container><CreateOffer close={() => setAdding(false)} onCreated={(id) => { setAdding(false); go(`/offers?offer=${encodeURIComponent(id)}`); }} /></Modal.Container></Modal.Backdrop></Modal>
   }>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="offers-metrics">
-      <Metric label={t("offers.metric.inquiries")} value={pipeline.filter(({ offer }) => offer.status === "open").length} />
-      <Metric label={t("offers.metric.awaiting")} value={awaiting} detail={t("offers.metric.awaitingHint", { count: pipeline.filter(({ offer }) => offer.status === "sent").length })} />
-      <Metric label={t("offers.metric.followUp")} value={pipeline.filter(({ offer }) => needsFollowUp(offer, today)).length} danger={pipeline.some(({ offer }) => needsFollowUp(offer, today))} detail={t("offers.metric.followUpHint", { days: FOLLOW_UP_DAYS })} />
-      <Metric label={t("offers.metric.winRate")} value={decided.length ? percent(won.length / decided.length * 100) : "—"} detail={t("offers.metric.winRateHint", { won: won.length, total: decided.length })} />
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="offers-metrics">
+      <Metric icon={<Tray />} label={t("offers.metric.inquiries")} value={pipeline.filter(({ offer }) => offer.status === "open").length} />
+      <Metric icon={<ReceiptText />} label={t("offers.metric.awaiting")} value={awaiting} detail={t("offers.metric.awaitingHint", { count: pipeline.filter(({ offer }) => offer.status === "sent").length })} />
+      <Metric icon={<CalendarClock />} label={t("offers.metric.followUp")} value={pipeline.filter(({ offer }) => needsFollowUp(offer, today)).length} danger={pipeline.some(({ offer }) => needsFollowUp(offer, today))} detail={t("offers.metric.followUpHint", { days: FOLLOW_UP_DAYS })} />
+      <Metric icon={<Target />} label={t("offers.metric.winRate")} value={decided.length ? percent(won.length / decided.length * 100) : "—"} detail={t("offers.metric.winRateHint", { won: won.length, total: decided.length })} />
     </div>
     <Card className="mt-5" data-testid="offers-list">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><AppleSegments label={t("nav.offers")} value={filter} onChange={setFilter} options={(["pipeline", "won", "lost", "all"] as const).map((value) => ({ value, label: t(`offers.filter.${value}`) }))} /><Input aria-label={t("offers.search")} placeholder={t("offers.search")} value={query} onChange={(e) => setQuery(e.target.value)} className="sm:max-w-72" /></div>

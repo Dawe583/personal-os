@@ -377,7 +377,7 @@ export function HabitsView() {
           <CardHeader icon={<Trophy />} title={t("habits.weeklyReview")} />
           <div className="grid grid-cols-2 gap-x-4 gap-y-5">
             <Stat label={t("habits.rate7")} value={`${Math.round(rate7 * 100)}%`} sub={t("habits.rate30", { n: Math.round(rate30 * 100) })} />
-            <Stat label={t("today.stat.streak")} value={bestCurrent} sub={t("habits.daysInRow")} />
+            <Stat icon={<Flame />} label={t("today.stat.streak")} value={bestCurrent} sub={t("habits.daysInRow")} />
             <Stat label={t("habits.tasksDone")} value={tasksDone} sub={t("habits.last7Lower")} />
             <Stat label={t("habits.notesTouched")} value={notesTouched} sub={t("habits.last7Lower")} />
           </div>
@@ -421,8 +421,8 @@ export function HabitsView() {
         <Card>
           <CardHeader icon={<GridFour />} title={t("habits.activity", { n: ACTIVITY_WEEKS })} />
           <div className="mb-4 grid grid-cols-3 gap-x-3">
-            <Stat label={t("habits.currentStreak")} value={current?.n ?? 0} sub={streakSub(current)} wrapSub />
-            <Stat label={t("habits.bestStreak")} value={best?.n ?? 0} sub={streakSub(best)} wrapSub />
+            <Stat icon={<Flame />} label={t("habits.currentStreak")} value={current?.n ?? 0} sub={streakSub(current)} wrapSub />
+            <Stat icon={<Trophy />} label={t("habits.bestStreak")} value={best?.n ?? 0} sub={streakSub(best)} wrapSub />
             <Stat label={t("habits.rate30Label")} value={`${Math.round(rate30 * 100)}%`} sub={t("habits.last30Lower")} />
           </div>
           <ActivityHeatmap habits={habits} today={today} />
