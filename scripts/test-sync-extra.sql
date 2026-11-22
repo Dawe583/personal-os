@@ -63,6 +63,11 @@ begin
   exception when invalid_parameter_value then null;
   end;
   begin
+    perform public.sync_extra_push(a, jsonb_build_array(op || jsonb_build_object('op', gen_random_uuid(), 'data', habit || '{"createdAt":"2025-02-29T00:00:00Z"}'::jsonb)));
+    raise exception 'invalid creation time accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
     perform public.sync_extra_push(a, jsonb_build_array(op || jsonb_build_object('op', gen_random_uuid(), 'data', habit || '{"chat":"private"}'::jsonb)));
     raise exception 'unexpected payload field accepted';
   exception when invalid_parameter_value then null;

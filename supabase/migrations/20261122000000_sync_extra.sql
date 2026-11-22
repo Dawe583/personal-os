@@ -87,7 +87,9 @@ begin
     or octet_length(payload::text) > 262144
     or payload -> 'id' is distinct from to_jsonb(id)
     or jsonb_typeof(payload -> 'color') is distinct from 'string'
-    or jsonb_typeof(payload -> 'createdAt') is distinct from 'string' then
+    or jsonb_typeof(payload -> 'createdAt') is distinct from 'string'
+    or (payload ->> 'createdAt') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{3})?Z$'
+    or not public.sync_extra_day(to_jsonb(left(payload ->> 'createdAt', 10))) then
     return false;
   end if;
   if kind = 'habit' then
