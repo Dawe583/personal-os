@@ -414,7 +414,7 @@ function PasswordDialog({
   );
 }
 
-const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "transactions", "subscriptions", "diary", "health", "learning", "people", "documents", "focusDays", "focusSessions", "positions", "alerts", "customTickers"] as const satisfies readonly (keyof BackupSummary)[];
+const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "transactions", "subscriptions", "diary", "health", "learning", "people", "documents", "invoices", "focusDays", "focusSessions", "positions", "alerts", "customTickers"] as const satisfies readonly (keyof BackupSummary)[];
 
 function RestorePreview({
   file,
