@@ -282,7 +282,18 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
         <EmptyState icon={<MagnifyingGlass />} title={t("inv.noMatch")} />
       ) : (
         <Table variant="secondary">
-          <Table.ScrollContainer>
+          <Table.ScrollContainer onKeyDownCapture={(event) => {
+            // React Aria row actions use Enter; preserve Space activation too,
+            // without intercepting keys on nested payment buttons.
+            const target = event.target;
+            if (event.key !== " " || !(target instanceof HTMLElement) || !["row", "gridcell"].includes(target.getAttribute("role") ?? "")) return;
+            const id = target.closest<HTMLElement>("[data-invoice-id]")?.dataset.invoiceId;
+            if (id) {
+              event.preventDefault();
+              event.stopPropagation();
+              selectRow(id);
+            }
+          }}>
           <Table.Content aria-label={t("inv.all")} onRowAction={(id) => selectRow(String(id))}>
             <Table.Header>
               <Table.Column isRowHeader>{t("inv.client")}</Table.Column>
@@ -293,7 +304,7 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
             {shown.map((inv) => {
               const status = invoiceStatus(inv, today);
               return (
-                <Table.Row key={inv.id} id={inv.id} textValue={`${inv.client} ${inv.number}`} data-current={selected === inv.id ? "true" : undefined} className="cursor-pointer">
+                <Table.Row key={inv.id} id={inv.id} textValue={`${inv.client} ${inv.number}`} data-invoice-id={inv.id} data-current={selected === inv.id ? "true" : undefined} className="cursor-pointer">
                   <Table.Cell>
                     <span aria-current={selected === inv.id ? "true" : undefined} className="block truncate text-[13px] font-semibold" title={inv.client}>{inv.client}</span>
                     <span className="tabular mt-0.5 block truncate text-[10px] text-fg-subtle" title={inv.number}>{inv.number}</span>
