@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { PortalConfig } from "./config";
+import { loadPortalApprovals, type PortalApprovals } from "./approval-data";
 
 export type PortalClientRow = {
   id: string;
@@ -25,6 +26,7 @@ export type PortalDashboardData = {
   deliverables: PortalDeliverable[];
   files: PortalFile[];
   reports: PortalReport[] | null;
+  approvals: PortalApprovals | null;
 };
 export type PortalChoice = Pick<PortalClientRow, "slug" | "name" | "project_title">;
 
@@ -59,14 +61,15 @@ export async function loadPortal(db: SupabaseClient, slug: string, signal: Abort
   if (error) throw error;
   if (!client) return null;
 
-  const [deliverables, files, reports] = await Promise.all([
+  const [deliverables, files, reports, approvals] = await Promise.all([
     db.from("portal_deliverables").select("id,title,description,status,due_on").eq("client_id", client.id).order("due_on").order("title").abortSignal(signal),
     db.from("portal_files").select("id,filename,object_key").eq("client_id", client.id).order("filename").abortSignal(signal),
     db.from("portal_weekly_reports").select("id,week_of,title,body").eq("client_id", client.id).order("week_of", { ascending: false }).limit(12).abortSignal(signal),
+    loadPortalApprovals(db, client.id, signal),
   ]);
   if (deliverables.error) throw deliverables.error;
   if (files.error) throw files.error;
-  return { client, deliverables: deliverables.data, files: files.data, reports: reports.data };
+  return { client, deliverables: deliverables.data, files: files.data, reports: reports.data, approvals };
 }
 
 export async function downloadPortalFile(db: SupabaseClient, file: PortalFile, signal: AbortSignal) {

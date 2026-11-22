@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { submitPortalApproval } from "./approval-data";
 import type { PortalConfig } from "./config";
 import { usePortalAuth, usePortalOtp } from "./auth";
 import { downloadPortalFile, listPortals, loadPortal, type PortalDashboardData, type PortalChoice } from "./data";
@@ -88,7 +89,8 @@ function PortalWorkspace({ db, slug }: { db: SupabaseClient; slug?: string }) {
           </li>)}
         </ul>}
       </PortalMessage>
-      : data ? <PortalDashboard data={data} download={(file, signal) => downloadPortalFile(db, file, signal)} />
+      : data ? <PortalDashboard data={data} download={(file, signal) => downloadPortalFile(db, file, signal)}
+        submitApproval={(deliverableId, input, signal) => submitPortalApproval(db, data.client.id, deliverableId, input, signal)} />
         : <PortalMessage title="Portal unavailable" detail="This workspace doesn’t exist or isn’t assigned to this account.">
           <Link className="portal-link-button" href="/portal">View your portals <ArrowRight size={16} aria-hidden /></Link>
         </PortalMessage>}

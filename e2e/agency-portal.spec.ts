@@ -66,6 +66,10 @@ test("signs in with an email code, downloads an assigned file, and hides unavail
       case "/rest/v1/portal_weekly_reports":
         expect(url.searchParams.get("client_id")).toBe(`eq.${client.id}`);
         return route.fulfill({ headers, json: [{ id: "report", week_of: "2026-11-16", title: "Studio update", body: "Homepage proof is ready." }] });
+      case "/rest/v1/portal_approval_requests":
+      case "/rest/v1/portal_approval_decisions":
+      case "/rest/v1/portal_approval_reviewers":
+        return route.fulfill({ headers, json: [] });
       case `/storage/v1/object/agency-portal/${file.object_key}`:
         fileRequests++;
         return route.fulfill({ headers, contentType: "text/plain", body: "Private fixture proof" });
