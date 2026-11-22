@@ -90,10 +90,12 @@ export function assessLaunch(run: LaunchRun, checkId: string, input: LaunchAsses
 export function launchClientSummary(run: LaunchRun, locale: Locale): string | undefined {
   if (!validLaunch(run) || launchBlockers(run).length) return;
   const cs = locale === "cs";
+  const dates = new Intl.DateTimeFormat(cs ? "cs-CZ" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
+  const date = (iso: string) => dates.format(new Date(iso));
   return [cs ? "Souhrn spuštění a předání" : "Launch & handover summary", run.title, run.client, "",
     `${run.template.title} · v${run.template.version}`,
-    `${cs ? "Založeno" : "Started"}: ${run.createdAt}`,
-    ...run.checks.map((c) => `${c.result === "passed" ? (cs ? "Prošlo" : "Passed") : (cs ? "Přijatá výjimka" : "Accepted exception")}: ${c.title} (${c.checkedAt})`),
-    ...(run.handedOverAt ? [`${cs ? "Označeno jako předané" : "Marked as handed over"}: ${run.handedOverAt}`] : []),
+    `${cs ? "Založeno" : "Started"}: ${date(run.createdAt)}`,
+    ...run.checks.map((c) => `${c.result === "passed" ? (cs ? "Prošlo" : "Passed") : (cs ? "Přijatá výjimka" : "Accepted exception")}: ${c.title} (${date(c.checkedAt!)})`),
+    ...(run.handedOverAt ? [`${cs ? "Označeno jako předané" : "Marked as handed over"}: ${date(run.handedOverAt)}`] : []),
     "", cs ? "Ruční záznam kontrol, nikoli podpis ani potvrzení převzetí klientem." : "Manual check record, not a signature or proof of client acceptance."].join("\n");
 }

@@ -42,6 +42,16 @@ describe("launch procedures", () => {
     expect(validLaunch({ ...r, template: { ...r.template, version: 0 } })).toBe(false);
   });
   it.each(["javascript:alert(1)", "file:///private", "https://user:password@example.com", "not a url"])("rejects unsafe evidence URL %s", (value) => expect(safeEvidenceUrl(value)).toBe(false));
+  it.each(["cs", "en"] as const)("formats every client-facing date in %s without changing stored timestamps", (locale) => {
+    const local = new Date(2026, 10, 22, 14, 35).toISOString();
+    const r = ready();
+    const done = { ...r, createdAt: local, updatedAt: local, handedOverAt: local, checks: r.checks.map((c) => ({ ...c, checkedAt: local })) };
+    const summary = launchClientSummary(done, locale)!;
+    expect(summary).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
+    expect(summary).toMatch(locale === "cs" ? /22\.\s*11\.\s*2026/ : /22 Nov 2026/);
+    expect(summary.match(/14:35/g)).toHaveLength(done.checks.length + 2);
+    expect(done.createdAt).toBe(local);
+  });
   it("round-trips evidence and migrates all prior backup versions", () => {
     const data = { ...emptyData(), launches: [ready()] };
     const backup = createBackup(data);
