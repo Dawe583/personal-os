@@ -39,8 +39,18 @@ describe("invoices", () => {
     expect(invoiceYears(list, 2027)).toEqual([2027, 2026, 2025]);
   });
 
-  it("exports the year's invoices as CSV with quoting", () => {
-    const csv = invoicesCsv([inv({ client: 'Novák, s.r.o.', description: 'Web "redesign"', paidOn: "2026-03-20" }), inv({ number: "2025050", issued: "2025-05-01" })], 2026);
-    expect(csv).toBe('number,client,issued,due,paid,amount,currency,description\n2026001,"Novák, s.r.o.",2026-03-01,2026-03-15,2026-03-20,1000,CZK,"Web ""redesign"""\n');
+  it("counts invoices issued or paid in the year, not lines in their descriptions", () => {
+    const { csv, count } = invoicesCsv([
+      inv({ client: "Novák, s.r.o.", description: 'Web\r\n"redesign"', paidOn: "2026-03-20" }),
+      inv({ number: "2025050", issued: "2025-05-01" }),
+      inv({ number: "2025051", issued: "2025-12-31", paidOn: "2026-01-01" }),
+    ], 2026);
+    expect(count).toBe(2);
+    expect(csv).toBe('number,client,issued,due,paid,amount,currency,description\n2025051,Acme,2025-12-31,2026-03-15,2026-01-01,1000,CZK,\n2026001,"Novák, s.r.o.",2026-03-01,2026-03-15,2026-03-20,1000,CZK,"Web\r\n""redesign"""\n');
+  });
+
+  it.each(["=", "+", "-", "@", "\t", "\r", "\n", "  =", "＝"])("exports text starting with %j as spreadsheet text", (prefix) => {
+    const { csv } = invoicesCsv([inv({ number: `${prefix}1`, client: `${prefix}2`, description: `${prefix}3` })], 2026);
+    expect(csv).toContain(`\n"'${prefix}1","'${prefix}2",2026-03-01,2026-03-15,,1000,CZK,"'${prefix}3"\n`);
   });
 });
