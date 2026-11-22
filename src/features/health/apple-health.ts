@@ -34,7 +34,7 @@ function timestamp(value: string | undefined) {
   return Number.isFinite(ms) ? { day, hour: +match[2], ms } : null;
 }
 
-/** Stable, source-independent identity survives re-imports, backups and cloud sync. */
+/** Stable, source-independent identity survives re-imports and backups. */
 function workoutId(key: string) {
   // Two independent 32-bit hashes keep IDs compact without retaining sensitive XML.
   let a = 2166136261, b = 5381;
@@ -50,7 +50,8 @@ export function createAppleHealthParser(today: DayKey) {
   const parser = new SaxesParser();
   const days = new Map<DayKey, ImportDay>();
   const weights = new Map<DayKey, number>();
-  const sleep = new Map<DayKey, [number, number][]>();
+  type SleepInterval = { start: NonNullable<ReturnType<typeof timestamp>>; end: NonNullable<ReturnType<typeof timestamp>> };
+  const sleep: SleepInterval[] = [];
   const sources = new Set<string>();
   let depth = 0, root = false, ignored = 0, invalid = 0, records = 0;
   const get = (date: DayKey) => {
@@ -89,12 +90,7 @@ export function createAppleHealthParser(today: DayKey) {
     } else if (asleep) {
       const duration = end.ms - start.ms;
       if (duration <= 0 || duration > 24 * 3_600_000) { invalid++; return; }
-      // Stages before midnight belong to the following morning, like the manual log.
-      const date = start.day === end.day && start.hour >= 18 ? addDays(end.day, 1) : end.day;
-      if (date > today) { invalid++; return; }
-      const intervals = sleep.get(date) ?? [];
-      intervals.push([start.ms, end.ms]);
-      sleep.set(date, intervals);
+      sleep.push({ start, end });
     } else {
       const factor = a.durationUnit === "min" ? 1 : a.durationUnit === "s" ? 1 / 60 : a.durationUnit === "hr" || a.durationUnit === "h" ? 60 : NaN;
       const duration = Number(a.duration) * factor;
@@ -115,15 +111,24 @@ export function createAppleHealthParser(today: DayKey) {
     finish(): HealthImport {
       parser.close();
       if (!root) throw new HealthImportError("xml");
-      for (const [date, intervals] of sleep) {
-        // Union overlapping stages/devices: never double-count parallel sleep samples.
-        intervals.sort((a, b) => a[0] - b[0]);
-        let total = 0, start = intervals[0][0], end = intervals[0][1];
-        for (const [s, e] of intervals.slice(1)) {
-          if (s <= end) end = Math.max(end, e);
-          else { total += end - start; start = s; end = e; }
-        }
-        total += end - start;
+      // Union first, then bucket connected sleep sessions. Otherwise overlapping
+      // aggregate/stage samples straddling 18:00 can count on two separate dates.
+      sleep.sort((a, b) => a.start.ms - b.start.ms || a.end.ms - b.end.ms);
+      const totals = new Map<DayKey, number>();
+      const save = ({ start, end }: SleepInterval) => {
+        const date = start.day === end.day && start.hour >= 18 ? addDays(end.day, 1) : end.day;
+        if (date > today) { invalid++; return; }
+        totals.set(date, (totals.get(date) ?? 0) + end.ms - start.ms);
+      };
+      let merged: SleepInterval | undefined;
+      for (const interval of sleep) {
+        if (!merged) merged = interval;
+        else if (interval.start.ms <= merged.end.ms) {
+          if (interval.end.ms > merged.end.ms) merged = { start: merged.start, end: interval.end };
+        } else { save(merged); merged = interval; }
+      }
+      if (merged) save(merged);
+      for (const [date, total] of totals) {
         if (total > 24 * 3_600_000) { invalid++; continue; }
         get(date).sleep = Math.round(total / 3_600_000 * 100) / 100;
       }
@@ -133,4 +138,3 @@ export function createAppleHealthParser(today: DayKey) {
     },
   };
 }
-

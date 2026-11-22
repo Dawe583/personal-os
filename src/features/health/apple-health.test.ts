@@ -33,6 +33,14 @@ describe("Apple Health import", () => {
   it("uses actual elapsed sleep through a DST change, not clock-hour subtraction", () => {
     expect(parse(sleep("1", "2026-10-24 23:00:00 +0200", "2026-10-25 07:00:00 +0100")).days[0].sleep).toBe(9);
   });
+  it("unions connected samples before assigning nap/evening dates regardless of export order", () => {
+    const aggregate = sleep("1", time("2026-11-21", "17:50"), time("2026-11-21", "19:00"));
+    const stage = sleep("3", time("2026-11-21", "18:10"), time("2026-11-21", "18:40"));
+    const evening = sleep("1", time("2026-11-21", "22:00"), time("2026-11-21", "23:00"));
+    const expected = [{ date: "2026-11-21", sleep: 1.17, workouts: [] }, { date: TODAY, sleep: 1, workouts: [] }];
+    expect(parse(aggregate + stage + evening).days).toEqual(expected);
+    expect(parse(evening + stage + aggregate).days).toEqual(expected);
+  });
   it("converts pounds/grams, keeps the latest weight regardless of file order and skips invalid/future/unsupported records", () => {
     const result = parse(weight("176.3698", "lb", TODAY, "09:00") + weight("75000", "g", TODAY, "07:00") + weight("82", "stone") + weight("NaN") + weight("80", "kg", "2026-02-30") + weight("80", "kg", "2026-11-23") + record("HKQuantityTypeIdentifierHeartRate", "65"));
     expect(result.days[0].weight).toBe(80);
