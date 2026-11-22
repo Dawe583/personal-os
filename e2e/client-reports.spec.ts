@@ -1,7 +1,19 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test as base, type Page, type Route } from "@playwright/test";
 import { createBackup } from "../src/lib/backup";
 import { DEFAULT_SETTINGS, emptyData } from "../src/lib/seed";
 
+const test = base.extend<{ newPortalPage: (handler: (route: Route) => Promise<void>) => Promise<Page> }>({
+  newPortalPage: async ({ browser, baseURL }, runTest) => {
+    const pages: Page[] = [];
+    await runTest(async (handler) => {
+      const page = await browser.newPage({ baseURL, serviceWorkers: "block" });
+      pages.push(page);
+      await page.context().route("https://agency-portal.example/**", handler);
+      return page;
+    });
+    await Promise.all(pages.map((page) => page.close()));
+  },
+});
 test.use({ serviceWorkers: "block" });
 
 const week = "2026-11-16";
@@ -28,13 +40,13 @@ async function signIn(page: Page, email: Email) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-test("generates only from chosen sources, then publishes the edited report to one client", async ({ page, context }) => {
+test("generates only from chosen sources, then publishes the edited report to one client", async ({ page, context, newPortalPage }) => {
   const uploads: { client_id: string; week_of: string; title: string; body: string }[] = [];
   const modelRequests: unknown[] = [];
   const clients = Object.keys(accounts) as Email[];
   const expiresAt = Math.floor(Date.now() / 1000) + 3600;
   const tokens = Object.fromEntries(clients.map((email) => [jwt(email, expiresAt), email]));
-  await context.route("https://agency-portal.example/**", async (route) => {
+  async function portalFixture(route: Route) {
     const request = route.request();
     const url = new URL(request.url());
     const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,OPTIONS" };
@@ -77,7 +89,8 @@ test("generates only from chosen sources, then publishes the edited report to on
       default:
         throw new Error(`Unexpected report fixture request: ${url.pathname}`);
     }
-  });
+  }
+  await context.route("https://agency-portal.example/**", portalFixture);
   await page.route("**/api/assistant", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { configured: true } });
     modelRequests.push(route.request().postDataJSON());
@@ -120,7 +133,7 @@ test("generates only from chosen sources, then publishes the edited report to on
   }]);
   expect(uploads).toHaveLength(0);
 
-  const reader = await context.newPage();
+  const reader = await newPortalPage(portalFixture);
   await reader.goto(`/portal/${studio.slug}`);
   await signIn(reader, "studio@example.test");
   await expect(reader.getByText("No weekly reports have been published yet.")).toBeVisible();
@@ -135,7 +148,7 @@ test("generates only from chosen sources, then publishes the edited report to on
   await expect(reader.getByText("Homepage design approved")).toBeVisible();
   await expect(reader.getByText("The layout is approved. Next: responsive implementation.")).toBeVisible();
 
-  const unrelated = await context.newPage();
+  const unrelated = await newPortalPage(portalFixture);
   await unrelated.goto(`/portal/${publisher.slug}`);
   await signIn(unrelated, "publisher@example.test");
   await expect(unrelated.getByText("No weekly reports have been published yet.")).toBeVisible();
