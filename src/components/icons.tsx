@@ -29,7 +29,7 @@ export {
   TerminalWindow, Stop, ShieldCheck, Car, IdentificationCard as IdCard,
   Signature as FileSignature, CalendarCheck as CalendarClock,
   Receipt as ReceiptText, Hourglass,
-  Drop, FlowerLotus, ForkKnife, Headphones, Broom, Pill, Plant,
+  Drop, FlowerLotus, ForkKnife, Headphones, Broom, Pill, Plant, House, Globe, Cloud,
   PersonSimpleRun, Barbell, Leaf, SmileySad, SmileyMeh, Smiley, SmileyWink,
   SmileyXEyes,
   DownloadSimple as ArrowDownToLine, CalendarDots as CalendarDays,

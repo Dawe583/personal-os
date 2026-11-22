@@ -58,6 +58,33 @@ test("keeps the full compact timer ring separate from all timer actions", async 
   }
 });
 
+test("does not reset an active focus session when Home keeps its selected preset", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const focus = page.locator("#focus-timer");
+  await focus.getByRole("button", { name: "Start", exact: true }).click();
+  const preset = focus.getByRole("radio", { name: "Focus 25", exact: true });
+  await preset.focus();
+  await preset.press("Home");
+  await expect(focus.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+});
+
+test("reveals a shared icon button hint on hover and keyboard focus", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const reset = page.locator("#focus-timer").getByRole("button", { name: "Reset timer", exact: true });
+  await page.locator("#focus-timer").getByRole("button", { name: "Start", exact: true }).click();
+  await reset.hover();
+  await expect(page.getByRole("tooltip", { name: "Reset timer", exact: true })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip", { name: "Reset timer", exact: true })).toBeHidden();
+  await reset.focus();
+  await expect(page.getByRole("tooltip", { name: "Reset timer", exact: true })).toBeVisible();
+  await reset.click();
+  await expect(reset).toBeDisabled();
+});
+
 test("keeps collapsed navigation discoverable with keyboard focus", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
@@ -87,7 +114,13 @@ test("scrolls keyboard-focused deck options completely into view on a narrow pho
   const options = decks.getByRole("radio");
   await options.first().focus();
   expect(await decks.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-  for (let index = 1; index < await options.count(); index++) await page.keyboard.press("Tab");
+  // A radio group is one Tab stop; arrow keys move selection and reveal
+  // off-screen choices instead of making every option a separate Tab stop.
+  for (let index = 1; index < await options.count(); index++) {
+    await page.keyboard.press("ArrowRight");
+    await expect(options.nth(index)).toBeFocused();
+    await expect(options.nth(index)).toBeChecked();
+  }
   const last = options.last();
   await expect(last).toBeFocused();
   const bounds = await decks.boundingBox();
@@ -95,6 +128,14 @@ test("scrolls keyboard-focused deck options completely into view on a narrow pho
   if (!bounds || !focused) throw new Error("Deck controls have no visible bounds");
   expect(focused.x).toBeGreaterThanOrEqual(bounds.x);
   expect(focused.x + focused.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+  await page.keyboard.press("Home");
+  await expect(options.first()).toBeFocused();
+  await expect(options.first()).toBeChecked();
+  await page.keyboard.press("End");
+  await expect(last).toBeFocused();
+  await expect(last).toBeChecked();
+  await page.keyboard.press("Tab");
+  await expect(last).not.toBeFocused();
 });
 
 for (const width of [320, 390]) {

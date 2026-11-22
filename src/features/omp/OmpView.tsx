@@ -49,7 +49,11 @@ function ConnectForm({ onConnect }: { onConnect: (prefs: OmpPrefs) => void }) {
   const invalid = touched && prefs.link.trim() !== "" && !parsed;
 
   return (
-    <Card className="mx-auto flex max-w-2xl flex-col gap-4">
+    <Card className="mx-auto flex max-w-2xl flex-col gap-4 sm:p-7">
+      <div className="mb-2 flex items-center gap-4 border-b border-hairline pb-6">
+        <span aria-hidden className="module-tile grid size-14 shrink-0 place-items-center rounded-2xl"><TerminalWindow weight="duotone" className="size-7" /></span>
+        <div><h2 className="text-lg font-semibold tracking-tight">{t("omp.introTitle")}</h2><p className="mt-1 text-sm text-fg-muted">{t("omp.introHint")}</p></div>
+      </div>
       <CardHeader title={t("omp.connect")} icon={<LinkSimple />} />
       <form className="flex flex-col gap-4" onSubmit={(e) => {
         e.preventDefault();

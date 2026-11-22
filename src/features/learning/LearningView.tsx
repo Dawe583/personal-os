@@ -39,8 +39,8 @@ function Overview({ today }: { today: DayKey }) {
   const readMonth = articles.filter((a) => a.readOn?.startsWith(today.slice(0, 7))).length;
 
   return (
-    <Stagger className="grid gap-4 md:grid-cols-3" data-testid="learning-overview">
-      <Card className="flex flex-col justify-between gap-5">
+    <Stagger className="learning-overview compact-overview grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" data-testid="learning-overview">
+      <Card className="learning-goal col-span-2 flex flex-col justify-between gap-5 md:col-span-1">
         <div className="flex items-center gap-3">
           <ProgressRing value={done / yearlyBooks} size={48} stroke={4} color="var(--warning)" label={t("learning.goal", { year: String(year) })}>
             <Trophy className="size-5 text-warning" />
@@ -59,7 +59,7 @@ function Overview({ today }: { today: DayKey }) {
         </div>
       </Card>
       <Card className={tile} role="button" tabIndex={0} onClick={() => scrollTo("learning-review")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("learning-review")}>
-        <div className="flex items-center gap-3">
+        <div className="learning-metric-header flex items-center gap-3">
           <ProgressRing value={reviewed + due ? reviewed / (reviewed + due) : cards.length ? 1 : 0} size={48} stroke={4} color="var(--accent)" label={t("learning.due")}>
             <Brain className="size-5 text-accent-text" />
           </ProgressRing>
@@ -72,7 +72,7 @@ function Overview({ today }: { today: DayKey }) {
         </div>
       </Card>
       <Card className={tile} role="button" tabIndex={0} onClick={() => scrollTo("learning-articles")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("learning-articles")}>
-        <div className="flex items-center gap-3">
+        <div className="learning-metric-header flex items-center gap-3">
           <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-success/10 text-success"><FileText className="size-6" /></span>
           <p className="text-xs font-medium text-fg-muted">{t("learning.readingList")}</p>
         </div>

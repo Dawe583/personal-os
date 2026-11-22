@@ -7,7 +7,7 @@ import { Button } from "@heroui/react/button";
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
 import { TextArea } from "@heroui/react/textarea";
-import { ArrowRight, Plus, Stack } from "@/components/icons";
+import { ArrowRight, Hourglass, Plus, Stack, WarningCircle } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, EmptyState, Field } from "@/components/ui/primitives";
 import { matches } from "@/lib/domain";
@@ -70,7 +70,7 @@ function JobsOverview() {
   return <JobFrame><Page title={t("nav.jobs")} subtitle={t("jobs.subtitle")} actions={
     <Modal isOpen={adding} onOpenChange={setAdding}><Button onPress={() => setAdding(true)}><Plus />{t("jobs.new")}</Button><Modal.Backdrop className={APPLE_THEME}><Modal.Container><CreateJob close={() => setAdding(false)} onCreated={(id) => { setAdding(false); const href = `/jobs?job=${encodeURIComponent(id)}`; if (!navigateJobOffline(href)) router.push(href); }} /></Modal.Container></Modal.Backdrop></Modal>
   }>
-    <div className="grid gap-3 sm:grid-cols-3"><Metric label={t("jobs.active")} value={active.length} /><Metric label={t("jobs.risk")} value={active.filter(({ budget }) => budget.atRisk).length} danger /><Metric label={t("jobs.pending")} value={active.reduce((sum, { budget }) => sum + budget.pending, 0)} /></div>
+    <div className="grid grid-cols-3 gap-2 sm:gap-3"><Metric icon={<Stack />} label={t("jobs.active")} value={active.length} /><Metric icon={<WarningCircle />} label={t("jobs.risk")} value={active.filter(({ budget }) => budget.atRisk).length} danger /><Metric icon={<Hourglass />} label={t("jobs.pending")} value={active.reduce((sum, { budget }) => sum + budget.pending, 0)} /></div>
     <Card className="mt-5" data-testid="jobs-list">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><AppleSegments label={t("nav.jobs")} value={filter} onChange={setFilter} options={(["active", "completed", "all"] as const).map((value) => ({ value, label: t(`jobs.${value}`) }))} /><Input aria-label={t("jobs.search")} placeholder={t("jobs.search")} value={query} onChange={(e) => setQuery(e.target.value)} className="sm:max-w-72" /></div>
       {jobs.length === 0 ? <EmptyState icon={<Stack />} title={t("jobs.empty")} hint={t("jobs.emptyHint")} /> : shown.length === 0 ? <EmptyState icon={<Stack />} title={t("jobs.noMatch")} /> : <ul className="space-y-3">{shown.map(({ job, budget: b }) => {

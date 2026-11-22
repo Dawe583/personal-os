@@ -1,7 +1,57 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectVisibleTotals(page: Page) {
+  const amounts = page.getByTestId("inv-overview").locator(".overview-amount");
+  await expect(amounts).toHaveCount(3);
+  for (const amount of await amounts.all()) await expect(amount).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const amount of await amounts.all()) {
+    // Document overflow alone misses totals clipped inside overflow-hidden cards.
+    expect(await amount.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return [...range.getClientRects()].every((rect) => rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1);
+    }), (await amount.textContent()) ?? "Invoice total").toBe(true);
+  }
+}
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-24T18:00:00Z"));
+});
+
+test("keeps invoice totals readable through tablet and sidebar breakpoints", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/invoices");
+  for (const width of [640, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect(async () => expectVisibleTotals(page)).toPass();
+  }
+});
+
+test("refreshes cached invoice totals when language changes without reloading", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/invoices");
+  const amounts = page.getByTestId("inv-overview").locator(".overview-amount");
+  await expect(amounts.first()).toContainText("CZK");
+  const document = await page.evaluateHandle(() => window.document);
+  const visit = async (href: string) => {
+    await page.locator('nav button[aria-haspopup="dialog"]').click();
+    await page.getByRole("dialog").locator(`a[href="${href}"]`).click();
+  };
+  for (const [language, currency] of [["Čeština", "Kč"], ["English", "CZK"]]) {
+    await visit("/settings");
+    await page.getByRole("radio", { name: language, exact: true }).click();
+    await visit("/invoices");
+    expect(await page.evaluate((original) => window.document === original, document)).toBe(true);
+    await expect(amounts).toHaveCount(3);
+    for (const amount of await amounts.all()) await expect(amount).toContainText(currency);
+    await expectVisibleTotals(page);
+  }
 });
 
 test("issues an invoice, flags it overdue, marks it paid and counts it as income", async ({ page }) => {
@@ -164,9 +214,12 @@ for (const width of [320, 390]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+    await page.goto("/invoices");
+    await expectVisibleTotals(page);
     await page.goto("/settings");
     await page.getByRole("radio", { name: "Čeština", exact: true }).click();
     await page.goto("/invoices");
+    await expectVisibleTotals(page);
     const list = page.getByTestId("inv-list");
     await expect(list.getByRole("grid")).toBeVisible();
     const detail = page.getByTestId("inv-detail");

@@ -47,7 +47,7 @@ export function MarketCalendarView() {
       {byDay(events).map(([day, list]) => (
         <section key={day}>
           <h3 className="mb-1.5 text-[11.5px] font-semibold tracking-wide text-fg-subtle uppercase">{formatDue(locale, day, today)}</h3>
-          <ul className="divide-y divide-separator">{list.map((e) => <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">{row(e)}</li>)}</ul>
+          <ul className="divide-y divide-hairline">{list.map((e) => <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">{row(e)}</li>)}</ul>
         </section>
       ))}
     </div>
@@ -79,12 +79,18 @@ export function MarketCalendarView() {
             <EmptyState icon={<CalendarDots />} title={t("mcal.economyEmpty")} />
           ) : days(economy, (e) => (
             <>
-              <span className="w-16 shrink-0 whitespace-nowrap text-fg-muted tabular">{e.at ? time(e.at) : ""}</span>
-              <Pill tone="neutral">{e.country === "Euro Zone" ? t("mcal.region.ez") : t("mcal.region.us")}</Pill>
-              <span className="min-w-0 flex-1 text-fg">{e.title}</span>
-              <span className="text-xs text-fg-muted tabular">
-                {[e.actual && t("mcal.actual", { value: e.actual }), e.consensus && t("mcal.consensus", { value: e.consensus }), e.previous && t("mcal.previous", { value: e.previous })].filter(Boolean).join(" · ")}
-              </span>
+              <div className="flex w-full min-w-0 items-start gap-3">
+                <span className="mt-0.5 w-12 shrink-0 whitespace-nowrap text-xs text-fg-muted tabular">{e.at ? time(e.at) : "—"}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="mb-1.5 font-medium leading-snug text-fg">{e.title}</p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Pill tone="neutral">{e.country === "Euro Zone" ? t("mcal.region.ez") : t("mcal.region.us")}</Pill>
+                    <span className="text-xs leading-relaxed text-fg-muted tabular">
+                      {[e.actual && t("mcal.actual", { value: e.actual }), e.consensus && t("mcal.consensus", { value: e.consensus }), e.previous && t("mcal.previous", { value: e.previous })].filter(Boolean).join(" · ")}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </>
           ), "mcal-economy")}
         </Card>

@@ -164,7 +164,7 @@ export function SettingsView() {
             />
           </Row>
           <Row label={t("shortcuts.title")}>
-            <Button onClick={(event) => useUI.getState().openShortcuts(event.currentTarget)}>
+            <Button onClick={(event) => useUI.getState().openShortcuts(event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined)}>
               <Keyboard aria-hidden />
               {t("shortcuts.open")}
             </Button>

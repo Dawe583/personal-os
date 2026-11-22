@@ -45,7 +45,7 @@ export function Sidebar() {
             <span className="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-full bg-accent" />
           </motion.span>
         )}
-        <span className={cn("relative grid size-7 shrink-0 place-items-center rounded-lg transition-colors", active ? "bg-accent/15" : "group-hover:bg-fill-strong")}>
+        <span data-module-tone={n.tone} className={cn("nav-icon relative grid size-7 shrink-0 place-items-center rounded-lg transition-colors", active ? "bg-accent/15" : "group-hover:bg-fill-strong")}>
           <n.icon aria-hidden weight="duotone" className="size-5" />
         </span>
         {!collapsed && <span className="relative flex-1 truncate">{t(n.label)}</span>}
@@ -115,7 +115,7 @@ export function Sidebar() {
         </motion.button>
       </div>
 
-      <nav aria-label={t("shell.navigation")} className="mt-5 flex flex-1 flex-col gap-1 overflow-y-auto scrollbar-none">
+      <nav aria-label={t("shell.navigation")} className="mt-5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-color:var(--fg-subtle)_transparent]">
         {!collapsed && <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.12em] text-fg-subtle uppercase">{t("shell.everyday")}</p>}
         {NAV.filter((n) => n.primary).map((n) => item(n, n.href === "/tasks" ? openTasks : undefined))}
         {collapsed ? <div className="mx-3 my-2 border-t border-hairline" /> : <p className="px-3 pt-5 pb-1 text-[10px] font-semibold tracking-[0.12em] text-fg-subtle uppercase">{t("shell.explore")}</p>}
