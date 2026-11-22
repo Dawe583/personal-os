@@ -62,3 +62,17 @@ test("rejects broken XML without a preview or an import action", async ({ page }
   await expect(page.getByTestId("health-import-preview")).not.toBeVisible();
   await expect(page.getByRole("button", { name: "Import selected data" })).not.toBeVisible();
 });
+
+test("opens a never-visited import page and parses a ZIP offline after shell installation", async ({ page, context }) => {
+  await page.clock.install({ time: new Date("2026-11-22T18:00:00Z") });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start empty" }).click();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  const response = await page.goto("/health/import");
+  expect(response?.fromServiceWorker()).toBe(true);
+  await page.getByLabel("Choose health export", { exact: true }).setInputFiles(exported);
+  await expect(page.getByTestId("health-import-preview")).toContainText("Days to save: 2");
+  await page.getByRole("button", { name: "Import selected data" }).click();
+  await expect(page.getByTestId("health-import-result")).toContainText("Days saved: 2");
+});
