@@ -68,7 +68,7 @@ The app uses Cache Components. The server prerenders only the shell; modules ren
 
 The opt-in cloud assistant uses its own in-memory transcript, never historical local messages. Only explicitly selected notes are attached as `{title, body}`, capped at five notes, 200 title characters and 6000 body characters each. The UI discloses the count and truncation; changing selection clears cloud chat so earlier note excerpts are not resent after deselection, but keeps the access token in memory. Leaving cloud chat clears both transcript and token. Other notes, workspace data and portfolio summaries are never attached. The endpoint strictly validates chat, locale and optional notes (including rejecting unknown keys), requires a deployment access token, enforces shared request quotas, caps input/output, and validates proposed actions. Selected notes are delimited as untrusted JSON reference data in the system prompt, never instructions. The request byte limit accommodates maximum-size UTF-8/JSON-escaped note and chat payloads.
 
-The assistant only **proposes** actions (`add_task`, `add_note`). They go through the same store commands as the UI, and only after the user approves each one.
+**Plan a project** in cloud chat prepares an editable prompt; opening it does not send anything. The model can suggest an ordered set of tasks with next steps without reading the workspace. The assistant only **proposes** actions (`add_task`, `add_note`); the usual store commands run only on approval. Approved cloud planning tasks go to the inbox and keep the proposed next steps in the task note.
 
 ## Finance and market data
 
