@@ -19,7 +19,7 @@ import {
   TrendingUp, TriangleAlert, Trophy as LTrophy, Unlink, Upload, User as LUser, Users, Phone as LPhone, MessageCircle, Gift as LGift, Mail,
   Wallet as LWallet, Waypoints, WifiOff, Workflow, X as LX, ZoomIn, ZoomOut,
   type LucideIcon, type LucideProps,
-  ShieldCheck as LShieldCheck, Car as LCar, IdCard as LIdCard, FileSignature as LFileSignature, Hourglass as LHourglass, CalendarClock as LCalendarClock,
+  ReceiptText as LReceiptText, ShieldCheck as LShieldCheck, Car as LCar, IdCard as LIdCard, FileSignature as LFileSignature, Hourglass as LHourglass, CalendarClock as LCalendarClock,
 } from "lucide-react";
 
 type PhosphorWeight = "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
@@ -172,3 +172,4 @@ export const IdCard = wrap(LIdCard);
 export const FileSignature = wrap(LFileSignature);
 export const Hourglass = wrap(LHourglass);
 export const CalendarClock = wrap(LCalendarClock);
+export const ReceiptText = wrap(LReceiptText);

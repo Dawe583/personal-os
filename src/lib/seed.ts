@@ -1,6 +1,6 @@
 import { addDays, dayKey, isScheduled, lastNDays } from "./dates";
 import { PALETTE } from "./accents";
-import type { Doc, Contact, AppData, Budget, DiaryEntry, Flashcard, Habit, Health, HealthDay, Learning, Locale, Mood, Settings, WorkoutKind } from "./types";
+import type { Invoice, Doc, Contact, AppData, Budget, DiaryEntry, Flashcard, Habit, Health, HealthDay, Learning, Locale, Mood, Settings, WorkoutKind } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -275,5 +275,18 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     paper(5, t("Smlouva s posilovnou", "Gym membership"), "contract", addDays(today, -3), { every: 12, notice: 14, provider: "Form Factory", amount: 9600, currency: "CZK" }),
     paper(6, t("Pojištění domácnosti", "Home insurance"), "insurance", addDays(today, 160), { every: 12, provider: "Allianz", amount: 2300, currency: "CZK" }),
   ];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, settings: { ...DEFAULT_SETTINGS, locale } };
+  const bill = (n: number, client: string, issuedAgo: number, amount: number, paidAgo?: number, description?: string): Invoice => {
+    const issued = addDays(today, -issuedAgo);
+    return { id: `inv-${n}`, number: `${issued.slice(0, 4)}${String(n).padStart(3, "0")}`, client, issued, due: addDays(issued, 14), amount, currency: "CZK", ...(paidAgo !== undefined ? { paidOn: addDays(today, -paidAgo) } : {}), ...(description ? { description } : {}), createdAt: iso(issuedAgo), updatedAt: iso(paidAgo ?? issuedAgo) };
+  };
+  const invoices: Invoice[] = [
+    bill(1, "Studio Nova s.r.o.", 150, 42000, 138, t("Redesign webu", "Website redesign")),
+    bill(2, "Pekárna U Mostu", 120, 12500, 104, t("Správa e-shopu", "Shop maintenance")),
+    bill(3, "Studio Nova s.r.o.", 90, 38000, 80, t("Vývoj aplikace – fáze 1", "App development, phase 1")),
+    bill(4, "Kavárna Lípa", 62, 8900, 50),
+    bill(5, "Studio Nova s.r.o.", 30, 45000, 18, t("Vývoj aplikace – fáze 2", "App development, phase 2")),
+    bill(6, "Pekárna U Mostu", 21, 12500, undefined, t("Správa e-shopu", "Shop maintenance")),
+    bill(7, "Fitko Praha", 6, 16000),
+  ].map((inv, i, all) => ({ ...inv, number: `${inv.issued.slice(0, 4)}${String(all.slice(0, i + 1).filter((x) => x.issued.slice(0, 4) === inv.issued.slice(0, 4)).length).padStart(3, "0")}` }));
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, settings: { ...DEFAULT_SETTINGS, locale } };
 }

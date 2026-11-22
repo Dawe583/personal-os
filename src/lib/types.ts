@@ -330,6 +330,21 @@ export interface Doc {
   updatedAt: string;
 }
 
+/** An issued invoice; income counts on the day it was paid. */
+export interface Invoice {
+  id: ID;
+  number: string;
+  client: string;
+  issued: DayKey;
+  due: DayKey;
+  amount: number;
+  currency: string;
+  paidOn?: DayKey;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppData {
   projects: Project[];
   tasks: Task[];
@@ -343,5 +358,6 @@ export interface AppData {
   learning: Learning;
   people: Contact[];
   documents: Doc[];
+  invoices: Invoice[];
   settings: Settings;
 }
