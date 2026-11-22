@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { get, getMany } from "idb-keyval";
 import { createBackup, parseBackup } from "./backup";
-import { offerClientText, offerStage, offerTotals, validOffer } from "./offers";
+import { canSendOffer, offerClientText, offerJobScope, offerStage, offerToJob, offerTotals, validOffer } from "./offers";
 import { emptyData } from "./seed";
 import { DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
@@ -669,6 +669,22 @@ describe("offers", () => {
     expect(get_(id)).toEqual(offer);
     const backup = parseBackup(JSON.stringify(createBackup({ ...useStore.getState() })));
     expect(backup.data.offers?.map((o) => o.id)).toContain(id);
+  });
+
+  it("only sends offers that can become a job and dates delivery from the approval", () => {
+    const s = useStore.getState();
+    const only = s.addOffer({ title: "Licence", client: "Bakery", currency: "CZK", inquiry: "", receivedOn: "2026-11-01" })!;
+    s.addOfferExpense(only.id, { title: "Licence", costMinor: 100, priceMinor: 200 });
+    s.updateOffer(only.id, { scope: "Licence only" });
+    expect(canSendOffer(get_(only.id))).toBe(false);
+    const id = draft();
+    s.updateOffer(id, { scope: "x".repeat(7990) });
+    expect(canSendOffer(get_(id))).toBe(false);
+    s.updateOffer(id, { scope: "Shop" });
+    expect(canSendOffer(get_(id))).toBe(true);
+    const approved = { ...get_(id), status: "approved" as const, sentAt: "2026-11-02T10:00:00.000Z", decidedAt: "2026-11-03T10:00:00.000Z", decisionNote: "Yes" };
+    expect(offerToJob(approved, "2026-11-20")?.baselineDue).toBe("2026-11-17");
+    expect(offerToJob(approved, "2026-11-20")?.baselineScope).toBe(offerJobScope(approved));
   });
 
   it("hydrates offers kept beside a workspace written by an older client", async () => {

@@ -1,4 +1,4 @@
-import { addDays } from "./dates";
+import { addDays, dayKey } from "./dates";
 import { JOB_CURRENCIES, realJobDay } from "./jobs";
 import type { Job, Locale, Offer, OfferExpense, OfferWork } from "./types";
 
@@ -63,7 +63,14 @@ export function offerTotals(offer: Offer) {
     hourlyMinor: plannedMinutes ? Math.round(priceMinor / (plannedMinutes / 60)) : undefined };
 }
 
-export const canSendOffer = (offer: Offer) => offer.status === "open" && !!offer.scope.trim() && offer.work.length + offer.expenses.length > 0 && offerTotals(offer).priceMinor > 0;
+/** The agreed scope a converted job keeps: the offer scope followed by every priced item. */
+export const offerJobScope = (offer: Offer) => [offer.scope.trim(), "", ...offer.work.map((w) => `- ${w.title}`), ...offer.expenses.map((e) => `- ${e.title}`)].join("\n");
+
+/** Only an offer that can later become a job may be sent: it needs planned work and a scope that fits the job. */
+export const canSendOffer = (offer: Offer) => {
+  const q = offerTotals(offer);
+  return offer.status === "open" && !!offer.scope.trim() && q.plannedMinutes > 0 && q.priceMinor > 0 && offerJobScope(offer).length <= 8000;
+};
 
 /** Client output is an explicit allowlist: no internal costs, rates, margin, buffer or inquiry notes. */
 export function offerClientText(offer: Offer, locale: Locale): string {
@@ -86,10 +93,11 @@ export function offerClientText(offer: Offer, locale: Locale): string {
 /** An approved offer becomes a fixed-price job whose immutable baseline is the accepted calculation. */
 export function offerToJob(offer: Offer, today: string): Pick<Job, "title" | "client" | "currency" | "baselinePriceMinor" | "baselineMinutes" | "baselineScope"> & Partial<Pick<Job, "baselineDue" | "costRateMinor" | "directCostMinor">> | undefined {
   const q = offerTotals(offer);
-  if (offer.status !== "approved" || offer.jobId || q.plannedMinutes <= 0) return;
-  const lines = [...offer.work.map((w) => `- ${w.title}`), ...offer.expenses.map((e) => `- ${e.title}`)];
+  const baselineScope = offerJobScope(offer);
+  if (offer.status !== "approved" || offer.jobId || q.plannedMinutes <= 0 || baselineScope.length > 8000) return;
+  const approvedOn = offer.decidedAt ? dayKey(new Date(offer.decidedAt)) : today;
   return { title: offer.title, client: offer.client, currency: offer.currency, baselinePriceMinor: q.priceMinor, baselineMinutes: q.plannedMinutes,
-    baselineScope: [offer.scope.trim(), "", ...lines].join("\n").slice(0, 8000), directCostMinor: q.expenseCostMinor,
+    baselineScope, directCostMinor: q.expenseCostMinor,
     ...(offer.costRateMinor === undefined ? {} : { costRateMinor: offer.costRateMinor }),
-    ...(offer.deliveryDays === undefined ? {} : { baselineDue: addDays(today, offer.deliveryDays) }) };
+    ...(offer.deliveryDays === undefined ? {} : { baselineDue: addDays(approvedOn, offer.deliveryDays) }) };
 }
