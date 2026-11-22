@@ -37,8 +37,8 @@ export function Page({
         <span>Personal OS</span><CaretRight aria-hidden className="size-3" /><span className="text-fg-muted">{current ? t(current.label) : t("shell.workspace")}</span>
       </div>
       <motion.header initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={spring.gentle} className="page-heading mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-4 lg:mb-8">
-        <div className="flex min-w-[min(100%,240px)] flex-1 items-center gap-3.5">
-          {PageIcon && <span className="page-icon hidden size-12 shrink-0 place-items-center rounded-2xl sm:grid"><PageIcon aria-hidden weight="duotone" className="size-7" /></span>}
+        <div className="flex min-w-[min(100%,220px)] flex-1 items-center gap-3 sm:gap-3.5">
+          {PageIcon && <span className="page-icon grid size-10 shrink-0 place-items-center rounded-xl sm:size-12 sm:rounded-2xl"><PageIcon aria-hidden weight="duotone" className="size-6 sm:size-7" /></span>}
           <div className="min-w-0">
             <h1 className="text-[27px] leading-[1.2] font-semibold tracking-[-0.045em] wrap-anywhere text-fg lg:text-[32px]">{title}</h1>
             {subtitle && <p className="mt-1.5 text-[12px] font-medium text-fg-muted sm:text-[13px]">{subtitle}</p>}

@@ -21,7 +21,7 @@ const GRADE_STYLE: Record<Grade, string> = {
   good: "border-success/30 text-success hover:bg-success/10",
   easy: "border-accent/30 text-accent-text hover:bg-accent/10",
 };
-const tile = "flex cursor-pointer items-center gap-4 text-left transition-transform hover:-translate-y-0.5";
+const tile = "flex cursor-pointer flex-col justify-between gap-5 text-left transition-colors hover:border-accent/40";
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 const isTyping = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
@@ -40,38 +40,45 @@ function Overview({ today }: { today: DayKey }) {
 
   return (
     <Stagger className="grid gap-4 md:grid-cols-3" data-testid="learning-overview">
-      <Card className="flex items-center gap-4">
-        <ProgressRing value={done / yearlyBooks} size={76} stroke={7} color="var(--warning)" label={t("learning.goal", { year: String(year) })}>
-          <Trophy className="size-6 text-warning" />
-        </ProgressRing>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-fg-muted">{t("learning.goal", { year: String(year) })}</p>
-          <p className="tabular text-2xl font-semibold tracking-tight">{t("learning.goalOf", { done: String(done), goal: String(yearlyBooks) })}</p>
+      <Card className="flex flex-col justify-between gap-5">
+        <div className="flex items-center gap-3">
+          <ProgressRing value={done / yearlyBooks} size={48} stroke={4} color="var(--warning)" label={t("learning.goal", { year: String(year) })}>
+            <Trophy className="size-5 text-warning" />
+          </ProgressRing>
+          <p className="min-w-0 flex-1 text-xs font-medium text-fg-muted">{t("learning.goal", { year: String(year) })}</p>
+          <div className="flex shrink-0 flex-col">
+            <Button size="icon-sm" variant="ghost" aria-label={t("learning.goalMore")} onClick={() => setYearlyBooks(yearlyBooks + 1)}><Plus /></Button>
+            <Button size="icon-sm" variant="ghost" aria-label={t("learning.goalLess")} disabled={yearlyBooks <= 1} onClick={() => setYearlyBooks(yearlyBooks - 1)}><Minus /></Button>
+          </div>
+        </div>
+        <div className="min-w-0">
+          <p className="tabular text-[28px] leading-tight font-semibold tracking-tight wrap-anywhere">{t("learning.goalOf", { done: String(done), goal: String(yearlyBooks) })}</p>
           <p className={cn("truncate text-xs", pace > 0 ? "text-success" : pace < 0 ? "text-warning" : "text-fg-subtle")}>
             {pace >= 0.5 ? t("learning.ahead", { count: String(Math.floor(pace)) }) : pace <= -0.5 ? t("learning.behind", { count: String(Math.ceil(-pace)) }) : t("learning.onPace")}
           </p>
         </div>
-        <div className="flex flex-col gap-1">
-          <Button size="icon-sm" variant="ghost" aria-label={t("learning.goalMore")} onClick={() => setYearlyBooks(yearlyBooks + 1)}><Plus /></Button>
-          <Button size="icon-sm" variant="ghost" aria-label={t("learning.goalLess")} disabled={yearlyBooks <= 1} onClick={() => setYearlyBooks(yearlyBooks - 1)}><Minus /></Button>
-        </div>
       </Card>
       <Card className={tile} role="button" tabIndex={0} onClick={() => scrollTo("learning-review")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("learning-review")}>
-        <ProgressRing value={reviewed + due ? reviewed / (reviewed + due) : cards.length ? 1 : 0} size={76} stroke={7} color="var(--accent)" label={t("learning.due")}>
-          <Brain className="size-6 text-accent-text" />
-        </ProgressRing>
-        <div className="min-w-0">
+        <div className="flex items-center gap-3">
+          <ProgressRing value={reviewed + due ? reviewed / (reviewed + due) : cards.length ? 1 : 0} size={48} stroke={4} color="var(--accent)" label={t("learning.due")}>
+            <Brain className="size-5 text-accent-text" />
+          </ProgressRing>
           <p className="text-xs font-medium text-fg-muted">{t("learning.due")}</p>
-          <p className="tabular text-2xl font-semibold tracking-tight"><AnimatedNumber value={due} /></p>
+        </div>
+        <div className="min-w-0">
+          <p className="tabular text-[32px] font-semibold tracking-tight"><AnimatedNumber value={due} /></p>
           <p className="truncate text-xs text-fg-subtle">{t("learning.reviewedToday", { count: String(reviewed) })}</p>
           {streak > 0 && <p className="flex items-center gap-1 truncate text-xs text-accent-text"><Flame className="size-3.5" />{t("learning.streak", { count: String(streak) })}</p>}
         </div>
       </Card>
       <Card className={tile} role="button" tabIndex={0} onClick={() => scrollTo("learning-articles")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("learning-articles")}>
-        <div className="glass-soft grid size-[76px] shrink-0 place-items-center rounded-full text-success"><FileText className="size-7" /></div>
-        <div className="min-w-0">
+        <div className="flex items-center gap-3">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-success/10 text-success"><FileText className="size-6" /></span>
           <p className="text-xs font-medium text-fg-muted">{t("learning.readingList")}</p>
-          <p className="tabular text-2xl font-semibold tracking-tight">{t("learning.unreadCount", { count: String(unread) })}</p>
+        </div>
+        <div className="min-w-0">
+          <p className="tabular text-[32px] font-semibold tracking-tight">{unread}</p>
+          <p className="text-xs text-fg-muted">{t("learning.unreadCount", { count: String(unread) })}</p>
           <p className="truncate text-xs text-fg-subtle">{t("learning.readMonth", { count: String(readMonth) })}</p>
         </div>
       </Card>
@@ -161,7 +168,7 @@ function Review({ today }: { today: DayKey }) {
           </div>
           <AnimatePresence mode="wait" initial={false}>
             {flipped ? (
-              <motion.div key="grades" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid grid-cols-4 gap-2">
+              <motion.div key="grades" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {GRADES.map((g, i) => (
                   <button key={g} type="button" onClick={() => grade(g)} className={cn("flex flex-col items-center rounded-xl border px-2 py-2 text-sm font-medium transition-colors", GRADE_STYLE[g])}>
                     <span>{t(`learning.grade.${g}`)}</span>
@@ -477,14 +484,14 @@ export function LearningView() {
   return (
     <Page title={t("nav.learning")} subtitle={t("learning.subtitle")}>
       <Overview today={today} />
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <div className="space-y-4">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-5">
           <Review today={today} />
           <Heatmap today={today} />
         </div>
         <Books />
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Articles />
         <Cards today={today} />
       </div>
