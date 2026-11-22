@@ -1,0 +1,101 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowDownToLine, ArrowRight, CalendarDays, FileText, Layers3 } from "lucide-react";
+import type { PortalDashboardData, PortalFile } from "./data";
+
+export function PortalLayout({ children, actions, identity = "Agency Client Portal", color, demo }: {
+  children: ReactNode; actions?: ReactNode; identity?: string; color?: string; demo?: boolean;
+}) {
+  const initials = identity.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => Array.from(word)[0]).join("").toUpperCase();
+  const brand = color && /^#[0-9a-f]{6}$/i.test(color) ? { "--portal-brand": color } as CSSProperties : undefined;
+  return <div className="portal-frame" style={brand}>
+    <header className="portal-header">
+      <Link href="/portal" className="portal-brand"><span className="portal-monogram" aria-hidden>{initials}</span><span>{identity}</span></Link>
+      <div className="portal-actions">{demo && <span className="portal-demo-tag">Sample data</span>}{actions}</div>
+    </header>
+    <main className="portal-main">{children}</main>
+  </div>;
+}
+
+export function PortalMessage({ title, detail, children }: { title: string; detail: string; children?: ReactNode }) {
+  return <section className="portal-message">
+    <p className="portal-kicker">Client workspace</p>
+    <h1>{title}</h1>
+    <p>{detail}</p>
+    {children}
+  </section>;
+}
+
+export function DemoLink() {
+  return <Link href="/portal/demo" className="portal-link-button">Explore the demo <ArrowRight size={16} aria-hidden /></Link>;
+}
+
+const statusLabels = { on_track: "On track", needs_attention: "Needs attention", complete: "Complete", planned: "Planned", in_progress: "In progress", delivered: "Delivered" };
+const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+
+export function PortalDashboard({ data, download }: { data: PortalDashboardData; download: (file: PortalFile, signal: AbortSignal) => Promise<Blob> }) {
+  const { client, deliverables, files } = data;
+  const [downloading, setDownloading] = useState<string>();
+  const [downloadError, setDownloadError] = useState<string>();
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
+
+  async function saveFile(file: PortalFile) {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setDownloading(file.id);
+    setDownloadError(undefined);
+    try {
+      const blob = await download(file, controller.signal);
+      if (controller.signal.aborted) return;
+      const url = URL.createObjectURL(blob);
+      const anchor = Object.assign(document.createElement("a"), { href: url, download: file.filename });
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      if (!controller.signal.aborted) setDownloadError(file.filename);
+    } finally {
+      active.current = null;
+      if (!controller.signal.aborted) setDownloading(undefined);
+    }
+  }
+
+  return <>
+    <section className="portal-hero" aria-labelledby="portal-project-title">
+      <p className="portal-kicker"><span className="portal-brand-dot" /> Project overview</p>
+      <h1 id="portal-project-title">{client.project_title}</h1>
+      <p className="portal-summary">{client.summary || "No project update yet."}</p>
+      <div className="portal-project-meta">
+        <span className="portal-chip" data-status={client.status}>{statusLabels[client.status]}</span>
+        <span>Updated <time dateTime={client.updated_at}>{dateFormat.format(new Date(client.updated_at))}</time></span>
+      </div>
+    </section>
+    <div className="portal-grid">
+      <section className="portal-card" aria-labelledby="portal-deliverables">
+        <div className="portal-section-title"><Layers3 size={20} aria-hidden /><h2 id="portal-deliverables">Deliverables</h2></div>
+        {deliverables.length === 0 ? <p className="portal-empty">No deliverables yet.</p> : <ul className="portal-list">
+          {deliverables.map((item) => <li key={item.id} className="portal-row">
+            <div className="portal-row-heading"><h3>{item.title}</h3><span className="portal-chip" data-status={item.status}>{statusLabels[item.status]}</span></div>
+            {item.description && <p>{item.description}</p>}
+            {item.due_on && <span className="portal-date"><CalendarDays size={14} aria-hidden /> Due <time dateTime={item.due_on}>{dateFormat.format(new Date(item.due_on + "T00:00:00Z"))}</time></span>}
+          </li>)}
+        </ul>}
+      </section>
+      <section className="portal-card" aria-labelledby="portal-files">
+        <div className="portal-section-title"><FileText size={20} aria-hidden /><h2 id="portal-files">Files</h2></div>
+        {files.length === 0 ? <p className="portal-empty">No files shared yet.</p> : <ul className="portal-list">
+          {files.map((file) => <li key={file.id} className="portal-row portal-file">
+            <span>{file.filename}</span>
+            <button className="portal-icon-button" type="button" aria-label={`Download ${file.filename}`} title={`Download ${file.filename}`} disabled={!!downloading} onClick={() => void saveFile(file)}>
+              <ArrowDownToLine size={19} aria-hidden />
+            </button>
+          </li>)}
+        </ul>}
+        {downloadError && <p className="portal-error" role="alert">Could not download {downloadError}. Try again.</p>}
+      </section>
+    </div>
+  </>;
+}

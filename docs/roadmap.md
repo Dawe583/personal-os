@@ -26,11 +26,11 @@ Not counted as shipped while the pull requests are open:
 - Reminders with the app closed. This needs Web Push infrastructure; local notifications and price alerts do not run when the app is closed.
 - Native iOS after the PWA is complete, reusing the data model and sync.
 
-## After Personal OS: Agency Client Portal
+## Agency Client Portal
 
-Once Personal OS is complete, the next project is a **client portal for agencies with AI status reports**.
+The first release is a **read-only client portal**. It runs separately from the Personal OS workspace and does not wait on Web Push.
 
-- Each client gets a branded portal with project status, deliverables and files.
+- The [portal foundation](agency-portal.md) gives each client a branded view of project status, deliverables and private files.
 - AI drafts the weekly status report from the project's tasks and notes; the agency edits and sends it.
 - Approvals: clients approve or request changes on deliverables, and the portal chases overdue approvals automatically.
 - It is a separate, multi-tenant product with its own security and data boundaries. It reuses what fits from Personal OS: the design system, the task and note model, the approval-first assistant pattern and the sync layer.
