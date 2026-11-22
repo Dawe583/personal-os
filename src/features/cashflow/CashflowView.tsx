@@ -56,8 +56,8 @@ function PlanForm({ plan, cs }: { plan: CashflowPlan; cs: boolean }) {
     <NumberField value={reserve} onChange={(value) => { setReserve(value); setPasteError(false); }} minValue={0} maxValue={1e11} step={0.01} formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} isRequired><Label>{cs ? `Minimální rezerva (${plan.currency})` : `Minimum reserve (${plan.currency})`}</Label><NumberField.Group><NumberField.Input onPasteCapture={pasteAmount} /></NumberField.Group></NumberField>
     <DateField value={asOf} onChange={setAsOf} maxValue={parseDate(dayKey())} isRequired><Label>{cs ? "Zůstatek k datu" : "Balance as of"}</Label><DateField.Group><PlanDateInput inputRef={dateDraft} /></DateField.Group></DateField>
     <Button variant="primary" type="submit">{cs ? "Uložit plán" : "Save plan"}</Button>
-    {error && <p role="alert" className="text-sm text-danger">{cs ? "Zkontrolujte částky a datum." : "Check amounts and date."}</p>}
-    {pasteError && <p role="alert" className="text-sm text-danger">{cs ? "Použijte formát 120 000,50." : "Use the format 120,000.50."}</p>}
+    {error && <p role="alert" className="text-sm text-danger">{cs ? "Zkontroluj částky a datum." : "Check amounts and date."}</p>}
+    {pasteError && <p role="alert" className="text-sm text-danger">{cs ? "Použij formát 120 000,50." : "Use the format 120,000.50."}</p>}
   </form></I18nProvider>;
 }
 
@@ -94,16 +94,16 @@ export function CashflowView() {
   const runway = result.zeroOn ? `${Math.max(0, diffDays(result.zeroOn, plan.asOf))} ${cs ? "dní" : "days"}` : `${cs ? "Více než" : "Beyond"} ${plan.months} ${cs ? "měsíců" : "months"}`;
   const reserveRunway = result.reserveOn ? `${Math.max(0, diffDays(result.reserveOn, plan.asOf))} ${cs ? "dní" : "days"}` : `${cs ? "Více než" : "Beyond"} ${plan.months} ${cs ? "měsíců" : "months"}`;
 
-  return <JobFrame><Page title={cs ? "Cashflow a prognóza" : "Cashflow & forecast"} subtitle={cs ? "Peníze, které přijdou. Prostor, který vám zůstane." : "Money coming in. Room to keep going."}>
+  return <JobFrame><Page title={cs ? "Cashflow a prognóza" : "Cashflow & forecast"} subtitle={cs ? "Peníze, které přijdou. Prostor, který ti zůstane." : "Money coming in. Room to keep going."}>
     <div className="space-y-5 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AppleSegments label={cs ? "Obrazovka cashflow" : "Cashflow view"} value={tab} onChange={setTab} options={[{ value: "outlook", label: cs ? "Výhled" : "Outlook" }, { value: "runway", label: "Runway" }, { value: "scenarios", label: cs ? "Scénáře" : "Scenarios" }]} />
         <div className="flex w-full items-center gap-3 sm:w-auto"><div className="w-24 shrink-0"><AppleSelect label={cs ? "Měna" : "Currency"} value={currency} onChange={setCurrency} options={currencies} hideLabel /></div><div className="min-w-0 flex-1"><AppleSegments label={cs ? "Horizont" : "Horizon"} value={String(plan.months)} onChange={(v) => patch({ months: Number(v) as 3 | 6 | 12 })} options={[3, 6, 12].map((n) => ({ value: String(n), label: `${n} ${cs ? "měs." : "mo"}` }))} /></div></div>
       </div>
-      <Card><CardHeader title={cs ? "Váš výchozí bod" : "Your starting point"} icon={<Wallet />} />
-        {!saved && <p className="mb-4 text-sm text-fg-muted">{cs ? "Začněte skutečným zůstatkem. Bankovní účet nepřipojujeme; historie příjmů není hotovost." : "Start with your actual balance. No bank connection; historical income is not cash on hand."}</p>}
+      <Card><CardHeader title={cs ? "Tvůj výchozí bod" : "Your starting point"} icon={<Wallet />} />
+        {!saved && <p className="mb-4 text-sm text-fg-muted">{cs ? "Začni skutečným zůstatkem. Bankovní účet nepřipojujeme; historie příjmů není hotovost." : "Start with your actual balance. No bank connection; historical income is not cash on hand."}</p>}
         <PlanForm key={`${currency}-${plan.balanceMinor}-${plan.reserveMinor}-${plan.asOf}`} plan={plan} cs={cs} />
-        {plan.asOf < today && <p className="mt-3 text-xs text-fg-muted">{cs ? "Plán vychází z uloženého data. Pro aktuální výhled obnovte zůstatek i datum." : "This plan uses its saved date. Refresh both balance and date for a current outlook."}</p>}
+        {plan.asOf < today && <p className="mt-3 text-xs text-fg-muted">{cs ? "Plán vychází z uloženého data. Pro aktuální výhled obnov zůstatek i datum." : "This plan uses its saved date. Refresh both balance and date for a current outlook."}</p>}
       </Card>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="cashflow-metrics">
         <Metric label={cs ? "Na konci výhledu" : "Closing balance"} value={saved ? money(result.months.at(-1)!.balance) : "—"} detail={date(result.end)} icon={<ChartLineUp />} />
@@ -112,16 +112,16 @@ export function CashflowView() {
         <Metric label={cs ? "Běžné výdaje / měsíc" : "Monthly baseline costs"} value={hasCosts ? money(result.monthlyBurnMinor) : "—"} detail={hasCosts ? cs ? `${base.historyMonths} měs. rozpočtu · ${subscriptionCount} předplatných` : `${base.historyMonths} budget months · ${subscriptionCount} subscriptions` : cs ? `Chybí uzavřený měsíc výdajů i předplatné v ${currency}` : `No complete expense month or subscriptions in ${currency}`} />
       </div>
       {tab === "runway" && <Card><CardHeader title={cs ? "Jak dlouho vydrží rezerva?" : "How long will your reserve last?"} icon={<ShieldCheck />} />
-        <p className="text-3xl font-semibold tracking-tight">{saved ? reserveRunway : cs ? "Nejprve uložte zůstatek" : "Save a balance first"}</p>
+        <p className="text-3xl font-semibold tracking-tight">{saved ? reserveRunway : cs ? "Nejprve ulož zůstatek" : "Save a balance first"}</p>
         <p className="mt-3 text-sm text-fg-muted">{cs ? "Do rezervy bez jakýchkoli nových příjmů:" : "Until reserve without any new income:"} {saved && result.monthlyBurnMinor > 0 ? `${Math.max(0, (plan.balanceMinor - plan.reserveMinor) / result.monthlyBurnMinor).toFixed(1)} ${cs ? "měsíců" : "months"}` : cs ? "Nelze určit bez uloženého zůstatku a historie výdajů nebo předplatného." : "Unknown without a saved balance and expense history or subscriptions."}</p>
         <p className="mt-2 text-sm text-fg-muted">{cs ? "Překročení rezervy sledujeme den po dni; běžné výdaje rozkládáme rovnoměrně. Výhled není záruka platby." : "Reserve crossings are checked daily; baseline expenses are spread evenly. Forecasts are not payment guarantees."}</p>
       </Card>}
       {tab === "scenarios" && <Card><CardHeader title={cs ? "Co když…" : "What if…"} action={<Button size="sm" onPress={() => patch({ excludedJobIds: [], includedOfferIds: [] })}>{cs ? "Obnovit základ" : "Reset scenario"}</Button>} />
         {!saved && <p className="mb-4 text-sm text-fg-muted">{cs ? "Scénář je zatím dočasný. Uloží se spolu s výchozím zůstatkem." : "Scenario changes stay temporary until you save your opening balance."}</p>}
-        <p className="mb-4 text-sm text-fg-muted">{cs ? "Odeberte zakázku nebo počítejte s přijetím nabídky. Mění se jen scénář, nikdy původní data." : "Remove a job or assume an offer is accepted. Only this scenario changes, never the source records."}</p>
+        <p className="mb-4 text-sm text-fg-muted">{cs ? "Odeber zakázku nebo počítej s přijetím nabídky. Mění se jen scénář, nikdy původní data." : "Remove a job or assume an offer is accepted. Only this scenario changes, never the source records."}</p>
         <div className="grid gap-5 md:grid-cols-2"><div><h3 className="mb-2 text-xs font-semibold text-fg-muted">{cs ? "Bez zakázky" : "Without job"}</h3>{base.jobRows.map(({ job, remainingMinor }) => <Button key={job.id} className="mb-2 h-auto min-h-11 w-full justify-between whitespace-normal py-2 text-left" aria-pressed={plan.excludedJobIds.includes(job.id)} onPress={() => toggle("excludedJobIds", job.id)}><span>{plan.excludedJobIds.includes(job.id) ? "− " : "+ "}{job.title}</span><span className="shrink-0 text-xs">{money(remainingMinor)}</span></Button>)}</div>
           <div><h3 className="mb-2 text-xs font-semibold text-fg-muted">{cs ? "S přijatou nabídkou" : "With accepted offer"}</h3>{base.offerRows.filter(({ offer }) => offer.status !== "approved").map(({ offer }) => <Button key={offer.id} className="mb-2 h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left" aria-pressed={plan.includedOfferIds.includes(offer.id)} onPress={() => toggle("includedOfferIds", offer.id)}>{plan.includedOfferIds.includes(offer.id) ? "✓ " : "+ "}{offer.title}</Button>)}</div></div>
-        {!base.jobRows.length && !base.offerRows.length && <p className="text-sm text-fg-muted">{cs ? "Přidejte zakázku nebo poptávku pro porovnání scénářů." : "Add a job or inquiry to compare scenarios."}</p>}
+        {!base.jobRows.length && !base.offerRows.length && <p className="text-sm text-fg-muted">{cs ? "Přidej zakázku nebo poptávku pro porovnání scénářů." : "Add a job or inquiry to compare scenarios."}</p>}
         <p className="mt-3 text-sm font-medium" data-testid="cashflow-scenario-delta">{cs ? "Rozdíl oproti základu:" : "Difference from baseline:"} {money(scenario.months.at(-1)!.balance - base.months.at(-1)!.balance)}</p>
       </Card>}
       <Card><CardHeader title={tab === "scenarios" ? cs ? "Scénář vs. základ" : "Scenario vs baseline" : cs ? "Vývoj hotovosti" : "Cash outlook"} icon={<ChartLineUp />} />
