@@ -28,25 +28,33 @@ test("saves a named habit icon and retains it through reload and daily completio
   await expect(habit).toBeChecked();
 });
 
-test("keeps the compact countdown and timer actions separate near the desktop breakpoint", async ({ page }) => {
+test("keeps the full compact timer ring separate from all timer actions", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
   const focus = page.locator("#focus-timer");
-  for (const width of [1024, 1100, 1280, 1440]) {
+  const ring = focus.getByRole("progressbar");
+  const reset = focus.getByRole("button", { name: "Reset timer", exact: true });
+  for (const [width, collapsed] of [[1024, false], [1100, false], [1280, false], [1440, false], [1440, true]] as const) {
     await page.setViewportSize({ width, height: 1000 });
-    const timer = focus.getByRole("timer");
-    const start = focus.getByRole("button", { name: "Start", exact: true });
-    await expect(start).toBeVisible();
-    await expect(async () => {
-      const dialBox = await timer.boundingBox();
-      const actionBox = await start.boundingBox();
-      expect(dialBox).not.toBeNull();
-      expect(actionBox).not.toBeNull();
-      if (!dialBox || !actionBox) throw new Error("Focus timer or action has no visible bounds");
-      const overlaps = dialBox.x < actionBox.x + actionBox.width && actionBox.x < dialBox.x + dialBox.width
-        && dialBox.y < actionBox.y + actionBox.height && actionBox.y < dialBox.y + dialBox.height;
-      expect(overlaps, `Focus dial and Start at ${width}px`).toBe(false);
-    }).toPass();
+    if (collapsed) await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
+    for (const name of ["Start", "Pause", "Resume"]) {
+      const primary = focus.getByRole("button", { name, exact: true });
+      await expect(primary).toBeVisible();
+      await expect(async () => {
+        const dialBox = await ring.boundingBox();
+        if (!dialBox) throw new Error("Focus ring has no visible bounds");
+        for (const action of [primary, reset]) {
+          const actionBox = await action.boundingBox();
+          if (!actionBox) throw new Error("Focus action has no visible bounds");
+          const overlaps = dialBox.x < actionBox.x + actionBox.width && actionBox.x < dialBox.x + dialBox.width
+            && dialBox.y < actionBox.y + actionBox.height && actionBox.y < dialBox.y + dialBox.height;
+          expect(overlaps, `Focus ring and ${await action.textContent() || "Reset"} at ${width}px (${name}, collapsed=${collapsed})`).toBe(false);
+        }
+      }).toPass();
+      if (name !== "Resume") await primary.click();
+    }
+    await reset.click();
+    await expect(focus.getByRole("timer")).toHaveText("25:00");
   }
 });
 
