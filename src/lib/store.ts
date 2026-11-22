@@ -8,7 +8,8 @@ import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveT
 import { patchBook, schedule, START_EASE } from "./learning";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning, seedData } from "./seed";
 import { MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
-import type { Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
+import { DEFAULT_NOTICE, MAX_DOC_TEXT, renewedExpiry } from "./documents";
+import type { Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
@@ -28,7 +29,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "settings"] as const;
 
 interface Actions {
   hydrate: () => Promise<void>;
@@ -122,6 +123,13 @@ interface Actions {
   restoreContact: (contact: Contact) => void;
   logTouch: (id: ID, input: Pick<Touch, "kind"> & Partial<Pick<Touch, "on" | "note">>) => void;
   deleteTouch: (id: ID, touchId: ID) => void;
+
+  addDoc: (input: Pick<Doc, "title" | "kind"> & Partial<Omit<Doc, "id" | "title" | "kind" | "createdAt" | "updatedAt">>) => Doc;
+  updateDoc: (id: ID, patch: Partial<Omit<Doc, "id" | "createdAt" | "updatedAt">>) => void;
+  /** Moves the expiry on by one renewal period (past today), or to `expires` when given. */
+  renewDoc: (id: ID, today: DayKey, expires?: DayKey) => void;
+  deleteDoc: (id: ID) => void;
+  restoreDoc: (doc: Doc) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -430,6 +438,21 @@ export const useStore = create<Store>()((set_, get_) => ({
     const touch: Touch = { id: uid(), on, kind, ...(text ? { note: text } : {}) };
     set_((s) => ({ people: s.people.map((c) => (c.id === id && c.touches.length < MAX_TOUCHES ? { ...c, touches: [touch, ...c.touches].sort((a, b) => b.on.localeCompare(a.on)), updatedAt: new Date().toISOString() } : c)) }));
   },
+  addDoc: (input) => {
+    const now = new Date().toISOString();
+    const doc = { ...cleanDoc({ notice: DEFAULT_NOTICE, ...input, title: input.title.trim().slice(0, 200) || "?" }), id: uid(), createdAt: now, updatedAt: now } as Doc;
+    set_((s) => ({ documents: [...s.documents, doc] }));
+    return doc;
+  },
+  updateDoc: (id, patch) => set_((s) => ({ documents: s.documents.map((d) => (d.id === id ? { ...cleanDoc({ ...d, ...patch, title: patch.title?.trim() ? patch.title.trim().slice(0, 200) : d.title }), updatedAt: new Date().toISOString() } as Doc : d)) })),
+  renewDoc: (id, today, expires) => set_((s) => ({
+    documents: s.documents.map((d) => {
+      const next = expires ?? renewedExpiry(d, today);
+      return d.id === id && next ? { ...d, expires: next, updatedAt: new Date().toISOString() } : d;
+    }),
+  })),
+  deleteDoc: (id) => set_((s) => ({ documents: s.documents.filter((d) => d.id !== id) })),
+  restoreDoc: (doc) => set_((s) => ({ documents: [...s.documents.filter((d) => d.id !== doc.id), doc] })),
   deleteTouch: (id, touchId) => set_((s) => ({ people: s.people.map((c) => (c.id === id ? { ...c, touches: c.touches.filter((t) => t.id !== touchId), updatedAt: new Date().toISOString() } : c)) })),
   restoreTransaction: (transaction) => set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
 
@@ -517,6 +540,24 @@ function cleanContact<T extends Partial<Contact>>(c: T): T {
   return out as T;
 }
 
+/** Trims text, drops empty optional fields and keeps numbers in range, as backups restore them. */
+function cleanDoc<T extends Partial<Doc>>(d: T): T {
+  const out: Partial<Doc> = { ...d };
+  for (const key of ["provider", "number", "notes"] as const) {
+    const v = d[key]?.trim().slice(0, MAX_DOC_TEXT);
+    if (v) out[key] = v;
+    else delete out[key];
+  }
+  if (!d.expires) delete out.expires;
+  if (d.every && Number.isInteger(d.every) && d.every > 0) out.every = Math.min(1200, d.every);
+  else delete out.every;
+  out.notice = Number.isInteger(d.notice) && d.notice! >= 0 ? Math.min(365, d.notice!) : DEFAULT_NOTICE;
+  const amount = Number.isFinite(d.amount) ? Math.min(1e9, Math.round(d.amount! * 100) / 100) : 0;
+  if (amount > 0 && d.currency) out.amount = amount;
+  else { delete out.amount; delete out.currency; }
+  return out as T;
+}
+
 /** Applies `change` to the log for `date`, creating it if needed and dropping it once it holds nothing. */
 function editHealthDay(days: HealthDay[], date: DayKey, change: (day: HealthDay) => HealthDay): HealthDay[] {
   const current = days.find((d) => d.date === date) ?? { date, workouts: [], updatedAt: "" };
@@ -527,7 +568,7 @@ function editHealthDay(days: HealthDay[], date: DayKey, change: (day: HealthDay)
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {

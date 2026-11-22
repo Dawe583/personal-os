@@ -306,6 +306,30 @@ export interface Contact {
   updatedAt: string;
 }
 
+export const DOC_KINDS = ["contract", "insurance", "vehicle", "tax", "id", "other"] as const;
+export type DocKind = (typeof DOC_KINDS)[number];
+
+/** Something with a deadline: a contract, a policy, the car inspection, a tax return, an ID. */
+export interface Doc {
+  id: ID;
+  title: string;
+  kind: DocKind;
+  /** Last valid day or the deadline. */
+  expires?: DayKey;
+  /** Renews every this many months. */
+  every?: number;
+  /** Days before `expires` it starts asking for attention. */
+  notice: number;
+  provider?: string;
+  number?: string;
+  /** Cost per renewal period. */
+  amount?: number;
+  currency?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppData {
   projects: Project[];
   tasks: Task[];
@@ -318,5 +342,6 @@ export interface AppData {
   health: Health;
   learning: Learning;
   people: Contact[];
+  documents: Doc[];
   settings: Settings;
 }

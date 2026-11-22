@@ -1,7 +1,8 @@
 import { isClockTime, isScheduled } from "./dates";
 import { RENEWAL_NOTICE_DAYS, upcomingCharges } from "@/features/subscriptions/subscriptions";
 import { dueToReachOut, upcomingBirthdays } from "./people";
-import type { Contact, DayKey, Habit, Subscription, Task } from "./types";
+import { needsAttention } from "./documents";
+import type { Doc, Contact, DayKey, Habit, Subscription, Task } from "./types";
 
 export interface ReminderPreferences {
   enabled: boolean;
@@ -14,13 +15,14 @@ export interface ReminderPreferences {
 export const DEFAULT_REMINDERS: ReminderPreferences = { enabled: false, time: "09:00" };
 export const validReminderTime = (time: string): boolean => isClockTime(time);
 
-export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, subscriptions: Subscription[] = [], people: Contact[] = []) {
+export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, subscriptions: Subscription[] = [], people: Contact[] = [], documents: Doc[] = []) {
   const due = tasks.filter((task) => task.status !== "done" && task.due && task.due <= today)
     .sort((a, b) => a.due!.localeCompare(b.due!) || a.order - b.order);
   const renewals = upcomingCharges(subscriptions, today, RENEWAL_NOTICE_DAYS);
   const pending = habits.filter((habit) => !habit.archived && isScheduled(habit, today) && !habit.log.includes(today));
   const reachOut = dueToReachOut(people, today);
   const birthdays = upcomingBirthdays(people, today, 0);
+  const docs = needsAttention(documents, today);
   return {
     taskCount: due.length,
     taskTitles: due.slice(0, 3).map((task) => task.title),
@@ -32,6 +34,8 @@ export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, s
     reachOutTitles: reachOut.slice(0, 3).map(({ contact }) => contact.name),
     birthdayCount: birthdays.length,
     birthdayTitles: birthdays.slice(0, 3).map(({ contact }) => contact.name),
+    docCount: docs.length,
+    docTitles: docs.slice(0, 3).map((d) => d.title),
   };
 }
 
@@ -60,5 +64,5 @@ export type ReminderContent = ReturnType<typeof reminderContent>;
 export function isDailyReminderDue(prefs: ReminderPreferences, today: DayKey, now: Date, content: ReminderContent): boolean {
   if (!prefs.enabled || prefs.lastNotified === today || !validReminderTime(prefs.time) || !Number.isFinite(now.getTime())) return false;
   const [hour, minute] = prefs.time.split(":").map(Number);
-  return now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute && content.taskCount + content.habitCount + content.renewalCount + content.reachOutCount + content.birthdayCount > 0;
+  return now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute && content.taskCount + content.habitCount + content.renewalCount + content.reachOutCount + content.birthdayCount + content.docCount > 0;
 }
