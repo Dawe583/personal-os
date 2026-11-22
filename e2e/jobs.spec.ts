@@ -9,6 +9,8 @@ async function empty(page: Page) {
 async function create(page: Page, title = "Website delivery", withRate = true) {
   await page.getByRole("button", { name: "New job", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New job" });
+  await expect(dialog.getByRole("button", { name: "Create job", exact: true })).toBeInViewport();
+  await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeInViewport();
   await dialog.getByLabel("Job name", { exact: true }).fill(title);
   await dialog.getByLabel("Client", { exact: true }).fill("Studio Nova");
   await dialog.getByLabel("Price excluding VAT", { exact: true }).fill("60000");

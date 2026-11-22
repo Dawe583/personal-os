@@ -38,7 +38,7 @@ function CreateJob({ onCreated, close }: { onCreated: (id: string) => void; clos
     const job = useStore.getState().addJob({ title, client, currency, baselinePriceMinor: minor(price)!, baselineMinutes: Math.round(numeric(hours)! * 60), baselineScope: scope.trim(), directCostMinor: minor(expenses)!, ...(due ? { baselineDue: due } : {}), ...(minor(rate) === undefined ? {} : { costRateMinor: minor(rate) }) });
     if (job) { toast.success(t("jobs.created")); onCreated(job.id); }
   };
-  return <Modal.Dialog><form onSubmit={submit}>
+  return <Modal.Dialog><form onSubmit={submit} className="flex min-h-0 flex-col gap-4">
     <Modal.CloseTrigger aria-label={t("common.close")} />
     <Modal.Header><Modal.Icon><Stack /></Modal.Icon><Modal.Heading>{t("jobs.new")}</Modal.Heading></Modal.Header>
     <Modal.Body className="space-y-4">
@@ -52,7 +52,7 @@ function CreateJob({ onCreated, close }: { onCreated: (id: string) => void; clos
       <Field label={t("jobs.due")}><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
       <p className="text-xs text-fg-muted">{t("jobs.baselineHint")}</p>
     </Modal.Body>
-    <Modal.Footer className="flex-wrap"><Button type="button" variant="tertiary" onPress={close}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!title.trim() || !client.trim() || !scope.trim() || price === "" || !(Number(hours) > 0)}>{t("jobs.create")}</Button></Modal.Footer>
+    <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="tertiary" onPress={close}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!title.trim() || !client.trim() || !scope.trim() || price === "" || !(Number(hours) > 0)}>{t("jobs.create")}</Button></Modal.Footer>
   </form></Modal.Dialog>;
 }
 
