@@ -55,6 +55,7 @@ function useLog() {
   return (contact: Contact, kind: TouchKind, on?: DayKey, note?: string) => {
     logTouch(contact.id, { kind, on, note });
     const touch = useStore.getState().people.find((c) => c.id === contact.id)?.touches.find((x) => !contact.touches.some((old) => old.id === x.id));
+    if (!touch) return void toast.error(t("people.historyFull", { name: contact.name }));
     toast.success(t("people.logged", { name: contact.name }), touch ? { action: { label: t("common.undo"), onClick: () => deleteTouch(contact.id, touch.id) } } : undefined);
   };
 }

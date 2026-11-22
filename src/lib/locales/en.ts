@@ -1072,6 +1072,7 @@ export const en = {
   "health.toGoal": "{value} to goal",
   "health.log": "Log",
   "health.date": "Day",
+  "people.historyFull": "{name}'s history is full: delete older entries to log more",
   "people.subtitle": "Stay close to the people who matter",
   "people.inTouch": "In touch",
   "people.toReachOut": "{count} to reach out to",

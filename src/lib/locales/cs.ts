@@ -1074,6 +1074,7 @@ export const cs: Record<MessageKey, string> = {
   "health.toGoal": "{value} do cíle",
   "health.log": "Záznam",
   "health.date": "Den",
+  "people.historyFull": "Historie kontaktu {name} je plná: smažte starší záznamy",
   "people.subtitle": "Buďte v kontaktu s lidmi, na kterých vám záleží",
   "people.inTouch": "V kontaktu",
   "people.toReachOut": "Ozvat se: {count}",
