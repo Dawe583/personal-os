@@ -1,4 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectVisibleTotals(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  for (const amount of await page.getByTestId("inv-overview").locator(".overview-amount").all()) {
+    // Document overflow alone misses totals clipped inside overflow-hidden cards.
+    expect(await amount.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return [...range.getClientRects()].every((rect) => rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1);
+    }), await amount.textContent()).toBe(true);
+  }
+}
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-24T18:00:00Z"));
@@ -164,9 +177,12 @@ for (const width of [320, 390]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+    await page.goto("/invoices");
+    await expectVisibleTotals(page);
     await page.goto("/settings");
     await page.getByRole("radio", { name: "Čeština", exact: true }).click();
     await page.goto("/invoices");
+    await expectVisibleTotals(page);
     const list = page.getByTestId("inv-list");
     await expect(list.getByRole("grid")).toBeVisible();
     const detail = page.getByTestId("inv-detail");
