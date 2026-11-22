@@ -116,7 +116,8 @@ test("filters clients by keyboard, traps dialog focus, and restores its trigger"
 
 for (const width of [320, 390]) {
   test(`keeps invoice table and creation dialog within ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
+    const height = width === 320 ? 568 : 844;
+    await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.getByRole("button", { name: "Try sample data", exact: true }).click();
     await page.goto("/settings");
@@ -157,6 +158,17 @@ for (const width of [320, 390]) {
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const cancel = dialog.getByRole("button", { name: "Zrušit", exact: true });
+    const cancelBounds = await cancel.boundingBox();
+    if (!cancelBounds) throw new Error("Dialog footer is not visible");
+    expect(cancelBounds.y + cancelBounds.height).toBeLessThanOrEqual(height);
+    if (height === 568) {
+      const body = dialog.locator('[data-slot="modal-body"]');
+      await body.hover();
+      await page.mouse.wheel(0, 800);
+      await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      await expect(dialog.getByLabel("Popis")).toBeInViewport();
+    }
     await dialog.getByRole("button", { name: "Zrušit", exact: true }).click();
     await expect(dialog).not.toBeVisible();
   });

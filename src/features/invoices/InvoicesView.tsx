@@ -207,7 +207,7 @@ function NewInvoice({ today, currency, onAdded, onCancel }: { today: DayKey; cur
   };
   return (
     <Modal.Dialog>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <Modal.CloseTrigger aria-label={t("common.close")} />
         <Modal.Header>
           <Modal.Icon><ReceiptText /></Modal.Icon>
