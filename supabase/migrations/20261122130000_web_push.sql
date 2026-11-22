@@ -95,7 +95,8 @@ begin
 
   next_slot := public.web_push_at(today + 1, reminder_time, reminder_zone);
   -- A change applies tomorrow; let today's already scheduled occurrence finish.
-  if (previous.next_at at time zone reminder_zone)::date = today
+  if previous.starts_at <= now_at
+    and (previous.next_at at time zone reminder_zone)::date = today
     and previous.next_at > now_at - interval '15 minutes'
   then next_slot := previous.next_at; end if;
 
@@ -103,11 +104,12 @@ begin
     insert into public.web_push_subscriptions as s
       (endpoint, owner, p256dh, auth_key, wall_time, zone, starts_at, next_at, expires_at)
     values (push_endpoint, owner_id, push_p256dh, push_auth, reminder_time, reminder_zone,
-      coalesce(previous.starts_at, public.web_push_at(today + 1, time '00:00', reminder_zone)),
+      case when previous.starts_at <= now_at then previous.starts_at
+        else public.web_push_at(today + 1, time '00:00', reminder_zone) end,
       next_slot, now_at + interval '30 days')
     on conflict (endpoint) do update set
       p256dh = excluded.p256dh, auth_key = excluded.auth_key,
-      wall_time = excluded.wall_time, zone = excluded.zone,
+      wall_time = excluded.wall_time, zone = excluded.zone, starts_at = excluded.starts_at,
       next_at = excluded.next_at, expires_at = excluded.expires_at, revision = gen_random_uuid()
     where s.owner = owner_id
     returning s.starts_at, s.expires_at;

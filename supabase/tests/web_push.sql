@@ -8,7 +8,7 @@ declare
   pilot constant uuid := 'bac0a593-5346-401d-9fc6-75a0f6e80001';
   other constant uuid := 'bac0a593-5346-401d-9fc6-75a0f6e80002';
   address constant text := 'https://fcm.googleapis.com/push/test';
-  test_zone constant text := case when (now() at time zone 'UTC')::time < time '23:00' then 'UTC' else 'Etc/GMT+12' end;
+  test_zone constant text := case when (now() at time zone 'UTC')::time between time '01:00' and time '23:00' then 'UTC' else 'Etc/GMT+12' end;
   today constant date := (now() at time zone test_zone)::date;
   evening constant timestamptz := public.web_push_at(today, time '23:59', test_zone);
   first_slot timestamptz;
@@ -56,7 +56,7 @@ begin
     then raise exception 'stale slot skipped a future slot today'; end if;
 
   first_slot := now();
-  update public.web_push_subscriptions set next_at = first_slot where endpoint = address;
+  update public.web_push_subscriptions set next_at = first_slot, starts_at = first_slot - interval '1 day' where endpoint = address;
   perform public.web_push_register(pilot, address, 'key', 'auth', time '23:58', test_zone);
   if (select next_at from public.web_push_subscriptions where endpoint = address) is distinct from first_slot
     then raise exception 'schedule edit dropped today''s slot'; end if;
@@ -64,6 +64,14 @@ begin
   if (select next_at from public.web_push_subscriptions where endpoint = address)
        is distinct from public.web_push_at(today + 1, time '23:58', test_zone)
     then raise exception 'schedule edit did not take effect tomorrow'; end if;
+
+  update public.web_push_subscriptions set starts_at = now() + interval '1 second',
+    next_at = now() + interval '2 seconds', zone = 'Europe/Prague' where endpoint = address;
+  perform public.web_push_register(pilot, address, 'key', 'auth', time '23:58', test_zone);
+  if not exists (select 1 from public.web_push_subscriptions where endpoint = address
+    and starts_at = public.web_push_at(today + 1, time '00:00', test_zone)
+    and next_at = public.web_push_at(today + 1, time '23:58', test_zone))
+  then raise exception 'zone edit scheduled the first push on the opt-in day'; end if;
 
   update public.web_push_subscriptions set expires_at = now() where endpoint = address;
   if exists (select 1 from public.web_push_claim(pilot)) then raise exception 'claimed expired subscription'; end if;
