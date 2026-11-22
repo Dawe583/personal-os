@@ -1,6 +1,6 @@
 "use client";
 
-import { createStore, get, update } from "idb-keyval";
+import { createStore, getMany, update } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { dayKey } from "./dates";
@@ -24,9 +24,8 @@ export const JOBS_KEY = "personal-os:jobs:v1";
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
-  const stored: unknown = await get(DB_KEY);
+  const [stored, jobs]: unknown[] = await getMany([DB_KEY, JOBS_KEY]);
   if (!isAppData(stored) || Object.hasOwn(stored, "jobs")) return stored;
-  const jobs: unknown = await get(JOBS_KEY);
   if (jobs === undefined) return stored;
   if (!Array.isArray(jobs) || !jobs.every(validJob)) throw new Error("Invalid saved jobs");
   return { ...stored, jobs };

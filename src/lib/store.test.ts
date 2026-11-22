@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { get } from "idb-keyval";
+import { get, getMany } from "idb-keyval";
 import { createBackup, parseBackup } from "./backup";
 import { emptyData } from "./seed";
 import { DB_KEY, JOURNAL_KEY, JOBS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
@@ -8,6 +8,7 @@ const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as u
 const { put } = db;
 vi.mock("idb-keyval", () => ({
   get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : db.value),
+  getMany: vi.fn(async (keys: string[]) => Promise.all(keys.map((key) => get(key)))),
   createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown) => { db.jobs = value; } }),
   update: vi.fn(async (key, updater) => {
     const next = updater(db.value);
@@ -172,6 +173,7 @@ describe("persistence lifecycle", () => {
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs[0].id).toBe(job.id);
       expect(get).toHaveBeenCalledWith(JOBS_KEY);
+      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY]);
       useStore.getState().deleteJob(job.id);
       await saveWorkspace();
       expect(db.jobs).toEqual([]);
@@ -188,6 +190,23 @@ describe("persistence lifecycle", () => {
       useStore.setState({ hydrated: false, jobs: [] });
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs).toEqual([job]);
+    } finally { stop(); }
+  });
+
+  it("clears both workspace and protected Jobs when current Settings replaces with empty data", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      useStore.getState().addJob({ title: "Private", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "Scope" });
+      expect(await saveWorkspace()).toBe(true);
+      expect(await replaceSavedWorkspace(emptyData())).toBe(true);
+      expect(db.jobs).toEqual([]);
+      const legacy: Record<string, unknown> = { ...(db.value as Record<string, unknown>), stamp: "legacy-after-clear" };
+      delete legacy.jobs;
+      db.value = legacy;
+      useStore.setState({ hydrated: false });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().jobs).toEqual([]);
     } finally { stop(); }
   });
 
