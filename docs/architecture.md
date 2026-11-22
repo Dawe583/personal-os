@@ -106,7 +106,9 @@ Market Calendar combines eligible stocks and funds from the watchlist with portf
 
 The shell mounts `ReminderAgent` only after workspace hydration. It checks on mount, every minute, on visibility changes and preference updates. Storage events refresh other tabs; an exclusive Web Lock protects the read/check/write claim, recorded before delivery to prevent duplicate notifications. Secure-context Notifications and Web Locks support are required. A failed delivery is not retried that day. Test reminders do not change the daily claim.
 
-Delivery uses an existing service worker registration's `ready`/`showNotification`, otherwise the Notification constructor. Clicking focuses an existing app window or opens the app. The app or installed PWA must be running to check for reminders; background tabs can be throttled. Closed-app delivery would require a push server. There is no Web Push, VAPID or backend scheduler.
+Delivery uses an existing service worker registration's `ready`/`showNotification`, otherwise the Notification constructor. Clicking focuses an existing app window or opens the app. The app or installed PWA must be running to check for local reminders; background tabs can be throttled.
+
+The [opt-in Web Push pilot](web-push.md) replaces only the daily summary on an enrolled device with a generic server-scheduled reminder. Timed task reminders still run locally. The subscription and time are kept separately from workspace sync, and the worker displays the push without reading the workspace.
 
 ## Calendar export
 

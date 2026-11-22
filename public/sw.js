@@ -6,6 +6,19 @@ const RUNTIME = `pos-runtime-${VERSION}`;
 const ROUTES = ["/", "/tasks", "/notes", "/habits", "/journal", "/health", "/learning", "/people", "/documents", "/assistant", "/finance", "/market-calendar", "/omp", "/budget", "/subscriptions", "/settings"];
 const MAX_ASSETS = 300;
 
+self.addEventListener("push", (event) => {
+  let data;
+  try { data = event.data?.json(); } catch { return; }
+  if (data?.type !== "daily") return;
+  const cs = self.navigator.language?.toLowerCase().startsWith("cs");
+  event.waitUntil(self.registration.showNotification("Personal OS", {
+    body: cs ? "Otevřete Personal OS a zkontrolujte dnešní plán." : "Open Personal OS to check today's plan.",
+    tag: "personal-os-daily",
+    icon: "/icons/icon-192.png",
+    data: { url: "/" },
+  }));
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil((async () => {

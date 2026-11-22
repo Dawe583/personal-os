@@ -6,6 +6,7 @@ import { translate } from "./i18n";
 import { DEFAULT_REMINDERS, dueTaskReminders, isDailyReminderDue, reminderContent, taskReminderKey, validReminderTime, type ReminderContent, type ReminderPreferences } from "./reminders";
 import { useStore } from "./store";
 import type { Locale } from "./types";
+import { pushOwnsDaily } from "./web-push/device";
 
 export const REMINDERS_KEY = "personal-os:reminders:v1";
 
@@ -78,7 +79,7 @@ export async function checkDailyReminder(): Promise<void> {
     const today = dayKey(now);
     const prefs = readPreferences();
     const content = reminderContent(workspace.tasks, workspace.habits, today, workspace.budget.subscriptions, workspace.people, workspace.documents);
-    const daily = isDailyReminderDue(prefs, today, now, content);
+    const daily = !pushOwnsDaily(now.getTime()) && isDailyReminderDue(prefs, today, now, content);
     const timed = dueTaskReminders(prefs, workspace.tasks, today, now);
     if (!daily && timed.length === 0) return;
     const next: ReminderPreferences = { ...prefs, ...(daily ? { lastNotified: today } : {}) };

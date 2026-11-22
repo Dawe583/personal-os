@@ -2,15 +2,18 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 
-function worker(clients: { url: string; focus: () => Promise<void> }[] = []) {
+function worker(clients: { url: string; focus: () => Promise<void> }[] = [], language = "en") {
   const handlers: Record<string, (event: unknown) => void> = {};
   const openWindow = vi.fn().mockResolvedValue(undefined);
+  const showNotification = vi.fn().mockResolvedValue(undefined);
   runInNewContext(readFileSync("public/sw.js", "utf8"), {
     URL,
     self: {
       location: new URL("https://personal.example/sw.js"),
       addEventListener: (type: string, handler: (event: unknown) => void) => { handlers[type] = handler; },
       clients: { matchAll: vi.fn().mockResolvedValue(clients), openWindow },
+      navigator: { language },
+      registration: { showNotification },
     },
   });
   const click = async (data?: { url: string }) => {
@@ -20,7 +23,12 @@ function worker(clients: { url: string; focus: () => Promise<void> }[] = []) {
     await pending;
     expect(close).toHaveBeenCalledOnce();
   };
-  return { click, openWindow };
+  const push = async (data: unknown) => {
+    let pending;
+    handlers.push({ data: { json: () => data }, waitUntil: (promise: Promise<void>) => { pending = promise; } });
+    await pending;
+  };
+  return { click, openWindow, push, showNotification };
 }
 
 describe("reminder notification clicks", () => {
@@ -40,5 +48,21 @@ describe("reminder notification clicks", () => {
     expect(openWindow).toHaveBeenLastCalledWith("https://personal.example/tasks");
     await click({ url: "https://other.example/" });
     expect(openWindow).toHaveBeenLastCalledWith("https://personal.example/");
+  });
+});
+
+describe("closed-app reminder push events", () => {
+  it("shows a generic notification with no app window and ignores payload text or navigation", async () => {
+    const { push, showNotification } = worker([], "cs-CZ");
+    await push({ type: "daily", body: "Private task", url: "https://other.example" });
+    expect(showNotification).toHaveBeenCalledExactlyOnceWith("Personal OS", expect.objectContaining({
+      body: "Otevřete Personal OS a zkontrolujte dnešní plán.", tag: "personal-os-daily", data: { url: "/" },
+    }));
+  });
+
+  it("ignores unrelated pushes", async () => {
+    const { push, showNotification } = worker();
+    await push({ type: "other" });
+    expect(showNotification).not.toHaveBeenCalled();
   });
 });

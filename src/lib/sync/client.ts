@@ -6,6 +6,7 @@ import { create } from "zustand";
 import { downloadDeviceBackup } from "../backup-device";
 import { catchUpWithStorage, DB_KEY, saveWorkspace, useStore } from "../store";
 import { uid } from "../utils";
+import { stopPush } from "../web-push/device";
 import { capture, emptyState, pendingCount, releaseDeletes, resolve, syncOnce, type Changes, type Resolution } from "./engine";
 import { applyRecords, recordsOf, sameData, type SyncedData } from "./records";
 import { remoteCounts, supabase, supabaseBackend, syncConfigured } from "./supabase";
@@ -307,6 +308,7 @@ export function confirmDeletes(confirm: boolean): Promise<void> {
 
 /** Signs out and forgets the synced copy's bookkeeping; the workspace stays on this device. */
 export async function signOut(): Promise<void> {
+  await stopPush().catch(() => {});
   await exclusive(async () => {
     await del(SYNC_KEY);
   });
