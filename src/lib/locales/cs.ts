@@ -1742,6 +1742,7 @@ export const cs: Record<MessageKey, string> = {
   "launches.createTask": "Založit navazující úkol",
   "launches.taskPrivacy": "Navazující úkol přebírá jen název kontroly a místní odkaz, ne klienta ani soukromé důkazy. Úkoly se mohou synchronizovat podle nastavení účtu.",
   "launches.saved": "Výsledek uložen",
+  "launches.copied": "Souhrn zkopírován",
   "launches.openTask": "Otevřít navazující úkol",
   "launches.taskCreated": "Navazující úkol založen",
   "launches.clientSummary": "Předání klientovi",
