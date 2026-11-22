@@ -69,7 +69,7 @@ export function Sidebar() {
       )}
     >
       <div className={cn("flex h-14 items-center gap-2.5 px-1.5", collapsed && "justify-center px-0")}>
-        <Logo className="size-8 shrink-0 shadow-[0_4px_12px_-4px_var(--accent)] transition-transform duration-300 hover:scale-105 hover:-rotate-3" />
+        <Logo className="size-8 shrink-0 shadow-sm ring-1 ring-white/10" />
         {!collapsed && <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold tracking-tight">Personal OS</p><p className="mt-0.5 truncate text-[10px] font-medium text-fg-subtle">{t("shell.workspace")}</p></div>}
         {!collapsed && (
           <button
