@@ -90,7 +90,7 @@ export function assessLaunch(run: LaunchRun, checkId: string, input: LaunchAsses
 export function launchClientSummary(run: LaunchRun, locale: Locale): string | undefined {
   if (!validLaunch(run) || launchBlockers(run).length) return;
   const cs = locale === "cs";
-  const dates = new Intl.DateTimeFormat(cs ? "cs-CZ" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
+  const dates = new Intl.DateTimeFormat(cs ? "cs-CZ" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "longOffset" });
   const date = (iso: string) => dates.format(new Date(iso));
   return [cs ? "Souhrn spuštění a předání" : "Launch & handover summary", run.title, run.client, "",
     `${run.template.title} · v${run.template.version}`,

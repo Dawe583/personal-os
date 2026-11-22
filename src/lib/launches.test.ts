@@ -50,6 +50,7 @@ describe("launch procedures", () => {
     expect(summary).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
     expect(summary).toMatch(locale === "cs" ? /22\.\s*11\.\s*2026/ : /22 Nov 2026/);
     expect(summary.match(/14:35/g)).toHaveLength(done.checks.length + 2);
+    expect(summary.match(/GMT/g)).toHaveLength(done.checks.length + 2);
     expect(done.createdAt).toBe(local);
   });
   it("round-trips evidence and migrates all prior backup versions", () => {
