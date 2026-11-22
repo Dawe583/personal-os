@@ -1,6 +1,6 @@
 # Agency Client Portal
 
-The portal is a separate, online-only surface. Use a dedicated Supabase project for it; do not reuse the Personal OS sync project. Client accounts have read-only access, not access to administration, uploads, or other clients.
+The portal is a separate, online-only surface. Use a dedicated Supabase project for it; do not reuse the Personal OS sync project. Clients cannot administer the portal, upload files, or access other clients' data.
 
 Open `/portal/demo` to try the portal with sample data, without signing in. To enable private portals, set `PORTAL_SUPABASE_URL` and `PORTAL_SUPABASE_PUBLISHABLE_KEY` on the deployment. Use the publishable key, never the service role or a secret key. Clients can sign in at `/portal` or use their direct `/portal/<slug>` link; the link itself does not grant access.
 
@@ -23,3 +23,10 @@ On an empty local Supabase project with the migration applied, run `psql -v ON_E
 3. Enter the existing Cloud access token. Generating sends only those sources and the week, project name, and locale to the configured AI provider. Neither the draft nor its sources are saved to the portal. Verify the AI draft, edit it, and select **Publish to {client}** to send the final text to that portal.
 
 Clients see up to 12 recent published reports, and only for their own portal. Publishing does not send an email. There is one report per client and week; normal accounts cannot edit or overwrite published reports. To verify publisher and client isolation, run `psql -v ON_ERROR_STOP=1 "$PORTAL_TEST_DB_URL" -f scripts/test-portal-weekly-reports.sql` on the disposable project after applying the reports migration.
+
+## Review a deliverable
+
+1. Apply the `*_portal_deliverable_approvals.sql` migration to the portal project.
+2. As a trusted database operator, give the designated client reviewer a portal membership and add the same user/client pair to `portal_approval_reviewers`. Invite the agency operator as a regular member of that client's portal; do not give agency observers a reviewer grant.
+3. For a delivered item, add a row to `portal_approval_requests` with its deliverable ID, client ID, and optional `review_by` date. A reviewer can record one decision per requested deliverable: approved, or changes requested with written feedback. Request a fresh decision on revised work by adding a new deliverable for that revision.
+4. To verify the boundary, run `psql -v ON_ERROR_STOP=1 "$PORTAL_TEST_DB_URL" -f scripts/test-portal-deliverable-approvals.sql` in the disposable project. The test verifies both decisions, read-only agency access, tenant separation, and revocation.
