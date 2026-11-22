@@ -9,6 +9,10 @@ test("opens a branded demo and downloads its sample file without loading Persona
   await expect(page.getByText("Sample data", { exact: true })).toBeVisible();
   await expect(page.getByText("On track", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Homepage build" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Weekly reports" })).toBeVisible();
+  await expect(page.getByText(/Approved the homepage layouts/)).toBeVisible();
+  await page.getByText("Scope and launch goals agreed").click();
+  await expect(page.getByText(/Finalized project scope/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Start empty" })).toHaveCount(0);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
@@ -59,6 +63,9 @@ test("signs in with an email code, downloads an assigned file, and hides unavail
       case "/rest/v1/portal_files":
         expect(url.searchParams.get("client_id")).toBe(`eq.${client.id}`);
         return route.fulfill({ headers, json: [file] });
+      case "/rest/v1/portal_weekly_reports":
+        expect(url.searchParams.get("client_id")).toBe(`eq.${client.id}`);
+        return route.fulfill({ headers, json: [{ id: "report", week_of: "2026-11-16", title: "Studio update", body: "Homepage proof is ready." }] });
       case `/storage/v1/object/agency-portal/${file.object_key}`:
         fileRequests++;
         return route.fulfill({ headers, contentType: "text/plain", body: "Private fixture proof" });
@@ -80,6 +87,7 @@ test("signs in with an email code, downloads an assigned file, and hides unavail
   await expect(page.getByRole("heading", { name: "Test Studio relaunch" })).toBeVisible();
   await expect(page.getByText("Building the approved design.", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Homepage proof" })).toBeVisible();
+  await expect(page.getByText("Homepage proof is ready.")).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Download Studio proof.txt" }).click(),
@@ -90,6 +98,7 @@ test("signs in with an email code, downloads an assigned file, and hides unavail
 
   await page.goto("/portal/test-publisher");
   await expect(page.getByRole("heading", { name: "Portal unavailable" })).toBeVisible();
+  await expect(page.getByText("Studio update")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Download Studio proof.txt" })).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in to your portal" })).toBeVisible();
