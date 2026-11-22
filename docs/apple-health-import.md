@@ -18,7 +18,7 @@ The preview shows incoming file values, not a promise to overwrite the existing 
 | Sleep analysis | Asleep, unspecified, core, deep and REM; overlapping intervals are unioned across stages/devices |
 | Workouts | Running, walking/hiking, cycling, swimming, strength and yoga; other activities are grouped as Other; minutes rounded to the nearest whole minute |
 
-Sleep is recorded against the morning in the export's timezone: pre-midnight evening stages go with the following morning, not the browser's timezone. In-bed and awake samples do not count as sleep. This is a conservative daily summary, not a reconstruction of Apple's source-priority algorithms or a clinical sleep report. Naps before the evening are assigned to their end date.
+Sleep is recorded against the morning in the export's timezone: overlapping or adjoining samples are combined into sessions before choosing their date, so an aggregate and stage cannot be counted on different days. Pre-midnight evening sessions go with the following morning, not the browser's timezone. In-bed and awake samples do not count as sleep. This is a conservative daily summary, not a reconstruction of Apple's source-priority algorithms or a clinical sleep report. Naps starting before the evening are assigned to their end date.
 
 Steps, heart rate, calories, routes, ECGs, medical records and profile information are not imported. Future, malformed and out-of-range records are skipped and counted. The existing limit of 50 workouts per day is respected. The supported limit is 64 MB per selected file, 256 MB of uncompressed XML and 2 million Record/Workout elements; oversized imports fail without saving.
 
@@ -27,11 +27,11 @@ Steps, heart rate, calories, routes, ECGs, medical records and profile informati
 - By default, existing sleep and weight values are kept; only missing values are filled.
 - **Replace existing sleep and weight** explicitly opts into replacing those two measures in the selected dates. Existing workouts are never removed.
 - Imported workouts have stable IDs derived from activity type, start/end instants and duration. Re-importing the same export does not add the same workouts again, even after a backup/restore. Manual workouts are preserved; similar but nonidentical exports are not heuristically deduplicated.
-- The merge is one Zustand update and uses the existing journal, IndexedDB persistence, backup validation and health-day cloud sync. No storage-schema migration is needed.
+- The merge is one Zustand update and uses the existing journal, IndexedDB persistence and backup validation. Health data is local to this device and included in workspace backup exports; it is not part of account cloud sync. No storage-schema migration is needed.
 
 ## Privacy and implementation
 
-The raw file never leaves the browser. A dedicated Web Worker reads file chunks, inflates only `export.xml` using the existing `fflate` dependency, and parses XML incrementally with pinned `saxes` 6.0.0. Custom entity declarations are rejected; the Apple DTD is allowed but no external resources are fetched. Cancellation or navigation terminates the worker. Only supported daily values survive confirmation; those values follow the workspace's existing cloud-sync and backup settings.
+The raw file never leaves the browser. A dedicated Web Worker reads file chunks, inflates only `export.xml` using the existing `fflate` dependency, and parses XML incrementally with pinned `saxes` 6.0.0. Custom entity declarations are rejected; the Apple DTD is allowed but no external resources are fetched. Cancellation or navigation terminates the worker. Only supported daily values survive confirmation; they remain local to this device and are included in workspace backup exports, not account cloud sync. Once the PWA's offline installation has completed online, the import page and parser worker are available offline.
 
 ## Huawei Health
 

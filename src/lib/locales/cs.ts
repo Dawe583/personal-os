@@ -36,7 +36,7 @@ export const cs: Record<MessageKey, string> = {
   "healthImport.step3": "Tady vyber uložený soubor, zkontroluj období a potvrď import.",
   "healthImport.appleGuide": "Návod k exportu od Applu",
   "healthImport.privacy": "Soukromí na prvním místě",
-  "healthImport.privacyHint": "Soubor se zpracuje na tomto zařízení, nikam se nenahrává. Až po potvrzení se uloží jen spánek, váha a tréninky. Ty podléhají tvému stávajícímu nastavení záloh a cloudové synchronizace. Jde o ruční import, ne živé propojení hodinek. Překrývající se úseky spánku se sloučí, noc se přiřadí k ránu v časovém pásmu exportu.",
+  "healthImport.privacyHint": "Soubor se zpracuje na tomto zařízení, nikam se nenahrává. Až po potvrzení se uloží jen spánek, váha a tréninky. Zdravotní data zůstávají na tomto zařízení a jsou součástí exportovaných záloh, ne cloudové synchronizace účtu. Jde o ruční import, ne živé propojení hodinek. Překrývající se úseky spánku se sloučí, noc se přiřadí k ránu v časovém pásmu exportu.",
   "healthImport.huawei": "Přímé soubory Huawei ani živé propojení hodinek zatím nejsou podporované. Pokud Huawei Zdraví na tvém iPhonu umí zapisovat spánek, váhu nebo tréninky do Apple Zdraví, povol tyto kategorie a exportuj je odtud. Dostupné kategorie závisí na zařízení a aplikaci; kroky ani tep se zatím neimportují.",
   "shell.workspace": "Tvůj pracovní prostor",
   "shell.everyday": "Každý den",

@@ -1502,7 +1502,7 @@ export const en = {
   "healthImport.step3": "Choose the saved file here, check the date range and confirm the import.",
   "healthImport.appleGuide": "Apple’s export instructions",
   "healthImport.privacy": "Private by design",
-  "healthImport.privacyHint": "The file is processed on this device, not uploaded. Only sleep, weight and workouts are saved after confirmation. These follow your existing workspace backup and cloud-sync settings. This is a manual import, not live watch sync. Overlapping sleep samples are combined; nights are assigned to the morning in the export’s timezone.",
+  "healthImport.privacyHint": "The file is processed on this device, not uploaded. Only sleep, weight and workouts are saved after confirmation. Health data stays on this device and is included in workspace backup exports, not account cloud sync. This is a manual import, not live watch sync. Overlapping sleep samples are combined; nights are assigned to the morning in the export’s timezone.",
   "healthImport.huawei": "Direct Huawei files and live watch connections are not supported yet. If Huawei Health on your iPhone can write sleep, weight or workouts to Apple Health, allow those categories and export from Apple Health. Available categories depend on your device and app; steps and heart rate are not imported yet.",
 } as const;
 
