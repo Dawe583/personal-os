@@ -104,6 +104,7 @@ for (const offline of [false, true]) test(`repeats job entries and consumes canc
   await page.getByRole("link", { name: "New launch", exact: true }).click();
   await expect(launch.getByLabel("Launch name", { exact: true })).toHaveValue("Linked release");
   await launch.getByRole("button", { name: "Start checks" }).click();
+  await expect(page).toHaveURL(/\/launches\?run=/);
   const runUrl = page.url();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Linked release", exact: true })).toBeVisible();
