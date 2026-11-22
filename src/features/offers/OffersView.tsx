@@ -201,7 +201,7 @@ function CalculationTab({ offer }: { offer: Offer }) {
         {offer.expenses.map((e) => <li key={e.id} className="flex items-start justify-between gap-3 py-3"><div className="min-w-0"><p className="break-words text-sm font-medium">{e.title}</p><p className="tabular mt-1 text-xs text-fg-muted">{t("offers.cost")}: {money(e.costMinor, offer.currency)} · {t("offers.price")}: {money(e.priceMinor, offer.currency)}</p></div>{editable && <Button isIconOnly size="sm" variant="tertiary" aria-label={`${t("offers.removeItem")} ${e.title}`} onPress={() => remove(e.id)}><Trash /></Button>}</li>)}
       </ul>}
     </Card>
-    {editable ? <><ItemForms offer={offer} /><TermsForm key={offer.updatedAt} offer={offer} /></> : <p className="text-xs text-fg-muted">{t("offers.locked")}</p>}
+    {editable ? <><ItemForms offer={offer} /><TermsForm offer={offer} /></> : <p className="text-xs text-fg-muted">{t("offers.locked")}</p>}
   </div>;
 }
 
