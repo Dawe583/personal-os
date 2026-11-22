@@ -10,6 +10,8 @@ import { MAX_DOC_TEXT } from "./documents";
 import { MAX_INVOICE_TEXT } from "./invoices";
 import { validJob } from "./jobs";
 import { validOffer } from "./offers";
+import { validCashflowPlan } from "./cashflow";
+import type { CashflowPlan } from "./types";
 import type { Job, Offer } from "./types";
 import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
 import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
@@ -17,9 +19,9 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 14;
+export const BACKUP_VERSION = 15;
 /** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, BACKUP_VERSION];
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -289,6 +291,10 @@ export function parseBackup(text: string): Backup {
     offers: raw.offers === undefined ? [] : list(raw.offers, "offers", (value, at): Offer => {
       expectField(validOffer(value), at);
       return value as unknown as Offer;
+    }),
+    cashflow: raw.cashflow === undefined ? [] : list(raw.cashflow, "cashflow", (value, at): CashflowPlan => {
+      expectField(validCashflowPlan(value), at);
+      return value as unknown as CashflowPlan;
     }),
     settings: settings(raw.settings),
   };

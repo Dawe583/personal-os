@@ -3,16 +3,18 @@ import { get, getMany } from "idb-keyval";
 import { createBackup, parseBackup } from "./backup";
 import { canSendOffer, offerClientText, offerJobScope, offerStage, offerToJob, offerTotals, validOffer } from "./offers";
 import { emptyData } from "./seed";
-import { DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
+import { newCashflowPlan } from "./cashflow";
+import { CASHFLOW_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
-const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, put: vi.fn() }));
+const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, cashflow: undefined as unknown, put: vi.fn() }));
 const { put } = db;
 vi.mock("idb-keyval", () => ({
-  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : db.value),
+  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : key === "personal-os:cashflow:v1" ? db.cashflow : db.value),
   getMany: vi.fn(async (keys: string[]) => Promise.all(keys.map((key) => get(key)))),
   createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown, key: string) => {
     if (key === "personal-os:jobs:v1") db.jobs = value;
     if (key === "personal-os:offers:v1") db.offers = value;
+    if (key === "personal-os:cashflow:v1") db.cashflow = value;
   } }),
   update: vi.fn(async (key, updater) => {
     const next = updater(db.value);
@@ -26,6 +28,7 @@ beforeEach(() => {
   db.value = emptyData();
   db.jobs = undefined;
   db.offers = undefined;
+  db.cashflow = undefined;
   vi.clearAllMocks();
 });
 
@@ -178,10 +181,31 @@ describe("persistence lifecycle", () => {
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs[0].id).toBe(job.id);
       expect(get).toHaveBeenCalledWith(JOBS_KEY);
-      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY]);
+      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY, CASHFLOW_KEY]);
       useStore.getState().deleteJob(job.id);
       await saveWorkspace();
       expect(db.jobs).toEqual([]);
+    } finally { stop(); }
+  });
+
+  it("recovers cashflow after an older client write and respects an explicit empty restore", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      const plan = { ...newCashflowPlan("CZK", "2026-02-01"), balanceMinor: 500000 };
+      useStore.getState().saveCashflowPlan(plan);
+      expect(await saveWorkspace()).toBe(true);
+      expect(db.cashflow).toEqual([plan]);
+      const legacy = { ...(db.value as Record<string, unknown>), stamp: "legacy-cashflow" };
+      delete (legacy as Record<string, unknown>).cashflow;
+      db.value = legacy;
+      useStore.setState({ hydrated: false, cashflow: [] });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().cashflow).toEqual([plan]);
+      expect(await replaceSavedWorkspace(emptyData())).toBe(true);
+      expect(db.cashflow).toEqual([]);
+      useStore.getState().saveCashflowPlan({ ...plan, reserveMinor: -1 });
+      expect(useStore.getState().cashflow).toEqual([]);
     } finally { stop(); }
   });
 

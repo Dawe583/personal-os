@@ -12,6 +12,8 @@ import { DEFAULT_NOTICE, MAX_DOC_TEXT, renewedExpiry } from "./documents";
 import { MAX_INVOICE_TEXT, nextInvoiceNumber } from "./invoices";
 import { validJob, MAX_JOB_WORK } from "./jobs";
 import { MAX_OFFER_ITEMS, canSendOffer, offerToJob, validOffer } from "./offers";
+import { validCashflowPlan } from "./cashflow";
+import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
 import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
@@ -25,7 +27,8 @@ export const DB_KEY = "personal-os:v1";
 // Save Jobs alongside it atomically so their next write cannot erase this domain.
 export const JOBS_KEY = "personal-os:jobs:v1";
 export const OFFERS_KEY = "personal-os:offers:v1";
-const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }] as const;
+export const CASHFLOW_KEY = "personal-os:cashflow:v1";
+const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
@@ -54,9 +57,10 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "settings"] as const;
 
 interface Actions {
+  saveCashflowPlan: (plan: CashflowPlan) => void;
   hydrate: () => Promise<void>;
   startWorkspace: (sample: boolean) => void;
 
@@ -215,6 +219,7 @@ const now = () => new Date().toISOString();
 const patchById = <T extends { id: ID }>(list: T[], id: ID, patch: Partial<T>) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
 
 export const useStore = create<Store>()((set_, get_) => ({
+  saveCashflowPlan: (plan) => { if (validCashflowPlan(plan)) set_((s) => ({ cashflow: [...s.cashflow.filter((p) => p.id !== plan.id), plan] })); },
   ...emptyData(),
   hydrated: false,
   needsWorkspaceChoice: false,
@@ -728,7 +733,7 @@ function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Of
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {
@@ -749,6 +754,7 @@ async function writeWorkspace(data: AppData) {
       if (stampOf(stored) !== base || (stored !== undefined && !isAppData(stored))) throw new WorkspaceConflict();
       objectStore.put(data.jobs, JOBS_KEY);
       objectStore.put(data.offers, OFFERS_KEY);
+      objectStore.put(data.cashflow, CASHFLOW_KEY);
       return { ...data, stamp };
     }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;
