@@ -102,7 +102,9 @@ function Overview({ year, currency, today }: { year: number; currency: string; t
         <div className="min-w-0">
           <p className="text-xs font-medium text-fg-muted">{t("inv.unpaid")}</p>
           <p className="tabular text-2xl font-semibold tracking-tight"><AnimatedNumber value={open} format={(n) => money(n, currency)} /></p>
-          <p className="truncate text-xs" style={{ color: late.length ? "var(--danger)" : undefined }}>{late.length ? t("inv.overdueCount", { count: String(late.length) }) : t("inv.nothingDue")}</p>
+          {late.length > 0 ? (
+            <p className="truncate text-xs text-danger">{t("inv.overdueCount", { count: String(late.length) })}</p>
+          ) : open === 0 && <p className="truncate text-xs">{t("inv.nothingDue")}</p>}
         </div>
       </Card>
       <Card>
@@ -327,8 +329,11 @@ export function InvoicesView() {
   const years = invoiceYears(invoices, thisYear);
   const [year, setYear] = useState(thisYear);
   const [selectedId, setSelectedId] = useState<ID>();
-  const counts = invoices.reduce<Record<string, number>>((m, i) => ({ ...m, [i.currency]: (m[i.currency] ?? 0) + 1 }), {});
-  const currency = counts[budgetCurrency] || !invoices.length ? budgetCurrency : Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+  const [reportCurrency, setReportCurrency] = useState<string>();
+  const currencies = [...new Set(invoices.map((i) => i.currency))].sort();
+  const currency = reportCurrency && currencies.includes(reportCurrency)
+    ? reportCurrency
+    : currencies.includes(budgetCurrency) ? budgetCurrency : (currencies[0] ?? budgetCurrency);
   const selected = invoices.find((i) => i.id === selectedId) ?? overdueInvoices(invoices, today)[0]?.invoice ?? [...invoices].sort((a, b) => b.issued.localeCompare(a.issued))[0];
   const select = (id: ID) => {
     setSelectedId(id);
@@ -347,7 +352,12 @@ export function InvoicesView() {
       title={t("nav.invoices")}
       subtitle={t("inv.subtitle")}
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {currencies.length > 1 && (
+            <Select aria-label={t("inv.reportCurrency")} value={currency} onChange={(e) => setReportCurrency(e.target.value)} className="w-24">
+              {currencies.map((c) => <option key={c}>{c}</option>)}
+            </Select>
+          )}
           <Select aria-label={t("inv.year")} value={year} onChange={(e) => setYear(Number(e.target.value))} className="w-24">{years.map((y) => <option key={y} value={y}>{y}</option>)}</Select>
           <Button variant="glass" onClick={exportCsv}><DownloadSimple />{t("inv.export")}</Button>
         </div>
@@ -356,7 +366,7 @@ export function InvoicesView() {
       <Overview year={year} currency={currency} today={today} />
       <Charts year={year} currency={currency} today={today} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <InvoiceList today={today} currency={currency} selected={selected?.id} onSelect={select} />
+        <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />
         <div id="inv-detail" className="lg:sticky lg:top-4 lg:self-start">
           {selected && <Detail key={selected.id} invoice={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}
         </div>

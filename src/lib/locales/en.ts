@@ -1152,6 +1152,7 @@ export const en = {
   "inv.clients": "Top clients",
   "inv.noIncome": "No paid invoices this year yet",
   "inv.year": "Year",
+  "inv.reportCurrency": "Reporting currency",
   "inv.export": "Export CSV",
   "inv.exported": "Exported {count} invoices",
   "inv.all": "Invoices",

@@ -1154,6 +1154,7 @@ export const cs: Record<MessageKey, string> = {
   "inv.clients": "Nejvýznamnější klienti",
   "inv.noIncome": "Letos zatím žádné zaplacené faktury",
   "inv.year": "Rok",
+  "inv.reportCurrency": "Měna přehledu",
   "inv.export": "Export CSV",
   "inv.exported": "Exportováno {count} faktur",
   "inv.all": "Faktury",
