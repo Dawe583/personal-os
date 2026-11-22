@@ -165,4 +165,12 @@ describe("local cashflow", () => {
     const short = { ...p, balanceMinor: 10000 };
     expect(upcomingReserveBreach(forecastCashflow(data, short), short, today)).toBe(today);
   });
+
+  it("carries only the same-day part of mixed missed and due receipts into future balances", () => {
+    const data = { ...emptyData(), invoices: [invoice({ amount: 1500, due: today })], budget: { ...emptyData().budget, subscriptions: [sub({ amount: 1000, next: "2026-02-02" })] } };
+    const p = { ...plan(), balanceMinor: 300000, reserveMinor: 120000 };
+    // 750 was expected Feb 1 and missed; 750 is still expected Feb 15.
+    // Keeping both avoids any breach; dropping both incorrectly breaches Mar 2.
+    expect(upcomingReserveBreach(forecastCashflow(data, p), p, "2026-02-15")).toBe("2026-04-02");
+  });
 });
