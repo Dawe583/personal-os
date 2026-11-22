@@ -378,9 +378,9 @@ function Detail({ contact, today, onDeleted }: { contact: Contact; today: DayKey
         <form onSubmit={submit} className="glass-soft mt-4 space-y-2 rounded-2xl p-3">
           <p className="text-xs font-medium text-fg-muted">{t("people.logTouch")}</p>
           <Segmented label={t("people.kind")} value={kind} onChange={setKind} className="w-full" options={TOUCH_KINDS.map((k) => ({ value: k, label: t(`people.kind.${k}`), icon: KIND_ICON[k] }))} />
-          <div className="flex gap-2">
-            <Input type="date" aria-label={t("people.when")} className="w-40" value={on} max={today} min={addDays(today, -3650)} onChange={(e) => setOn(e.target.value)} />
-            <Input placeholder={t("people.note")} aria-label={t("people.note")} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <Input type="date" aria-label={t("people.when")} value={on} max={today} min={addDays(today, -3650)} onChange={(e) => setOn(e.target.value)} />
+            <Input className="col-span-2 row-start-2" placeholder={t("people.note")} aria-label={t("people.note")} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
             <Button type="submit" variant="primary" disabled={!on || on > today}>{t("people.log")}</Button>
           </div>
         </form>
@@ -434,7 +434,7 @@ export function PeopleView() {
         <ReachOut today={today} onSelect={select} />
         <Birthdays today={today} onSelect={select} />
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Contacts today={today} selected={selected?.id} onSelect={select} />
         <div id="people-detail">{selected && <Detail key={selected.id} contact={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}</div>
       </div>

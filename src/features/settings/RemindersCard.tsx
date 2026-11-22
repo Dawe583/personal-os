@@ -1,5 +1,7 @@
 "use client";
 
+import { Bell } from "@/components/icons";
+
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button, Card, CardHeader, Input } from "@/components/ui/primitives";
@@ -46,7 +48,7 @@ export function RemindersCard() {
   };
   return (
     <Card>
-      <CardHeader title={t("reminders.title")} />
+      <CardHeader icon={<Bell />} title={t("reminders.title")} />
       <p className="mb-4 text-[13px] text-fg-muted">{t("reminders.hint")}</p>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <label className="flex items-center gap-2 text-sm">

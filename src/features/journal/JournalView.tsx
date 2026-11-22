@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, MagnifyingGlass, Trash } from "@/components/icons";
+import { BookOpen, MagnifyingGlass, Smiley, SmileyMeh, SmileySad, SmileyWink, SmileyXEyes, Trash, type Icon } from "@/components/icons";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -15,12 +15,15 @@ import { cn } from "@/lib/utils";
 import { averageMood, MOODS, moodSeries, onThisDay, searchDiary, writingStreak } from "./diary";
 
 const MOOD_COLOR: Record<Mood, string> = { 1: "bg-danger", 2: "bg-warning", 3: "bg-fg-subtle", 4: "bg-accent", 5: "bg-success" };
+const MOOD_ICON: Record<Mood, Icon> = { 1: SmileyXEyes, 2: SmileySad, 3: SmileyMeh, 4: Smiley, 5: SmileyWink };
 
 function MoodPicker({ value, onChange }: { value: Mood | null; onChange: (mood: Mood) => void }) {
   const t = useT();
   return (
     <div role="radiogroup" aria-label={t("journal.mood")} className="flex flex-wrap gap-2">
-      {MOODS.map((mood) => (
+      {MOODS.map((mood) => {
+        const MoodIcon = MOOD_ICON[mood];
+        return (
         <button
           key={mood}
           type="button"
@@ -29,10 +32,11 @@ function MoodPicker({ value, onChange }: { value: Mood | null; onChange: (mood: 
           onClick={() => onChange(mood)}
           className={cn("flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors", value === mood ? "border-accent bg-accent/12 text-fg" : "border-separator text-fg-muted hover:text-fg")}
         >
-          <span className={cn("size-2.5 rounded-full", MOOD_COLOR[mood])} />
+          <MoodIcon aria-hidden weight={value === mood ? "fill" : "duotone"} className="size-5 shrink-0" />
           {t(`journal.mood.${mood}`)}
         </button>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -107,7 +111,7 @@ export function JournalView() {
           </Card>
           {memories.length > 0 && (
             <Card>
-              <CardHeader title={t("journal.onThisDay")} />
+              <CardHeader icon={<BookOpen />} title={t("journal.onThisDay")} />
               <ul className="space-y-2 text-sm">
                 {memories.map((m) => (
                   <li key={m.id}>
@@ -126,6 +130,7 @@ export function JournalView() {
       <Card className="mt-4">
         <CardHeader
           title={t("journal.pages")}
+          icon={<BookOpen />}
           action={
             <label className="relative">
               <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-fg-subtle" />

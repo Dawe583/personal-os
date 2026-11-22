@@ -66,7 +66,7 @@ export function BudgetView() {
         </>
       }
     >
-      <div className="mb-4 flex items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button size="icon" variant="ghost" aria-label={t("budget.prevMonth")} onClick={() => setMonth(shiftMonth(month, -1))}><CaretLeft /></Button>
         <h2 className="min-w-36 text-center text-lg font-semibold capitalize">{formatMonth(locale, month)}</h2>
         <Button size="icon" variant="ghost" aria-label={t("budget.nextMonth")} onClick={() => setMonth(shiftMonth(month, 1))}><CaretRight /></Button>
@@ -121,30 +121,30 @@ export function BudgetView() {
         </Card>
 
         <Card className="p-5">
-          <CardHeader title={t("budget.transactions")} />
+          <CardHeader icon={<Wallet />} title={t("budget.transactions")} />
           <TransactionForm month={month} today={today} />
           {summary.transactions.length === 0 ? (
             <EmptyState icon={<Wallet />} title={t("budget.empty")} hint={t("budget.emptyHint")} />
           ) : (
             <ul className="mt-3 divide-y divide-hairline" data-testid="budget-transactions">
               {summary.transactions.map((tx) => (
-                <li key={tx.id} className="group -mx-2 flex items-center gap-2 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-fill">
-                  <span className="w-20 shrink-0 whitespace-nowrap text-xs text-fg-subtle tabular-nums">{formatDayMonth(locale, tx.date)}</span>
-                  <span className="min-w-0 flex-1 truncate" title={tx.description}>{tx.description || "—"}</span>
+                <li key={tx.id} className="group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 rounded-lg py-3 text-sm transition-colors hover:bg-fill sm:grid-cols-[4.5rem_minmax(0,1fr)_7rem_6rem_1.75rem]">
+                  <span className="whitespace-nowrap text-xs text-fg-subtle tabular-nums">{formatDayMonth(locale, tx.date)}</span>
+                  <span className="col-span-2 min-w-0 truncate sm:col-span-1" title={tx.description}>{tx.description || "—"}</span>
                   <Select
                     aria-label={t("budget.category")}
                     value={tx.categoryId && names.has(tx.categoryId) ? tx.categoryId : ""}
                     onChange={(e) => useStore.getState().updateTransaction(tx.id, { categoryId: e.target.value || undefined })}
-                    className="h-8 w-32 text-xs"
+                    className="h-8 min-w-0 text-xs"
                   >
                     <option value="">{t("budget.uncategorized")}</option>
                     {budget.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </Select>
-                  <span className={cn("w-24 shrink-0 text-right font-medium tabular-nums", tx.amount > 0 && "text-success")}>{fmt(tx.amount)}</span>
+                  <span className={cn("text-right font-medium tabular-nums", tx.amount > 0 && "text-success")}>{fmt(tx.amount)}</span>
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="size-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    className="size-7 opacity-70 hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                     aria-label={t("common.delete")}
                     onClick={() => {
                       useStore.getState().deleteTransaction(tx.id);

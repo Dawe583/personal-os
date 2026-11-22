@@ -387,13 +387,13 @@ function Detail({ doc, today, onDeleted }: { doc: Doc; today: DayKey; onDeleted:
   return (
     <Card strong data-testid="docs-detail">
       <motion.div key={doc.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           {progress !== undefined ? (
             <ProgressRing value={1 - progress} size={68} stroke={5} color={STATUS_COLOR[status]} label={countdown(doc, today)}><KindBadge kind={doc.kind} size={44} /></ProgressRing>
           ) : (
             <KindBadge kind={doc.kind} size={56} />
           )}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-28 flex-1">
             <h2 className="truncate text-xl font-semibold tracking-tight">{doc.title}</h2>
             <p className="flex flex-wrap items-center gap-2 text-xs text-fg-subtle">
               <StatusPill status={status} />
@@ -422,7 +422,7 @@ function Detail({ doc, today, onDeleted }: { doc: Doc; today: DayKey; onDeleted:
           </Field>
           <TextField label={t("docs.provider")} value={doc.provider ?? ""} onCommit={(v) => updateDoc(doc.id, { provider: v })} />
           <TextField label={t("docs.number")} value={doc.number ?? ""} onCommit={(v) => updateDoc(doc.id, { number: v })} />
-          <div className="grid grid-cols-[1fr_auto] gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
             <Field label={t("docs.amount")}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={commitAmount} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /></Field>
             <Field label={t("docs.currency")}>
               <Select value={currency} onChange={(e) => doc.amount && updateDoc(doc.id, { currency: e.target.value })} disabled={!doc.amount}>
@@ -455,7 +455,7 @@ export function DocumentsView() {
     <Page title={t("nav.documents")} subtitle={t("docs.subtitle")}>
       <Overview today={today} />
       <Timeline today={today} selected={selected?.id} onSelect={select} />
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="space-y-4">
           <Attention today={today} onSelect={select} />
           <DocList today={today} selected={selected?.id} onSelect={select} />

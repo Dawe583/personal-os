@@ -4,23 +4,23 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Calm, neutral surfaces. Cards stay solid for readability; only floating chrome uses blur.
- * Keep the glass utility names so every feature shares the same surface hierarchy.
+ * A crisp workspace: warm canvas, quiet solid cards, and contrasting ink chrome.
+ * Semantic tokens keep every module, user accent, and both themes consistent.
  */
 :root {
   color-scheme: light;
   --accent-h: 252;
   --accent-c: 0.1;
 
-  --bg: #f6f7f9;
+  --bg: #f4f5f8;
   --bg-elevated: #ffffff;
-  --fg: #1d1d1f;
-  --fg-muted: #55565c;
-  --fg-subtle: #63646b;
+  --fg: #20212a;
+  --fg-muted: #5c5e6a;
+  --fg-subtle: #6c6e79;
 
   --glass: #ffffff;
   --glass-strong: rgb(255 255 255 / 0.94);
-  --glass-soft: #f8f9fb;
+  --glass-soft: #f7f8fa;
   --glass-border: rgb(20 20 25 / 0.09);
   --specular: rgb(255 255 255 / 0.9);
   --glass-sheen: none;
@@ -28,7 +28,7 @@
   --hairline-strong: rgb(20 20 25 / 0.14);
   --fill: rgb(30 30 40 / 0.05);
   --fill-strong: rgb(30 30 40 / 0.09);
-  --shadow-glass: 0 1px 2px rgb(20 25 40 / 0.03), 0 4px 16px -8px rgb(20 25 40 / 0.06);
+  --shadow-glass: 0 2px 3px -2px rgb(20 25 40 / 0.07), 0 5px 20px -14px rgb(20 25 40 / 0.08);
   --shadow-lift: 0 2px 4px rgb(20 25 40 / 0.04), 0 14px 32px -12px rgb(20 25 40 / 0.16);
   --shadow-float: 0 2px 6px rgb(20 25 40 / 0.05), 0 18px 48px -12px rgb(20 25 40 / 0.22);
   --shadow-pill: 0 1px 3px rgb(20 25 40 / 0.08), 0 0 0 0.5px rgb(20 25 40 / 0.04);
@@ -47,19 +47,19 @@
   --danger: #ad3732;
 
   --radius-card: 16px;
-  --sidebar-w: 232px;
+  --sidebar-w: 248px;
   --dock-h: 68px;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #101114;
-  --bg-elevated: #191b20;
+  --bg: #111216;
+  --bg-elevated: #1b1d24;
   --fg: #f5f5f7;
   --fg-muted: #b0b1ba;
   --fg-subtle: #a3a4ae;
 
-  --glass: #191b20;
+  --glass: #1b1d24;
   --glass-strong: rgb(28 30 35 / 0.95);
   --glass-soft: #1e2026;
   --glass-border: rgb(255 255 255 / 0.07);
@@ -128,7 +128,7 @@
   }
   body {
     min-height: 100dvh;
-    background: radial-gradient(1100px 420px at 60% -180px, var(--page-glow), transparent 70%) no-repeat, var(--bg);
+    background: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
     font-feature-settings: "cv11", "ss01", "calt";
@@ -206,7 +206,105 @@
   border-radius: 10px;
   background: var(--accent-soft);
   color: var(--accent-text);
-  box-shadow: inset 0 1px 0 var(--specular);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 10%, transparent);
+}
+
+/* The sidebar stays ink in either theme; overrides are scoped, not global. */
+.workspace-sidebar {
+  color-scheme: dark;
+  color: #f6f7fb;
+  --bg-elevated: #191b24;
+  --fg: #f6f7fb;
+  --fg-muted: #c2c5d3;
+  --fg-subtle: #989dae;
+  --glass: #222530;
+  --hairline: rgb(255 255 255 / 0.09);
+  --hairline-strong: rgb(255 255 255 / 0.18);
+  --fill: rgb(255 255 255 / 0.055);
+  --fill-strong: rgb(255 255 255 / 0.1);
+  --specular: rgb(255 255 255 / 0.04);
+  --accent: oklch(0.74 var(--accent-c) var(--accent-h));
+  --accent-text: oklch(0.86 var(--accent-c) var(--accent-h));
+  --accent-soft: oklch(0.74 var(--accent-c) var(--accent-h) / 0.14);
+  --accent-fg: #121722;
+}
+
+/* The rail belongs to the whole document, not only the fixed navigation's
+   viewport. This also keeps full-page captures honest when the page is long. */
+.workspace-frame {
+  position: relative;
+  isolation: isolate;
+}
+@media (min-width: 1024px) {
+  .workspace-frame::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 auto 0 0;
+    width: var(--sidebar-w);
+    background: #191b24;
+    pointer-events: none;
+    transition: width 0.2s;
+  }
+  .workspace-frame-collapsed::before { width: 68px; }
+}
+
+.workspace-card {
+  box-shadow: 0 1px 2px rgb(20 25 40 / 0.035);
+}
+.card-heading .icon-tile {
+  background: var(--accent-soft);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Data-first metric cards: label, large value and supporting trend; the
+   instrument is secondary instead of repeating a large ring-led row. */
+.health-metric {
+  position: relative;
+  min-height: 200px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.health-metric:hover { border-color: var(--accent); }
+.health-metric > :first-child {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+.health-metric > :last-child > :first-child {
+  max-width: calc(100% - 84px);
+  min-height: 72px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.health-metric .metric-value {
+  margin-bottom: 6px;
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+
+.page-icon {
+  background: var(--bg-elevated);
+  color: var(--accent-text);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 3px 6px -3px rgb(20 25 40 / 0.12);
+}
+
+.daily-overview {
+  background: #242936;
+  border-color: rgb(255 255 255 / 0.08);
+  color: #f7f8fc;
+  --fg: #f7f8fc;
+  --fg-muted: #c2c9db;
+  --hairline: rgb(255 255 255 / 0.12);
+  --fill: rgb(255 255 255 / 0.045);
+  --fill-strong: rgb(255 255 255 / 0.12);
+  --accent: oklch(0.78 var(--accent-c) var(--accent-h));
+  --accent-text: oklch(0.84 var(--accent-c) var(--accent-h));
+  --specular: transparent;
 }
 @utility tabular {
   font-variant-numeric: tabular-nums;

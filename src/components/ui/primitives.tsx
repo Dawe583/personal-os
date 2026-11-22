@@ -11,7 +11,7 @@ type ButtonSize = "sm" | "md" | "icon" | "icon-sm";
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:
-    "bg-accent bg-[linear-gradient(180deg,rgb(255_255_255/0.16),transparent)] text-accent-fg shadow-accent hover:brightness-[1.06] hover:shadow-[0_1px_2px_rgb(0_0_0/0.2),0_10px_26px_-8px_var(--accent)]",
+    "border border-transparent bg-accent text-accent-fg shadow-sm hover:brightness-110",
   glass: "bg-glass text-fg hover:bg-fill-strong border border-hairline hover:border-hairline-strong shadow-[inset_0_1px_0_var(--specular),0_1px_2px_rgb(0_0_0/0.04)]",
   ghost: "text-fg-muted hover:text-fg hover:bg-fill",
   danger: "text-danger hover:bg-danger/10",
@@ -47,7 +47,7 @@ export function Button({
 }
 
 export function Card({ className, strong, interactive, ...props }: HTMLMotionProps<"section"> & { strong?: boolean; interactive?: boolean }) {
-  return <motion.section variants={rise} className={cn(strong ? "glass-strong" : "glass", interactive && "lift", "min-w-0 rounded-(--radius-card) p-5", className)} {...props} />;
+  return <motion.section variants={rise} className={cn("workspace-card glass min-w-0 rounded-(--radius-card) p-5", strong && "border-hairline-strong", interactive && "lift", className)} {...props} />;
 }
 
 /** Grid whose cards rise in one after another the first time it mounts. */
@@ -57,12 +57,12 @@ export function Stagger({ className, ...props }: HTMLMotionProps<"div">) {
 
 export function CardHeader({ title, icon, action, className }: { title: ReactNode; icon?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <header className={cn("mb-4 flex min-h-8 items-center justify-between gap-3", className)}>
-      <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-[-0.015em] text-fg">
-        {icon && <span className="icon-tile size-7 shrink-0 rounded-lg [&_svg]:size-4">{icon}</span>}
+    <header className={cn("card-heading mb-5 flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-hairline pb-4", className)}>
+      <h2 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-[-0.02em] text-fg">
+        {icon && <span aria-hidden className="icon-tile size-8 shrink-0 rounded-[10px] [&_svg]:size-[18px]">{icon}</span>}
         <span className="min-w-0 wrap-anywhere">{title}</span>
       </h2>
-      {action}
+      {action && <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center gap-2 text-xs">{action}</div>}
     </header>
   );
 }
@@ -71,7 +71,7 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   return (
     <input
       className={cn(
-        "h-10 w-full rounded-xl border border-hairline bg-fill px-3.5 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:bg-transparent focus:shadow-[0_0_0_4px_var(--accent-soft)]",
+        "h-10 w-full min-w-0 rounded-lg border border-hairline bg-bg-elevated px-3 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]",
         className,
       )}
       {...props}
@@ -83,7 +83,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
       className={cn(
-        "w-full resize-none rounded-xl border border-hairline bg-fill px-3.5 py-2.5 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:bg-transparent focus:shadow-[0_0_0_4px_var(--accent-soft)]",
+        "w-full min-w-0 resize-none rounded-lg border border-hairline bg-bg-elevated px-3 py-2.5 text-sm text-fg outline-none placeholder:text-fg-subtle transition-[border-color,background,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]",
         className,
       )}
       {...props}
@@ -105,7 +105,7 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
 
 export function Field({ label, children, className }: { label: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <label className={cn("flex flex-col gap-1.5", className)}>
+    <label className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <span className="text-xs font-medium text-fg-muted">{label}</span>
       {children}
     </label>
@@ -197,7 +197,7 @@ export function Segmented<T extends string>({
 }) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex h-9 items-center gap-0.5 rounded-xl border border-hairline bg-fill p-0.5", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("inline-flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-hairline bg-fill p-0.5", className)}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -209,8 +209,9 @@ export function Segmented<T extends string>({
             aria-label={o.title}
             title={o.title}
             onClick={() => onChange(o.value)}
+            onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" })}
             className={cn(
-              "relative inline-flex h-full min-w-8 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors [&_svg]:size-4",
+              "relative inline-flex h-full min-w-max flex-1 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2 [&_svg]:size-4",
               active ? "text-fg" : "text-fg-muted hover:text-fg",
             )}
           >

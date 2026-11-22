@@ -30,7 +30,7 @@ export function Dock() {
     return (
       <ShellLink key={n.href} href={n.href} aria-current={active ? "page" : undefined} className={cn(cell, active ? "text-accent-text" : "text-fg-muted")}>
         {active && <ActivePill />}
-        <n.icon className="relative size-[21px]" />
+        <n.icon aria-hidden weight={active ? "fill" : "duotone"} className="relative size-[22px]" />
         <span className="relative max-w-full truncate px-0.5">{t(n.label)}</span>
       </ShellLink>
     );
@@ -70,7 +70,7 @@ export function Dock() {
                 onClick={() => setMore(false)}
                 className={cn("glass-soft flex flex-col items-center gap-2 rounded-2xl px-2 py-4 text-[13px] font-medium transition-transform active:scale-95", active ? "text-accent-text" : "text-fg")}
               >
-                <n.icon weight={active ? "fill" : "duotone"} className="size-7" />
+                <span className="icon-tile size-12 rounded-2xl"><n.icon aria-hidden weight={active ? "fill" : "duotone"} className="size-6" /></span>
                 {t(n.label)}
               </ShellLink>
             );

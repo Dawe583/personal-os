@@ -9,6 +9,7 @@ import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/u
 import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressBar, ProgressRing, Stagger, Stat, Textarea } from "@/components/ui/primitives";
 import { ColorPicker } from "@/features/tasks/TasksView";
 import { ACTIVITY_WEEKS, ActivityHeatmap } from "./ActivityHeatmap";
+import { HABIT_ICONS, HabitIcon } from "./HabitIcon";
 import { PALETTE } from "@/lib/accents";
 import { addDays, bestStreak, completionRate, currentStreak, dayKey, habitTrend, isHabitActive, isScheduled, lastNDays, reviewWindow } from "@/lib/dates";
 import { completedPerDay } from "@/lib/domain";
@@ -19,7 +20,6 @@ import { useStore } from "@/lib/store";
 import type { DayKey, Goal, Habit } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
 
-const EMOJI = ["🏃", "📚", "🧘", "💧", "🌙", "✍️", "🥗", "💪", "🎧", "🧹", "💊", "🌱"];
 const WEEKS = 15;
 
 function Heatmap({ habit, today }: { habit: Habit; today: DayKey }) {
@@ -57,7 +57,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
   const weekStartsOn = useStore((s) => s.settings.weekStartsOn);
   const { addHabit, updateHabit } = useStore.getState();
   const [name, setName] = useState(habit?.name ?? "");
-  const [emoji, setEmoji] = useState(habit?.emoji ?? EMOJI[0]);
+  const [emoji, setEmoji] = useState(habit?.emoji ?? HABIT_ICONS[0].value);
   const [color, setColor] = useState(habit?.color ?? PALETTE[1]);
   const [days, setDays] = useState<number[]>(habit?.days ?? [0, 1, 2, 3, 4, 5, 6]);
   // 2024-01-07 is a Sunday; used only to label weekdays.
@@ -79,9 +79,9 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
           <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("habits.namePlaceholder")} />
         </Field>
         <div role="radiogroup" aria-label={t("habits.icon")} className="flex flex-wrap gap-1.5">
-          {EMOJI.map((e) => (
-            <button key={e} type="button" role="radio" aria-checked={emoji === e} onClick={() => setEmoji(e)} className={cn("grid size-10 place-items-center rounded-xl text-xl", emoji === e ? "bg-accent-soft ring-1 ring-accent" : "bg-fill hover:bg-fill-strong")}>
-              {e}
+          {HABIT_ICONS.map(({ value, label }) => (
+            <button key={value} type="button" role="radio" aria-label={t(label)} title={t(label)} aria-checked={emoji === value} onClick={() => setEmoji(value)} className={cn("grid size-10 place-items-center rounded-xl text-accent-text", emoji === value ? "bg-accent-soft ring-1 ring-accent" : "bg-fill hover:bg-fill-strong")}>
+              <HabitIcon value={value} />
             </button>
           ))}
         </div>
@@ -284,7 +284,7 @@ export function HabitsView() {
   const topStreak = (length: (h: Habit) => number) => habits.reduce<{ habit: Habit; n: number } | null>((top, habit) => (length(habit) > (top?.n ?? 0) ? { habit, n: length(habit) } : top), null);
   const current = topStreak((h) => currentStreak(h, today));
   const best = topStreak(bestStreak);
-  const streakSub = (top: { habit: Habit } | null) => (top ? `${top.habit.emoji} ${top.habit.name}` : t("habits.daysInRow"));
+  const streakSub = (top: { habit: Habit } | null) => (top ? <span className="inline-flex items-center gap-1.5"><HabitIcon value={top.habit.emoji} className="size-3.5" />{top.habit.name}</span> : t("habits.daysInRow"));
 
   return (
     <Page
@@ -317,7 +317,7 @@ export function HabitsView() {
                 const streak = currentStreak(h, today);
                 return (
                   <div key={h.id} className="-mx-2 flex min-h-[56px] flex-wrap items-center gap-x-2.5 gap-y-2.5 rounded-xl border-t border-hairline px-2 py-2.5 transition-colors first:border-t-0 hover:bg-fill sm:flex-nowrap sm:py-0 sm:first:border-t">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl text-lg leading-none" style={{ background: `color-mix(in oklab, ${h.color} 16%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${h.color} 22%, transparent)` }}>{h.emoji}</span>
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl" style={{ color: h.color, background: `color-mix(in oklab, ${h.color} 12%, transparent)` }}><HabitIcon value={h.emoji} /></span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14.5px] font-medium">{h.name}</p>
                       <p className="tabular flex items-center gap-1 text-[11.5px] text-fg-subtle">
@@ -435,7 +435,7 @@ export function HabitsView() {
               {habits.map((h) => (
                 <div key={h.id} className="min-w-0">
                   <p className="mb-2 flex items-center gap-2 text-[13.5px] font-medium">
-                    <span>{h.emoji}</span>
+                    <HabitIcon value={h.emoji} className="size-4 text-accent-text" />
                     <span className="truncate">{h.name}</span>
                   </p>
                   <Heatmap habit={h} today={today} />

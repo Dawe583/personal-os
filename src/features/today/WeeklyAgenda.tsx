@@ -34,7 +34,7 @@ export function WeeklyAgenda({ tasks, today, overdue, onStartFocus }: {
   const row = (task: Task) => <TaskRow key={task.id} task={task} today={today} stacked onStartFocus={onStartFocus} />;
 
   return (
-    <Card className="lg:col-span-3" aria-label={t("today.weekAgenda")}>
+    <Card className="lg:col-span-5" aria-label={t("today.weekAgenda")}>
       <CardHeader
         icon={<CalendarCheck />}
         title={t("today.weekAgenda")}
