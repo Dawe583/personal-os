@@ -67,20 +67,24 @@ Use **Settings → Backup** to export or move the workspace, including the selec
 
 ### Sync between devices (optional)
 
-Signing in under **Settings → Sync between devices** keeps projects, tasks and notes the same on a phone and a computer. Habits, goals, Focus, Finance, chat and settings stay on each device. Without an account, or offline, the app works exactly as before; changes wait on the device and go out when it is back online.
+Signing in under **Settings → Sync between devices** keeps projects, tasks and notes the same on a phone and a computer. Without an account, or offline, the app works as before; changes wait on the device and go out when it is back online.
 
 - Each record syncs on its own. Edits to different records, or to different fields of the same task or note, combine. When the same field changed on both devices (for example the text of a note), Settings shows both versions and you choose this device's, the other device's, or both. Nothing is overwritten silently, and device clocks never decide.
 - Deletions are kept as tombstones, so a device that was offline cannot bring a deleted record back. Deleting more than ten records and at least half of them at once waits for your confirmation.
 - Before the first sync on a device you see how many records are on the device and in the account, and a backup downloads.
 
+**Sync habits and goals** is a separate, off-by-default option when the server supports it. Preview both copies and explicitly choose to merge or use the account's copy. This includes habit history, goal text and milestones; these copies are not end-to-end encrypted. Other domains stay local. Pause only affects this device, and restoring or clearing the workspace requires a preview before sync can resume for habits and goals.
+
 Sync needs a Supabase project, which is a separate account (the free plan is enough for one person):
 
-1. Create a project at [supabase.com](https://supabase.com/dashboard), then apply the schema: `npx supabase link --project-ref <ref>` and `npx supabase db push` (or paste `supabase/migrations/*_sync.sql` into the SQL editor).
+1. Create a project at [supabase.com](https://supabase.com/dashboard), then apply the schema: `npx supabase link --project-ref <ref>` and `npx supabase db push`.
 2. Under **Authentication → URL Configuration**, set the Site URL to your deployment and add `https://<your-app>/settings` to the redirect URLs.
 3. Under **Authentication → Emails**, add `{{ .Token }}` to the Magic Link template (see `supabase/templates/magic_link.html`) so the email also carries a code for the installed phone app.
 4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Project Settings → API) in Vercel and redeploy.
 
 For local development, `npx supabase start` runs the same stack in Docker, with sign-in emails at http://127.0.0.1:54324; put its API URL and publishable key in `.env.local`.
+
+To make the extension available on a test Supabase project, apply the separate `sync_extra` migration and run `update public.sync_extra_config set enabled = true where singleton;` as the database owner. Availability does not opt any device in. Set it back to `false` to stop extension requests without affecting legacy sync or deleting copies.
 
 Price alerts are checked each time quotes refresh (every 20 seconds while the app is open on Today or Finance). They do not run in the background.
 

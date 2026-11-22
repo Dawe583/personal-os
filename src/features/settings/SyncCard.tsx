@@ -10,10 +10,12 @@ import type { MessageKey } from "@/lib/locales/en";
 import { useStore } from "@/lib/store";
 import { beginSync, confirmDeletes, resolveConflict, restoreAside, sendSignInEmail, signOut, syncConfigured, syncNow, useSync, verifySignInCode } from "@/lib/sync/client";
 import type { Resolution } from "@/lib/sync/engine";
-import type { Conflict, RecordData, SyncKind } from "@/lib/sync/types";
+import { useExtraSync } from "@/lib/sync/extra-client";
+import type { Conflict, LegacySyncKind, RecordData } from "@/lib/sync/types";
 import { cn } from "@/lib/utils";
+import { ExtraSync } from "./ExtraSync";
 
-const KINDS: SyncKind[] = ["project", "task", "note"];
+const KINDS: LegacySyncKind[] = ["project", "task", "note"];
 
 function Line({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -175,6 +177,7 @@ function ConflictItem({ conflict }: { conflict: Conflict }) {
 function Status() {
   const t = useT();
   const { phase, pending, conflicts, heldDeletes, lastSyncedAt, email, aside } = useSync();
+  const extraPending = useExtraSync((s) => s.pending);
   const locale = useStore((s) => s.settings.locale);
   const time = lastSyncedAt && new Date(lastSyncedAt).toLocaleString(locale === "cs" ? "cs-CZ" : "en-US", { dateStyle: "medium", timeStyle: "short" });
   const status: MessageKey = phase === "syncing" ? "sync.syncing" : phase === "offline" ? "sync.offline" : phase === "error" ? "sync.error" : pending ? "sync.pending" : "sync.upToDate";
@@ -223,13 +226,14 @@ function Status() {
           <ul className="space-y-2">{conflicts.map((c) => <ConflictItem key={c.key} conflict={c} />)}</ul>
         </div>
       )}
+      <ExtraSync />
       <Line label={t("sync.signOutLabel")}>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="ghost" onClick={() => downloadDeviceBackup()}><DownloadSimple />{t("settings.exportButton")}</Button>
           <Button
             size="sm"
             onClick={() => {
-              if (pending && !window.confirm(t("sync.signOutPending", { count: pending }))) return;
+              if (pending + extraPending && !window.confirm(t("sync.signOutPending", { count: pending + extraPending }))) return;
               void signOut();
             }}
           >
