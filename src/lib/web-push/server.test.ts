@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import webPush from "web-push";
-import { dispatchAuthorized, parseRemove, parseSchedule, readPushBody, sendDaily, validEndpoint, vapidDetails } from "./server";
+import { dispatchAuthorized, dispatchConfigured, parseRemove, parseSchedule, readPushBody, sendDaily, validEndpoint, vapidDetails } from "./server";
 
 const key = webPush.generateVAPIDKeys().publicKey;
 const endpoint = "https://fcm.googleapis.com/fcm/send/sample";
@@ -44,9 +44,11 @@ describe("dispatch", () => {
     const request = (token: string) => new Request("https://app.test", { headers: { authorization: `Bearer ${token}` } });
     const secret = "a".repeat(32);
     vi.stubEnv("WEB_PUSH_CRON_SECRET", "");
+    expect(dispatchConfigured()).toBe(false);
     expect(dispatchAuthorized(request(secret))).toBe(false);
     vi.stubEnv("WEB_PUSH_CRON_SECRET", secret);
     try {
+      expect(dispatchConfigured()).toBe(true);
       expect(dispatchAuthorized(request(secret))).toBe(true);
       expect(dispatchAuthorized(request(secret + "a"))).toBe(false);
     } finally { vi.unstubAllEnvs(); }

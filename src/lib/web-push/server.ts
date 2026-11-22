@@ -92,11 +92,20 @@ export async function authenticatedOwner(request: Request) {
   return error ? null : data.user?.id ?? null;
 }
 
-export function dispatchAuthorized(request: Request) {
+function cronSecret() {
   const secret = process.env.WEB_PUSH_CRON_SECRET;
+  return secret && secret.length >= 32 ? secret : null;
+}
+
+export function dispatchConfigured() {
+  return cronSecret() !== null;
+}
+
+export function dispatchAuthorized(request: Request) {
+  const secret = cronSecret();
   const auth = request.headers.get("authorization");
   const digest = (value: string) => createHash("sha256").update(value).digest();
-  return !!secret && secret.length >= 32 && !!auth && timingSafeEqual(digest(auth), digest(`Bearer ${secret}`));
+  return !!secret && !!auth && timingSafeEqual(digest(auth), digest(`Bearer ${secret}`));
 }
 
 export function vapidDetails() {

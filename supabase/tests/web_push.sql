@@ -22,6 +22,12 @@ begin
     or public.web_push_at(date '2026-12-01', time '09:00', 'Europe/Prague') <> timestamptz '2026-12-01 08:00Z'
   then raise exception 'wrong time zone conversion'; end if;
 
+  if public.web_push_next_after(timestamptz '2026-03-03 00:01+01', time '23:59', 'Europe/Prague')
+       <> timestamptz '2026-03-03 23:59+01'
+    or public.web_push_next_after(timestamptz '2026-03-03 23:59+01', time '23:59', 'Europe/Prague')
+       <> timestamptz '2026-03-04 23:59+01'
+  then raise exception 'skipped or repeated the next slot across midnight'; end if;
+
   perform public.web_push_register(pilot, address, 'key', 'auth', time '09:00', 'Europe/Prague');
   select next_at into first_slot from public.web_push_subscriptions where endpoint = address;
   if first_slot <= now() or first_slot is null then raise exception 'sent on the opt-in day'; end if;

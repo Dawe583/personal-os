@@ -1,11 +1,11 @@
-import { authenticatedOwner, database, parseRemove, parseSchedule, pilotOwner, readPushBody, vapidDetails } from "@/lib/web-push/server";
+import { authenticatedOwner, database, dispatchConfigured, parseRemove, parseSchedule, pilotOwner, readPushBody, vapidDetails } from "@/lib/web-push/server";
 
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function PUT(request: Request) {
   const db = database();
   const pilot = pilotOwner();
-  if (!db || !pilot || !vapidDetails()) return reply({ error: "unavailable" }, 404);
+  if (!db || !pilot || !dispatchConfigured() || !vapidDetails()) return reply({ error: "unavailable" }, 404);
   try {
     const owner = await authenticatedOwner(request);
     if (owner !== pilot) return reply({ error: "unauthorized" }, 403);

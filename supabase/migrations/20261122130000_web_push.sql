@@ -45,6 +45,18 @@ begin
 end;
 $$;
 
+create function public.web_push_next_after(now_at timestamptz, wall_time time, zone text)
+returns timestamptz
+language sql stable
+set search_path = ''
+as $$
+  select case when today_at > now_at then today_at
+    else public.web_push_at(day + 1, wall_time, zone)
+  end
+  from (select (now_at at time zone zone)::date as day) day
+  cross join lateral (select public.web_push_at(day, wall_time, zone) as today_at) slot;
+$$;
+
 create function public.web_push_register(
   owner_id uuid, push_endpoint text, push_p256dh text, push_auth text,
   reminder_time time, reminder_zone text
@@ -96,7 +108,7 @@ end;
 $$;
 
 -- Claim before I/O: overlapping cron invocations cannot send one slot twice.
--- A stale occurrence advances to tomorrow without sending a backlog.
+-- A stale occurrence advances to the next future slot without sending a backlog.
 create function public.web_push_claim(owner_id uuid)
 returns table (endpoint text, p256dh text, auth_key text, revision uuid, due_at timestamptz)
 language plpgsql
@@ -114,7 +126,7 @@ begin
     ),
     claimed as (
       update public.web_push_subscriptions s
-      set next_at = public.web_push_at((now() at time zone s.zone)::date + 1, s.wall_time, s.zone)
+      set next_at = public.web_push_next_after(now(), s.wall_time, s.zone)
       from due where s.endpoint = due.endpoint
       returning s.endpoint, s.p256dh, s.auth_key, s.revision, due.next_at
     )
@@ -124,8 +136,10 @@ end;
 $$;
 
 revoke all on function public.web_push_at(date, time, text) from public, anon, authenticated;
+revoke all on function public.web_push_next_after(timestamptz, time, text) from public, anon, authenticated;
 revoke all on function public.web_push_register(uuid, text, text, text, time, text) from public, anon, authenticated;
 revoke all on function public.web_push_claim(uuid) from public, anon, authenticated;
 grant execute on function public.web_push_at(date, time, text) to service_role;
+grant execute on function public.web_push_next_after(timestamptz, time, text) to service_role;
 grant execute on function public.web_push_register(uuid, text, text, text, time, text) to service_role;
 grant execute on function public.web_push_claim(uuid) to service_role;
