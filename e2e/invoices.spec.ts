@@ -38,6 +38,7 @@ test("refreshes cached invoice totals when language changes without reloading", 
   await page.goto("/invoices");
   const amounts = page.getByTestId("inv-overview").locator(".overview-amount");
   await expect(amounts.first()).toContainText("CZK");
+  const document = await page.evaluateHandle(() => window.document);
   const visit = async (href: string) => {
     await page.locator('nav button[aria-haspopup="dialog"]').click();
     await page.getByRole("dialog").locator(`a[href="${href}"]`).click();
@@ -46,6 +47,7 @@ test("refreshes cached invoice totals when language changes without reloading", 
     await visit("/settings");
     await page.getByRole("radio", { name: language, exact: true }).click();
     await visit("/invoices");
+    expect(await page.evaluate((original) => window.document === original, document)).toBe(true);
     await expect(amounts).toHaveCount(3);
     for (const amount of await amounts.all()) await expect(amount).toContainText(currency);
     await expectVisibleTotals(page);
