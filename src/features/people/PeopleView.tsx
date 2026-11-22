@@ -424,7 +424,7 @@ export function PeopleView() {
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <Contacts today={today} selected={selected?.id} onSelect={select} />
-        <div id="people-detail">{selected && <Detail contact={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}</div>
+        <div id="people-detail">{selected && <Detail key={selected.id} contact={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}</div>
       </div>
     </Page>
   );
