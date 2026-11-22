@@ -30,6 +30,28 @@ test("keeps invoice totals readable through tablet and sidebar breakpoints", asy
   }
 });
 
+test("refreshes cached invoice totals when language changes without reloading", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/invoices");
+  const amounts = page.getByTestId("inv-overview").locator(".overview-amount");
+  await expect(amounts.first()).toContainText("CZK");
+  const visit = async (href: string) => {
+    await page.locator('nav button[aria-haspopup="dialog"]').click();
+    await page.getByRole("dialog").locator(`a[href="${href}"]`).click();
+  };
+  for (const [language, currency] of [["Čeština", "Kč"], ["English", "CZK"]]) {
+    await visit("/settings");
+    await page.getByRole("radio", { name: language, exact: true }).click();
+    await visit("/invoices");
+    await expect(amounts).toHaveCount(3);
+    for (const amount of await amounts.all()) await expect(amount).toContainText(currency);
+    await expectVisibleTotals(page);
+  }
+});
+
 test("issues an invoice, flags it overdue, marks it paid and counts it as income", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start empty" }).click();
