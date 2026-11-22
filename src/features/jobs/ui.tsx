@@ -52,6 +52,6 @@ export function NumberField({ label, value, onChange, max = 1e9, min = 0, step =
 export const numeric = (value: string) => value.trim() === "" ? undefined : Number(value.replace(",", "."));
 export const minor = (value: string) => numeric(value) === undefined ? undefined : Math.round(numeric(value)! * 100);
 
-export function Metric({ label, value, detail, danger = false }: { label: string; value: ReactNode; detail?: ReactNode; danger?: boolean }) {
-  return <div className="min-w-0 rounded-2xl border border-hairline bg-bg-elevated p-4 sm:p-5"><p className="text-xs text-fg-muted">{label}</p><p className={`tabular mt-2 break-words text-2xl font-semibold tracking-tight ${danger ? "text-danger" : "text-fg"}`}>{value}</p>{detail && <div className="mt-2 text-xs text-fg-subtle">{detail}</div>}</div>;
+export function Metric({ label, value, detail, icon, danger = false }: { label: string; value: ReactNode; detail?: ReactNode; icon?: ReactNode; danger?: boolean }) {
+  return <div className="min-w-0 rounded-2xl border border-hairline bg-bg-elevated p-3 sm:p-5"><p className="flex items-start gap-2 text-xs text-fg-muted">{icon && <span aria-hidden className={danger ? "shrink-0 text-danger [&_svg]:size-4" : "shrink-0 text-accent-text [&_svg]:size-4"}>{icon}</span>}<span className="min-w-0 wrap-anywhere">{label}</span></p><p className={`tabular mt-2 break-words text-2xl font-semibold tracking-tight ${danger ? "text-danger" : "text-fg"}`}>{value}</p>{detail && <div className="mt-2 text-xs text-fg-subtle">{detail}</div>}</div>;
 }

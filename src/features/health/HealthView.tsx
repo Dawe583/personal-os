@@ -45,8 +45,8 @@ function Overview({ today, onPick }: { today: DayKey; onPick: (metric: Metric) =
   const tile = "health-metric";
 
   return (
-    <Stagger className="grid gap-4 md:grid-cols-3" data-testid="health-overview">
-      <Card className={tile} role="button" tabIndex={0} onClick={() => onPick("sleep")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onPick("sleep")}>
+    <Stagger className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" data-testid="health-overview">
+      <Card className={`${tile} col-span-2 sm:col-span-1`} role="button" tabIndex={0} onClick={() => onPick("sleep")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onPick("sleep")}>
         <ProgressRing value={(lastNight ?? 0) / goals.sleep} size={76} stroke={7} color="#818cf8" label={t("health.sleep")}>
           <BedIcon className="size-6 text-[#818cf8]" />
         </ProgressRing>

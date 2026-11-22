@@ -96,7 +96,7 @@ function Overview({ year, currency, today }: { year: number; currency: string; t
   const late = overdueInvoices(invoices, today).filter((x) => x.invoice.currency === currency);
   const billed = income + open;
   return (
-    <Stagger className="grid gap-4 md:grid-cols-3" data-testid="inv-overview">
+    <Stagger className="invoice-overview compact-overview grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" data-testid="inv-overview">
       <Card className="relative overflow-hidden">
         <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 size-40 rounded-full bg-accent/15 blur-2xl" />
         <p className="text-xs font-medium text-fg-muted">{t("inv.income", { year: String(year) })}</p>
@@ -104,7 +104,7 @@ function Overview({ year, currency, today }: { year: number; currency: string; t
         <p className="text-xs text-fg-subtle">{t("inv.paidCount", { count: String(paidCount) })}</p>
       </Card>
       <Card className="flex items-center gap-4">
-        <ProgressRing value={billed ? income / billed : 1} size={76} stroke={7} color={late.length ? "var(--danger)" : "var(--success)"} label={t("inv.unpaid")}>
+        <ProgressRing className="overview-instrument" value={billed ? income / billed : 1} size={76} stroke={7} color={late.length ? "var(--danger)" : "var(--success)"} label={t("inv.unpaid")}>
           <span className="tabular text-sm font-semibold">{billed ? Math.round((income / billed) * 100) : 100}%</span>
         </ProgressRing>
         <div className="min-w-0">
@@ -115,7 +115,7 @@ function Overview({ year, currency, today }: { year: number; currency: string; t
           ) : open === 0 && <p className="truncate text-xs">{t("inv.nothingDue")}</p>}
         </div>
       </Card>
-      <Card>
+      <Card className="col-span-2 md:col-span-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs font-medium text-fg-muted">{t("inv.taxBase")}</p>
@@ -419,12 +419,14 @@ export function InvoicesView() {
       }
     >
       <Overview year={year} currency={currency} today={today} />
-      <Charts year={year} currency={currency} today={today} />
+      <div className="flex flex-col">
+      <div className="order-1 lg:order-0"><Charts year={year} currency={currency} today={today} /></div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />
         <div id="inv-detail" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
           {selected && <Detail key={selected.id} invoice={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}
         </div>
+      </div>
       </div>
     </Page>
     </div>

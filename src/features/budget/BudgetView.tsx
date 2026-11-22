@@ -1,6 +1,7 @@
 "use client";
 
-import { CaretLeft, CaretRight, PencilSimple, Plus, Trash, UploadSimple, Wallet } from "@/components/icons";
+import { ArrowDownToLine, Bank, CaretLeft, CaretRight, Gauge, PencilSimple, Plus, Trash, UploadSimple, Wallet } from "@/components/icons";
+import { CategoryIcon } from "./CategoryIcon";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -74,10 +75,11 @@ export function BudgetView() {
       </div>
 
       <Card className="mb-4 grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
-        <Stat label={t("budget.income")} value={fmt(summary.income)} />
-        <Stat label={t("budget.spent")} value={fmt(summary.spent)} sub={summary.limit ? t("budget.ofLimit", { limit: fmt(summary.limit) }) : undefined} />
-        <Stat label={t("budget.net")} value={<span className={summary.net < 0 ? "text-danger" : undefined}>{fmt(summary.net)}</span>} />
+        <Stat icon={<Bank />} label={t("budget.income")} value={fmt(summary.income)} />
+        <Stat icon={<ArrowDownToLine />} label={t("budget.spent")} value={fmt(summary.spent)} sub={summary.limit ? t("budget.ofLimit", { limit: fmt(summary.limit) }) : undefined} />
+        <Stat icon={<Wallet />} label={t("budget.net")} value={<span className={summary.net < 0 ? "text-danger" : undefined}>{fmt(summary.net)}</span>} />
         <Stat
+          icon={<Gauge />}
           label={t("budget.left")}
           value={summary.limit ? fmt(Math.max(0, summary.limit - summary.spent)) : "—"}
           sub={summary.limit && pace > 0 && pace < 1 ? t(summary.spent / summary.limit > pace ? "budget.paceAhead" : "budget.paceOk", { share: String(Math.round(pace * 100)) }) : undefined}
@@ -99,7 +101,7 @@ export function BudgetView() {
               {summary.categories.map(({ category, total, share }) => (
                 <li key={category.id} className="group -mx-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-fill">
                   <div className="mb-1 flex items-center gap-2 text-sm">
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: category.color, boxShadow: `0 0 0 3px color-mix(in oklab, ${category.color} 20%, transparent)` }} />
+                    <CategoryIcon category={category} />
                     <span className="min-w-0 flex-1 truncate font-medium">{category.name}</span>
                     <span className={cn("tabular-nums", share !== undefined && share > 1 ? "font-semibold text-danger" : "text-fg-muted")}>
                       {fmt(total)}{category.limit ? ` / ${fmt(category.limit)}` : ""}

@@ -105,8 +105,8 @@ function Overview({ today }: { today: DayKey }) {
   const ringColor = inOrder >= 0.85 ? "var(--success)" : inOrder >= 0.6 ? "var(--warning)" : "var(--danger)";
 
   return (
-    <Stagger className="grid gap-4 md:grid-cols-3" data-testid="docs-overview">
-      <Card className="flex cursor-pointer items-center gap-4 text-left transition-transform hover:-translate-y-0.5" role="button" tabIndex={0} onClick={() => scrollTo("docs-attention")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("docs-attention")}>
+    <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" data-testid="docs-overview">
+      <Card className="col-span-2 flex cursor-pointer items-center gap-4 text-left transition-transform hover:-translate-y-0.5 md:col-span-1" role="button" tabIndex={0} onClick={() => scrollTo("docs-attention")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("docs-attention")}>
         <ProgressRing value={inOrder} size={76} stroke={7} color={ringColor} label={t("docs.inOrder")}>
           <span className="tabular text-sm font-semibold">{Math.round(inOrder * 100)}%</span>
         </ProgressRing>
@@ -117,7 +117,7 @@ function Overview({ today }: { today: DayKey }) {
         </div>
       </Card>
       <Card className="flex items-center gap-4">
-        <div className="glass-soft relative grid size-[76px] shrink-0 place-items-center rounded-full text-accent-text">
+        <div className="glass-soft relative hidden size-[76px] shrink-0 place-items-center rounded-full text-accent-text md:grid">
           <motion.span animate={{ rotate: [0, 0, 180, 180] }} transition={{ duration: 4, repeat: Infinity, times: [0, 0.45, 0.55, 1] }}><Hourglass className="size-7" /></motion.span>
           {left !== undefined && left <= (next?.notice ?? 0) && <motion.span className="absolute inset-0 rounded-full border-2" style={{ borderColor: "var(--warning)" }} animate={{ scale: [1, 1.15, 1], opacity: [0.8, 0, 0.8] }} transition={{ duration: 2, repeat: Infinity }} />}
         </div>

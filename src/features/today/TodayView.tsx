@@ -116,7 +116,7 @@ export function TodayView() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-72 lg:p-7">
           <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />
-          <ProgressRing value={progress} size={96} stroke={7} label={t("today.dayProgress")}>
+          <ProgressRing className="daily-progress-ring" value={progress} size={96} stroke={7} label={t("today.dayProgress")}>
             <div className="text-center">
               <p className="tabular text-[22px] font-semibold tracking-tight"><AnimatedNumber value={Math.round(progress * 100)} />%</p>
               <p className="text-[11px] text-fg-muted">{t("today.ofDay")}</p>
@@ -131,7 +131,7 @@ export function TodayView() {
                 { icon: <Target />, value: `${habitsDone}/${todaysHabits.length}`, label: t("today.stat.habits") },
                 { icon: <Flame />, value: String(topStreak), label: t("today.stat.streak") },
               ].map((s) => (
-                <div key={s.label} className="min-w-0 rounded-xl border border-hairline bg-fill px-3 py-3">
+                <div key={s.label} className="min-w-0 border-l border-hairline px-3 py-1 first:border-l-0 first:pl-0">
                   <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted [&_svg]:size-3.5 [&_svg]:text-accent-text">
                     {s.icon}
                     <span className="truncate">{s.label}</span>
@@ -143,14 +143,12 @@ export function TodayView() {
           </div>
         </Card>
 
-        <FocusCard compact className="lg:col-span-4" />
-
         <Card className="lg:col-span-7">
           <CardHeader icon={<Star />} title={t("today.top3")} action={<span className="tabular text-xs text-fg-subtle">{focus.length}/{MAX_FOCUS}</span>} />
           <ol className="flex flex-col gap-2">
             <AnimatePresence initial={false} mode="popLayout">
               {focus.map((task, i) => (
-                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="priority-row flex items-center gap-3 rounded-xl border border-hairline bg-fill/40 py-1.5 pl-4 transition-colors hover:border-accent/30 hover:bg-accent-soft/30">
+                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="priority-row flex items-center gap-3 rounded-xl py-1.5 pl-2 transition-colors hover:bg-fill">
                   <span className="tabular shrink-0 text-xl font-semibold tracking-tight text-fg-subtle/60">0{i + 1}</span>
                   <TaskRow task={task} today={today} stacked onStartFocus={startTaskFocus} className="min-w-0 flex-1 hover:bg-transparent" />
                 </motion.li>
@@ -187,6 +185,8 @@ export function TodayView() {
             ))}
           </ol>
         </Card>
+
+        <FocusCard compact className="lg:col-span-4 lg:col-start-9 lg:row-start-1" />
 
         <WeeklyAgenda tasks={tasks} today={today} overdue={agenda.filter((task) => task.due! < today)} onStartFocus={startTaskFocus} />
 

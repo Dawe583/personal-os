@@ -179,7 +179,7 @@ export function ChartPanel({
         {current && <span className="ml-auto text-xs text-fg-subtle">{t(`finance.interval.${history.interval}`)}</span>}
       </div>
 
-      <div role="group" aria-label={t("finance.indicators")} className="scrollbar-none flex gap-1.5 overflow-x-auto px-5 pt-3 pb-1 sm:flex-wrap">
+      <div role="group" aria-label={t("finance.indicators")} className="scrollbar-none mx-5 mt-3 flex gap-1 overflow-x-auto rounded-xl bg-fill p-1.5 sm:flex-wrap">
         {INDICATOR_IDS.map((id) => {
           const active = on(id);
           const blocked = volumeMissing && VOLUME_INDICATORS.includes(id);
@@ -192,8 +192,8 @@ export function ChartPanel({
               title={blocked ? t("finance.needsVolume") : undefined}
               onClick={() => toggle(id)}
               className={cn(
-                "h-8 shrink-0 rounded-full border px-3 text-[12.5px] font-semibold whitespace-nowrap transition-colors disabled:opacity-40",
-                active && !blocked ? "border-transparent bg-accent text-accent-fg" : "border-hairline bg-fill text-fg-muted hover:bg-fill-strong hover:text-fg",
+                "h-8 shrink-0 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors disabled:opacity-40",
+                active && !blocked ? "bg-bg-elevated text-accent-text shadow-pill" : "text-fg-muted hover:bg-fill-strong hover:text-fg",
               )}
             >
               {id === "volume" ? t("finance.indicator.volume") : CHIP_LABEL[id]}

@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowSquareOut, PencilSimple, Plus, Repeat, Trash } from "@/components/icons";
+import { ArrowSquareOut, CalendarCheck, CalendarDots, PencilSimple, Plus, Repeat, Trash } from "@/components/icons";
+import { SubscriptionIcon } from "@/features/budget/CategoryIcon";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -43,15 +44,15 @@ export function SubscriptionsView() {
     >
       <Card className="mb-4 grid grid-cols-2 gap-4 p-5 sm:grid-cols-4" data-testid="subs-totals">
         {totals.length === 0 ? (
-          <Stat label={t("subs.monthly")} value="—" />
+          <Stat icon={<Repeat />} label={t("subs.monthly")} value="—" />
         ) : (
           totals.flatMap((total) => [
-            <Stat key={`${total.currency}-m`} label={t("subs.monthly")} value={money(locale, total.currency, total.monthly)} sub={t("subs.active", { count: String(total.count) })} />,
-            <Stat key={`${total.currency}-y`} label={t("subs.yearly")} value={money(locale, total.currency, total.yearly)} />,
+            <Stat icon={<Repeat />} key={`${total.currency}-m`} label={t("subs.monthly")} value={money(locale, total.currency, total.monthly)} sub={t("subs.active", { count: String(total.count) })} />,
+            <Stat icon={<CalendarDots />} key={`${total.currency}-y`} label={t("subs.yearly")} value={money(locale, total.currency, total.yearly)} />,
           ])
         )}
         {totals.length % 2 === 0 ? null : (
-          <Stat label={t("subs.next")} value={soon[0] ? formatDue(locale, soon[0].date, today) : "—"} sub={soon[0]?.sub.name} />
+          <Stat icon={<CalendarCheck />} label={t("subs.next")} value={soon[0] ? formatDue(locale, soon[0].date, today) : "—"} sub={soon[0]?.sub.name} />
         )}
       </Card>
 
@@ -68,6 +69,7 @@ export function SubscriptionsView() {
               const category = sub.categoryId ? categories.get(sub.categoryId) : undefined;
               return (
                 <li key={sub.id} className={cn("group flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm", sub.cancelled && "opacity-55")}>
+                  <SubscriptionIcon name={sub.name} />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 font-medium">
                       {category && <span className="size-2 rounded-full" style={{ background: category.color }} />}
