@@ -32,6 +32,10 @@ The portal is on main and does not depend on Web Push or workspace sync. `/porta
 | Live Supabase and email | Verify workspace sign-in and sync across devices, including the habits/goals opt-in. In the separate portal project, verify delivery of invited email codes, scoped access to private files, report publication, and persistent approval decisions with disposable accounts in two tenants. |
 | Live AI | Verify Cloud project plans, weekly reviews and client report drafts against the configured model and quota store. Local browser tests use fixtures, not the deployed provider. |
 
+## Planned studio modules
+
+Architecture plans for six studio modules inspired by YC's Winter 2027 Requests for Startups (cashflow, taxes, official records, studio voice, own AI and assets) are in [plans](plans/README.md). Cashflow is in review; the others are not built yet.
+
 ## Later
 
 - Native iOS after the PWA is complete, reusing the data model and sync.
