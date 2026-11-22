@@ -446,6 +446,7 @@ export function DocumentsView() {
   const docs = useStore((s) => s.documents);
   const [selectedId, setSelectedId] = useState<ID>();
   const selected = docs.find((d) => d.id === selectedId) ?? needsAttention(docs, today)[0] ?? [...docs].sort((a, b) => (a.expires ?? "9999").localeCompare(b.expires ?? "9999"))[0];
+  if (selected && selected.id !== selectedId) setSelectedId(selected.id);
   const select = (id: ID) => {
     setSelectedId(id);
     if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => scrollTo("docs-detail"));

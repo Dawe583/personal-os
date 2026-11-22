@@ -422,6 +422,7 @@ export function PeopleView() {
   const people = useStore((s) => s.people);
   const [selectedId, setSelectedId] = useState<ID>();
   const selected = people.find((c) => c.id === selectedId) ?? [...people].sort((a, b) => a.name.localeCompare(b.name))[0];
+  if (selected && selected.id !== selectedId) setSelectedId(selected.id);
   const select = (id: ID) => {
     setSelectedId(id);
     if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => scrollTo("people-detail"));
