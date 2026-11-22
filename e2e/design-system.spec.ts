@@ -13,6 +13,12 @@ test("saves a named habit icon and retains it through reload and daily completio
   await expect(dialog).toBeHidden();
   await page.reload();
   await expect(page.getByText("Daily water", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "More", exact: true }).first().click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Edit habit", exact: true });
+  await expect(editor.getByRole("radio", { name: "Water", exact: true })).toBeChecked();
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(editor).toBeHidden();
   await page.goto("/");
   const habit = page.getByRole("checkbox", { name: "Daily water", exact: true });
   await expect(habit).not.toBeChecked();
@@ -20,6 +26,28 @@ test("saves a named habit icon and retains it through reload and daily completio
   await expect(habit).toBeChecked();
   await page.reload();
   await expect(habit).toBeChecked();
+});
+
+test("keeps the compact countdown and timer actions separate near the desktop breakpoint", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const focus = page.locator("#focus-timer");
+  for (const width of [1024, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const timer = focus.getByRole("timer");
+    const start = focus.getByRole("button", { name: "Start", exact: true });
+    await expect(start).toBeVisible();
+    await expect(async () => {
+      const dialBox = await timer.boundingBox();
+      const actionBox = await start.boundingBox();
+      expect(dialBox).not.toBeNull();
+      expect(actionBox).not.toBeNull();
+      if (!dialBox || !actionBox) throw new Error("Focus timer or action has no visible bounds");
+      const overlaps = dialBox.x < actionBox.x + actionBox.width && actionBox.x < dialBox.x + dialBox.width
+        && dialBox.y < actionBox.y + actionBox.height && actionBox.y < dialBox.y + dialBox.height;
+      expect(overlaps, `Focus dial and Start at ${width}px`).toBe(false);
+    }).toPass();
+  }
 });
 
 test("keeps collapsed navigation discoverable with keyboard focus", async ({ page }) => {
