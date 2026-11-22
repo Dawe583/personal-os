@@ -142,7 +142,7 @@ interface Actions {
   deleteInvoice: (id: ID) => void;
   restoreInvoice: (invoice: Invoice) => void;
 
-  addJob: (input: Pick<Job, "title" | "client" | "currency" | "baselinePriceMinor" | "baselineMinutes" | "baselineScope"> & Partial<Pick<Job, "baselineDue" | "costRateMinor">>) => Job | undefined;
+  addJob: (input: Pick<Job, "title" | "client" | "currency" | "baselinePriceMinor" | "baselineMinutes" | "baselineScope"> & Partial<Pick<Job, "baselineDue" | "costRateMinor" | "directCostMinor">>) => Job | undefined;
   updateJob: (id: ID, patch: Partial<Pick<Job, "status" | "costRateMinor" | "directCostMinor" | "remainingMinutes">>) => void;
   addJobWork: (id: ID, entries: Omit<JobWork, "id" | "costRateMinor">[]) => void;
   deleteJobWork: (id: ID, workId: ID) => void;
@@ -487,12 +487,14 @@ export const useStore = create<Store>()((set_, get_) => ({
 
   addJob: (input) => {
     const now = new Date().toISOString();
-    const job: Job = { ...input, title: input.title.trim(), client: input.client.trim(), id: uid(), status: "active", directCostMinor: 0, work: [], changes: [], createdAt: now, updatedAt: now };
+    const job: Job = { ...input, title: input.title.trim(), client: input.client.trim(), id: uid(), status: "active", baselineCostRateMinor: input.costRateMinor, baselineDirectCostMinor: input.directCostMinor ?? 0, directCostMinor: input.directCostMinor ?? 0, work: [], changes: [], createdAt: now, updatedAt: now };
     if (!validJob(job)) return;
     set_((s) => ({ jobs: [...s.jobs, job] }));
     return job;
   },
-  updateJob: (id, patch) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, ...patch, ...(Object.hasOwn(patch, "remainingMinutes") ? { estimateUpdatedAt: new Date().toISOString() } : {}) })) })),
+  updateJob: (id, patch) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job,
+    ...Object.fromEntries((["status", "costRateMinor", "directCostMinor", "remainingMinutes"] as const).filter((key) => Object.hasOwn(patch, key)).map((key) => [key, patch[key]])),
+    ...(Object.hasOwn(patch, "remainingMinutes") ? { estimateUpdatedAt: new Date().toISOString() } : {}) })) })),
   addJobWork: (id, entries) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => job.work.length + entries.length > MAX_JOB_WORK ? job : ({ ...job, work: [...job.work, ...entries.map((entry) => ({ ...entry, note: entry.note.trim(), id: uid(), costRateMinor: job.costRateMinor }))] })) })),
   deleteJobWork: (id, workId) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, work: job.work.filter((w) => w.id !== workId) })) })),
   restoreJobWork: (id, work) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, work: [...job.work.filter((w) => w.id !== work.id), work] })) })),
@@ -500,7 +502,7 @@ export const useStore = create<Store>()((set_, get_) => ({
   decideJobChange: (id, changeId, status, decisionNote) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, changes: job.changes.map((c) => c.id === changeId && c.status === "proposed" ? { ...c, status, decisionNote: decisionNote.trim(), decidedAt: new Date().toISOString() } : c) })) })),
   deleteJobChange: (id, changeId) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, changes: job.changes.filter((c) => c.id !== changeId || c.status !== "proposed") })) })),
   deleteJob: (id) => set_((s) => ({ jobs: s.jobs.filter((j) => j.id !== id) })),
-  restoreJob: (job) => { if (validJob(job)) set_((s) => ({ jobs: [...s.jobs.filter((j) => j.id !== job.id), job] })); },
+  restoreJob: (job) => { if (validJob(job)) set_((s) => ({ jobs: s.jobs.some((j) => j.id === job.id) ? s.jobs : [...s.jobs, job] })); },
   deleteDoc: (id) => set_((s) => ({ documents: s.documents.filter((d) => d.id !== id) })),
   restoreDoc: (doc) => set_((s) => ({ documents: [...s.documents.filter((d) => d.id !== doc.id), doc] })),
   deleteTouch: (id, touchId) => set_((s) => ({ people: s.people.map((c) => (c.id === id ? { ...c, touches: c.touches.filter((t) => t.id !== touchId), updatedAt: new Date().toISOString() } : c)) })),

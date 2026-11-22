@@ -24,11 +24,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("jobs", () => {
-  it("preserves baselines, stored rates, one-way decisions, persistence and undo", async () => {
+  it("preserves baselines, stored rates, one-way decisions and undo", () => {
     const s = useStore.getState();
     const job = s.addJob({ title: " Web ", client: "Studio", currency: "CZK", baselinePriceMinor: 6000000, baselineMinutes: 3000, baselineScope: "Five pages", costRateMinor: 65000 })!;
     s.addJobWork(job.id, [{ date: "2026-11-01", minutes: 60, note: "Build" }]);
     s.updateJob(job.id, { costRateMinor: 90000, remainingMinutes: 1200 });
+    s.updateJob(job.id, { baselinePriceMinor: 1, baselineCostRateMinor: 1, baselineMinutes: 1 } as never);
     s.addJobWork(job.id, [{ date: "2026-11-02", minutes: 120, note: "Test" }]);
     s.addJobChange(job.id, { title: "Language", priceMinor: 800000, minutes: 480, delayDays: 3 });
     const id = useStore.getState().jobs[0].changes[0].id;
@@ -37,6 +38,8 @@ describe("jobs", () => {
     s.deleteJobChange(job.id, id);
     const saved = useStore.getState().jobs[0];
     expect(saved.baselinePriceMinor).toBe(6000000);
+    expect(saved.baselineCostRateMinor).toBe(65000);
+    expect(saved.baselineMinutes).toBe(3000);
     expect(saved.work.map((w) => w.costRateMinor)).toEqual([65000, 90000]);
     expect(saved.changes[0]).toMatchObject({ status: "approved", decisionNote: "Client email 2 November" });
     expect(saved.estimateUpdatedAt).toBeTruthy();
@@ -45,9 +48,6 @@ describe("jobs", () => {
     expect(useStore.getState().jobs).toEqual([]);
     s.restoreJob(saved);
     expect(useStore.getState().jobs).toEqual([saved]);
-    useStore.setState({ hydrated: true });
-    await saveWorkspace();
-    expect((db.value as { jobs: unknown }).jobs).toEqual([saved]);
   });
   it("rejects invalid entries and missing decision evidence without partial writes", () => {
     const s = useStore.getState();
@@ -152,6 +152,19 @@ describe("persistence lifecycle", () => {
     await useStore.getState().hydrate();
     return { window, document };
   }
+
+  it("persists jobs and restores them from storage after hydration", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      const job = useStore.getState().addJob({ title: "Durable", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "Agreed scope" })!;
+      expect(await saveWorkspace()).toBe(true);
+      expect(db.value).toMatchObject({ jobs: [job] });
+      useStore.setState({ hydrated: false, jobs: [] });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().jobs).toEqual([job]);
+    } finally { stop(); }
+  });
 
   it.each([false, true])("does not initialize a new workspace until the user chooses sample=%s", async (sample) => {
     db.value = undefined;

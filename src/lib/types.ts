@@ -377,6 +377,8 @@ export interface Job {
   baselineMinutes: number;
   baselineScope: string;
   baselineDue?: DayKey;
+  baselineCostRateMinor?: number;
+  baselineDirectCostMinor: number;
   costRateMinor?: number;
   directCostMinor: number;
   remainingMinutes?: number;

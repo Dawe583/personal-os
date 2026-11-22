@@ -1508,6 +1508,8 @@ export const en = {
   "jobs.over": "{hours} h over plan",
   "jobs.remaining": "Estimated remaining minutes",
   "jobs.direct": "Projected direct expenses",
+  "jobs.baselineRate": "Original hourly cost",
+  "jobs.baselineDirect": "Planned direct expenses",
   "jobs.estimate": "Update the forecast",
   "jobs.estimateHint": "Remaining work is your latest estimate, including any extras. Logging time does not reduce it automatically.",
   "jobs.estimateUpdated": "Estimate updated {date}",

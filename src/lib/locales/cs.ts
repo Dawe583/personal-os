@@ -1510,6 +1510,8 @@ export const cs: Record<MessageKey, string> = {
   "jobs.over": "{hours} h nad plán",
   "jobs.remaining": "Odhad zbývajících minut",
   "jobs.direct": "Odhad přímých výdajů",
+  "jobs.baselineRate": "Původní hodinový náklad",
+  "jobs.baselineDirect": "Plánované přímé výdaje",
   "jobs.estimate": "Aktualizovat odhad",
   "jobs.estimateHint": "Zbývající práce je tvůj aktuální odhad včetně víceprací. Zápis práce jej automaticky nesnižuje.",
   "jobs.estimateUpdated": "Odhad aktualizován {date}",

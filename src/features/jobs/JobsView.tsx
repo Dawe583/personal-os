@@ -27,6 +27,7 @@ function CreateJob({ onCreated, close }: { onCreated: (id: string) => void; clos
   const [price, setPrice] = useState("");
   const [hours, setHours] = useState("");
   const [rate, setRate] = useState("");
+  const [expenses, setExpenses] = useState("0");
   const [scope, setScope] = useState("");
   const [due, setDue] = useState("");
   const budgetCurrency = useStore((s) => s.budget.currency);
@@ -34,7 +35,7 @@ function CreateJob({ onCreated, close }: { onCreated: (id: string) => void; clos
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (numeric(hours) === undefined || minor(price) === undefined) return;
-    const job = useStore.getState().addJob({ title, client, currency, baselinePriceMinor: minor(price)!, baselineMinutes: Math.round(numeric(hours)! * 60), baselineScope: scope.trim(), ...(due ? { baselineDue: due } : {}), ...(minor(rate) === undefined ? {} : { costRateMinor: minor(rate) }) });
+    const job = useStore.getState().addJob({ title, client, currency, baselinePriceMinor: minor(price)!, baselineMinutes: Math.round(numeric(hours)! * 60), baselineScope: scope.trim(), directCostMinor: minor(expenses)!, ...(due ? { baselineDue: due } : {}), ...(minor(rate) === undefined ? {} : { costRateMinor: minor(rate) }) });
     if (job) { toast.success(t("jobs.created")); onCreated(job.id); }
   };
   return <Modal.Dialog><form onSubmit={submit}>
@@ -46,6 +47,7 @@ function CreateJob({ onCreated, close }: { onCreated: (id: string) => void; clos
       <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3"><NumberField label={t("jobs.price")} value={price} onChange={setPrice} required /><AppleSelect label={t("jobs.currency")} value={currency} onChange={setCurrency} options={JOB_CURRENCIES} /></div>
       <div className="grid gap-3 sm:grid-cols-2"><NumberField label={t("jobs.hours")} value={hours} onChange={setHours} step="0.25" max={100000} min={0.25} required /><NumberField label={t("jobs.rate")} value={rate} onChange={setRate} max={1000000} /></div>
       <p className="text-xs text-fg-muted">{t("jobs.rateHint")}</p>
+      <NumberField label={`${t("jobs.baselineDirect")} (${currency})`} value={expenses} onChange={setExpenses} required />
       <Field label={t("jobs.scope")}><TextArea required rows={3} value={scope} maxLength={8000} onChange={(e) => setScope(e.target.value)} /></Field>
       <Field label={t("jobs.due")}><Input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
       <p className="text-xs text-fg-muted">{t("jobs.baselineHint")}</p>
