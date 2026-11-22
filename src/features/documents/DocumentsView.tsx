@@ -116,7 +116,7 @@ function Overview({ today }: { today: DayKey }) {
           <p className="truncate text-xs text-fg-subtle">{attention.length ? t("docs.toCheck", { count: String(attention.length) }) : t("docs.allClear")}</p>
         </div>
       </Card>
-      <Card className="flex items-center gap-4">
+      <Card className="flex items-center gap-4 p-4 sm:p-5">
         <div className="glass-soft relative hidden size-[76px] shrink-0 place-items-center rounded-full text-accent-text md:grid">
           <motion.span animate={{ rotate: [0, 0, 180, 180] }} transition={{ duration: 4, repeat: Infinity, times: [0, 0.45, 0.55, 1] }}><Hourglass className="size-7" /></motion.span>
           {left !== undefined && left <= (next?.notice ?? 0) && <motion.span className="absolute inset-0 rounded-full border-2" style={{ borderColor: "var(--warning)" }} animate={{ scale: [1, 1.15, 1], opacity: [0.8, 0, 0.8] }} transition={{ duration: 2, repeat: Infinity }} />}
@@ -125,20 +125,20 @@ function Overview({ today }: { today: DayKey }) {
           <p className="text-xs font-medium text-fg-muted">{t("docs.nextDeadline")}</p>
           {next ? (
             <>
-              <p className="truncate text-xl font-semibold tracking-tight">{next.title}</p>
-              <p className="truncate text-xs text-fg-subtle">{countdown(next, today)} · {formatDayMonth(locale, next.expires!)}</p>
+              <p className="mt-1 line-clamp-2 text-base leading-snug font-semibold tracking-tight wrap-anywhere sm:text-xl">{next.title}</p>
+              <p className="mt-1 text-xs leading-relaxed text-fg-subtle wrap-anywhere">{countdown(next, today)} · {formatDayMonth(locale, next.expires!)}</p>
             </>
           ) : (
             <p className="text-sm text-fg-subtle">{t("docs.noDeadlines")}</p>
           )}
         </div>
       </Card>
-      <Card className="flex items-center gap-4">
+      <Card className="flex items-center gap-4 p-4 sm:p-5">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-fg-muted">{t("docs.yearly")}</p>
           {costs.length ? (
             <>
-              <p className="tabular text-2xl font-semibold tracking-tight">
+              <p className="tabular mt-1 text-lg font-semibold tracking-tight wrap-anywhere sm:text-2xl">
                 <AnimatedNumber value={Math.round(costs[0][1])} format={(n) => formatNumber(locale, n, { style: "currency", currency: costs[0][0], maximumFractionDigits: 0 })} />
               </p>
               <p className="truncate text-xs text-fg-subtle">{costs.slice(1).map(([c, n]) => formatNumber(locale, n, { style: "currency", currency: c, maximumFractionDigits: 0 })).join(" · ") || t("docs.all")}</p>
@@ -147,7 +147,7 @@ function Overview({ today }: { today: DayKey }) {
             <p className="text-sm text-fg-subtle">{t("docs.noCosts")}</p>
           )}
         </div>
-        <div className="flex h-16 items-end gap-1" aria-hidden>
+        <div className="hidden h-16 shrink-0 items-end gap-1 xl:flex" aria-hidden>
           {DOC_KINDS.map((k, i) => {
             const n = docs.filter((d) => d.kind === k).length;
             const max = Math.max(1, ...DOC_KINDS.map((x) => docs.filter((d) => d.kind === x).length));

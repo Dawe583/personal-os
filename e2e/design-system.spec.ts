@@ -87,7 +87,13 @@ test("scrolls keyboard-focused deck options completely into view on a narrow pho
   const options = decks.getByRole("radio");
   await options.first().focus();
   expect(await decks.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-  for (let index = 1; index < await options.count(); index++) await page.keyboard.press("Tab");
+  // A radio group is one Tab stop; arrow keys move selection and reveal
+  // off-screen choices instead of making every option a separate Tab stop.
+  for (let index = 1; index < await options.count(); index++) {
+    await page.keyboard.press("ArrowRight");
+    await expect(options.nth(index)).toBeFocused();
+    await expect(options.nth(index)).toBeChecked();
+  }
   const last = options.last();
   await expect(last).toBeFocused();
   const bounds = await decks.boundingBox();
@@ -95,6 +101,14 @@ test("scrolls keyboard-focused deck options completely into view on a narrow pho
   if (!bounds || !focused) throw new Error("Deck controls have no visible bounds");
   expect(focused.x).toBeGreaterThanOrEqual(bounds.x);
   expect(focused.x + focused.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+  await page.keyboard.press("Home");
+  await expect(options.first()).toBeFocused();
+  await expect(options.first()).toBeChecked();
+  await page.keyboard.press("End");
+  await expect(last).toBeFocused();
+  await expect(last).toBeChecked();
+  await page.keyboard.press("Tab");
+  await expect(last).not.toBeFocused();
 });
 
 for (const width of [320, 390]) {
