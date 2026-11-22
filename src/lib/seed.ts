@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], launches: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -303,5 +303,5 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     expenses: [{ id: "offer-expense-demo", title: t("Šablona a licence na rok", "Theme and yearly licence"), costMinor: 350000, priceMinor: 450000 }],
     contingencyPercent: 15, discountPercent: 0, costRateMinor: 65000, validUntil: addDays(today, 12), deliveryDays: 21, createdAt: iso(-2), updatedAt: iso(0),
   }];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, settings: { ...DEFAULT_SETTINGS, locale } };
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, launches: [], settings: { ...DEFAULT_SETTINGS, locale } };
 }

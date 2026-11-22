@@ -10,6 +10,7 @@ import { MAX_DOC_TEXT } from "./documents";
 import { MAX_INVOICE_TEXT } from "./invoices";
 import { validJob } from "./jobs";
 import { validOffer } from "./offers";
+import { MAX_LAUNCHES, validLaunch, type LaunchRun } from "./launches";
 import type { Job, Offer } from "./types";
 import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
 import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
@@ -17,9 +18,9 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 14;
+export const BACKUP_VERSION = 15;
 /** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, BACKUP_VERSION];
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -56,6 +57,7 @@ export interface BackupSummary {
   invoices: number;
   jobs: number;
   offers: number;
+  launches: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -110,6 +112,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     invoices: data.invoices?.length ?? 0,
     jobs: data.jobs?.length ?? 0,
     offers: data.offers?.length ?? 0,
+    launches: data.launches?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -290,6 +293,15 @@ export function parseBackup(text: string): Backup {
       expectField(validOffer(value), at);
       return value as unknown as Offer;
     }),
+    launches: raw.launches === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.launches) && raw.launches.length <= MAX_LAUNCHES, "launches");
+      const runs = list(raw.launches, "launches", (value, at): LaunchRun => {
+        expectField(validLaunch(value), at);
+        return value as unknown as LaunchRun;
+      });
+      expectField(new Set(runs.map((r) => r.id)).size === runs.length, "launches");
+      return runs;
+    })(),
     settings: settings(raw.settings),
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";

@@ -11,6 +11,7 @@ import { MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
 import { DEFAULT_NOTICE, MAX_DOC_TEXT, renewedExpiry } from "./documents";
 import { MAX_INVOICE_TEXT, nextInvoiceNumber } from "./invoices";
 import { validJob, MAX_JOB_WORK } from "./jobs";
+import { assessLaunch, launchBlockers, LAUNCH_TEMPLATE_VERSION, MAX_LAUNCHES, validLaunch, websiteLaunchChecks, type LaunchAssessment, type LaunchRun } from "./launches";
 import { MAX_OFFER_ITEMS, canSendOffer, offerToJob, validOffer } from "./offers";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
 import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
@@ -25,7 +26,8 @@ export const DB_KEY = "personal-os:v1";
 // Save Jobs alongside it atomically so their next write cannot erase this domain.
 export const JOBS_KEY = "personal-os:jobs:v1";
 export const OFFERS_KEY = "personal-os:offers:v1";
-const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }] as const;
+export const LAUNCHES_KEY = "personal-os:launches:v1";
+const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
@@ -54,7 +56,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "launches", "settings"] as const;
 
 interface Actions {
   hydrate: () => Promise<void>;
@@ -187,6 +189,13 @@ interface Actions {
   convertOffer: (id: ID) => Job | undefined;
   deleteOffer: (id: ID) => void;
   restoreOffer: (offer: Offer) => void;
+
+  addLaunch: (input: { title: string; client: string; jobId?: string }) => LaunchRun | undefined;
+  assessLaunch: (id: ID, checkId: ID, input: LaunchAssessment) => void;
+  launchExceptionTask: (id: ID, checkId: ID) => Task | undefined;
+  handOverLaunch: (id: ID) => void;
+  deleteLaunch: (id: ID) => void;
+  restoreLaunch: (run: LaunchRun) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -581,6 +590,39 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   deleteOffer: (id) => set_((s) => ({ offers: s.offers.filter((q) => q.id !== id) })),
   restoreOffer: (offer) => { if (validOffer(offer)) set_((s) => ({ offers: s.offers.some((q) => q.id === offer.id) ? s.offers : [...s.offers, offer] })); },
+  addLaunch: (input) => {
+    const state = get_();
+    if (state.launches.length >= MAX_LAUNCHES || (input.jobId && !state.jobs.some((j) => j.id === input.jobId))) return;
+    const now = new Date().toISOString();
+    const cs = state.settings.locale === "cs";
+    const run: LaunchRun = { id: uid(), title: input.title.trim(), client: input.client.trim(),
+      ...(input.jobId ? { jobId: input.jobId } : {}),
+      template: { id: "website-launch", version: LAUNCH_TEMPLATE_VERSION, title: cs ? "Spuštění webu" : "Website launch" },
+      checks: websiteLaunchChecks(state.settings.locale), createdAt: now, updatedAt: now };
+    if (!validLaunch(run)) return;
+    set_((s) => ({ launches: [...s.launches, run] }));
+    return run;
+  },
+  assessLaunch: (id, checkId, input) => set_((s) => ({ launches: s.launches.map((run) => run.id === id ? assessLaunch(run, checkId, input, new Date().toISOString()) : run) })),
+  launchExceptionTask: (id, checkId) => {
+    const state = get_();
+    const run = state.launches.find((r) => r.id === id);
+    const check = run?.checks.find((c) => c.id === checkId);
+    if (!run || run.handedOverAt || !check || (check.result !== "failed" && check.result !== "waived")) return;
+    const existing = state.tasks.find((t) => t.id === check.taskId);
+    if (existing) return existing;
+    const task = createTask(state.tasks, { title: `${run.title}: ${check.title}`,
+      note: [run.client, check.instruction, check.note, check.exceptionReason, check.evidenceUrl, `/launches?run=${encodeURIComponent(id)}`].filter(Boolean).join("\n\n"), priority: check.result === "failed" ? 3 : 2 });
+    set_((s) => ({ tasks: [...s.tasks, task], launches: s.launches.map((r) => r.id === id ? { ...r, updatedAt: new Date().toISOString(), checks: r.checks.map((c) => c.id === checkId ? { ...c, taskId: task.id } : c) } : r) }));
+    return task;
+  },
+  handOverLaunch: (id) => set_((s) => ({ launches: s.launches.map((r) => {
+    if (r.id !== id || r.handedOverAt || !validLaunch(r) || launchBlockers(r).length) return r;
+    const now = new Date().toISOString();
+    return { ...r, handedOverAt: now, updatedAt: now };
+  }) })),
+  deleteLaunch: (id) => set_((s) => ({ launches: s.launches.filter((r) => r.id !== id) })),
+  restoreLaunch: (run) => { if (validLaunch(run)) set_((s) => ({ launches: s.launches.some((r) => r.id === run.id) || s.launches.length >= MAX_LAUNCHES ? s.launches : [...s.launches, run] })); },
   deleteDoc: (id) => set_((s) => ({ documents: s.documents.filter((d) => d.id !== id) })),
   restoreDoc: (doc) => set_((s) => ({ documents: [...s.documents.filter((d) => d.id !== doc.id), doc] })),
   deleteTouch: (id, touchId) => set_((s) => ({ people: s.people.map((c) => (c.id === id ? { ...c, touches: c.touches.filter((t) => t.id !== touchId), updatedAt: new Date().toISOString() } : c)) })),
@@ -728,7 +770,7 @@ function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Of
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], launches: data.launches ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {
@@ -749,6 +791,7 @@ async function writeWorkspace(data: AppData) {
       if (stampOf(stored) !== base || (stored !== undefined && !isAppData(stored))) throw new WorkspaceConflict();
       objectStore.put(data.jobs, JOBS_KEY);
       objectStore.put(data.offers, OFFERS_KEY);
+      objectStore.put(data.launches, LAUNCHES_KEY);
       return { ...data, stamp };
     }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;
