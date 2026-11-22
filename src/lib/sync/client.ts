@@ -6,6 +6,7 @@ import { create } from "zustand";
 import { downloadDeviceBackup } from "../backup-device";
 import { catchUpWithStorage, DB_KEY, saveWorkspace, useStore } from "../store";
 import { uid } from "../utils";
+import { stopPush } from "../web-push/device";
 import { capture, emptyState, pendingCount, releaseDeletes, resolve, syncOnce, type Changes, type Resolution } from "./engine";
 import { pauseExtra, setExtraSession, startExtraSync } from "./extra-client";
 import { applyRecords, recordsOf, sameData, type SyncedData } from "./records";
@@ -302,6 +303,7 @@ export function confirmDeletes(confirm: boolean): Promise<void> {
 export async function signOut(): Promise<void> {
   await pauseExtra();
   setExtraSession(undefined);
+  await stopPush().catch(() => {});
   await exclusive(async () => {
     await del(SYNC_KEY);
   });

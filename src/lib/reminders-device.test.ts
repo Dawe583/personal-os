@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_REMINDERS } from "./reminders";
 import { checkDailyReminder, refreshReminders, REMINDERS_KEY, reminderBody, saveReminderPreferences, showReminder, useReminders } from "./reminders-device";
+import * as push from "./web-push/device";
 
 const { workspace } = vi.hoisted(() => ({ workspace: {
   hydrated: true,
@@ -117,6 +118,50 @@ describe("device reminders", () => {
       expect(JSON.parse(storage.get(REMINDERS_KEY)!)).toMatchObject({ lastNotified: "2026-02-02", notifiedTasks: ["m@2026-02-02T09:30"] });
     } finally {
       workspace.tasks.pop();
+    }
+  });
+
+  it("leaves timed tasks on-device while the push pilot owns daily delivery", async () => {
+    const ownsDaily = vi.spyOn(push, "pushOwnsDaily").mockResolvedValue(true);
+    saveReminderPreferences({ enabled: true });
+    workspace.tasks.push({ id: "m", title: "Meeting", status: "todo", due: "2026-02-02", order: 1, time: "09:30" } as never);
+    try {
+      await checkDailyReminder();
+      expect(showNotification).toHaveBeenCalledExactlyOnceWith("Reminders", expect.objectContaining({
+        tag: "personal-os-task:m@2026-02-02T09:30",
+      }));
+      expect(JSON.parse(storage.get(REMINDERS_KEY)!)).not.toHaveProperty("lastNotified");
+      ownsDaily.mockResolvedValue(false);
+      await checkDailyReminder();
+      expect(showNotification).toHaveBeenLastCalledWith("Reminders", expect.objectContaining({ tag: "personal-os-daily" }));
+    } finally {
+      workspace.tasks.pop();
+      ownsDaily.mockRestore();
+    }
+  });
+
+  it("does not repeat a daily push on the day the user opts out", async () => {
+    saveReminderPreferences({ enabled: true });
+    const match = vi.fn(async () => new Response(String(Date.now())));
+    vi.stubGlobal("caches", { match });
+    await checkDailyReminder();
+    expect(match).toHaveBeenCalledWith("/daily-push-receipt", { cacheName: "pos-reminder-receipts" });
+    expect(showNotification).not.toHaveBeenCalled();
+  });
+
+  it("does not restore old preferences if the user saves during a push lookup", async () => {
+    saveReminderPreferences({ enabled: true });
+    const ownsDaily = vi.spyOn(push, "pushOwnsDaily").mockImplementation(async () => {
+      saveReminderPreferences({ enabled: false, time: "18:00" });
+      return false;
+    });
+    try {
+      await checkDailyReminder();
+      refreshReminders();
+      expect(useReminders.getState()).toMatchObject({ enabled: false, time: "18:00" });
+      expect(showNotification).not.toHaveBeenCalled();
+    } finally {
+      ownsDaily.mockRestore();
     }
   });
 });

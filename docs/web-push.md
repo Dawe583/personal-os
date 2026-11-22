@@ -1,0 +1,16 @@
+# Closed-app reminders pilot
+
+The pilot is off without explicit environment configuration and opt-in on each installation. It sends a generic daily check-in, even if the workspace has nothing due. It does not read or start workspace sync. The server stores only the browser subscription, its authenticated owner, a wall-clock time and time zone, and scheduling bookkeeping. It does not receive account email as a reminder field, language, task identifiers, titles or other workspace data. The browser push service sees delivery metadata; the payload is encrypted and contains only a message type.
+
+## Provision after approval
+
+1. Use an approved Supabase project. Apply the new migration through the normal release process. Get the single pilot account's Supabase user ID from Authentication → Users. Use separate project credentials and VAPID keys in test and production.
+2. Generate a VAPID pair with the installed `web-push` CLI. Configure the existing public Supabase URL and publishable key, plus the values in `.env.example`. Put the private key, the Supabase server secret with service-role access and a random scheduler secret in the hosting secret store. Never send them to a browser or put them in git.
+3. Configure a one-minute [Supabase Cron](https://supabase.com/docs/guides/cron) job using [`pg_net` and Vault](https://supabase.com/docs/guides/functions/schedule-functions). POST to the app's `/api/web-push/dispatch` with `Authorization: Bearer <WEB_PUSH_CRON_SECRET>`, reading that credential from Vault. Do not paste credentials directly into cron SQL. Vercel Hobby cron doesn't offer the required cadence.
+4. Opt in as the pilot user on a supported HTTPS installation. Allow the first daily slot on the next local day; this avoids the same-day overlap with existing local reminders. Confirm reception with the app open and fully closed; test at least one Home Screen installation on a physical iPhone (iOS 16.4+) and one Chromium or Firefox device. Unsupported push-service endpoints are rejected, not forwarded. Provider acceptance is not a device delivery receipt; OS restrictions and connectivity can prevent display.
+
+A cron run returns counts only. Concurrent runs claim each due slot once, even if a process crashes after claiming; a missed or failed slot is not replayed. Push messages expire 15 minutes after the scheduled time, and 404/410 responses delete registrations. A schedule expires 30 days after its last explicit save. Edits take effect the next local day and keep today's unclaimed slot. Opt-out and sign-out attempt server removal and browser unsubscription; until confirmed, a previously queued message may still arrive. Remove orphaned installations by deleting their rows via approved server administration. For rollback, stop cron, then delete its retained subscription rows; deleting rows does not retract already sent messages. Local reminders still work without the pilot.
+
+## Local checks
+
+Run the regular app checks. The SQL assertions in `supabase/tests/web_push.sql` can be run with `psql -v ON_ERROR_STOP=1 -f supabase/tests/web_push.sql` against a local Supabase database after the migration. No production credentials or live push delivery are needed for these tests.

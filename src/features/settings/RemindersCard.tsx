@@ -6,6 +6,8 @@ import { Button, Card, CardHeader, Input } from "@/components/ui/primitives";
 import { useT } from "@/lib/i18n";
 import { remindersSupported, saveReminderPreferences, showReminder, useReminders } from "@/lib/reminders-device";
 import { useStore } from "@/lib/store";
+import { pushConfigured } from "@/lib/web-push/device";
+import { WebPushSettings } from "./WebPushSettings";
 
 export function RemindersCard() {
   const t = useT();
@@ -60,6 +62,7 @@ export function RemindersCard() {
         <Button disabled={pending || permission !== "granted"} onClick={() => void test()}>{t("reminders.test")}</Button>
       </div>
       {permission !== "granted" && <p role="status" className="mt-3 text-[13px] text-fg-muted">{t(permission === "unsupported" ? "reminders.unsupported" : permission === "denied" ? "reminders.denied" : "reminders.permission")}</p>}
+      {pushConfigured && <WebPushSettings onPermissionChange={setPermission} />}
     </Card>
   );
 }
