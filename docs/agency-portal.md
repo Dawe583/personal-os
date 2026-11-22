@@ -1,0 +1,15 @@
+# Agency Client Portal
+
+The portal is a separate, online-only surface. Use a dedicated Supabase project for it; do not reuse the Personal OS sync project. Client accounts have read-only access, not access to administration, uploads, or other clients.
+
+## Provision a client
+
+1. Apply the repository's `*_agency_portal.sql` migration to the portal project. Keep its `agency-portal` Storage bucket private.
+2. Create or invite an account under Supabase Authentication → Users. Disable public sign-ups for the dedicated project. Set up email delivery and put `{{ .Token }}` in the Magic Link email template so invited users can enter the code in the portal.
+3. As a trusted database operator, insert a `portal_clients` row and grant the Auth user's UUID access with `insert into portal_memberships (user_id, client_id) values (..., ...)`. Use a lowercase slug, a client name, a project title, and an optional hex brand color. Add rows to `portal_deliverables` for that client's milestones and set their project status and summary on `portal_clients`.
+4. For a file, generate its UUID, upload the file to the private bucket at `<client UUID>/<file UUID>` with cache control set to zero, then add a `portal_files` row with that UUID, the client UUID, and the display filename. The object key is generated from those IDs. An object without matching metadata is not readable by clients.
+5. To revoke a client's access, delete its membership row. The policy applies to the next query or authenticated file request; it cannot revoke copies already downloaded. Keep the operator credential out of the app.
+
+## Verify isolation
+
+On an empty local Supabase project with the migration applied, run `psql -v ON_ERROR_STOP=1 "$PORTAL_TEST_DB_URL" -f scripts/test-agency-portal.sql`. It tests both clients, a signed-in user without membership, guest access, and protection against broad permissive Storage policies. Fixtures roll back.
