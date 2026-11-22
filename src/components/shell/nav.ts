@@ -21,6 +21,7 @@ export const NAV: NavItem[] = [
   { href: "/people", label: "nav.people", icon: UsersThree, tone: "rose" },
   { href: "/documents", label: "nav.documents", icon: CalendarClock, tone: "blue" },
   { href: "/invoices", label: "nav.invoices", icon: ReceiptText, tone: "green" },
+  { href: "/cashflow", label: "nav.cashflow", icon: ChartLineUp, tone: "green" },
   { href: "/offers", label: "nav.offers", icon: Tray, tone: "amber" },
   { href: "/jobs", label: "nav.jobs", icon: Stack, tone: "amber" },
   { href: "/launches", label: "nav.launches", icon: Rocket, tone: "violet" },

@@ -434,6 +434,19 @@ export interface Offer {
   updatedAt: string;
 }
 
+/** One local cashflow plan per currency; scenarios never alter source records. */
+export interface CashflowPlan {
+  id: string;
+  currency: string;
+  balanceMinor: number;
+  reserveMinor: number;
+  asOf: DayKey;
+  months: 3 | 6 | 12;
+  excludedJobIds: ID[];
+  includedOfferIds: ID[];
+  updatedAt: string;
+}
+
 export interface AppData {
   projects: Project[];
   tasks: Task[];
@@ -450,6 +463,7 @@ export interface AppData {
   invoices: Invoice[];
   jobs: Job[];
   offers: Offer[];
+  cashflow: CashflowPlan[];
   launches: LaunchRun[];
   settings: Settings;
 }

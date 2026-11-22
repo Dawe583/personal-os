@@ -33,6 +33,7 @@ import { WeeklyAgenda } from "./WeeklyAgenda";
 import { jobBudget } from "@/lib/jobs";
 import { needsFollowUp } from "@/features/offers/followUp";
 import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
+import { ReserveWarning } from "@/features/cashflow/ReserveWarning";
 
 function greetingKey(hour: number) {
   return hour < 5 ? "today.greeting.night" : hour < 11 ? "today.greeting.morning" : hour < 18 ? "today.greeting.afternoon" : "today.greeting.evening";
@@ -117,6 +118,7 @@ export function TodayView() {
     >
       {followUp && <Link href={`/offers?offer=${encodeURIComponent(followUp.id)}`} onNavigate={(e) => { if (navigateOffline(`/offers?offer=${encodeURIComponent(followUp.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("offers.todayFollowUp", { title: followUp.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {riskJob && <Link href={`/jobs?job=${encodeURIComponent(riskJob.id)}`} onNavigate={(e) => { if (navigateOffline(`/jobs?job=${encodeURIComponent(riskJob.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("jobs.todayRisk", { title: riskJob.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-danger" /></Link>}
+      <ReserveWarning today={today} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-72 lg:p-7">
           <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />
