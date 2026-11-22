@@ -6,6 +6,15 @@ import { createBackup, parseBackup, summarizeBackup } from "./backup";
 const job = () => seedData("en").jobs[0];
 
 describe("job budget", () => {
+  it("uses only booked labor after completion and restores the estimate on reopen", () => {
+    const j = job();
+    const before = jobBudget(j);
+    const completed = jobBudget({ ...j, status: "completed" });
+    expect(completed.forecastMinutes).toBe(before.actualMinutes);
+    expect(completed.forecastCostMinor).toBe(j.work.reduce((sum, w) => sum + Math.round(w.minutes * w.costRateMinor! / 60), 0) + j.directCostMinor);
+    expect(jobBudget({ ...j, status: "active" })).toEqual(before);
+    expect(jobBudget({ ...j, status: "completed", work: [{ id: "missing-rate", date: "2026-11-02", minutes: 60, note: "Unknown" }] }).forecastCostMinor).toBeUndefined();
+  });
   it("forecasts the research example without counting unapproved work as revenue", () => {
     const j = job();
     expect(validJob(j)).toBe(true);

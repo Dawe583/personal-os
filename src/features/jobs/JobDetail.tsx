@@ -62,7 +62,7 @@ function Budget({ job }: { job: Job }) {
         <dl className="mt-4 grid grid-cols-2 gap-4 text-sm"><div><dt className="text-xs text-fg-muted">{t("jobs.baselineRate")}</dt><dd className="tabular mt-1">{money(job.baselineCostRateMinor, job.currency)}</dd></div><div><dt className="text-xs text-fg-muted">{t("jobs.baselineDirect")}</dt><dd className="tabular mt-1">{money(job.baselineDirectCostMinor, job.currency)}</dd></div></dl>
         <p className="mt-5 text-xs leading-relaxed text-fg-subtle">{t("jobs.baselineHint")}</p>
       </Card>
-      <Card><ForecastForm key={`${job.id}:${job.estimateUpdatedAt ?? ""}:${job.costRateMinor}:${job.directCostMinor}`} job={job} />{job.estimateUpdatedAt && <p className="mt-3 text-xs text-fg-subtle">{t("jobs.estimateUpdated", { date: new Date(job.estimateUpdatedAt).toLocaleString(locale) })}</p>}</Card>
+      <Card><ForecastForm key={`${job.id}:${job.estimateUpdatedAt ?? ""}:${job.costRateMinor}:${job.directCostMinor}`} job={job} />{job.status === "completed" && <p className="mt-3 text-xs text-fg-muted">{t("jobs.completedHint")}</p>}{job.estimateUpdatedAt && <p className="mt-3 text-xs text-fg-subtle">{t("jobs.estimateUpdated", { date: new Date(job.estimateUpdatedAt).toLocaleString(locale) })}</p>}</Card>
     </div>
   </>;
 }

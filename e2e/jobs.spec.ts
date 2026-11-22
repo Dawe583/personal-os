@@ -81,6 +81,10 @@ test("forecasts fixed-price margin, records only evidenced approvals and exports
   await expect(page.getByLabel("Estimated remaining minutes", { exact: true })).toHaveValue("60");
   await other.close();
   await page.getByRole("button", { name: "Mark completed" }).click();
+  await expect(page.getByTestId("job-metrics")).toContainText("42 h");
+  await page.getByRole("button", { name: "Reopen job" }).click();
+  await expect(page.getByTestId("job-metrics")).toContainText("43 h");
+  await page.getByRole("button", { name: "Mark completed" }).click();
   await page.getByRole("link", { name: "All jobs", exact: true }).click();
   await expect(page.getByTestId("jobs-list")).not.toContainText("Website delivery");
   await tab(page, "Completed");
@@ -112,6 +116,65 @@ test("maps work CSV with duplicate protection and preserves stored rates", async
   expect(await readFile((await file.path())!, "utf8")).toContain("2026-11-01,60,Design,650,CZK");
 });
 
+test("validates CSV quoting and dialect before booking work", async ({ page }) => {
+  await empty(page);
+  await create(page);
+  await tab(page, "Work log");
+  await page.getByText("Import work CSV", { exact: true }).click();
+  const csv = page.getByRole("textbox", { name: "CSV contents", exact: true });
+  await csv.fill('date,minutes,note\n2026-11-02,60,"Unclosed\n2026-11-03,120,Later');
+  await expect(page.getByRole("alert").filter({ hasText: "unclosed CSV quote" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import previewed entries" })).toHaveCount(0);
+  await csv.fill("date;minutes;note\n2026-11-02;60;-One, two, three, four, five");
+  await expect(page.getByRole("status").filter({ hasText: "1 ready" })).toBeVisible();
+  await page.getByRole("button", { name: "Import previewed entries" }).click();
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Internal work CSV" }).click();
+  const file = await downloaded;
+  await csv.fill(await readFile((await file.path())!, "utf8"));
+  await expect(page.getByRole("status").filter({ hasText: "0 ready" })).toContainText("1 duplicates");
+  await expect(page.getByRole("button", { name: "Import previewed entries" })).toBeDisabled();
+});
+
+test("preserves jobs when an older cached client rewrites only known workspace fields", async ({ page }) => {
+  await empty(page);
+  await create(page, "Version-safe job");
+  await expect.poll(() => page.evaluate(() => new Promise<boolean>((resolve) => {
+    const open = indexedDB.open("keyval-store");
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction("keyval", "readonly");
+      const read = tx.objectStore("keyval").get("personal-os:jobs:v1");
+      read.onsuccess = () => resolve(Array.isArray(read.result) && read.result.length === 1);
+      tx.oncomplete = () => db.close();
+    };
+  }))).toBe(true);
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open("keyval-store");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction("keyval", "readwrite");
+      const store = tx.objectStore("keyval");
+      const read = store.get("personal-os:v1");
+      read.onsuccess = () => {
+        const workspace = read.result;
+        delete workspace.jobs;
+        workspace.stamp = "simulated-older-tab-save";
+        store.put(workspace, "personal-os:v1");
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  }));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Version-safe job", exact: true })).toBeVisible();
+  await page.getByLabel("Estimated remaining minutes", { exact: true }).fill("60");
+  await page.getByRole("button", { name: "Save forecast" }).click();
+  await page.reload();
+  await expect(page.getByLabel("Estimated remaining minutes", { exact: true })).toHaveValue("60");
+});
+
 test("creates and reloads a brand-new job offline and fits a phone", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await empty(page);
@@ -128,4 +191,10 @@ test("creates and reloads a brand-new job offline and fits a phone", async ({ pa
     await tab(page, name);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+  await page.getByRole("button", { name: "Delete job", exact: true }).click();
+  await expect(page.getByTestId("jobs-list")).not.toContainText("Offline job");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Offline job", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Estimated remaining minutes", { exact: true })).toHaveValue("60");
 });

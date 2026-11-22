@@ -54,12 +54,14 @@ export function jobBudget(job: Job) {
   const priceMinor = job.baselinePriceMinor + approved.reduce((sum, c) => sum + c.priceMinor, 0);
   const plannedMinutes = job.baselineMinutes + approved.reduce((sum, c) => sum + c.minutes, 0);
   const actualMinutes = job.work.reduce((sum, w) => sum + w.minutes, 0);
-  const forecastMinutes = job.remainingMinutes === undefined ? undefined : actualMinutes + job.remainingMinutes;
+  // Completion closes remaining work; retain its last estimate for a later reopen.
+  const remainingMinutes = job.status === "completed" ? 0 : job.remainingMinutes;
+  const forecastMinutes = remainingMinutes === undefined ? undefined : actualMinutes + remainingMinutes;
   const bookedCost = job.work.some((w) => w.costRateMinor === undefined) ? undefined
     : job.work.reduce((sum, w) => sum + Math.round(w.minutes * w.costRateMinor! / 60), 0);
-  const forecastCostMinor = bookedCost === undefined || job.remainingMinutes === undefined
-    || (job.remainingMinutes > 0 && job.costRateMinor === undefined) ? undefined
-    : bookedCost + Math.round(job.remainingMinutes * (job.costRateMinor ?? 0) / 60) + job.directCostMinor;
+  const forecastCostMinor = bookedCost === undefined || remainingMinutes === undefined
+    || (remainingMinutes > 0 && job.costRateMinor === undefined) ? undefined
+    : bookedCost + Math.round(remainingMinutes * (job.costRateMinor ?? 0) / 60) + job.directCostMinor;
   const marginMinor = forecastCostMinor === undefined ? undefined : priceMinor - forecastCostMinor;
   const marginPercent = marginMinor === undefined || priceMinor === 0 ? undefined : marginMinor / priceMinor * 100;
   const overMinutes = forecastMinutes === undefined ? undefined : Math.max(0, forecastMinutes - plannedMinutes);
