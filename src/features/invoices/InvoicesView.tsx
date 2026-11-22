@@ -296,9 +296,9 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
                 <Table.Row key={inv.id} id={inv.id} textValue={`${inv.client} ${inv.number}`} aria-current={selected === inv.id ? "true" : undefined} className="cursor-pointer">
                   <Table.Cell>
                     <span className="block truncate text-[13px] font-semibold" title={inv.client}>{inv.client}</span>
-                    <span className="tabular mt-0.5 block text-[10px] text-fg-subtle">{inv.number}</span>
+                    <span className="tabular mt-0.5 block truncate text-[10px] text-fg-subtle" title={inv.number}>{inv.number}</span>
                     <span className="mt-1 block"><StatusPill status={status} /></span>
-                    <span className="mt-1 hidden text-[10px] text-fg-subtle sm:block">{dueLabel(inv, today)}</span>
+                    <span className="mt-1 block text-[10px] text-fg-subtle">{dueLabel(inv, today)}</span>
                   </Table.Cell>
                   <Table.Cell className="tabular wrap-anywhere text-right text-xs font-semibold sm:text-sm">{money(inv.amount, inv.currency, inv.amount % 1 ? 2 : 0)}</Table.Cell>
                   <Table.Cell>

@@ -145,6 +145,15 @@ for (const width of [320, 390]) {
     await page.goto("/invoices");
     const list = page.getByTestId("inv-list");
     await expect(list.getByRole("grid")).toBeVisible();
+    const detail = page.getByTestId("inv-detail");
+    const longNumber = `INV-${"9".repeat(46)}`;
+    await detail.getByLabel("Číslo", { exact: true }).fill(longNumber);
+    await detail.getByLabel("Za co").focus();
+    const currentRow = list.getByRole("row").filter({ hasText: longNumber });
+    const number = currentRow.getByText(longNumber, { exact: true });
+    await expect(number).toHaveCSS("text-overflow", "ellipsis");
+    await expect(number).toHaveCSS("overflow-x", "hidden");
+    await expect(currentRow.getByText(/\d+ dní po splatnosti/)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const filters = list.getByRole("radiogroup");
     const labels = filters.locator(".label");
