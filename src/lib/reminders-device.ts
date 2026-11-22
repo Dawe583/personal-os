@@ -49,6 +49,7 @@ export function reminderBody(content: ReminderContent, locale: Locale): string {
   if (content.habitCount) parts.push(translate(locale, "reminders.habits", { count: content.habitCount, titles: content.habitTitles.join(", ") }));
   if (content.renewalCount) parts.push(translate(locale, "reminders.renewals", { count: content.renewalCount, titles: content.renewalTitles.join(", ") }));
   if (content.birthdayCount) parts.push(translate(locale, "reminders.birthdays", { count: content.birthdayCount, titles: content.birthdayTitles.join(", ") }));
+  if (content.docCount) parts.push(translate(locale, "reminders.documents", { count: content.docCount, titles: content.docTitles.join(", ") }));
   if (content.reachOutCount) parts.push(translate(locale, "reminders.reachOut", { count: content.reachOutCount, titles: content.reachOutTitles.join(", ") }));
   return parts.join("\n");
 }
@@ -76,7 +77,7 @@ export async function checkDailyReminder(): Promise<void> {
     const now = new Date();
     const today = dayKey(now);
     const prefs = readPreferences();
-    const content = reminderContent(workspace.tasks, workspace.habits, today, workspace.budget.subscriptions, workspace.people);
+    const content = reminderContent(workspace.tasks, workspace.habits, today, workspace.budget.subscriptions, workspace.people, workspace.documents);
     const daily = isDailyReminderDue(prefs, today, now, content);
     const timed = dueTaskReminders(prefs, workspace.tasks, today, now);
     if (!daily && timed.length === 0) return;
