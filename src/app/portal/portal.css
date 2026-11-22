@@ -88,6 +88,9 @@
 .portal-row h3 { margin: 0; font-size: .98rem; }
 .portal-row p, .portal-empty { color: #46566d; font-size: .9rem; line-height: 1.5; }
 .portal-row p { margin: .45rem 0; white-space: pre-wrap; }
+.portal-reports { margin-top: 1rem; }
+.portal-reports summary { cursor: pointer; font-weight: 650; }
+.portal-row .portal-report-body { margin-top: .85rem; max-width: 45rem; }
 .portal-date { margin-top: .45rem; color: #46566d; font-size: .82rem; gap: .3rem; }
 .portal-file { display: flex; align-items: center; justify-content: space-between; gap: .65rem; font-size: .94rem; }
 .portal-icon-button { flex: none; display: grid; place-items: center; width: 2.65rem; padding: 0; }

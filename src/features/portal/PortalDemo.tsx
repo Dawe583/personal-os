@@ -15,6 +15,12 @@ const demo: PortalDashboardData = {
     { id: "launch", title: "Launch checklist", description: "Accessibility, analytics, and final sign-off.", status: "planned", due_on: "2026-12-02" },
   ],
   files: [{ id: "brief", filename: "Sample project brief.txt", object_key: "sample" }],
+  reports: [
+    { id: "week-16", week_of: "2026-11-16", title: "Homepage build is underway",
+      body: "Completed: Approved the homepage layouts and handed off the project brief.\n\nIn progress: Building the responsive homepage.\n\nNext: Check keyboard navigation and mobile layouts before launch." },
+    { id: "week-09", week_of: "2026-11-09", title: "Scope and launch goals agreed",
+      body: "Completed: Finalized project scope and launch goals.\n\nNext: Share the first homepage layouts for review." },
+  ],
 };
 
 export function PortalDemo() {

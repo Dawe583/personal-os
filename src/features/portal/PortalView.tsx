@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowDownToLine, ArrowRight, CalendarDays, FileText, Layers3 } from "lucide-react";
-import type { PortalDashboardData, PortalFile } from "./data";
+import { ArrowDownToLine, ArrowRight, CalendarDays, FileText, Layers3, NotebookText } from "lucide-react";
+import type { PortalDashboardData, PortalFile, PortalReport } from "./data";
 
 export function PortalLayout({ children, actions, identity = "Agency Client Portal", color, demo }: {
   children: ReactNode; actions?: ReactNode; identity?: string; color?: string; demo?: boolean;
@@ -35,8 +35,25 @@ export function DemoLink() {
 const statusLabels = { on_track: "On track", needs_attention: "Needs attention", complete: "Complete", planned: "Planned", in_progress: "In progress", delivered: "Delivered" };
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 
+function PortalReports({ reports }: { reports: PortalReport[] | null }) {
+  return <section className="portal-card portal-reports" aria-labelledby="portal-weekly-reports">
+    <div className="portal-section-title"><NotebookText size={20} aria-hidden /><h2 id="portal-weekly-reports">Weekly reports</h2></div>
+    {reports === null ? <p className="portal-empty">Weekly reports are unavailable.</p>
+      : reports.length === 0 ? <p className="portal-empty">No weekly reports have been published yet.</p>
+      : <ul className="portal-list">
+        {reports.map((report, index) => <li key={report.id} className="portal-row">
+          <details open={index === 0}>
+            <summary>{report.title}</summary>
+            <span className="portal-date"><CalendarDays size={14} aria-hidden /> Week of <time dateTime={report.week_of}>{dateFormat.format(new Date(report.week_of + "T00:00:00Z"))}</time></span>
+            <p className="portal-report-body">{report.body}</p>
+          </details>
+        </li>)}
+      </ul>}
+  </section>;
+}
+
 export function PortalDashboard({ data, download }: { data: PortalDashboardData; download: (file: PortalFile, signal: AbortSignal) => Promise<Blob> }) {
-  const { client, deliverables, files } = data;
+  const { client, deliverables, files, reports } = data;
   const [downloading, setDownloading] = useState<string>();
   const [downloadError, setDownloadError] = useState<string>();
   const active = useRef<AbortController | null>(null);
@@ -97,5 +114,6 @@ export function PortalDashboard({ data, download }: { data: PortalDashboardData;
         {downloadError && <p className="portal-error" role="alert">Could not download {downloadError}. Try again.</p>}
       </section>
     </div>
+    <PortalReports reports={reports} />
   </>;
 }
