@@ -2,7 +2,8 @@ import { isClockTime, isScheduled } from "./dates";
 import { RENEWAL_NOTICE_DAYS, upcomingCharges } from "@/features/subscriptions/subscriptions";
 import { dueToReachOut, upcomingBirthdays } from "./people";
 import { needsAttention } from "./documents";
-import type { Doc, Contact, DayKey, Habit, Subscription, Task } from "./types";
+import { overdueInvoices } from "./invoices";
+import type { Invoice, Doc, Contact, DayKey, Habit, Subscription, Task } from "./types";
 
 export interface ReminderPreferences {
   enabled: boolean;
@@ -15,7 +16,7 @@ export interface ReminderPreferences {
 export const DEFAULT_REMINDERS: ReminderPreferences = { enabled: false, time: "09:00" };
 export const validReminderTime = (time: string): boolean => isClockTime(time);
 
-export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, subscriptions: Subscription[] = [], people: Contact[] = [], documents: Doc[] = []) {
+export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, subscriptions: Subscription[] = [], people: Contact[] = [], documents: Doc[] = [], invoices: Invoice[] = []) {
   const due = tasks.filter((task) => task.status !== "done" && task.due && task.due <= today)
     .sort((a, b) => a.due!.localeCompare(b.due!) || a.order - b.order);
   const renewals = upcomingCharges(subscriptions, today, RENEWAL_NOTICE_DAYS);
@@ -23,6 +24,7 @@ export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, s
   const reachOut = dueToReachOut(people, today);
   const birthdays = upcomingBirthdays(people, today, 0);
   const docs = needsAttention(documents, today);
+  const unpaid = overdueInvoices(invoices, today);
   return {
     taskCount: due.length,
     taskTitles: due.slice(0, 3).map((task) => task.title),
@@ -36,6 +38,8 @@ export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, s
     birthdayTitles: birthdays.slice(0, 3).map(({ contact }) => contact.name),
     docCount: docs.length,
     docTitles: docs.slice(0, 3).map((d) => d.title),
+    invoiceCount: unpaid.length,
+    invoiceTitles: unpaid.slice(0, 3).map(({ invoice }) => `${invoice.number} ${invoice.client}`),
   };
 }
 
@@ -64,5 +68,5 @@ export type ReminderContent = ReturnType<typeof reminderContent>;
 export function isDailyReminderDue(prefs: ReminderPreferences, today: DayKey, now: Date, content: ReminderContent): boolean {
   if (!prefs.enabled || prefs.lastNotified === today || !validReminderTime(prefs.time) || !Number.isFinite(now.getTime())) return false;
   const [hour, minute] = prefs.time.split(":").map(Number);
-  return now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute && content.taskCount + content.habitCount + content.renewalCount + content.reachOutCount + content.birthdayCount + content.docCount > 0;
+  return now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute && content.taskCount + content.habitCount + content.renewalCount + content.reachOutCount + content.birthdayCount + content.docCount + content.invoiceCount > 0;
 }
