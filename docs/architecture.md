@@ -1,13 +1,13 @@
 # Architecture
 
-Personal OS is a Next.js App Router application that behaves like a local-first single-page app. Every route is a static shell; all user data is read and written in the browser.
+Personal OS is a Next.js App Router application that behaves like a local-first single-page app. Page routes prerender a static shell; workspace reads and writes happen in the browser. Market data, opt-in Cloud chat, optional account sync and Oh My Pi collaboration use the network.
 
 ```
 src/
-  app/                    routes, layout, /api/assistant
+  app/                    routes, layout, /api/assistant and /api/market
   components/shell/       sidebar, dock, page frame, command palette, quick capture
   components/ui/          design-system primitives
-  features/<module>/      one folder per module (today, tasks, notes, habits, assistant, finance, settings)
+  features/<module>/      module UI, local state and domain helpers
   lib/
     types.ts              data model
     domain.ts             pure state transitions and queries (tested)
@@ -21,13 +21,13 @@ public/                   service worker, web app manifest, icons
 
 ## Data
 
-- One Zustand store holds projects, tasks, notes, habits, goals, chat and settings.
+- One Zustand workspace store holds projects, tasks, notes, habits, goals, local assistant chat, Budget (including subscriptions), Journal, Health, Learning, People and settings. Finance and Focus use separate device stores.
 - Every change is written to IndexedDB (`idb-keyval`, key `personal-os:v1`), debounced by 250 ms and flushed when the tab is hidden. Reads never touch the network.
 - Days are stored as local `YYYY-MM-DD` keys, so a habit ticked at 23:30 stays on that day in any time zone.
 - Business rules live in `lib/domain.ts` and `lib/dates.ts` as pure functions. The store and the assistant both call them, and the unit tests cover them directly.
 - A change still waiting for the debounce when the page closes or reloads is also written synchronously to `localStorage` (`personal-os:v1:journal`) and recovered on the next load, unless another tab has saved since.
-- Several open tabs stay consistent: a tab saves at once when it loses focus and announces the save on a `BroadcastChannel`; the other tabs reload the saved copy before they can edit a stale one. This is last-write-wins on the whole workspace, not a merge, which is enough for one person switching tabs on one device; across devices the sync layer below merges per record.
-- Backups are a single JSON file (Settings → Backup); imports are validated before they replace anything.
+- A tab flushes pending writes on blur and announces saves on a `BroadcastChannel`. Other tabs without pending edits reload the saved workspace. The IndexedDB transaction checks the prior workspace stamp and refuses stale writes rather than merging or overwriting them; optional account sync below merges per record.
+- Settings → Backup exports one versioned JSON file, optionally protected by a password. It includes the workspace, Finance holdings, price alerts, custom tickers and Today pins, and completed Focus history. Imports are validated before replacing data.
 
 ## Subtasks and repeating tasks
 
@@ -48,9 +48,9 @@ public/                   service worker, web app manifest, icons
 ## Focus timer and calendar
 
 - `lib/focus.ts` holds the timer rules as pure functions (25 / 5 / 15 minute presets, start, pause, reset, finishing a session, the long break after every fourth one). The clock counts down from a stored deadline, so it stays right across reloads and sleeping tabs.
-- `features/focus/state.ts` keeps the timer, the linked task and the per-day session count in `localStorage` (`personal-os:focus:v1`), apart from the workspace: it is device state and is not part of a backup. Open tabs follow each other through the `storage` event, so a session is counted once.
+- `features/focus/state.ts` keeps the timer, linked task and session history in `localStorage` (`personal-os:focus:v1`). Backups include completed sessions but not the running timer. Open tabs follow each other through the `storage` event, so a session is counted once.
 - `FocusCard` is the control on Today; `FocusPill` floats over the other routes while a session runs or is paused, and also drives the tick and the completion toast.
-- `lib/calendar.ts` builds the month grid for the Tasks calendar (whole weeks from `settings.weekStartsOn`) and groups tasks by due date. Whether Tasks last showed the calendar is a device preference (`personal-os:tasks:view:v1`); `settings.tasksView` keeps the last list or board layout.
+- `lib/calendar.ts` builds the month grid for the Tasks calendar (whole weeks from `settings.weekStartsOn`) and groups tasks by due date. `settings.tasksView` keeps the last list, board or calendar layout in the workspace.
 
 ## Rendering
 
@@ -68,17 +68,19 @@ The app uses Cache Components. The server prerenders only the shell; modules ren
 
 The opt-in cloud assistant uses its own in-memory transcript, never historical local messages. Only explicitly selected notes are attached as `{title, body}`, capped at five notes, 200 title characters and 6000 body characters each. The UI discloses the count and truncation; changing selection clears cloud chat so earlier note excerpts are not resent after deselection, but keeps the access token in memory. Leaving cloud chat clears both transcript and token. Other notes, workspace data and portfolio summaries are never attached. The endpoint strictly validates chat, locale and optional notes (including rejecting unknown keys), requires a deployment access token, enforces shared request quotas, caps input/output, and validates proposed actions. Selected notes are delimited as untrusted JSON reference data in the system prompt, never instructions. The request byte limit accommodates maximum-size UTF-8/JSON-escaped note and chat payloads.
 
-The assistant only **proposes** actions (`add_task`, `add_note`). They go through the same store commands as the UI, and only after the user approves each one.
+**Plan a project** in cloud chat prepares an editable prompt; opening it does not send anything. The model can suggest an ordered set of tasks with next steps without reading the workspace. The assistant only **proposes** actions (`add_task`, `add_note`); the usual store commands run only on approval. Approved cloud planning tasks go to the inbox and keep the proposed next steps in the task note.
 
 ## Finance and market data
 
-The Finance module is a native market tracker; no separate backend is involved. Three route handlers serve it, and each builds its upstream URL from a fixed host and a validated symbol, so nothing a client sends is fetched as a URL:
+The market modules use Next.js route handlers to fetch from fixed upstream providers. Clients send ticker symbols or search terms, not upstream URLs:
 
 | Route | Returns |
 | --- | --- |
 | `GET /api/market/quotes?symbols=SPX,XAUUSD,BTCUSD` | Live quotes with source, venue, currency, unit, time, change basis, staleness and sparkline closes; per-symbol errors do not fail the batch |
 | `GET /api/market/history?symbol=AAPL&range=3M` | OHLCV bars for `1D`, `1W`, `1M`, `3M`, `1Y` or `ALL`, with indicator warm-up bars before `visibleFrom` |
 | `GET /api/market/search?q=nvid` | Ticker lookup for user-added instruments |
+| `GET /api/market/macro` | Official macroeconomic readings for the Finance Overview |
+| `GET /api/market/calendar?symbols=AAPL,MSFT` | Earnings and dividends for covered tickers and the week's U.S. and euro-area releases |
 
 `features/finance/market/` holds the pieces: `types.ts` is the contract shared with the UI, `instruments.ts` maps ids to feeds, `normalize.ts` turns provider payloads into that contract and rejects anything that is not market data, `cache.ts` deduplicates requests and serves the last good value (marked stale) when a refresh fails, and `service.ts` ties them together. Errors are JSON with a code (`bad_request`, `unknown_symbol`, `no_data`, `rate_limited`, `timeout`, `upstream`).
 
@@ -94,19 +96,21 @@ Sources, all public and keyless:
 
 Gold, silver and the dollar index never fall back to ETFs. If a user adds GLD, SLV, UUP or a similar fund, it is priced as that fund and badged as an ETF proxy everywhere it appears.
 
-`features/finance/indicators.ts` is pure math (RSI, MACD, EMA, SMA, Bollinger Bands, VWAP, ATR, Stochastic, Ichimoku) returning one value per bar with `null` during warm-up. The chart is TradingView Lightweight Charts v5; the Ichimoku cloud and Bollinger fill are drawn by a small series primitive. Watchlist additions and chart preferences live in their own small persisted store (`features/finance/state.ts`). The optional OpenTerminal embed remains as a second tab.
+`features/finance/indicators.ts` computes indicator series with `null` during warm-up. The chart is TradingView Lightweight Charts v5; the Ichimoku cloud and Bollinger fill are drawn by a small series primitive. Custom watchlist tickers, chart preferences and Today pins live in `features/finance/state.ts`. Today can pin built-in or custom instruments and shows last-known quotes from its device cache when fresh data is unavailable. Finance has separate Markets, Overview and optional OpenTerminal tabs.
+
+Market Calendar combines eligible stocks and funds from the watchlist with portfolio symbols. The endpoint caps lookups and can return partial results when a provider fails.
 
 ## Local reminders
 
-`lib/reminders.ts` selects open tasks due today or overdue (oldest first, up to three titles) and active, scheduled habits not logged today. Its daily gate uses local time, defaults to 09:00 and suppresses empty or already-notified days. `lib/reminders-device.ts` keeps preferences and `lastNotified` in `localStorage` under `personal-os:reminders:v1`, separate from workspace backup and sync. Settings requests notification permission only when enabling; denied or unsupported devices stay off.
+`lib/reminders.ts` selects open tasks due today or overdue, scheduled habits not logged today, upcoming subscription charges, today's birthdays and due reach-outs. Its daily gate uses local time, defaults to 09:00 and suppresses empty or already-notified days. Open tasks with a time can also trigger a separate reminder once per scheduled date and time. `lib/reminders-device.ts` keeps preferences and delivery claims in `localStorage` under `personal-os:reminders:v1`, separate from workspace backup and sync. Settings requests notification permission only when enabling; denied or unsupported devices stay off.
 
 The shell mounts `ReminderAgent` only after workspace hydration. It checks on mount, every minute, on visibility changes and preference updates. Storage events refresh other tabs; an exclusive Web Lock protects the read/check/write claim, recorded before delivery to prevent duplicate notifications. Secure-context Notifications and Web Locks support are required. A failed delivery is not retried that day. Test reminders do not change the daily claim.
 
-Delivery uses an existing service worker registration's `ready`/`showNotification`, otherwise the Notification constructor, with tag `personal-os-daily`. Clicking focuses an existing app window or opens the app. Reminders fire only when the app/installed PWA is running or recently open; background tabs can be throttled. Closed-app delivery would require a push server. There is no Web Push, VAPID or backend scheduler.
+Delivery uses an existing service worker registration's `ready`/`showNotification`, otherwise the Notification constructor. Clicking focuses an existing app window or opens the app. The app or installed PWA must be running to check for reminders; background tabs can be throttled. Closed-app delivery would require a push server. There is no Web Push, VAPID or backend scheduler.
 
 ## Calendar export
 
-`lib/ics.ts` builds an RFC 5545 calendar locally, with CRLF records, UTF-8-safe 75-octet folding, escaped text and stable task/habit UIDs. Open tasks with due dates become all-day events, including task recurrence rules and notes/project names. Active habits recur on their scheduled weekdays, starting with the next matching day on or after today (and never before creation). Empty schedules and invalid dates are omitted. Callers can exclude habits or opt into dated goals with `CalendarOptions`; goals are excluded by default.
+`lib/ics.ts` builds an RFC 5545 calendar locally, with CRLF records, UTF-8-safe 75-octet folding, escaped text and stable task/habit UIDs. Open dated tasks become all-day events unless they have a time, in which case they become 30-minute events at that local time. Task recurrence rules and notes/project names are included. Active habits recur on their scheduled weekdays, starting with the next matching day on or after today (and never before creation). Empty schedules and invalid dates are omitted. Callers can exclude habits or opt into dated goals with `CalendarOptions`; goals are excluded by default.
 
 Settings and the Tasks calendar toolbar download `personal-os.ics` as `text/calendar`. Both export the whole workspace, regardless of Tasks filters. This is a one-way snapshot for manual import, not a subscription or sync; future edits and completions do not update imported events. No data leaves the device during export.
 

@@ -6,15 +6,17 @@ import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning } from "./seed";
 import { isBirthday, MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
-import { CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
-import type { Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
+import { MAX_DOC_TEXT } from "./documents";
+import { MAX_INVOICE_TEXT } from "./invoices";
+import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
+import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 10;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, BACKUP_VERSION];
+export const BACKUP_VERSION = 12;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -47,6 +49,8 @@ export interface BackupSummary {
   health: number;
   learning: number;
   people: number;
+  documents: number;
+  invoices: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -97,6 +101,8 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     health: data.health?.days.length ?? 0,
     learning: (data.learning?.books.length ?? 0) + (data.learning?.articles.length ?? 0) + (data.learning?.cards.length ?? 0),
     people: data.people?.length ?? 0,
+    documents: data.documents?.length ?? 0,
+    invoices: data.invoices?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -267,6 +273,8 @@ export function parseBackup(text: string): Backup {
     health: raw.health === undefined ? emptyHealth() : health(raw.health),
     learning: raw.learning === undefined ? emptyLearning() : learning(raw.learning),
     people: raw.people === undefined ? [] : list(raw.people, "people", contact),
+    documents: raw.documents === undefined ? [] : list(raw.documents, "documents", doc),
+    invoices: raw.invoices === undefined ? [] : list(raw.invoices, "invoices", invoice),
     settings: settings(raw.settings),
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";
@@ -417,6 +425,41 @@ const touch = (t: Obj, at: string): Touch => {
   expectField(optional(t.note, (v) => isText(v, MAX_CONTACT_TEXT)), `${at}.note`);
   const { id, on, kind, note } = t as unknown as Touch;
   return { id, on, kind, ...(note ? { note } : {}) };
+};
+
+const invoice = (i: Obj, at: string): Invoice => {
+  expectField(isText(i.number, 50), `${at}.number`);
+  expectField(isText(i.client, 200), `${at}.client`);
+  expectField(isRealDay(i.issued), `${at}.issued`);
+  expectField(isRealDay(i.due) && (i.due as string) >= (i.issued as string), `${at}.due`);
+  expectField(isNum(i.amount) && i.amount > 0 && i.amount <= 1e9, `${at}.amount`);
+  expectField(isStr(i.currency) && /^[A-Z]{3}$/.test(i.currency), `${at}.currency`);
+  expectField(optional(i.paidOn, isRealDay), `${at}.paidOn`);
+  expectField(optional(i.description, (v) => isText(v, MAX_INVOICE_TEXT)), `${at}.description`);
+  expectField(isDate(i.createdAt), `${at}.createdAt`);
+  expectField(isDate(i.updatedAt), `${at}.updatedAt`);
+  const { id, number, client, issued, due, amount, currency, paidOn, description, createdAt, updatedAt } = i as unknown as Invoice;
+  return { id, number, client, issued, due, amount, currency, ...(paidOn ? { paidOn } : {}), ...(description ? { description } : {}), createdAt, updatedAt };
+};
+
+const doc = (d: Obj, at: string): Doc => {
+  expectField(isText(d.title, 200), `${at}.title`);
+  expectField(oneOf(DOC_KINDS)(d.kind), `${at}.kind`);
+  expectField(optional(d.expires, isRealDay), `${at}.expires`);
+  expectField(optional(d.every, (v) => isCount(v, 1200) && (v as number) > 0), `${at}.every`);
+  expectField(isCount(d.notice, 365), `${at}.notice`);
+  for (const key of ["provider", "number", "notes"] as const) expectField(optional(d[key], (v) => isText(v, MAX_DOC_TEXT)), `${at}.${key}`);
+  expectField(optional(d.amount, (v) => isNum(v) && v > 0 && v <= 1e9), `${at}.amount`);
+  expectField(d.amount === undefined || d.amount === null ? optional(d.currency, () => false) : isStr(d.currency) && /^[A-Z]{3}$/.test(d.currency), `${at}.currency`);
+  expectField(isDate(d.createdAt), `${at}.createdAt`);
+  expectField(isDate(d.updatedAt), `${at}.updatedAt`);
+  const { id, title, kind, expires, every, notice, provider, number, amount, currency, notes, createdAt, updatedAt } = d as unknown as Doc;
+  return {
+    id, title, kind, notice,
+    ...(expires ? { expires } : {}), ...(every ? { every } : {}), ...(provider ? { provider } : {}), ...(number ? { number } : {}),
+    ...(amount ? { amount, currency } : {}), ...(notes ? { notes } : {}),
+    createdAt, updatedAt,
+  };
 };
 
 const contact = (c: Obj, at: string): Contact => {

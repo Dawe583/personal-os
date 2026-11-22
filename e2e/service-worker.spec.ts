@@ -58,6 +58,14 @@ test("keeps the previous offline release on incomplete installs, then activates 
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js?build=two").then(() => undefined));
     await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
     await page.close();
+    // Keep the origin free of pages until the new worker has activated.
+    await expect.poll(async () => {
+      const worker = context.serviceWorkers().find((candidate) => candidate.url().endsWith("build=two"));
+      return worker?.evaluate(() => {
+        const { active } = (self as typeof self & { registration: ServiceWorkerRegistration }).registration;
+        return active?.state === "activated" ? active.scriptURL : undefined;
+      });
+    }).toBe(origin + "/sw.js?build=two");
     page = await context.newPage();
     await page.goto(origin);
     await page.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith("build=two"));

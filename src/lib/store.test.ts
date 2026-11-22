@@ -424,3 +424,47 @@ describe("people", () => {
   });
 });
 
+describe("documents", () => {
+  it("adds, cleans, renews and restores documents", () => {
+    const { addDoc, updateDoc, renewDoc, deleteDoc, restoreDoc } = useStore.getState();
+    const car = addDoc({ title: "  Car insurance ", kind: "insurance", expires: "2026-05-20", every: 12, provider: "  ", amount: 4900, currency: "CZK" });
+    expect(car).toMatchObject({ title: "Car insurance", notice: 30, amount: 4900, currency: "CZK" });
+    expect(car).not.toHaveProperty("provider");
+    updateDoc(car.id, { amount: 0.004 });
+    expect(useStore.getState().documents.find((d) => d.id === car.id)).not.toHaveProperty("currency");
+    updateDoc(car.id, { provider: " Allianz ", amount: 0, notice: 9999 });
+    let saved = useStore.getState().documents.find((d) => d.id === car.id)!;
+    expect(saved).toMatchObject({ provider: "Allianz", notice: 365 });
+    expect(saved).not.toHaveProperty("amount");
+    expect(saved).not.toHaveProperty("currency");
+    renewDoc(car.id, "2026-05-01");
+    expect(useStore.getState().documents.find((d) => d.id === car.id)!.expires).toBe("2027-05-20");
+    renewDoc(car.id, "2026-05-01", "2028-01-01");
+    saved = useStore.getState().documents.find((d) => d.id === car.id)!;
+    expect(saved.expires).toBe("2028-01-01");
+    deleteDoc(car.id);
+    expect(useStore.getState().documents.some((d) => d.id === car.id)).toBe(false);
+    restoreDoc(saved);
+    expect(useStore.getState().documents.find((d) => d.id === car.id)).toEqual(saved);
+  });
+});
+
+describe("invoices", () => {
+  it("numbers, cleans, pays and restores invoices", () => {
+    const { addInvoice, updateInvoice, setInvoicePaid, deleteInvoice, restoreInvoice } = useStore.getState();
+    const first = addInvoice({ client: " Acme ", issued: "2026-03-01", due: "2026-02-01", amount: 1234.567, currency: "CZK", description: "  " });
+    expect(first).toMatchObject({ number: "2026001", client: "Acme", due: "2026-03-01", amount: 1234.57 });
+    expect(first).not.toHaveProperty("description");
+    expect(addInvoice({ client: "Beta", issued: "2026-04-01", due: "2026-04-15", amount: 10, currency: "EUR" }).number).toBe("2026002");
+    setInvoicePaid(first.id, "2026-03-10");
+    expect(useStore.getState().invoices.find((i) => i.id === first.id)!.paidOn).toBe("2026-03-10");
+    setInvoicePaid(first.id);
+    updateInvoice(first.id, { client: "  ", number: " ", amount: -5 });
+    const saved = useStore.getState().invoices.find((i) => i.id === first.id)!;
+    expect(saved).toMatchObject({ client: "Acme", number: "2026001", amount: 0.01 });
+    expect(saved).not.toHaveProperty("paidOn");
+    deleteInvoice(first.id);
+    restoreInvoice(saved);
+    expect(useStore.getState().invoices.find((i) => i.id === first.id)).toEqual(saved);
+  });
+});

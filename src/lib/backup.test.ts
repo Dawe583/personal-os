@@ -94,6 +94,37 @@ describe("backup", () => {
     expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, learning: overRead } }))).toThrow();
   });
 
+  it("restores invoices, reads older backups without them and rejects broken dates and amounts", () => {
+    const backup = createBackup(data, NOW);
+    expect(data.invoices.length).toBeGreaterThan(0);
+    expect(parseBackup(JSON.stringify(backup)).data.invoices).toEqual(data.invoices);
+    expect(summarizeBackup(data).invoices).toBe(data.invoices.length);
+    const old = { ...backup.data } as Record<string, unknown>;
+    delete old.invoices;
+    expect(parseBackup(JSON.stringify({ ...backup, version: 11, data: old })).data.invoices).toEqual([]);
+    const bad = (patch: object) => () => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, invoices: [{ ...data.invoices[0], ...patch }] } }));
+    expect(bad({ due: "2000-01-01" })).toThrow();
+    expect(bad({ amount: 0 })).toThrow();
+    expect(bad({ paidOn: "2026-13-01" })).toThrow();
+    expect(bad({ currency: "Kč" })).toThrow();
+  });
+
+  it("restores documents, reads older backups without them and rejects broken dates and costs", () => {
+    const backup = createBackup(data, NOW);
+    expect(data.documents.length).toBeGreaterThan(0);
+    expect(parseBackup(JSON.stringify(backup)).data.documents).toEqual(data.documents);
+    expect(summarizeBackup(data).documents).toBe(data.documents.length);
+    const old = { ...backup.data } as Record<string, unknown>;
+    delete old.documents;
+    expect(parseBackup(JSON.stringify({ ...backup, version: 10, data: old })).data.documents).toEqual([]);
+    const bad = (patch: object) => () => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, documents: [{ ...data.documents[0], ...patch }] } }));
+    expect(bad({ expires: "2026-02-30" })).toThrow();
+    expect(bad({ kind: "boat" })).toThrow();
+    expect(bad({ amount: 100, currency: "czk" })).toThrow();
+    expect(bad({ amount: undefined, currency: "CZK" })).toThrow();
+    expect(bad({ notice: -1 })).toThrow();
+  });
+
   it("restores contacts, reads older backups without them and rejects broken birthdays and touches", () => {
     const backup = createBackup(data, NOW);
     expect(data.people.length).toBeGreaterThan(0);
