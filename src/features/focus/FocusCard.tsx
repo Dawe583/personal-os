@@ -38,7 +38,7 @@ export function FocusCard({ className, compact = false }: { className?: string; 
   const statusLabel = status === "paused" ? t("focus.status.paused") : status === "idle" ? t("focus.status.idle") : mode === "focus" ? t("focus.status.focus") : t("focus.status.break");
 
   return (
-    <Card id="focus-timer" tabIndex={-1} className={cn("grid scroll-mt-4 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4", !compact && "sm:grid-cols-[auto_minmax(0,1fr)_auto]", className)} aria-label={t("focus.title")}>
+    <Card id="focus-timer" tabIndex={-1} className={cn("scroll-mt-4 items-center gap-4", compact ? "flex flex-wrap justify-between" : "grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto]", className)} aria-label={t("focus.title")}>
       <ProgressRing value={status === "idle" ? 0 : progress(timer, now)} size={104} stroke={8} color={modeColor(mode)} label={t("focus.remaining")} className="order-1">
         <div className="text-center">
           <p role="timer" aria-live="off" className="tabular text-[22px] leading-none font-semibold tracking-tight">
@@ -51,7 +51,7 @@ export function FocusCard({ className, compact = false }: { className?: string; 
         </div>
       </ProgressRing>
 
-      <div className={cn("order-3 col-span-2 flex min-w-0 flex-col gap-3", !compact && "sm:order-2 sm:col-span-1")}>
+      <div className={cn("order-3 flex min-w-0 flex-col gap-3", compact ? "w-full" : "col-span-2 sm:order-2 sm:col-span-1")}>
         <header className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
           <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight text-fg">
             <span className="shrink-0 text-fg-subtle [&_svg]:size-[18px]">
@@ -129,7 +129,7 @@ export function FocusCard({ className, compact = false }: { className?: string; 
         </div>
       </div>
 
-      <div className={cn("order-2 flex min-w-0 flex-col gap-3", compact ? "items-end" : "items-start sm:order-3 sm:items-end")}>
+      <div className={cn("order-2 flex flex-col gap-3", compact ? "min-w-28 flex-1 items-end" : "min-w-0 items-start sm:order-3 sm:items-end")}>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
           <span className="flex items-center gap-1" role="img" aria-label={t("focus.cycle", { n: cycle, total: LONG_BREAK_EVERY })}>
             {Array.from({ length: LONG_BREAK_EVERY }, (_, i) => (
