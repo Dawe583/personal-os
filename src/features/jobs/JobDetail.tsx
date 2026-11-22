@@ -2,7 +2,7 @@
 
 import { ShellLink as Link } from "@/components/shell/ShellLink";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@heroui/react/button";
 import { Input } from "@heroui/react/input";
 import { TextArea } from "@heroui/react/textarea";
@@ -72,9 +72,9 @@ function WorkImport({ job }: { job: Job }) {
   const t = useT();
   const [csv, setCsv] = useState("");
   const [mapping, setMapping] = useState<WorkMapping>({ date: 0, minutes: 1, note: 2 });
-  const header = parseCsv(csv)[0] ?? [];
+  const header = useMemo(() => parseCsv(csv)[0] ?? [], [csv]);
   const options = header.map((name, i) => `${i}: ${name || t("jobs.column", { number: i + 1 })}`);
-  const preview = previewJobWork(csv, mapping, job.work);
+  const preview = useMemo(() => previewJobWork(csv, mapping, job.work), [csv, mapping, job.work]);
   const overCapacity = job.work.length + preview.entries.length > MAX_JOB_WORK;
   const changeCsv = (text: string) => { setCsv(text); };
   const commit = () => {

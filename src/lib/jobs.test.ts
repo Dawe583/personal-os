@@ -22,6 +22,7 @@ describe("job budget", () => {
     const j = job();
     expect(jobBudget({ ...j, costRateMinor: 100000 }).forecastCostMinor).toBe(5100000);
     expect(jobBudget({ ...j, remainingMinutes: undefined }).forecastCostMinor).toBeUndefined();
+    expect(jobBudget({ ...j, baselineMinutes: 60, remainingMinutes: undefined }).atRisk).toBe(true);
     expect(jobBudget({ ...j, costRateMinor: undefined }).marginMinor).toBeUndefined();
     expect(jobBudget({ ...j, work: [{ ...j.work[0], costRateMinor: undefined }] }).marginMinor).toBeUndefined();
     expect(jobBudget({ ...j, costRateMinor: 0, work: [], remainingMinutes: 0, baselinePriceMinor: 0 }).marginPercent).toBeUndefined();

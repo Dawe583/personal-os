@@ -2,7 +2,7 @@
 
 import { ShellLink as Link } from "@/components/shell/ShellLink";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@heroui/react/button";
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
@@ -64,17 +64,17 @@ function JobsOverview() {
   const [filter, setFilter] = useState<"active" | "completed" | "all">("active");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
-  const active = jobs.filter((j) => j.status === "active");
-  const shown = jobs.filter((j) => (filter === "all" || j.status === filter) && matches(`${j.title} ${j.client}`, query))
-    .sort((a, b) => Number(jobBudget(b).atRisk) - Number(jobBudget(a).atRisk) || b.updatedAt.localeCompare(a.updatedAt));
+  const budgets = useMemo(() => jobs.map((job) => ({ job, budget: jobBudget(job) })), [jobs]);
+  const active = budgets.filter(({ job }) => job.status === "active");
+  const shown = budgets.filter(({ job }) => (filter === "all" || job.status === filter) && matches(`${job.title} ${job.client}`, query))
+    .sort((a, b) => Number(b.budget.atRisk) - Number(a.budget.atRisk) || b.job.updatedAt.localeCompare(a.job.updatedAt));
   return <JobFrame><Page title={t("nav.jobs")} subtitle={t("jobs.subtitle")} actions={
     <Modal isOpen={adding} onOpenChange={setAdding}><Button onPress={() => setAdding(true)}><Plus />{t("jobs.new")}</Button><Modal.Backdrop className={APPLE_THEME}><Modal.Container><CreateJob close={() => setAdding(false)} onCreated={(id) => { setAdding(false); const href = `/jobs?job=${encodeURIComponent(id)}`; if (!navigateOffline(href)) router.push(href); }} /></Modal.Container></Modal.Backdrop></Modal>
   }>
-    <div className="grid gap-3 sm:grid-cols-3"><Metric label={t("jobs.active")} value={active.length} /><Metric label={t("jobs.risk")} value={active.filter((j) => jobBudget(j).atRisk).length} danger /><Metric label={t("jobs.pending")} value={active.reduce((sum, j) => sum + jobBudget(j).pending, 0)} /></div>
+    <div className="grid gap-3 sm:grid-cols-3"><Metric label={t("jobs.active")} value={active.length} /><Metric label={t("jobs.risk")} value={active.filter(({ budget }) => budget.atRisk).length} danger /><Metric label={t("jobs.pending")} value={active.reduce((sum, { budget }) => sum + budget.pending, 0)} /></div>
     <Card className="mt-5" data-testid="jobs-list">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><AppleSegments label={t("nav.jobs")} value={filter} onChange={setFilter} options={(["active", "completed", "all"] as const).map((value) => ({ value, label: t(`jobs.${value}`) }))} /><Input aria-label={t("jobs.search")} placeholder={t("jobs.search")} value={query} onChange={(e) => setQuery(e.target.value)} className="sm:max-w-72" /></div>
-      {jobs.length === 0 ? <EmptyState icon={<Stack />} title={t("jobs.empty")} hint={t("jobs.emptyHint")} /> : shown.length === 0 ? <EmptyState icon={<Stack />} title={t("jobs.noMatch")} /> : <ul className="space-y-3">{shown.map((job) => {
-        const b = jobBudget(job);
+      {jobs.length === 0 ? <EmptyState icon={<Stack />} title={t("jobs.empty")} hint={t("jobs.emptyHint")} /> : shown.length === 0 ? <EmptyState icon={<Stack />} title={t("jobs.noMatch")} /> : <ul className="space-y-3">{shown.map(({ job, budget: b }) => {
         return <li key={job.id}><Link href={`/jobs?job=${encodeURIComponent(job.id)}`} className="job-link block rounded-2xl border border-hairline p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="mb-1 text-xs text-fg-muted break-words">{job.client}</p><h2 className="text-lg font-semibold tracking-tight break-words">{job.title}</h2></div><ArrowRight aria-hidden className="mt-1 size-5 shrink-0 text-fg-subtle" /></div>
           <div className="my-3 flex flex-wrap gap-2"><JobStatus job={job} />{b.pending > 0 && <span className="job-status">{t("jobs.pending")} · {b.pending}</span>}</div>
