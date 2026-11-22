@@ -216,13 +216,13 @@ export function Segmented<T extends string>({
             tabIndex={active || !options.some((option) => option.value === value) && o === options[0] ? 0 : -1}
             aria-label={o.title}
             title={o.title}
-            onClick={() => onChange(o.value)}
+            onClick={() => { if (!active) onChange(o.value); }}
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
               event.preventDefault();
               const index = options.indexOf(o);
               const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : (index + (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1) + options.length) % options.length;
-              onChange(options[next].value);
+              if (options[next].value !== value) onChange(options[next].value);
               const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
               buttons?.[next]?.focus();
             }}
