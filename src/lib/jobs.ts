@@ -97,8 +97,20 @@ const workKey = (w: Pick<JobWork, "date" | "minutes" | "note">) => JSON.stringif
 
 /** Header determines the dialect; commas in free-form notes are not column separators. */
 export function parseJobWorkCsv(csv: string): string[][] | undefined {
-  const delimiter = detectDelimiter(csv.split(/\r?\n/, 1)[0]);
   const source = csv.replace(/^\ufeff/, "");
+  let header = "";
+  let headerQuoted = false;
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (c === '"') {
+      if (headerQuoted && source[i + 1] === '"') i++;
+      else headerQuoted = !headerQuoted;
+    } else if (!headerQuoted) {
+      if (c === "\r" || c === "\n") break;
+      header += c;
+    }
+  }
+  const delimiter = detectDelimiter(header);
   let quoted = false;
   let fieldStart = true;
   for (let i = 0; i < source.length; i++) {

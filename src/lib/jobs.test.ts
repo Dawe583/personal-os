@@ -48,6 +48,10 @@ describe("job budget", () => {
 });
 
 describe("job work import", () => {
+  it.each([";", "\t"])("detects %s after a multiline quoted header cell", (separator) => {
+    const preview = previewJobWork(`"date\nworked"${separator}minutes${separator}note\n2026-11-02${separator}60${separator}Design, build, deliver`, { date: 0, minutes: 1, note: 2 }, []);
+    expect(preview.entries).toEqual([{ date: "2026-11-02", minutes: 60, note: "Design, build, deliver" }]);
+  });
   it("uses the header dialect even when semicolon notes contain many commas", () => {
     const preview = previewJobWork("date;minutes;note\n2026-11-02;60;One, two, three, four, five", { date: 0, minutes: 1, note: 2 }, []);
     expect(preview.entries).toEqual([{ date: "2026-11-02", minutes: 60, note: "One, two, three, four, five" }]);
