@@ -16,6 +16,8 @@ import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, G
 import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
+import { mergeHealthImport } from "@/features/health/health-import-merge";
+import type { ImportDay, ImportOptions, ImportSummary } from "@/features/health/apple-health";
 
 export const DB_KEY = "personal-os:v1";
 // Older cached clients rewrite DB_KEY without fields they do not recognize.
@@ -116,6 +118,7 @@ interface Actions {
   removeWorkout: (date: DayKey, id: ID) => void;
   restoreWorkout: (date: DayKey, workout: Workout) => void;
   setHealthGoals: (patch: Partial<HealthGoals>) => void;
+  importHealth: (days: ImportDay[], options: ImportOptions) => ImportSummary;
   addBook: (input: Pick<Book, "title" | "author" | "pages" | "status">) => Book;
   updateBook: (id: ID, patch: Partial<Omit<Book, "id" | "createdAt" | "updatedAt">>) => void;
   deleteBook: (id: ID) => void;
@@ -427,6 +430,15 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (goals.weight !== undefined) goals.weight = Math.min(500, Math.max(20, goals.weight));
     return { health: { ...s.health, goals } };
   }),
+  importHealth: (days, options) => {
+    let summary: ImportSummary = { days: 0, measurements: 0, workouts: 0, skipped: 0 };
+    set_((s) => {
+      const merged = mergeHealthImport(s.health.days, days, options, now());
+      summary = merged.summary;
+      return summary.days ? { health: { ...s.health, days: merged.days } } : {};
+    });
+    return summary;
+  },
   addBook: ({ title, author, pages, status }) => {
     const now = new Date().toISOString();
     const book = patchBook({ id: uid(), title: title.trim().slice(0, 300), ...(author?.trim() ? { author: author.trim().slice(0, 300) } : {}), ...(pages && pages >= 1 ? { pages: Math.min(100_000, Math.round(pages)) } : {}), status, page: 0, createdAt: now, updatedAt: now }, {}, dayKey());
