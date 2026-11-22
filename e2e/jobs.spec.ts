@@ -12,7 +12,7 @@ async function create(page: Page, title = "Website delivery", withRate = true) {
   await expect(dialog.getByRole("button", { name: "Create job", exact: true })).toBeInViewport();
   await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeInViewport();
   await dialog.getByLabel("Job name", { exact: true }).fill(title);
-  await dialog.getByLabel("Client", { exact: true }).fill("Studio Nova");
+  await dialog.getByRole("combobox", { name: "Client", exact: true }).fill("Studio Nova");
   await dialog.getByLabel("Price excluding VAT", { exact: true }).fill("60000");
   await dialog.getByLabel("Planned hours", { exact: true }).fill("50");
   if (withRate) await dialog.getByLabel("Internal hourly cost", { exact: true }).fill("650");
@@ -23,7 +23,8 @@ async function create(page: Page, title = "Website delivery", withRate = true) {
 }
 
 async function tab(page: Page, name: string) {
-  await page.getByRole("radio", { name, exact: true }).click();
+  await page.getByRole("radiogroup").getByText(name, { exact: true }).click();
+  await expect(page.getByRole("radio", { name, exact: true })).toBeChecked();
 }
 
 test("forecasts fixed-price margin, records only evidenced approvals and exports a client-safe brief", async ({ page, context }) => {
@@ -82,7 +83,7 @@ test("forecasts fixed-price margin, records only evidenced approvals and exports
   await page.getByRole("button", { name: "Mark completed" }).click();
   await page.getByRole("link", { name: "All jobs", exact: true }).click();
   await expect(page.getByTestId("jobs-list")).not.toContainText("Website delivery");
-  await page.getByRole("radio", { name: "Completed", exact: true }).click();
+  await tab(page, "Completed");
   await page.getByRole("link", { name: /Website delivery/ }).click();
   await page.getByRole("button", { name: "Delete job", exact: true }).click();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
