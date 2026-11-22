@@ -20,6 +20,13 @@ test("previews a ZIP, protects manual data, filters dates, persists and prevents
   await page.getByLabel("Choose health export", { exact: true }).setInputFiles(exported);
   const preview = page.getByTestId("health-import-preview");
   await expect(preview).toBeVisible();
+  // HeroUI component styles are imported individually. Missing checkbox CSS
+  // leaves its SVGs unbounded even though semantic interaction still works.
+  const control = preview.locator('[data-slot="checkbox-control"]');
+  await expect(control).toBeVisible();
+  const controlSize = await control.boundingBox();
+  expect(controlSize?.width).toBeLessThanOrEqual(28);
+  expect(controlSize?.height).toBeLessThanOrEqual(28);
   await page.getByLabel("From", { exact: true }).fill("2026-11-22");
   await expect(preview).toContainText("1 days to save");
   await expect(preview).toContainText("1 unchanged or skipped");
