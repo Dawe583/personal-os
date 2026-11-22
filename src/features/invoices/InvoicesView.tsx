@@ -335,12 +335,12 @@ export function InvoicesView() {
     if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => document.getElementById("inv-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   const exportCsv = () => {
-    const csv = invoicesCsv(invoices, year);
+    const { csv, count } = invoicesCsv(invoices, year);
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `invoices-${year}.csv` });
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(t("inv.exported", { count: String(csv.trim().split("\n").length - 1) }));
+    toast.success(t("inv.exported", { count: String(count) }));
   };
   return (
     <Page

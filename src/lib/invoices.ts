@@ -69,15 +69,18 @@ export function invoiceYears(invoices: Invoice[], current: number): number[] {
 }
 
 const cell = (v: string | number | undefined) => {
-  const s = v === undefined ? "" : String(v);
-  return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  if (typeof v !== "string") return v === undefined ? "" : String(v);
+  const formulaLike = /^[\t\r\n]|^\s*[=+\-@＝＋－＠]/.test(v);
+  const text = formulaLike ? `'${v}` : v;
+  return formulaLike || /[",;\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
 /** The invoices issued or paid in `year`, as CSV for the tax return. */
-export function invoicesCsv(invoices: Invoice[], year: number): string {
+export function invoicesCsv(invoices: Invoice[], year: number): { csv: string; count: number } {
   const rows = invoices
     .filter((i) => i.issued.startsWith(`${year}-`) || i.paidOn?.startsWith(`${year}-`))
     .sort((a, b) => a.issued.localeCompare(b.issued) || a.number.localeCompare(b.number))
     .map((i) => [i.number, i.client, i.issued, i.due, i.paidOn, i.amount, i.currency, i.description].map(cell).join(","));
-  return ["number,client,issued,due,paid,amount,currency,description", ...rows].join("\n") + "\n";
+  const csv = ["number,client,issued,due,paid,amount,currency,description", ...rows].join("\n") + "\n";
+  return { csv, count: rows.length };
 }
