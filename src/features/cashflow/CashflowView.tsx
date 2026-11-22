@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useContext, useImperativeHandle, useMemo, useRef, useState, type ClipboardEvent, type FormEvent, type Ref } from "react";
+import { useSearchParams } from "next/navigation";
 import { DateField } from "@heroui/react/date-field";
 import { NumberField } from "@heroui/react/number-field";
 import { Label } from "@heroui/react/label";
 import { I18nProvider } from "react-aria-components/I18nProvider";
+import { DateFieldStateContext } from "react-aria-components/DateField";
 import { parseDate } from "@internationalized/date";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowRight, ChartLineUp, ShieldCheck, Wallet } from "@/components/icons";
@@ -19,24 +21,43 @@ import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { CashflowPlan } from "@/lib/types";
 
+type DateDraft = { isComplete: () => boolean };
+function PlanDateInput({ inputRef }: { inputRef: Ref<DateDraft> }) {
+  const state = useContext(DateFieldStateContext);
+  // React Aria retains the last complete value while individual segments are
+  // placeholders, so a nullable onChange value alone cannot validate this draft.
+  useImperativeHandle(inputRef, () => ({ isComplete: () => !!state && !state.segments.some((s) => s.isEditable && s.isPlaceholder) }), [state]);
+  return <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>;
+}
+
 function PlanForm({ plan, cs }: { plan: CashflowPlan; cs: boolean }) {
   const [error, setError] = useState(false);
+  const [pasteError, setPasteError] = useState(false);
   const [balance, setBalance] = useState(plan.balanceMinor / 100);
   const [reserve, setReserve] = useState(plan.reserveMinor / 100);
-  const [asOf, setAsOf] = useState(parseDate(plan.asOf));
+  const [asOf, setAsOf] = useState<ReturnType<typeof parseDate> | null>(() => parseDate(plan.asOf));
+  const dateDraft = useRef<DateDraft>(null);
+  const pasteAmount = (event: ClipboardEvent<HTMLInputElement>) => {
+    const text = event.clipboardData.getData("text").trim();
+    const pattern = cs ? /^-?(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:,\d{1,2})?$/ : /^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
+    if (!pattern.test(text)) { event.preventDefault(); setPasteError(true); }
+    else setPasteError(false);
+  };
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (pasteError || !asOf || !dateDraft.current?.isComplete()) { setError(true); return; }
     const next = { ...plan, balanceMinor: Math.round(balance * 100), reserveMinor: Math.round(reserve * 100), asOf: asOf.toString(), updatedAt: new Date().toISOString() };
     if (!validCashflowPlan(next)) { setError(true); return; }
     useStore.getState().saveCashflowPlan(next);
     setError(false);
   };
   return <I18nProvider locale={cs ? "cs-CZ" : "en-GB"}><form onSubmit={submit} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-    <NumberField value={balance} onChange={setBalance} minValue={-1e11} maxValue={1e11} step={0.01} formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} isRequired><Label>{cs ? `Dostupný zůstatek (${plan.currency})` : `Available balance (${plan.currency})`}</Label><NumberField.Group><NumberField.Input /></NumberField.Group></NumberField>
-    <NumberField value={reserve} onChange={setReserve} minValue={0} maxValue={1e11} step={0.01} formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} isRequired><Label>{cs ? `Minimální rezerva (${plan.currency})` : `Minimum reserve (${plan.currency})`}</Label><NumberField.Group><NumberField.Input /></NumberField.Group></NumberField>
-    <DateField value={asOf} onChange={(value) => { if (value) setAsOf(value); }} maxValue={parseDate(dayKey())} isRequired><Label>{cs ? "Zůstatek k datu" : "Balance as of"}</Label><DateField.Group><DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input></DateField.Group></DateField>
+    <NumberField value={balance} onChange={(value) => { setBalance(value); setPasteError(false); }} minValue={-1e11} maxValue={1e11} step={0.01} formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} isRequired><Label>{cs ? `Dostupný zůstatek (${plan.currency})` : `Available balance (${plan.currency})`}</Label><NumberField.Group><NumberField.Input onPasteCapture={pasteAmount} /></NumberField.Group></NumberField>
+    <NumberField value={reserve} onChange={(value) => { setReserve(value); setPasteError(false); }} minValue={0} maxValue={1e11} step={0.01} formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} isRequired><Label>{cs ? `Minimální rezerva (${plan.currency})` : `Minimum reserve (${plan.currency})`}</Label><NumberField.Group><NumberField.Input onPasteCapture={pasteAmount} /></NumberField.Group></NumberField>
+    <DateField value={asOf} onChange={setAsOf} maxValue={parseDate(dayKey())} isRequired><Label>{cs ? "Zůstatek k datu" : "Balance as of"}</Label><DateField.Group><PlanDateInput inputRef={dateDraft} /></DateField.Group></DateField>
     <Button variant="primary" type="submit">{cs ? "Uložit plán" : "Save plan"}</Button>
     {error && <p role="alert" className="text-sm text-danger">{cs ? "Zkontrolujte částky a datum." : "Check amounts and date."}</p>}
+    {pasteError && <p role="alert" className="text-sm text-danger">{cs ? "Použijte formát 120 000,50." : "Use the format 120,000.50."}</p>}
   </form></I18nProvider>;
 }
 
@@ -44,11 +65,15 @@ export function CashflowView() {
   const locale = useLocale();
   const cs = locale === "cs";
   const invoices = useStore((s) => s.invoices), jobs = useStore((s) => s.jobs), offers = useStore((s) => s.offers), budget = useStore((s) => s.budget), plans = useStore((s) => s.cashflow);
-  const [currency, setCurrency] = useState(budget.currency);
+  const requestedCurrency = useSearchParams().get("currency");
+  const [selection, setSelection] = useState<{ request: string | null; currency: string }>();
+  const currency = selection?.request === requestedCurrency ? selection.currency : requestedCurrency && /^[A-Z]{3}$/.test(requestedCurrency) ? requestedCurrency : budget.currency;
+  const setCurrency = (currency: string) => setSelection({ request: requestedCurrency, currency });
+  const [drafts, setDrafts] = useState<Record<string, CashflowPlan>>({});
   const [tab, setTab] = useState("outlook");
   const today = dayKey();
   const saved = plans.find((p) => p.currency === currency);
-  const plan = useMemo(() => saved ?? newCashflowPlan(currency, today), [saved, currency, today]);
+  const plan = useMemo(() => saved ?? drafts[currency] ?? newCashflowPlan(currency, today), [saved, drafts, currency, today]);
   const data = useMemo(() => ({ invoices, jobs, offers, budget }), [invoices, jobs, offers, budget]);
   const base = useMemo(() => forecastCashflow(data, plan), [data, plan]);
   const scenario = useMemo(() => forecastCashflow(data, plan, true), [data, plan]);
@@ -56,13 +81,18 @@ export function CashflowView() {
   const money = (n: number) => new Intl.NumberFormat(cs ? "cs-CZ" : "en-GB", { style: "currency", currency, maximumFractionDigits: 0 }).format(n / 100);
   const date = (s: string) => new Intl.DateTimeFormat(cs ? "cs-CZ" : "en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${s}T12:00:00`));
   const month = (s: string) => new Intl.DateTimeFormat(cs ? "cs-CZ" : "en-GB", { month: "short", year: "2-digit" }).format(new Date(`${s}-01T12:00:00`));
-  const patch = (changes: Partial<CashflowPlan>) => useStore.getState().saveCashflowPlan({ ...plan, ...changes, updatedAt: new Date().toISOString() });
+  const patch = (changes: Partial<CashflowPlan>) => {
+    const next = { ...plan, ...changes, updatedAt: new Date().toISOString() };
+    if (saved) useStore.getState().saveCashflowPlan(next);
+    else setDrafts((previous) => ({ ...previous, [currency]: next }));
+  };
   const toggle = (field: "excludedJobIds" | "includedOfferIds", id: string) => patch({ [field]: plan[field].includes(id) ? plan[field].filter((i) => i !== id) : [...plan[field], id] });
-  const currencies = [...new Set([budget.currency, "CZK", "EUR", "USD", "GBP", ...invoices.map((i) => i.currency), ...jobs.map((j) => j.currency), ...offers.map((o) => o.currency), ...budget.subscriptions.map((s) => s.currency)])].sort();
+  const currencies = [...new Set([budget.currency, currency, "CZK", "EUR", "USD", "GBP", ...plans.map((p) => p.currency), ...invoices.map((i) => i.currency), ...jobs.map((j) => j.currency), ...offers.map((o) => o.currency), ...budget.subscriptions.map((s) => s.currency)])].sort();
   const subscriptionCount = budget.subscriptions.filter((s) => !s.cancelled && s.currency === currency).length;
   const hasCosts = result.historyMonths > 0 || subscriptionCount > 0;
   const chart = result.months.map((row, i) => ({ ...row, base: base.months[i].balance }));
   const runway = result.zeroOn ? `${Math.max(0, diffDays(result.zeroOn, plan.asOf))} ${cs ? "dní" : "days"}` : `${cs ? "Více než" : "Beyond"} ${plan.months} ${cs ? "měsíců" : "months"}`;
+  const reserveRunway = result.reserveOn ? `${Math.max(0, diffDays(result.reserveOn, plan.asOf))} ${cs ? "dní" : "days"}` : `${cs ? "Více než" : "Beyond"} ${plan.months} ${cs ? "měsíců" : "months"}`;
 
   return <JobFrame><Page title={cs ? "Cashflow a prognóza" : "Cashflow & forecast"} subtitle={cs ? "Peníze, které přijdou. Prostor, který vám zůstane." : "Money coming in. Room to keep going."}>
     <div className="space-y-5 pb-6">
@@ -72,7 +102,7 @@ export function CashflowView() {
       </div>
       <Card><CardHeader title={cs ? "Váš výchozí bod" : "Your starting point"} icon={<Wallet />} />
         {!saved && <p className="mb-4 text-sm text-fg-muted">{cs ? "Začněte skutečným zůstatkem. Bankovní účet nepřipojujeme; historie příjmů není hotovost." : "Start with your actual balance. No bank connection; historical income is not cash on hand."}</p>}
-        <PlanForm key={`${currency}-${plan.updatedAt}`} plan={plan} cs={cs} />
+        <PlanForm key={`${currency}-${plan.balanceMinor}-${plan.reserveMinor}-${plan.asOf}`} plan={plan} cs={cs} />
         {plan.asOf < today && <p className="mt-3 text-xs text-fg-muted">{cs ? "Plán vychází z uloženého data. Pro aktuální výhled obnovte zůstatek i datum." : "This plan uses its saved date. Refresh both balance and date for a current outlook."}</p>}
       </Card>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="cashflow-metrics">
@@ -82,8 +112,8 @@ export function CashflowView() {
         <Metric label={cs ? "Běžné výdaje / měsíc" : "Monthly baseline costs"} value={hasCosts ? money(result.monthlyBurnMinor) : "—"} detail={hasCosts ? cs ? `${base.historyMonths} měs. rozpočtu · ${subscriptionCount} předplatných` : `${base.historyMonths} budget months · ${subscriptionCount} subscriptions` : cs ? `Chybí uzavřený měsíc výdajů i předplatné v ${currency}` : `No complete expense month or subscriptions in ${currency}`} />
       </div>
       {tab === "runway" && <Card><CardHeader title={cs ? "Jak dlouho vydrží rezerva?" : "How long will your reserve last?"} icon={<ShieldCheck />} />
-        <p className="text-3xl font-semibold tracking-tight">{saved ? runway : cs ? "Nejprve uložte zůstatek" : "Save a balance first"}</p>
-        <p className="mt-3 text-sm text-fg-muted">{cs ? "Bez jakýchkoli nových příjmů:" : "Without any new income:"} {result.monthlyBurnMinor > 0 ? `${Math.max(0, plan.balanceMinor / result.monthlyBurnMinor).toFixed(1)} ${cs ? "měsíců" : "months"}` : cs ? "Nelze určit bez historie výdajů nebo předplatného." : "Unknown without expense history or subscriptions."}</p>
+        <p className="text-3xl font-semibold tracking-tight">{saved ? reserveRunway : cs ? "Nejprve uložte zůstatek" : "Save a balance first"}</p>
+        <p className="mt-3 text-sm text-fg-muted">{cs ? "Do rezervy bez jakýchkoli nových příjmů:" : "Until reserve without any new income:"} {saved && result.monthlyBurnMinor > 0 ? `${Math.max(0, (plan.balanceMinor - plan.reserveMinor) / result.monthlyBurnMinor).toFixed(1)} ${cs ? "měsíců" : "months"}` : cs ? "Nelze určit bez uloženého zůstatku a historie výdajů nebo předplatného." : "Unknown without a saved balance and expense history or subscriptions."}</p>
         <p className="mt-2 text-sm text-fg-muted">{cs ? "Překročení rezervy sledujeme den po dni; běžné výdaje rozkládáme rovnoměrně. Výhled není záruka platby." : "Reserve crossings are checked daily; baseline expenses are spread evenly. Forecasts are not payment guarantees."}</p>
       </Card>}
       {tab === "scenarios" && <Card><CardHeader title={cs ? "Co když…" : "What if…"} action={<Button size="sm" onPress={() => patch({ excludedJobIds: [], includedOfferIds: [] })}>{cs ? "Obnovit základ" : "Reset scenario"}</Button>} />
