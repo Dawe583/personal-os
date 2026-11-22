@@ -2,27 +2,17 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PortalConfig } from "./config";
-import { downloadPortalFile, listPortals, loadPortal, portalDb, type PortalDashboardData, type PortalChoice } from "./data";
+import { usePortalAuth, usePortalOtp } from "./auth";
+import { downloadPortalFile, listPortals, loadPortal, type PortalDashboardData, type PortalChoice } from "./data";
 import { DemoLink, PortalDashboard, PortalLayout, PortalMessage } from "./PortalView";
 
-type Auth = { db: SupabaseClient; userId: string | undefined };
 type Result = { state: "error" } | { state: "list"; portals: PortalChoice[] } | { state: "detail"; data: PortalDashboardData | null };
 
 export function PortalClient({ config, slug }: { config: PortalConfig | null; slug?: string }) {
-  const [auth, setAuth] = useState<Auth>();
-  const url = config?.url;
-  const key = config?.key;
-  useEffect(() => {
-    if (!url || !key) return;
-    const db = portalDb({ url, key });
-    const { data: { subscription } } = db.auth.onAuthStateChange((_, session) => {
-      setAuth({ db, userId: session?.user.id });
-    });
-    return () => subscription.unsubscribe();
-  }, [url, key]);
+  const auth = usePortalAuth(config);
 
   if (!config) return <PortalLayout><PortalMessage title="Agency Client Portal" detail="Private sign-in isn’t configured on this deployment. You can still try the portal with sample data."><DemoLink /></PortalMessage></PortalLayout>;
   if (!auth) return <PortalLayout><PortalMessage title="Opening the portal" detail="Checking your session…" /></PortalLayout>;
@@ -31,31 +21,7 @@ export function PortalClient({ config, slug }: { config: PortalConfig | null; sl
 }
 
 function PortalSignIn({ db }: { db: SupabaseClient }) {
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError(false);
-    try {
-      if (sent) {
-        const result = await db.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
-        setError(!!result.error);
-      } else {
-        await db.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
-        setSent(true);
-      }
-    } catch {
-      if (sent) setError(true);
-      else setSent(true);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { email, setEmail, code, setCode, sent, busy, error, submit, reset } = usePortalOtp(db);
   return <PortalMessage title="Sign in to your portal" detail="Use the email address your agency invited.">
     <form className="portal-form" onSubmit={(event) => void submit(event)}>
       <label>Email address <input type="email" autoComplete="email" required value={email} disabled={sent || busy} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -66,7 +32,7 @@ function PortalSignIn({ db }: { db: SupabaseClient }) {
       {error && <p className="portal-error" role="alert">The code could not be verified. Try again or request a new code.</p>}
       <div className="portal-actions">
         <button type="submit" className="portal-button" disabled={busy}>{busy ? "Please wait…" : sent ? "Sign in" : "Email me a code"}</button>
-        {sent && <button type="button" className="portal-secondary" disabled={busy} onClick={() => { setSent(false); setCode(""); setError(false); }}>Start over</button>}
+        {sent && <button type="button" className="portal-secondary" disabled={busy} onClick={reset}>Start over</button>}
       </div>
     </form>
     <DemoLink />

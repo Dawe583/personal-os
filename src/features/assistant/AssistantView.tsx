@@ -5,6 +5,7 @@ import { readFocusHistory } from "@/features/focus/state";
 
 import { ArrowUp, CalendarCheck, Check, CheckSquareOffset, Cpu, FileText, Sparkle, Trash, Tray, TreeStructure, Trophy, X } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -313,11 +314,10 @@ function AssistantContent({ preselectedId }: { preselectedId: string | null }) {
       }
     >
       <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-4">
-        {cloudAvailable && (
-          <Button className="self-start" aria-pressed={cloud} onClick={() => setCloud(!cloud)}>
-            {t("assistant.cloud.mode")}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {cloudAvailable && <Button aria-pressed={cloud} onClick={() => setCloud(!cloud)}>{t("assistant.cloud.mode")}</Button>}
+          <Link className="text-sm font-medium text-accent-text underline underline-offset-4" href="/assistant/client-reports" prefetch={false}>{t("reports.title")}</Link>
+        </div>
         <NotesContextPicker notes={notes} selected={selectedNotes} onChange={setSelectedIds} cloud={cloud} />
         {cloud ? <CloudChat notes={selectedNotes} /> : <>
         {chat.length === 0 && (

@@ -15,3 +15,11 @@ Open `/portal/demo` to try the portal with sample data, without signing in. To e
 ## Verify isolation
 
 On an empty local Supabase project with the migration applied, run `psql -v ON_ERROR_STOP=1 "$PORTAL_TEST_DB_URL" -f scripts/test-agency-portal.sql`. It tests both clients, a signed-in user without membership, guest access, and protection against broad permissive Storage policies. Fixtures roll back.
+
+## Send a weekly report
+
+1. Apply the `*_portal_weekly_reports.sql` migration to the portal project. Give the agency operator a normal portal membership and add the same user/client pair to `portal_report_publishers`. Grant this permission to agency operators only. Removing the publisher row prevents future publishing; removing the membership also removes read access.
+2. In Personal OS, open **Assistant → Client reports**. Sign in with the invited portal account. Select a local project, a client portal, the start of the week, and the specific tasks and notes suitable for the client.
+3. Enter the existing Cloud access token. Generating sends only those sources and the week, project name, and locale to the configured AI provider. Neither the draft nor its sources are saved to the portal. Verify the AI draft, edit it, and select **Publish to {client}** to send the final text to that portal.
+
+Clients see up to 12 recent published reports, and only for their own portal. Publishing does not send an email. There is one report per client and week; normal accounts cannot edit or overwrite published reports. To verify publisher and client isolation, run `psql -v ON_ERROR_STOP=1 "$PORTAL_TEST_DB_URL" -f scripts/test-portal-weekly-reports.sql` on the disposable project after applying the reports migration.

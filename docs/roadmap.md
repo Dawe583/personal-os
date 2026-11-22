@@ -31,6 +31,6 @@ Not counted as shipped while the pull requests are open:
 The first release is a **read-only client portal**. It runs separately from the Personal OS workspace and does not wait on Web Push.
 
 - The [portal foundation](agency-portal.md) gives each client a branded view of project status, deliverables and private files.
-- AI drafts the weekly status report from the project's tasks and notes; the agency edits and sends it.
+- [Weekly reports](agency-portal.md#send-a-weekly-report) use selected project tasks and notes for an editable AI draft. Only the finished report appears in the client's portal.
 - Approvals: clients approve or request changes on deliverables, and the portal chases overdue approvals automatically.
 - It is a separate, multi-tenant product with its own security and data boundaries. It reuses what fits from Personal OS: the design system, the task and note model, the approval-first assistant pattern and the sync layer.
