@@ -119,4 +119,21 @@ describe("optional cloud assistant route", () => {
       messages: [{ role: "system", content: expect.stringContaining("Locale: en") }, ...conversation.messages],
     });
   });
+
+  it("returns bounded next steps for project planning as task proposals", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ result: 1 }));
+    fetchMock.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: JSON.stringify({
+      reply: "Start with the outline.",
+      actions: [{ type: "add_task", title: "Write an outline", body: "x".repeat(4001), status: "applied" }],
+    }) } }] }));
+    const messages = [{ role: "user", content: "Plan a project: publish a guide." }];
+    const response = await POST(request({ locale: "en", messages }));
+    expect(await response.json()).toEqual({
+      reply: "Start with the outline.",
+      actions: [{ type: "add_task", title: "Write an outline", body: "x".repeat(4000) }],
+    });
+    const payload = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(payload.messages[0].content).toContain("task's body");
+    expect(payload.messages.slice(1)).toEqual(messages);
+  });
 });

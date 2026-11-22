@@ -80,7 +80,7 @@ function changedActions(message: ChatMessage, index: number | null, status: "app
   return message.actions?.map((action, i) => {
     if (action.status !== "proposed" || (index !== null && i !== index)) return action;
     if (status === "applied") {
-      if (action.type === "add_task" && action.title) addTask({ title: action.title, due: action.due, priority: action.priority, projectId: action.projectId });
+      if (action.type === "add_task" && action.title) addTask({ title: action.title, note: action.body, due: action.due, priority: action.priority, projectId: action.projectId });
       if (action.type === "add_note" && action.title) addNote({ title: action.title, body: action.body ?? "" });
     }
     return { ...action, status };
