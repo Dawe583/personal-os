@@ -66,11 +66,10 @@ export function offerTotals(offer: Offer) {
 /** The agreed scope a converted job keeps: the offer scope followed by every priced item. */
 export const offerJobScope = (offer: Offer) => [offer.scope.trim(), "", ...offer.work.map((w) => `- ${w.title}`), ...offer.expenses.map((e) => `- ${e.title}`)].join("\n");
 
-/** Only an offer that can later become a job may be sent: planned work, a scope that fits the job and a validity not yet past. */
-export const canSendOffer = (offer: Offer, today = dayKey()) => {
+/** Only an offer that can later become a job may be sent: it needs planned work and a scope that fits the job. */
+export const canSendOffer = (offer: Offer) => {
   const q = offerTotals(offer);
-  return offer.status === "open" && !!offer.scope.trim() && q.plannedMinutes > 0 && q.priceMinor > 0 && offerJobScope(offer).length <= 8000
-    && (offer.validUntil === undefined || offer.validUntil >= today);
+  return offer.status === "open" && !!offer.scope.trim() && q.plannedMinutes > 0 && q.priceMinor > 0 && offerJobScope(offer).length <= 8000;
 };
 
 /** Client output is an explicit allowlist: no internal costs, rates, margin, buffer or inquiry notes. */
