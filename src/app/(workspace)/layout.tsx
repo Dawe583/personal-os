@@ -11,10 +11,12 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
   icons: {
     icon: [
-      { url: "/icons/icon.svg", type: "image/svg+xml" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/favicon.ico?v=axis", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+      { url: "/icons/favicon-16.png?v=axis", sizes: "16x16", type: "image/png" },
+      { url: "/icons/favicon-32.png?v=axis", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon.svg?v=axis", sizes: "any", type: "image/svg+xml" },
     ],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    apple: [{ url: "/icons/apple-touch-icon.png?v=axis", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -37,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {/* With credentials, so the manifest also loads on hosts that sit behind a sign-in (previews). */}
-        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
+        <link rel="manifest" href="/manifest.webmanifest?v=axis" crossOrigin="use-credentials" />
       </head>
       <body className="antialiased">
         <Providers>

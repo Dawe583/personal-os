@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { get } from "idb-keyval";
+import { get, getMany } from "idb-keyval";
 import { createBackup, parseBackup } from "./backup";
 import { emptyData } from "./seed";
-import { DB_KEY, JOURNAL_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
+import { DB_KEY, JOURNAL_KEY, JOBS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
-const db = vi.hoisted(() => ({ value: undefined as unknown, put: vi.fn() }));
+const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, put: vi.fn() }));
 const { put } = db;
 vi.mock("idb-keyval", () => ({
-  get: vi.fn(async () => db.value),
+  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : db.value),
+  getMany: vi.fn(async (keys: string[]) => Promise.all(keys.map((key) => get(key)))),
+  createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown) => { db.jobs = value; } }),
   update: vi.fn(async (key, updater) => {
     const next = updater(db.value);
     await db.put(key, next);
@@ -18,10 +20,51 @@ vi.mock("idb-keyval", () => ({
 beforeEach(() => {
   useStore.setState({ ...emptyData(), hydrated: false, needsWorkspaceChoice: false, recovery: undefined, saveStatus: "loading" });
   db.value = emptyData();
+  db.jobs = undefined;
   vi.clearAllMocks();
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("jobs", () => {
+  it("preserves baselines, stored rates, one-way decisions and undo", () => {
+    const s = useStore.getState();
+    const job = s.addJob({ title: " Web ", client: "Studio", currency: "CZK", baselinePriceMinor: 6000000, baselineMinutes: 3000, baselineScope: "Five pages", costRateMinor: 65000 })!;
+    s.addJobWork(job.id, [{ date: "2026-11-01", minutes: 60, note: "Build" }]);
+    s.updateJob(job.id, { costRateMinor: 90000, remainingMinutes: 1200 });
+    s.updateJob(job.id, { baselinePriceMinor: 1, baselineCostRateMinor: 1, baselineMinutes: 1 } as never);
+    s.addJobWork(job.id, [{ date: "2026-11-02", minutes: 120, note: "Test" }]);
+    s.addJobChange(job.id, { title: "Language", priceMinor: 800000, minutes: 480, delayDays: 3 });
+    const id = useStore.getState().jobs[0].changes[0].id;
+    s.decideJobChange(job.id, id, "approved", "Client email 2 November");
+    s.decideJobChange(job.id, id, "rejected", "Should not overwrite");
+    s.deleteJobChange(job.id, id);
+    const saved = useStore.getState().jobs[0];
+    expect(saved.baselinePriceMinor).toBe(6000000);
+    expect(saved.baselineCostRateMinor).toBe(65000);
+    expect(saved.baselineMinutes).toBe(3000);
+    expect(saved.work.map((w) => w.costRateMinor)).toEqual([65000, 90000]);
+    expect(saved.changes[0]).toMatchObject({ status: "approved", decisionNote: "Client email 2 November" });
+    expect(saved.estimateUpdatedAt).toBeTruthy();
+    expect(parseBackup(JSON.stringify(createBackup(useStore.getState()))).data.jobs).toEqual([saved]);
+    s.deleteJob(job.id);
+    expect(useStore.getState().jobs).toEqual([]);
+    s.restoreJob(saved);
+    expect(useStore.getState().jobs).toEqual([saved]);
+    s.updateJob(job.id, { status: "completed" });
+    s.restoreJob(saved);
+    expect(useStore.getState().jobs[0].status).toBe("completed");
+  });
+  it("rejects invalid entries and missing decision evidence without partial writes", () => {
+    const s = useStore.getState();
+    const job = s.addJob({ title: "Web", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "" })!;
+    s.addJobWork(job.id, [{ date: "2026-02-30", minutes: 60, note: "Bad" }]);
+    s.updateJob(job.id, { directCostMinor: -10 });
+    s.addJobChange(job.id, { title: "Extra", priceMinor: 50, minutes: 60, delayDays: 0 });
+    s.decideJobChange(job.id, useStore.getState().jobs[0].changes[0].id, "approved", " ");
+    expect(useStore.getState().jobs[0]).toMatchObject({ work: [], directCostMinor: 0, changes: [{ status: "proposed" }] });
+  });
+});
 
 describe("project recovery", () => {
   it("brings a deleted project back in place with the tasks it held", () => {
@@ -115,6 +158,57 @@ describe("persistence lifecycle", () => {
     await useStore.getState().hydrate();
     return { window, document };
   }
+
+  it("recovers jobs after an older tab omits the domain, without resurrecting intentional deletions", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      const job = useStore.getState().addJob({ title: "Saved job", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "Web" })!;
+      await saveWorkspace();
+      expect(db.jobs).toEqual([job]);
+      const legacy: Record<string, unknown> = { ...(db.value as Record<string, unknown>), stamp: "old-tab-save" };
+      delete legacy.jobs;
+      db.value = legacy;
+      useStore.setState({ hydrated: false, jobs: [] });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().jobs[0].id).toBe(job.id);
+      expect(get).toHaveBeenCalledWith(JOBS_KEY);
+      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY]);
+      useStore.getState().deleteJob(job.id);
+      await saveWorkspace();
+      expect(db.jobs).toEqual([]);
+    } finally { stop(); }
+  });
+
+  it("persists jobs and restores them from storage after hydration", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      const job = useStore.getState().addJob({ title: "Durable", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "Agreed scope" })!;
+      expect(await saveWorkspace()).toBe(true);
+      expect(db.value).toMatchObject({ jobs: [job] });
+      useStore.setState({ hydrated: false, jobs: [] });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().jobs).toEqual([job]);
+    } finally { stop(); }
+  });
+
+  it("clears both workspace and protected Jobs when current Settings replaces with empty data", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      useStore.getState().addJob({ title: "Private", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "Scope" });
+      expect(await saveWorkspace()).toBe(true);
+      expect(await replaceSavedWorkspace(emptyData())).toBe(true);
+      expect(db.jobs).toEqual([]);
+      const legacy: Record<string, unknown> = { ...(db.value as Record<string, unknown>), stamp: "legacy-after-clear" };
+      delete legacy.jobs;
+      db.value = legacy;
+      useStore.setState({ hydrated: false });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().jobs).toEqual([]);
+    } finally { stop(); }
+  });
 
   it.each([false, true])("does not initialize a new workspace until the user chooses sample=%s", async (sample) => {
     db.value = undefined;

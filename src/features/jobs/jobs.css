@@ -1,0 +1,12 @@
+.jobs-theme .job-link { transition: border-color 160ms, background 160ms; }
+.jobs-theme .job-link:hover { border-color: var(--accent); background: var(--glass-soft); }
+.jobs-theme .job-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.jobs-theme .job-brief { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; }
+.jobs-theme .job-status { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 550; background: var(--fill); color: var(--fg-muted); }
+.jobs-theme .job-status[data-risk="true"] { background: color-mix(in oklab, var(--danger) 10%, transparent); color: var(--danger); }
+.jobs-theme .job-status[data-approved="true"] { background: color-mix(in oklab, var(--success) 12%, transparent); color: var(--success); }
+.jobs-theme .job-baseline { border-left: 3px solid var(--accent); }
+@media (max-width: 479px) {
+  .jobs-theme .button { max-width: 100%; white-space: normal; height: auto; min-height: 40px; padding-block: 9px; }
+  .jobs-theme .invoice-segments .radio__content { min-height: 36px; }
+}

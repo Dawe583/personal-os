@@ -16,6 +16,7 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 | **People** | Contacts with birthdays, reach-out reminders and an interaction timeline. |
 | **Documents** | Track expiry and renewal dates, with local reminders before deadlines. |
 | **Invoices** | Track issued invoices, due dates and payments, review income by currency, and export CSV. |
+| **Jobs / Zakázky** | Fixed-price agreements, work logs, mapped CSV import, completion forecasts and project margin, evidenced extra-work decisions, and a client-safe billing brief. Local-only, included in workspace backups. |
 | **Assistant** | Local daily summary, inbox triage, project breakdown and weekly review. Optional Cloud chat can draft a project plan or an editable weekly review; nothing is applied or saved without approval. |
 | **Finance** | Live quotes and charts with 15 technical indicators, custom tickers, a portfolio and allocation, price alerts, CSV export, and an optional [OpenTerminal](https://github.com/ErTasselli/OpenTerminal) embed. The Overview compares global benchmarks, VIX and U.S. sectors, and shows official macroeconomic data. |
 | **Market Calendar** | Upcoming earnings and dividends for covered watchlist tickers and holdings, plus the week's U.S. and euro-area economic releases. |
