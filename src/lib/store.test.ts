@@ -1,14 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { get } from "idb-keyval";
 import { createBackup, parseBackup } from "./backup";
+import { offerClientText, offerStage, offerTotals, validOffer } from "./offers";
 import { emptyData } from "./seed";
 import { DB_KEY, JOURNAL_KEY, JOBS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
-const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, put: vi.fn() }));
+const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, put: vi.fn() }));
 const { put } = db;
 vi.mock("idb-keyval", () => ({
-  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : db.value),
-  createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown) => { db.jobs = value; } }),
+  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : db.value),
+  createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown, key: string) => {
+    if (key === "personal-os:jobs:v1") db.jobs = value;
+    if (key === "personal-os:offers:v1") db.offers = value;
+  } }),
   update: vi.fn(async (key, updater) => {
     const next = updater(db.value);
     await db.put(key, next);
@@ -20,6 +24,7 @@ beforeEach(() => {
   useStore.setState({ ...emptyData(), hydrated: false, needsWorkspaceChoice: false, recovery: undefined, saveStatus: "loading" });
   db.value = emptyData();
   db.jobs = undefined;
+  db.offers = undefined;
   vi.clearAllMocks();
 });
 
@@ -541,5 +546,95 @@ describe("invoices", () => {
     deleteInvoice(first.id);
     restoreInvoice(saved);
     expect(useStore.getState().invoices.find((i) => i.id === first.id)).toEqual(saved);
+  });
+});
+
+describe("offers", () => {
+  const draft = () => {
+    const s = useStore.getState();
+    const offer = s.addOffer({ title: "Shop", client: "Bakery", currency: "CZK", inquiry: "Need a shop", receivedOn: "2026-11-01", source: " Email " })!;
+    s.addOfferWork(offer.id, { title: "Build", minutes: 600, rateMinor: 120000 });
+    s.addOfferExpense(offer.id, { title: "Licence", costMinor: 300000, priceMinor: 400000 });
+    s.updateOffer(offer.id, { scope: "Shop with pickup", contingencyPercent: 20, discountPercent: 10, costRateMinor: 60000, deliveryDays: 14 });
+    return offer.id;
+  };
+  const get_ = (id: string) => useStore.getState().offers.find((o) => o.id === id)!;
+
+  it("calculates price, buffer, discount and margin", () => {
+    const id = draft();
+    const q = offerTotals(get_(id));
+    expect(get_(id).source).toBe("Email");
+    expect(q.plannedMinutes).toBe(720);
+    expect(q.workPriceMinor).toBe(1440000);
+    expect(q.subtotalMinor).toBe(1840000);
+    expect(q.discountMinor).toBe(184000);
+    expect(q.priceMinor).toBe(1656000);
+    expect(q.costMinor).toBe(720000 + 300000);
+    expect(q.marginMinor).toBe(1656000 - 1020000);
+    expect(offerStage(get_(id), "2026-11-02")).toBe("draft");
+  });
+
+  it("locks sent quotes, records decisions once and converts approved quotes to one job", () => {
+    const id = draft();
+    const s = useStore.getState();
+    s.decideOffer(id, "approved", "too early");
+    expect(get_(id).status).toBe("open");
+    s.sendOffer(id);
+    s.updateOffer(id, { discountPercent: 50 });
+    s.addOfferWork(id, { title: "Extra", minutes: 60, rateMinor: 1 });
+    expect(get_(id).discountPercent).toBe(10);
+    expect(get_(id).work).toHaveLength(1);
+    expect(s.convertOffer(id)).toBeUndefined();
+    s.decideOffer(id, "approved", "");
+    expect(get_(id).status).toBe("sent");
+    s.decideOffer(id, "approved", "Yes by email");
+    s.decideOffer(id, "declined", "changed mind");
+    expect(get_(id).status).toBe("approved");
+    const job = s.convertOffer(id)!;
+    expect(job).toMatchObject({ title: "Shop", client: "Bakery", baselinePriceMinor: 1656000, baselineMinutes: 720, baselineCostRateMinor: 60000, costRateMinor: 60000, baselineDirectCostMinor: 300000, status: "active" });
+    expect(job.baselineScope).toContain("- Licence");
+    expect(job.baselineDue).toBeDefined();
+    expect(get_(id).jobId).toBe(job.id);
+    expect(s.convertOffer(id)).toBeUndefined();
+    expect(useStore.getState().jobs.filter((j) => j.title === "Shop")).toHaveLength(1);
+  });
+
+  it("revises sent quotes and keeps client text free of internal data", () => {
+    const id = draft();
+    const s = useStore.getState();
+    s.sendOffer(id);
+    s.reviseOffer(id);
+    expect(get_(id)).toMatchObject({ status: "open" });
+    expect(get_(id).sentAt).toBeUndefined();
+    const text = offerClientText(get_(id), "en");
+    expect(text).toContain("Shop with pickup");
+    expect(text).toContain("Build (12 h)");
+    expect(text).not.toContain("Need a shop");
+    expect(text).not.toMatch(/3[,.]?000|600|20 %|margin/i);
+  });
+
+  it("rejects malformed offers and restores deleted ones", () => {
+    const id = draft();
+    const offer = get_(id);
+    expect(validOffer({ ...offer, status: "approved" })).toBe(false);
+    expect(validOffer({ ...offer, contingencyPercent: 101 })).toBe(false);
+    expect(validOffer({ ...offer, jobId: "x" })).toBe(false);
+    useStore.getState().deleteOffer(id);
+    useStore.getState().restoreOffer(offer);
+    expect(get_(id)).toEqual(offer);
+    const backup = parseBackup(JSON.stringify(createBackup({ ...useStore.getState() })));
+    expect(backup.data.offers?.map((o) => o.id)).toContain(id);
+  });
+
+  it("hydrates offers kept beside a workspace written by an older client", async () => {
+    const id = draft();
+    const saved = get_(id);
+    const stored = emptyData() as Partial<ReturnType<typeof emptyData>>;
+    delete stored.offers;
+    db.value = stored;
+    db.offers = [saved];
+    useStore.setState({ ...emptyData(), hydrated: false });
+    await useStore.getState().hydrate();
+    expect(useStore.getState().offers).toEqual([saved]);
   });
 });

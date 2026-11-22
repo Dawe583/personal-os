@@ -119,6 +119,10 @@ An extra-work proposal affects price, planned minutes and deadline only after a 
 
 CSV import requires a header row, mapped ISO date and whole-minute columns, and an optional description. Preview reports ready/duplicate/invalid rows, with a bounded visual preview. The commit rechecks current work and capacity (5,000 entries per job); imported rows use the current cost rate. No new server or database migration is needed.
 
+## Quotes
+
+`AppData.offers` (`src/lib/offers.ts`) holds inquiries and their calculations; the field is not named `quotes` because backups already use that key for market prices. Status moves `open → sent → approved | declined`; `sent` can be revised back to `open`, decisions are one-way and need a note. Edits are only accepted while `open`, so a sent quote stays evidence of what the client saw. Totals apply the time buffer to hours and work price, then the discount; margin stays unknown until an internal hourly cost is set. `offerClientText` is an allowlist without the inquiry, internal cost, rates, buffer or margin. `convertOffer` creates one active Job whose baseline is the approved price, buffered hours, scope plus item list, hourly cost, expense cost and delivery date, and links it via `jobId`. Offers are stored beside the workspace under `personal-os:offers:v1` (like jobs) so older cached clients cannot drop them; backup version 14 adds them and older backups restore with none.
+
 ## Local reminders
 
 `lib/reminders.ts` selects open tasks due today or overdue, scheduled habits not logged today, upcoming subscription charges, today's birthdays, due reach-outs, and documents or unpaid invoices that need attention. Its daily gate uses local time, defaults to 09:00 and suppresses empty or already-notified days. Open tasks with a time can also trigger a separate reminder once per scheduled date and time. `lib/reminders-device.ts` keeps preferences and delivery claims in `localStorage` under `personal-os:reminders:v1`, separate from workspace backup and sync. Settings requests notification permission only when enabling; denied or unsupported devices stay off.

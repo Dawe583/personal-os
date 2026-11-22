@@ -11,7 +11,8 @@ import { MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
 import { DEFAULT_NOTICE, MAX_DOC_TEXT, renewedExpiry } from "./documents";
 import { MAX_INVOICE_TEXT, nextInvoiceNumber } from "./invoices";
 import { validJob, MAX_JOB_WORK } from "./jobs";
-import type { Job, JobChange, JobWork } from "./types";
+import { MAX_OFFER_ITEMS, canSendOffer, offerToJob, validOffer } from "./offers";
+import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
 import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
 import { uid } from "./utils";
@@ -21,15 +22,22 @@ export const DB_KEY = "personal-os:v1";
 // Older cached clients rewrite DB_KEY without fields they do not recognize.
 // Save Jobs alongside it atomically so their next write cannot erase this domain.
 export const JOBS_KEY = "personal-os:jobs:v1";
+export const OFFERS_KEY = "personal-os:offers:v1";
+const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
   const stored: unknown = await get(DB_KEY);
-  if (!isAppData(stored) || Object.hasOwn(stored, "jobs")) return stored;
-  const jobs: unknown = await get(JOBS_KEY);
-  if (jobs === undefined) return stored;
-  if (!Array.isArray(jobs) || !jobs.every(validJob)) throw new Error("Invalid saved jobs");
-  return { ...stored, jobs };
+  if (!isAppData(stored)) return stored;
+  let merged: AppData = stored;
+  for (const { field, key, valid } of SIDE_DOMAINS) {
+    if (Object.hasOwn(stored, field)) continue;
+    const saved: unknown = await get(key);
+    if (saved === undefined) continue;
+    if (!Array.isArray(saved) || !saved.every(valid)) throw new Error(`Invalid saved ${field}`);
+    merged = { ...merged, [field]: saved };
+  }
+  return merged;
 }
 export const THEME_KEY = "personal-os:theme";
 /** Synchronous copy of an unsaved change, written when the page closes before the debounced save ran. */
@@ -45,7 +53,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "settings"] as const;
 
 interface Actions {
   hydrate: () => Promise<void>;
@@ -166,6 +174,18 @@ interface Actions {
   deleteJob: (id: ID) => void;
   restoreJob: (job: Job) => void;
 
+  addOffer: (input: Pick<Offer, "title" | "client" | "currency" | "inquiry" | "receivedOn"> & Partial<Pick<Offer, "source">>) => Offer | undefined;
+  updateOffer: (id: ID, patch: Partial<Pick<Offer, "title" | "client" | "inquiry" | "source" | "scope" | "contingencyPercent" | "discountPercent" | "costRateMinor" | "validUntil" | "deliveryDays">>) => void;
+  addOfferWork: (id: ID, input: Omit<OfferWork, "id">) => void;
+  addOfferExpense: (id: ID, input: Omit<OfferExpense, "id">) => void;
+  removeOfferItem: (id: ID, itemId: ID) => void;
+  sendOffer: (id: ID) => void;
+  reviseOffer: (id: ID) => void;
+  decideOffer: (id: ID, status: "approved" | "declined", decisionNote: string) => void;
+  convertOffer: (id: ID) => Job | undefined;
+  deleteOffer: (id: ID) => void;
+  restoreOffer: (offer: Offer) => void;
+
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
   resetToSample: () => void;
@@ -222,7 +242,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     const { journal, raw } = readJournal() ?? {};
     const recovered = !!journal && (journal.base === knownStamp || journal.inFlight === knownStamp && knownStamp !== undefined);
     if (recovered) ownedJournal = raw;
-    if (recovered) data = Object.hasOwn(journal.data, "jobs") ? journal.data : { ...journal.data, jobs: isAppData(stored) ? stored.jobs ?? [] : [] };
+    if (recovered) data = SIDE_DOMAINS.reduce<AppData>((d, { field }) => Object.hasOwn(d, field) ? d : { ...d, [field]: isAppData(stored) ? stored[field] ?? [] : [] }, journal.data);
     const migrateCalendar = !recovered && legacyCalendarSelected();
     if (!data) {
       set_({ needsWorkspaceChoice: true, settings: { ...DEFAULT_SETTINGS, locale: detectLocale() } });
@@ -516,6 +536,40 @@ export const useStore = create<Store>()((set_, get_) => ({
   deleteJobChange: (id, changeId) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, changes: job.changes.filter((c) => c.id !== changeId || c.status !== "proposed") })) })),
   deleteJob: (id) => set_((s) => ({ jobs: s.jobs.filter((j) => j.id !== id) })),
   restoreJob: (job) => { if (validJob(job)) set_((s) => ({ jobs: s.jobs.some((j) => j.id === job.id) ? s.jobs : [...s.jobs, job] })); },
+
+  addOffer: (input) => {
+    const now = new Date().toISOString();
+    const offer: Offer = { ...input, title: input.title.trim(), client: input.client.trim(), inquiry: input.inquiry.trim(), ...(input.source?.trim() ? { source: input.source.trim() } : { source: undefined }),
+      id: uid(), status: "open", scope: "", work: [], expenses: [], contingencyPercent: 0, discountPercent: 0, createdAt: now, updatedAt: now };
+    if (!offer.source) delete offer.source;
+    if (!validOffer(offer)) return;
+    set_((s) => ({ offers: [...s.offers, offer] }));
+    return offer;
+  },
+  // A sent or decided offer is evidence of what the client saw; revise it back to open before editing.
+  updateOffer: (id, patch) => set_((s) => ({ offers: editOffer(s.offers, id, (q) => q.status !== "open" ? q : { ...q,
+    ...Object.fromEntries((["title", "client", "inquiry", "source", "scope", "contingencyPercent", "discountPercent", "costRateMinor", "validUntil", "deliveryDays"] as const)
+      .filter((key) => Object.hasOwn(patch, key)).map((key) => [key, typeof patch[key] === "string" ? (patch[key] as string).trim() : patch[key]])) }) })),
+  addOfferWork: (id, input) => set_((s) => ({ offers: editOffer(s.offers, id, (q) => q.status !== "open" || q.work.length + q.expenses.length >= MAX_OFFER_ITEMS ? q : { ...q, work: [...q.work, { ...input, title: input.title.trim(), id: uid() }] }) })),
+  addOfferExpense: (id, input) => set_((s) => ({ offers: editOffer(s.offers, id, (q) => q.status !== "open" || q.work.length + q.expenses.length >= MAX_OFFER_ITEMS ? q : { ...q, expenses: [...q.expenses, { ...input, title: input.title.trim(), id: uid() }] }) })),
+  removeOfferItem: (id, itemId) => set_((s) => ({ offers: editOffer(s.offers, id, (q) => q.status !== "open" ? q : { ...q, work: q.work.filter((w) => w.id !== itemId), expenses: q.expenses.filter((e) => e.id !== itemId) }) })),
+  sendOffer: (id) => set_((s) => ({ offers: editOffer(s.offers, id, (q) => canSendOffer(q) ? { ...q, status: "sent", sentAt: new Date().toISOString() } : q) })),
+  reviseOffer: (id) => set_((s) => ({ offers: editOffer(s.offers, id, (q) => q.status !== "sent" ? q : { ...q, status: "open", sentAt: undefined }) })),
+  decideOffer: (id, status, decisionNote) => set_((s) => ({ offers: editOffer(s.offers, id, (q) => q.status !== "sent" ? q : { ...q, status, decisionNote: decisionNote.trim(), decidedAt: new Date().toISOString() }) })),
+  convertOffer: (id) => {
+    const offer = get_().offers.find((q) => q.id === id);
+    const input = offer && offerToJob(offer, dayKey());
+    if (!offer || !input) return;
+    const now = new Date().toISOString();
+    const job: Job = { ...input, id: uid(), status: "active", baselineCostRateMinor: input.costRateMinor, baselineDirectCostMinor: input.directCostMinor ?? 0, directCostMinor: input.directCostMinor ?? 0, work: [], changes: [], createdAt: now, updatedAt: now };
+    if (job.baselineCostRateMinor === undefined) delete job.baselineCostRateMinor;
+    const linked = { ...offer, jobId: job.id, updatedAt: now };
+    if (!validJob(job) || !validOffer(linked)) return;
+    set_((s) => ({ jobs: [...s.jobs, job], offers: s.offers.map((q) => q.id === id ? linked : q) }));
+    return job;
+  },
+  deleteOffer: (id) => set_((s) => ({ offers: s.offers.filter((q) => q.id !== id) })),
+  restoreOffer: (offer) => { if (validOffer(offer)) set_((s) => ({ offers: s.offers.some((q) => q.id === offer.id) ? s.offers : [...s.offers, offer] })); },
   deleteDoc: (id) => set_((s) => ({ documents: s.documents.filter((d) => d.id !== id) })),
   restoreDoc: (doc) => set_((s) => ({ documents: [...s.documents.filter((d) => d.id !== doc.id), doc] })),
   deleteTouch: (id, touchId) => set_((s) => ({ people: s.people.map((c) => (c.id === id ? { ...c, touches: c.touches.filter((t) => t.id !== touchId), updatedAt: new Date().toISOString() } : c)) })),
@@ -652,8 +706,18 @@ function editJob(jobs: Job[], id: ID, change: (job: Job) => Job): Job[] {
   });
 }
 
+function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Offer[] {
+  return offers.map((offer) => {
+    if (offer.id !== id) return offer;
+    const changed = change(offer);
+    if (changed === offer) return offer;
+    const next = Object.fromEntries(Object.entries({ ...changed, updatedAt: new Date().toISOString() }).filter(([, v]) => v !== undefined)) as unknown as Offer;
+    return validOffer(next) ? next : offer;
+  });
+}
+
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {
@@ -673,6 +737,7 @@ async function writeWorkspace(data: AppData) {
     await workspaceDB("readwrite", (objectStore) => update(DB_KEY, (stored: unknown) => {
       if (stampOf(stored) !== base || (stored !== undefined && !isAppData(stored))) throw new WorkspaceConflict();
       objectStore.put(data.jobs, JOBS_KEY);
+      objectStore.put(data.offers, OFFERS_KEY);
       return { ...data, stamp };
     }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;

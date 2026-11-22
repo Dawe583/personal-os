@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -295,5 +295,13 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     work: [{ id: "job-work-demo-1", date: addDays(today, -3), minutes: 840, note: t("Návrh rozhraní", "Interface design"), costRateMinor: 65000 }, { id: "job-work-demo-2", date: addDays(today, -2), minutes: 840, note: t("Vývoj", "Development"), costRateMinor: 65000 }, { id: "job-work-demo-3", date: addDays(today, -1), minutes: 840, note: t("Obsah a testování", "Content and testing"), costRateMinor: 65000 }],
     changes: [{ id: "job-change-demo", title: t("Druhá jazyková verze", "Second language version"), priceMinor: 800000, minutes: 480, delayDays: 3, status: "proposed" }], createdAt: iso(20), updatedAt: iso(0),
   }];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, settings: { ...DEFAULT_SETTINGS, locale } };
+  const offers: AppData["offers"] = [{
+    id: "offer-demo", title: t("E-shop pro Pekárnu U Mostu", "Pekárna U Mostu online shop"), client: "Pekárna U Mostu", currency: "CZK", status: "open",
+    inquiry: t("Chtěli bychom jednoduchý e-shop na objednávky dortů s vyzvednutím na prodejně. Rozpočet zhruba do 50 000 Kč, spuštění před Vánoci.", "We would like a simple shop for cake orders with in-store pickup. Budget roughly up to CZK 50,000, launch before Christmas."),
+    source: t("E-mail", "Email"), receivedOn: addDays(today, -2), scope: t("E-shop se 3 kategoriemi, platba kartou, vyzvednutí na prodejně, 1 kolo revizí.", "Shop with 3 categories, card payment, in-store pickup, one revision round."),
+    work: [{ id: "offer-work-demo-1", title: t("Návrh a nastavení e-shopu", "Shop design and setup"), minutes: 1200, rateMinor: 120000 }, { id: "offer-work-demo-2", title: t("Platby a doprava", "Payments and pickup"), minutes: 600, rateMinor: 120000 }],
+    expenses: [{ id: "offer-expense-demo", title: t("Šablona a licence na rok", "Theme and yearly licence"), costMinor: 350000, priceMinor: 450000 }],
+    contingencyPercent: 15, discountPercent: 0, costRateMinor: 65000, validUntil: addDays(today, 12), deliveryDays: 21, createdAt: iso(-2), updatedAt: iso(0),
+  }];
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, settings: { ...DEFAULT_SETTINGS, locale } };
 }

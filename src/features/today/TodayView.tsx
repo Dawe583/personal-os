@@ -30,6 +30,7 @@ import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { WeeklyAgenda } from "./WeeklyAgenda";
 import { jobBudget } from "@/lib/jobs";
+import { needsFollowUp } from "@/features/offers/followUp";
 import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
 
 function greetingKey(hour: number) {
@@ -47,6 +48,7 @@ export function TodayView() {
   const goals = useStore((s) => s.goals);
   const jobs = useStore((s) => s.jobs);
   const riskJob = jobs.find((job) => job.status === "active" && jobBudget(job).atRisk);
+  const followUp = useStore((s) => s.offers.find((offer) => needsFollowUp(offer, dayKey())));
   const name = useStore((s) => s.settings.name);
   const focusLog = useFocus((s) => s.log);
   const review = reviewSnapshot(tasks, habits, focusLog, today);
@@ -112,6 +114,7 @@ export function TodayView() {
       subtitle={formatLongDate(locale)}
       actions={<Button variant="primary" onClick={() => openCapture()}><Plus />{t("capture.title")}</Button>}
     >
+      {followUp && <Link href={`/offers?offer=${encodeURIComponent(followUp.id)}`} onNavigate={(e) => { if (navigateOffline(`/offers?offer=${encodeURIComponent(followUp.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("offers.todayFollowUp", { title: followUp.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {riskJob && <Link href={`/jobs?job=${encodeURIComponent(riskJob.id)}`} onNavigate={(e) => { if (navigateOffline(`/jobs?job=${encodeURIComponent(riskJob.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("jobs.todayRisk", { title: riskJob.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-danger" /></Link>}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-72 lg:p-7">
