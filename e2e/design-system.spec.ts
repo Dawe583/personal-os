@@ -79,6 +79,8 @@ test("reveals a shared icon button hint on hover and keyboard focus", async ({ p
   await reset.hover();
   await expect(page.getByRole("tooltip", { name: "Reset timer", exact: true })).toBeVisible();
   await page.mouse.move(0, 0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip", { name: "Reset timer", exact: true })).toBeHidden();
   await reset.focus();
   await expect(page.getByRole("tooltip", { name: "Reset timer", exact: true })).toBeVisible();
   await reset.click();

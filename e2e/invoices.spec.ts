@@ -9,7 +9,7 @@ async function expectVisibleTotals(page: Page) {
       const range = document.createRange();
       range.selectNodeContents(element);
       return [...range.getClientRects()].every((rect) => rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1);
-    }), await amount.textContent()).toBe(true);
+    }), (await amount.textContent()) ?? "Invoice total").toBe(true);
   }
 }
 
