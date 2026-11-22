@@ -65,6 +65,30 @@ test("keeps collapsed navigation discoverable with keyboard focus", async ({ pag
   await expect(nav.getByRole("link", { name: "Notes", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
+test("scrolls keyboard-focused deck options completely into view on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/learning");
+  const cards = page.getByTestId("learning-cards");
+  await cards.getByLabel("Deck", { exact: true }).fill("Vocabulary");
+  await cards.getByLabel("Front", { exact: true }).fill("bonjour");
+  await cards.getByLabel("Back", { exact: true }).fill("hello");
+  await cards.getByRole("button", { name: "Add card", exact: true }).click();
+  const decks = page.getByTestId("learning-review").getByRole("radiogroup", { name: "Deck", exact: true });
+  const options = decks.getByRole("radio");
+  await options.first().focus();
+  expect(await decks.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  for (let index = 1; index < await options.count(); index++) await page.keyboard.press("Tab");
+  const last = options.last();
+  await expect(last).toBeFocused();
+  const bounds = await decks.boundingBox();
+  const focused = await last.boundingBox();
+  if (!bounds || !focused) throw new Error("Deck controls have no visible bounds");
+  expect(focused.x).toBeGreaterThanOrEqual(bounds.x);
+  expect(focused.x + focused.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+});
+
 for (const width of [320, 390]) {
   test(`keeps populated editors and financial rows inside a ${width}px viewport`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

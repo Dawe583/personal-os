@@ -209,6 +209,7 @@ export function Segmented<T extends string>({
             aria-label={o.title}
             title={o.title}
             onClick={() => onChange(o.value)}
+            onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" })}
             className={cn(
               "relative inline-flex h-full min-w-max flex-1 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2 [&_svg]:size-4",
               active ? "text-fg" : "text-fg-muted hover:text-fg",
