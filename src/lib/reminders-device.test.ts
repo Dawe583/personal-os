@@ -148,4 +148,20 @@ describe("device reminders", () => {
     expect(match).toHaveBeenCalledWith("/daily-push-receipt", { cacheName: "pos-reminder-receipts" });
     expect(showNotification).not.toHaveBeenCalled();
   });
+
+  it("does not restore old preferences if the user saves during a push lookup", async () => {
+    saveReminderPreferences({ enabled: true });
+    const ownsDaily = vi.spyOn(push, "pushOwnsDaily").mockImplementation(async () => {
+      saveReminderPreferences({ enabled: false, time: "18:00" });
+      return false;
+    });
+    try {
+      await checkDailyReminder();
+      refreshReminders();
+      expect(useReminders.getState()).toMatchObject({ enabled: false, time: "18:00" });
+      expect(showNotification).not.toHaveBeenCalled();
+    } finally {
+      ownsDaily.mockRestore();
+    }
+  });
 });

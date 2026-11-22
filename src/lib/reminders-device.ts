@@ -78,10 +78,11 @@ export async function checkDailyReminder(): Promise<void> {
     if (!workspace.hydrated) return;
     const now = new Date();
     const today = dayKey(now);
-    const prefs = readPreferences();
     const content = reminderContent(workspace.tasks, workspace.habits, today, workspace.budget.subscriptions, workspace.people, workspace.documents, workspace.invoices);
-    const daily = isDailyReminderDue(prefs, today, now, content)
+    const canDeliverDaily = isDailyReminderDue(readPreferences(), today, now, content)
       && !(await pushOwnsDaily(now.getTime())) && !(await pushDeliveredToday(today));
+    const prefs = readPreferences();
+    const daily = canDeliverDaily && isDailyReminderDue(prefs, today, now, content);
     const timed = dueTaskReminders(prefs, workspace.tasks, today, now);
     if (!daily && timed.length === 0) return;
     const next: ReminderPreferences = { ...prefs, ...(daily ? { lastNotified: today } : {}) };
