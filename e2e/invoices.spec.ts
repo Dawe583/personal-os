@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("issues an invoice, flags it overdue, marks it paid and counts it as income", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-11-24T18:00:00Z") });
+  await page.clock.setFixedTime(new Date("2026-11-24T18:00:00Z"));
   await page.goto("/");
   await page.getByRole("button", { name: "Start empty" }).click();
   await page.goto("/invoices");
@@ -9,12 +9,14 @@ test("issues an invoice, flags it overdue, marks it paid and counts it as income
   const list = page.getByTestId("inv-list");
   await expect(list).toContainText("No invoices yet");
   await list.getByRole("button", { name: "New invoice" }).click();
-  await expect(list).toContainText("2026001");
-  await list.getByLabel("Client").fill("Studio Nova");
-  await list.getByLabel("Amount").fill("25000");
-  await list.getByLabel("Issued").fill("2026-11-01");
-  await list.getByLabel("What for").fill("Website redesign");
-  await list.getByRole("button", { name: "Create invoice" }).click();
+  const dialog = page.getByRole("dialog", { name: "New invoice" });
+  await expect(dialog).toContainText("2026001");
+  await dialog.getByRole("combobox", { name: "Client", exact: true }).fill("Studio Nova");
+  await dialog.getByLabel("Amount").fill("25000");
+  await dialog.getByLabel("Issued").fill("2026-11-01");
+  await dialog.getByLabel("What for").fill("Website redesign");
+  await dialog.getByRole("button", { name: "Create invoice" }).click();
+  await expect(dialog).not.toBeVisible();
 
   await expect(list).toContainText("Studio Nova");
   await expect(list).toContainText("Overdue");
@@ -25,7 +27,11 @@ test("issues an invoice, flags it overdue, marks it paid and counts it as income
   const overview = page.getByTestId("inv-overview");
   await expect(overview).toContainText("25,000");
   await expect(overview).toContainText("Nothing outstanding");
-  await overview.getByRole("radio", { name: "60 %" }).click();
+  await overview.getByText("40 %", { exact: true }).click();
+  await expect(overview.getByRole("radio", { name: "40 %" })).toBeChecked();
+  await expect(overview).toContainText("15,000");
+  await page.keyboard.press("ArrowRight");
+  await expect(overview.getByRole("radio", { name: "60 %" })).toBeChecked();
   await expect(overview).toContainText("10,000");
   await expect(page.getByTestId("inv-clients")).toContainText("Studio Nova");
 
@@ -39,7 +45,7 @@ test("issues an invoice, flags it overdue, marks it paid and counts it as income
 });
 
 test("keeps reporting currencies separate and does not call open invoices paid", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-11-24T18:00:00Z") });
+  await page.clock.setFixedTime(new Date("2026-11-24T18:00:00Z"));
   await page.goto("/");
   await page.getByRole("button", { name: "Start empty" }).click();
   await page.goto("/invoices");
@@ -48,29 +54,93 @@ test("keeps reporting currencies separate and does not call open invoices paid",
   const clients = page.getByTestId("inv-clients");
 
   await list.getByRole("button", { name: "New invoice" }).click();
-  await list.getByLabel("Client").fill("Prague Studio");
-  await list.getByLabel("Currency").selectOption("CZK");
-  await list.getByLabel("Amount").fill("3500");
-  await list.getByRole("button", { name: "Create invoice" }).click();
+  const dialog = page.getByRole("dialog", { name: "New invoice" });
+  await dialog.getByRole("combobox", { name: "Client", exact: true }).fill("Prague Studio");
+  await dialog.getByRole("button", { name: /Currency$/ }).click();
+  await page.getByRole("option", { name: "CZK", exact: true }).click();
+  await dialog.getByLabel("Amount").fill("3500");
+  await dialog.getByRole("button", { name: "Create invoice" }).click();
   await expect(overview).toContainText("3,500");
   await expect(overview).not.toContainText("Nothing outstanding");
   await list.getByRole("button", { name: "Mark paid 2026001" }).click();
   await expect(overview).toContainText("Nothing outstanding");
 
   await list.getByRole("button", { name: "New invoice" }).click();
-  await list.getByLabel("Client").fill("Vienna Studio");
-  await list.getByLabel("Currency").selectOption("EUR");
-  await list.getByLabel("Amount").fill("1700");
-  await list.getByLabel("Issued").fill("2026-11-01");
-  await list.getByRole("button", { name: "Create invoice" }).click();
+  await dialog.getByRole("combobox", { name: "Client", exact: true }).fill("Vienna Studio");
+  await dialog.getByRole("button", { name: /Currency$/ }).click();
+  await page.getByRole("option", { name: "EUR", exact: true }).click();
+  await dialog.getByLabel("Amount").fill("1700");
+  await dialog.getByLabel("Issued").fill("2026-11-01");
+  await dialog.getByRole("button", { name: "Create invoice" }).click();
 
-  const currency = page.getByLabel("Reporting currency");
-  await expect(currency).toHaveValue("CZK");
+  const currency = page.getByRole("button", { name: /Reporting currency$/ });
+  await expect(currency).toContainText("CZK");
   await expect(clients).toContainText("Prague Studio");
-  await currency.selectOption("EUR");
+  await currency.click();
+  await page.getByRole("option", { name: "EUR", exact: true }).click();
   await expect(overview).toContainText("€1,700");
   await expect(overview).toContainText("1 overdue");
   await expect(clients).not.toContainText("Prague Studio");
   await expect(list).toContainText("Prague Studio");
   await expect(list).toContainText("Vienna Studio");
 });
+
+test("filters clients by keyboard, traps dialog focus, and restores its trigger", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/invoices");
+  const list = page.getByTestId("inv-list");
+  const trigger = list.getByRole("button", { name: "New invoice", exact: true });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "New invoice" });
+  const client = dialog.getByRole("combobox", { name: "Client", exact: true });
+  await expect(client).toBeFocused();
+  await client.fill("Kavár");
+  await expect(page.getByRole("option", { name: "Kavárna Lípa", exact: true })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Studio Nova s.r.o.", exact: true })).not.toBeVisible();
+  await client.press("ArrowDown");
+  await client.press("Enter");
+  await expect(client).toHaveValue("Kavárna Lípa");
+  await dialog.getByLabel("Amount").fill("900");
+  await dialog.getByLabel("Due", { exact: true }).fill("2000-01-01");
+  await expect(dialog.getByRole("button", { name: "Create invoice" })).toBeDisabled();
+  for (let index = 0; index < 14; index++) {
+    await page.keyboard.press("Tab");
+    await expect(dialog.locator(":focus")).toHaveCount(1);
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  await expect(list.getByRole("row")).toHaveCount(8);
+});
+
+for (const width of [320, 390]) {
+  test(`keeps invoice table and creation dialog within ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+    await page.goto("/invoices");
+    const list = page.getByTestId("inv-list");
+    await expect(list.getByRole("grid")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    for (const row of await list.getByRole("row").all()) {
+      const cells = await row.locator("td").all();
+      for (let index = 1; index < cells.length; index++) {
+        const left = await cells[index - 1].boundingBox();
+        const right = await cells[index].boundingBox();
+        if (!left || !right) throw new Error("Invoice cells are not visible");
+        expect(left.x + left.width).toBeLessThanOrEqual(right.x + 1);
+      }
+    }
+    await list.getByRole("button", { name: "New invoice", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "New invoice" });
+    await expect(dialog.getByLabel("Amount")).toBeVisible();
+    const bounds = await dialog.boundingBox();
+    if (!bounds) throw new Error("Invoice dialog is not visible");
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+  });
+}
