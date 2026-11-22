@@ -70,6 +70,8 @@ The opt-in cloud assistant uses its own in-memory transcript, never historical l
 
 **Plan a project** in cloud chat prepares an editable prompt; opening it does not send anything. The model can suggest an ordered set of tasks with next steps without reading the workspace. The assistant only **proposes** actions (`add_task`, `add_note`); the usual store commands run only on approval. Approved cloud planning tasks go to the inbox and keep the proposed next steps in the task note.
 
+**Draft a weekly review** sends a separate request with the user's reflection, app language and any notes they explicitly include. No chat history or other workspace data is attached. The model returns one editable Markdown note draft, not actions. Nothing is saved until the user selects **Save review to Notes**; the local weekly overview still works offline.
+
 ## Finance and market data
 
 The market modules use Next.js route handlers to fetch from fixed upstream providers. Clients send ticker symbols or search terms, not upstream URLs:

@@ -21,6 +21,7 @@ import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import type { ChatAction, ChatMessage, Note } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
+import { CloudWeeklyReview } from "./CloudWeeklyReview";
 import { NotesContextPicker } from "./NotesContextPicker";
 
 const PROMPTS: { label: MessageKey; prompt: MessageKey; icon: typeof Sparkle }[] = [
@@ -167,7 +168,10 @@ function Composer({ input, setInput, send, disabled, maxLength }: {
 
 function CloudChat({ notes }: { notes: Note[] }) {
   const [access, setAccess] = useState("");
-  return <CloudConversation key={JSON.stringify(notes.map((note) => note.id))} notes={notes} access={access} setAccess={setAccess} />;
+  return <>
+    <CloudConversation key={JSON.stringify(notes.map((note) => note.id))} notes={notes} access={access} setAccess={setAccess} />
+    <CloudWeeklyReview notes={notes} access={access} />
+  </>;
 }
 
 function CloudConversation({ notes, access, setAccess }: { notes: Note[]; access: string; setAccess: (value: string) => void }) {
