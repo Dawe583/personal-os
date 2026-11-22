@@ -8,10 +8,10 @@ test("saves a currency plan, compares isolated scenarios, and survives legacy wr
   await page.goto("/cashflow");
   await page.getByRole("button", { name: "Start empty" }).click();
   await expect(page.getByRole("heading", { name: "Cashflow & forecast", exact: true })).toBeVisible();
-  await page.getByLabel("Available balance (CZK)").fill("120000");
-  await page.getByLabel("Minimum reserve (CZK)").fill("30000");
+  await page.getByRole("textbox", { name: "Available balance (CZK)" }).fill("120000.5");
+  await page.getByRole("textbox", { name: "Minimum reserve (CZK)" }).fill("30000");
   await page.getByRole("button", { name: "Save plan", exact: true }).click();
-  await expect(page.getByTestId("cashflow-metrics")).toContainText("120,000");
+  await expect(page.getByTestId("cashflow-metrics")).toContainText("120,001");
   await page.getByRole("radiogroup", { name: "Horizon" }).getByText("12 mo", { exact: true }).click();
   await expect(page.getByRole("table", { name: "Monthly outlook" }).locator("tbody tr")).toHaveCount(12);
   await tab(page, "Runway");
@@ -46,7 +46,8 @@ test("saves a currency plan, compares isolated scenarios, and survives legacy wr
     };
   }));
   await page.reload();
-  await expect(page.getByLabel("Available balance (CZK)")).toHaveValue("120000");
+  await expect(page.getByRole("textbox", { name: "Available balance (CZK)" })).toHaveValue("120,000.50");
+  await expect(page.getByTestId("cashflow-metrics")).toContainText("No complete expense month or subscriptions in CZK");
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(12);
 });
 
@@ -54,8 +55,8 @@ test("supports a phone viewport and daily reserve warning", async ({ page }) => 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/cashflow");
   await page.getByRole("button", { name: "Start empty" }).click();
-  await page.getByLabel("Available balance (CZK)").fill("500");
-  await page.getByLabel("Minimum reserve (CZK)").fill("1000");
+  await page.getByRole("textbox", { name: "Available balance (CZK)" }).fill("500");
+  await page.getByRole("textbox", { name: "Minimum reserve (CZK)" }).fill("1000");
   await page.getByRole("button", { name: "Save plan", exact: true }).click();
   await expect(page.getByTestId("cashflow-metrics")).toContainText("500");
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -63,4 +64,25 @@ test("supports a phone viewport and daily reserve warning", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Reset scenario" })).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("link", { name: /Cashflow \(CZK\): below reserve today/ })).toBeVisible();
+});
+
+test("uses app-locale amounts and dates, and reads active costs in the selected currency", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-11-20T12:00:00") });
+  await page.goto("/cashflow");
+  await page.getByRole("button", { name: "Try sample data" }).click();
+  // English sample data has EUR subscriptions; CZK invoices must not hide them.
+  await expect(page.getByTestId("cashflow-metrics")).toContainText("0 budget months · 2 subscriptions");
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Čeština", exact: true }).click();
+  await page.goto("/cashflow");
+  const balance = page.getByRole("textbox", { name: "Dostupný zůstatek (EUR)" });
+  await balance.fill("120 000,50");
+  await page.getByRole("textbox", { name: "Minimální rezerva (EUR)" }).fill("30 000,00");
+  await page.getByRole("button", { name: "Uložit plán", exact: true }).click();
+  await expect(balance).toHaveValue("120\u00a0000,50");
+  await expect(page.getByRole("spinbutton").nth(0)).toHaveText("20");
+  await expect(page.getByRole("spinbutton").nth(1)).toHaveText("11");
+  await page.reload();
+  await expect(balance).toHaveValue("120\u00a0000,50");
+  await expect(page.getByTestId("cashflow-metrics")).toContainText("0 měs. rozpočtu · 2 předplatných");
 });

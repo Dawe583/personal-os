@@ -80,14 +80,15 @@ describe("local cashflow", () => {
     data.budget.subscriptions = [sub({ next: today, amount: 2000 })];
     data.invoices = [invoice({ due: today, amount: 4000 })];
     const f = forecastCashflow(data, plan());
-    expect(f.reserveOn).toBeUndefined();
+    expect(f.reserveOn).toBe("2026-04-01");
+    expect(f.months[0].balance).toBe(300000);
     expect(forecastCashflow({ ...emptyData(), invoices: [invoice({ due: "2027-01-01" })] }, plan()).months.at(-1)?.balance).toBe(100000);
   });
 
   it("roundtrips plans in backups, defaults older versions, and rejects corrupt plans", () => {
     const data = { ...seedData("en"), cashflow: [plan()] };
     const backup = createBackup(data);
-    expect(parseBackup(JSON.stringify(backup)).data.cashflow).toEqual([plan()]);
+    expect(parseBackup(JSON.stringify(backup)).data.cashflow).toEqual(data.cashflow);
     expect(validCashflowPlan({ ...plan(), reserveMinor: -1 })).toBe(false);
     expect(validCashflowPlan({ ...plan(), excludedJobIds: ["a", "a"] })).toBe(false);
     expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...data, cashflow: [{ ...plan(), months: 99 }] } }))).toThrow();

@@ -1,11 +1,16 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { DateField } from "@heroui/react/date-field";
+import { NumberField } from "@heroui/react/number-field";
+import { Label } from "@heroui/react/label";
+import { I18nProvider } from "react-aria-components/I18nProvider";
+import { parseDate } from "@internationalized/date";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowRight, ChartLineUp, ShieldCheck, Wallet } from "@/components/icons";
 import { ShellLink as Link } from "@/components/shell/ShellLink";
 import { Page } from "@/components/shell/Page";
-import { Button, Card, CardHeader, Field, Input } from "@/components/ui/primitives";
+import { Button, Card, CardHeader } from "@/components/ui/primitives";
 import { AXIS_TICK } from "@/components/ui/charts";
 import { AppleSegments, AppleSelect, JobFrame, Metric } from "@/features/jobs/ui";
 import { forecastCashflow, newCashflowPlan, validCashflowPlan } from "@/lib/cashflow";
@@ -16,21 +21,23 @@ import type { CashflowPlan } from "@/lib/types";
 
 function PlanForm({ plan, cs }: { plan: CashflowPlan; cs: boolean }) {
   const [error, setError] = useState(false);
+  const [balance, setBalance] = useState(plan.balanceMinor / 100);
+  const [reserve, setReserve] = useState(plan.reserveMinor / 100);
+  const [asOf, setAsOf] = useState(parseDate(plan.asOf));
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const values = new FormData(e.currentTarget);
-    const next = { ...plan, balanceMinor: Math.round(Number(values.get("balance")) * 100), reserveMinor: Math.round(Number(values.get("reserve")) * 100), asOf: String(values.get("asOf")), updatedAt: new Date().toISOString() };
+    const next = { ...plan, balanceMinor: Math.round(balance * 100), reserveMinor: Math.round(reserve * 100), asOf: asOf.toString(), updatedAt: new Date().toISOString() };
     if (!validCashflowPlan(next)) { setError(true); return; }
     useStore.getState().saveCashflowPlan(next);
     setError(false);
   };
-  return <form onSubmit={submit} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-    <Field label={cs ? `Dostupný zůstatek (${plan.currency})` : `Available balance (${plan.currency})`}><Input name="balance" type="number" step="0.01" min={-1e11} max={1e11} defaultValue={plan.balanceMinor / 100} required /></Field>
-    <Field label={cs ? `Minimální rezerva (${plan.currency})` : `Minimum reserve (${plan.currency})`}><Input name="reserve" type="number" step="0.01" min="0" max={1e11} defaultValue={plan.reserveMinor / 100} required /></Field>
-    <Field label={cs ? "Zůstatek k datu" : "Balance as of"}><Input name="asOf" type="date" defaultValue={plan.asOf} max={dayKey()} required /></Field>
+  return <I18nProvider locale={cs ? "cs-CZ" : "en-GB"}><form onSubmit={submit} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
+    <NumberField value={balance} onChange={setBalance} minValue={-1e11} maxValue={1e11} step={0.01} formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} isRequired><Label>{cs ? `Dostupný zůstatek (${plan.currency})` : `Available balance (${plan.currency})`}</Label><NumberField.Group><NumberField.Input /></NumberField.Group></NumberField>
+    <NumberField value={reserve} onChange={setReserve} minValue={0} maxValue={1e11} step={0.01} formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} isRequired><Label>{cs ? `Minimální rezerva (${plan.currency})` : `Minimum reserve (${plan.currency})`}</Label><NumberField.Group><NumberField.Input /></NumberField.Group></NumberField>
+    <DateField value={asOf} onChange={(value) => { if (value) setAsOf(value); }} maxValue={parseDate(dayKey())} isRequired><Label>{cs ? "Zůstatek k datu" : "Balance as of"}</Label><DateField.Group><DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input></DateField.Group></DateField>
     <Button variant="primary" type="submit">{cs ? "Uložit plán" : "Save plan"}</Button>
     {error && <p role="alert" className="text-sm text-danger">{cs ? "Zkontrolujte částky a datum." : "Check amounts and date."}</p>}
-  </form>;
+  </form></I18nProvider>;
 }
 
 export function CashflowView() {
@@ -52,14 +59,16 @@ export function CashflowView() {
   const patch = (changes: Partial<CashflowPlan>) => useStore.getState().saveCashflowPlan({ ...plan, ...changes, updatedAt: new Date().toISOString() });
   const toggle = (field: "excludedJobIds" | "includedOfferIds", id: string) => patch({ [field]: plan[field].includes(id) ? plan[field].filter((i) => i !== id) : [...plan[field], id] });
   const currencies = [...new Set([budget.currency, "CZK", "EUR", "USD", "GBP", ...invoices.map((i) => i.currency), ...jobs.map((j) => j.currency), ...offers.map((o) => o.currency), ...budget.subscriptions.map((s) => s.currency)])].sort();
+  const subscriptionCount = budget.subscriptions.filter((s) => !s.cancelled && s.currency === currency).length;
+  const hasCosts = result.historyMonths > 0 || subscriptionCount > 0;
   const chart = result.months.map((row, i) => ({ ...row, base: base.months[i].balance }));
   const runway = result.zeroOn ? `${Math.max(0, diffDays(result.zeroOn, plan.asOf))} ${cs ? "dní" : "days"}` : `${cs ? "Více než" : "Beyond"} ${plan.months} ${cs ? "měsíců" : "months"}`;
 
-  return <JobFrame><Page title={cs ? "Cashflow a prognóza" : "Cashflow & forecast"} subtitle={cs ? "Peníze, které přijdou. Prostor, který vám zůstane." : "Money coming in. Room to keep going."} actions={<div className="w-28"><AppleSelect label={cs ? "Měna" : "Currency"} value={currency} onChange={setCurrency} options={currencies} hideLabel /></div>}>
+  return <JobFrame><Page title={cs ? "Cashflow a prognóza" : "Cashflow & forecast"} subtitle={cs ? "Peníze, které přijdou. Prostor, který vám zůstane." : "Money coming in. Room to keep going."}>
     <div className="space-y-5 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AppleSegments label={cs ? "Obrazovka cashflow" : "Cashflow view"} value={tab} onChange={setTab} options={[{ value: "outlook", label: cs ? "Výhled" : "Outlook" }, { value: "runway", label: "Runway" }, { value: "scenarios", label: cs ? "Scénáře" : "Scenarios" }]} />
-        <AppleSegments label={cs ? "Horizont" : "Horizon"} value={String(plan.months)} onChange={(v) => patch({ months: Number(v) as 3 | 6 | 12 })} options={[3, 6, 12].map((n) => ({ value: String(n), label: `${n} ${cs ? "měs." : "mo"}` }))} />
+        <div className="flex w-full items-center gap-3 sm:w-auto"><div className="w-24 shrink-0"><AppleSelect label={cs ? "Měna" : "Currency"} value={currency} onChange={setCurrency} options={currencies} hideLabel /></div><div className="min-w-0 flex-1"><AppleSegments label={cs ? "Horizont" : "Horizon"} value={String(plan.months)} onChange={(v) => patch({ months: Number(v) as 3 | 6 | 12 })} options={[3, 6, 12].map((n) => ({ value: String(n), label: `${n} ${cs ? "měs." : "mo"}` }))} /></div></div>
       </div>
       <Card><CardHeader title={cs ? "Váš výchozí bod" : "Your starting point"} icon={<Wallet />} />
         {!saved && <p className="mb-4 text-sm text-fg-muted">{cs ? "Začněte skutečným zůstatkem. Bankovní účet nepřipojujeme; historie příjmů není hotovost." : "Start with your actual balance. No bank connection; historical income is not cash on hand."}</p>}
@@ -70,7 +79,7 @@ export function CashflowView() {
         <Metric label={cs ? "Na konci výhledu" : "Closing balance"} value={saved ? money(result.months.at(-1)!.balance) : "—"} detail={date(result.end)} icon={<ChartLineUp />} />
         <Metric label={cs ? "Do vyčerpání hotovosti" : "Cash runway"} value={saved ? runway : "—"} detail={cs ? "Včetně očekávaných příjmů" : "Including expected income"} danger={!!result.zeroOn} />
         <Metric label={cs ? "Pod minimální rezervou" : "Below reserve"} value={saved ? result.reserveOn ? date(result.reserveOn) : cs ? "V bezpečí" : "No breach" : "—"} detail={money(plan.reserveMinor)} danger={!!result.reserveOn} />
-        <Metric label={cs ? "Běžné výdaje / měsíc" : "Monthly baseline costs"} value={money(result.monthlyBurnMinor)} detail={cs ? "Rozpočet + aktivní předplatné" : "Budget + active subscriptions"} />
+        <Metric label={cs ? "Běžné výdaje / měsíc" : "Monthly baseline costs"} value={hasCosts ? money(result.monthlyBurnMinor) : "—"} detail={hasCosts ? cs ? `${base.historyMonths} měs. rozpočtu · ${subscriptionCount} předplatných` : `${base.historyMonths} budget months · ${subscriptionCount} subscriptions` : cs ? `Chybí uzavřený měsíc výdajů i předplatné v ${currency}` : `No complete expense month or subscriptions in ${currency}`} />
       </div>
       {tab === "runway" && <Card><CardHeader title={cs ? "Jak dlouho vydrží rezerva?" : "How long will your reserve last?"} icon={<ShieldCheck />} />
         <p className="text-3xl font-semibold tracking-tight">{saved ? runway : cs ? "Nejprve uložte zůstatek" : "Save a balance first"}</p>

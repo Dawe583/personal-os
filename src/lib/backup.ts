@@ -20,7 +20,7 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 
 export const BACKUP_APP = "personal-os";
 export const BACKUP_VERSION = 15;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers. */
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 cashflow. */
 const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
