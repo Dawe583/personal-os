@@ -6,13 +6,21 @@ One calm place for the day: tasks and projects, a second brain of linked notes, 
 
 | Module | What it does |
 | --- | --- |
-| **Today** | Greeting, day progress, top 3 priorities, what is due with a one-click "Roll unfinished to tomorrow" (and Undo), a markets glance (S&P 500, gold, DXY, bitcoin), today's habits, the last 7 days, goals and recent notes. |
+| **Today** | Top priorities, week agenda, "Roll unfinished to tomorrow" (and Undo), Focus timer, habits, weekly review and a markets glance with up to four pins, including custom Finance tickers. |
 | **Tasks & Projects** | Inbox, projects, list grouped by due date, drag-and-drop board (mouse, touch, keyboard, or a move menu on each card), calendar, quick filters (high priority, recurring, has subtasks, overdue), priorities, due dates, subtask checklists, and tasks that repeat daily, on weekdays, weekly or monthly. |
 | **Notes** | Markdown notes, tags, `[[wiki links]]` with autocomplete and backlinks, templates (daily note, meeting note, project brief, trade journal), web bookmarks, diacritics-insensitive full-text search, export of a note as a `.md` file. |
 | **Habits & Goals** | Weekly check-ins, current and best streaks, 30-day completion and trend, a 12-week activity heatmap, 15-week history per habit, measurable goals with one-click milestones, weekly review numbers. |
-| **Assistant** | Daily summary, inbox triage, project breakdown, weekly review. It proposes changes and applies them only after you approve. |
+| **Journal** | Daily entries, mood, streak, past entries and search. |
+| **Health** | Sleep, weight and workout logs, goals and trends. |
+| **Learning** | Track books and articles and review flashcards on a spaced schedule. |
+| **People** | Contacts with birthdays, reach-out reminders and an interaction timeline. |
+| **Assistant** | Local daily summary, inbox triage, project breakdown and weekly review. Optional Cloud chat can use explicitly selected notes. It proposes changes and applies them only after you approve. |
 | **Finance** | Live quotes and charts with 15 technical indicators, custom tickers, a portfolio and allocation, price alerts, CSV export, and an optional [OpenTerminal](https://github.com/ErTasselli/OpenTerminal) embed. The Overview compares global benchmarks, VIX and U.S. sectors, and shows official macroeconomic data. |
-| **Settings** | Light, dark or system theme, accent colour, Czech and English, install, backup export and import, calendar (.ics) export of open dated tasks and active habits. |
+| **Market Calendar** | Upcoming earnings and dividends for covered watchlist tickers and holdings, plus the week's U.S. and euro-area economic releases. |
+| **Budget** | Transactions, monthly category limits and bank CSV import. |
+| **Subscriptions** | Recurring costs, upcoming charges and booking them into Budget. |
+| **Oh My Pi** | Join an existing collaboration room to view the session or interact if the invite grants write access. |
+| **Settings** | Appearance and language, install, local reminders, optional sync, backups with optional password encryption, and calendar (.ics) export of open dated tasks and active habits. |
 
 Everywhere: `⌘K` / `Ctrl+K` for Spotlight (search plus instant actions: new task or note, note templates, start or pause a 25-minute focus session, light and dark theme, Czech and English, jump to a market), `N` for quick capture (it understands dates, times, repeats, priority and projects in Czech or English, e.g. `Pay rent every month 1.12. !!`, `Zavolat Anně v pátek v 14:30 #domov`; a task with a time sorts first in its day, exports as a timed calendar event and, with reminders on, notifies at that time), and `?` for the keyboard shortcuts guide. The guide is also in Settings and Spotlight.
 
@@ -63,11 +71,11 @@ Cloud chat is off by default. To enable it, set the server-only variables in `.e
 
 Workspace data and local assistant conversations stay in the browser unless you explicitly select notes for Cloud chat or enable optional sync below. The workspace lives in IndexedDB; the Finance watchlist, holdings and price alerts live in `localStorage`. Financial summaries run on-device; live market requests still send ticker symbols, not positions or alerts. If configured, the separate **Cloud chat** mode sends messages entered in that mode, recent cloud replies, the app language and only notes you explicitly select (up to five, with bounded title/body lengths) to the model provider. It never attaches local chat or the rest of the workspace. Changing note selection clears its local transcript but keeps the access token in memory. Leaving the mode clears both, not any copies the provider retains. Selected-note summaries, checklist extraction and keyword-based answers also work entirely on-device.
 
-Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts and custom watchlist tickers. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. **Export encrypted** writes the same backup protected by a password (AES-256-GCM, key from PBKDF2-SHA-256); importing it asks for the password and nothing is recoverable without it. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe.
+Use **Settings → Backup** to export or move the workspace, including the selected Tasks view, completed Focus history, Finance holdings, price alerts, custom watchlist tickers and Today market pins. The live Focus timer is not exported. Subtasks and repeating tasks travel with their tasks. **Export encrypted** writes the same backup protected by a password (AES-256-GCM, key from PBKDF2-SHA-256); importing it asks for the password and nothing is recoverable without it. Version 1, 2 and 3 backups still restore; version 1 and 2 backups leave Focus history as-is; version 1 backups also leave Finance data alone. Backup files contain your financial data; keep them safe.
 
 ### Sync between devices (optional)
 
-Signing in under **Settings → Sync between devices** keeps projects, tasks and notes the same on a phone and a computer. Habits, goals, Focus, Finance, chat and settings stay on each device. Without an account, or offline, the app works exactly as before; changes wait on the device and go out when it is back online.
+Signing in under **Settings → Sync between devices** syncs only projects, tasks and notes between devices. Other data does not sync through Supabase. Without an account, or offline, the workspace still works; when sync is enabled, eligible changes wait on the device until it is back online.
 
 - Each record syncs on its own. Edits to different records, or to different fields of the same task or note, combine. When the same field changed on both devices (for example the text of a note), Settings shows both versions and you choose this device's, the other device's, or both. Nothing is overwritten silently, and device clocks never decide.
 - Deletions are kept as tombstones, so a device that was offline cannot bring a deleted record back. Deleting more than ten records and at least half of them at once waits for your confirmation.
