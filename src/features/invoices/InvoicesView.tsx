@@ -338,7 +338,7 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
         <div className="relative overflow-hidden rounded-2xl p-4 text-white" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${STATUS_COLOR[status]} 85%, black), color-mix(in oklab, var(--accent) 70%, black))` }}>
           <div aria-hidden className="absolute -right-6 -top-6 size-28 rounded-full bg-white/10" />
-          <p className="text-xs uppercase tracking-widest opacity-80">{invoice.number}</p>
+          <p className="truncate text-xs uppercase tracking-widest opacity-80" title={invoice.number}>{invoice.number}</p>
           <h2 className="truncate text-xl font-semibold">{invoice.client}</h2>
           <p className="tabular mt-2 text-3xl font-semibold tracking-tight">{money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0)}</p>
           <p className="mt-1 text-xs opacity-90">{dueLabel(invoice, today)}</p>
@@ -410,7 +410,7 @@ export function InvoicesView() {
       <Charts year={year} currency={currency} today={today} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />
-        <div id="inv-detail" className="lg:sticky lg:top-4 lg:self-start">
+        <div id="inv-detail" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
           {selected && <Detail key={selected.id} invoice={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}
         </div>
       </div>
