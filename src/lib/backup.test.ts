@@ -94,6 +94,20 @@ describe("backup", () => {
     expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, learning: overRead } }))).toThrow();
   });
 
+  it("restores contacts, reads older backups without them and rejects broken birthdays and touches", () => {
+    const backup = createBackup(data, NOW);
+    expect(data.people.length).toBeGreaterThan(0);
+    expect(parseBackup(JSON.stringify(backup)).data.people).toEqual(data.people);
+    expect(summarizeBackup(data).people).toBe(data.people.length);
+    const old: Record<string, unknown> = { ...backup.data };
+    delete old.people;
+    expect(parseBackup(JSON.stringify({ ...backup, version: 9, data: old })).data.people).toEqual([]);
+    const badBirthday = [{ ...data.people[0], birthday: "1995-02-29" }];
+    expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, people: badBirthday } }))).toThrow();
+    const badTouch = [{ ...data.people[0], touches: [{ id: "t", on: "2026-01-01", kind: "fax" }] }];
+    expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, people: badTouch } }))).toThrow();
+  });
+
   it("rejects a journal page with a mood outside 1 to 5", () => {
     const backup = createBackup(data, NOW);
     const diary = [{ ...data.diary[0], mood: 6 }];

@@ -1,4 +1,4 @@
-import { BookOpen, Brain, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Sparkle, SunHorizon, Target, TerminalWindow, Wallet, type Icon } from "@/components/icons";
+import { BookOpen, Brain, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Sparkle, SunHorizon, Target, TerminalWindow, UsersThree, Wallet, type Icon } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
 
 export interface NavItem {
@@ -17,6 +17,7 @@ export const NAV: NavItem[] = [
   { href: "/journal", label: "nav.journal", icon: BookOpen },
   { href: "/health", label: "nav.health", icon: HeartPulse },
   { href: "/learning", label: "nav.learning", icon: Brain },
+  { href: "/people", label: "nav.people", icon: UsersThree },
   { href: "/assistant", label: "nav.assistant", icon: Sparkle },
   { href: "/finance", label: "nav.finance", icon: ChartLineUp },
   { href: "/market-calendar", label: "nav.marketCalendar", icon: CalendarDots },

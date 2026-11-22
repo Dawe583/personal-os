@@ -5,15 +5,16 @@ import type { Instrument } from "@/features/finance/market/types";
 import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning } from "./seed";
-import { BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
-import type { Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
+import { isBirthday, MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
+import { CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
+import type { Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 9;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, BACKUP_VERSION];
+export const BACKUP_VERSION = 10;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -45,6 +46,7 @@ export interface BackupSummary {
   diary: number;
   health: number;
   learning: number;
+  people: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -94,6 +96,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     diary: data.diary?.length ?? 0,
     health: data.health?.days.length ?? 0,
     learning: (data.learning?.books.length ?? 0) + (data.learning?.articles.length ?? 0) + (data.learning?.cards.length ?? 0),
+    people: data.people?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -263,6 +266,7 @@ export function parseBackup(text: string): Backup {
     diary: raw.diary === undefined ? [] : oneEntryPerDay(list(raw.diary, "diary", diaryEntry)),
     health: raw.health === undefined ? emptyHealth() : health(raw.health),
     learning: raw.learning === undefined ? emptyLearning() : learning(raw.learning),
+    people: raw.people === undefined ? [] : list(raw.people, "people", contact),
     settings: settings(raw.settings),
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";
@@ -405,6 +409,33 @@ const flashcard = (c: Obj, at: string): Flashcard => {
   expectField(isDate(c.createdAt), `${at}.createdAt`);
   const { id, deck, front, back, due, interval, ease, reps, lapses, createdAt } = c as unknown as Flashcard;
   return { id, deck, front, back, due, interval, ease, reps, lapses, createdAt };
+};
+
+const touch = (t: Obj, at: string): Touch => {
+  expectField(isRealDay(t.on), `${at}.on`);
+  expectField(oneOf(TOUCH_KINDS)(t.kind), `${at}.kind`);
+  expectField(optional(t.note, (v) => isText(v, MAX_CONTACT_TEXT)), `${at}.note`);
+  const { id, on, kind, note } = t as unknown as Touch;
+  return { id, on, kind, ...(note ? { note } : {}) };
+};
+
+const contact = (c: Obj, at: string): Contact => {
+  expectField(isText(c.name, 200), `${at}.name`);
+  expectField(oneOf(CIRCLES)(c.circle), `${at}.circle`);
+  expectField(optional(c.every, (v) => isCount(v, 3650) && (v as number) > 0), `${at}.every`);
+  expectField(optional(c.birthday, isBirthday), `${at}.birthday`);
+  for (const key of ["phone", "email", "notes"] as const) expectField(optional(c[key], (v) => isText(v, MAX_CONTACT_TEXT)), `${at}.${key}`);
+  expectField(isDate(c.createdAt), `${at}.createdAt`);
+  expectField(isDate(c.updatedAt), `${at}.updatedAt`);
+  const touches = list(c.touches, `${at}.touches`, touch);
+  expectField(touches.length <= MAX_TOUCHES, `${at}.touches`);
+  const { id, name, circle, every, birthday, phone, email, notes, createdAt, updatedAt } = c as unknown as Contact;
+  return {
+    id, name, circle,
+    ...(every ? { every } : {}), ...(birthday ? { birthday } : {}), ...(phone ? { phone } : {}), ...(email ? { email } : {}), ...(notes ? { notes } : {}),
+    touches: touches.sort((a, b) => b.on.localeCompare(a.on)),
+    createdAt, updatedAt,
+  };
 };
 
 function learning(value: unknown): Learning {

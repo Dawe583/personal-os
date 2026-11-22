@@ -7,7 +7,8 @@ import { dayKey } from "./dates";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
 import { patchBook, schedule, START_EASE } from "./learning";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning, seedData } from "./seed";
-import type { AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
+import { MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
+import type { Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
@@ -27,7 +28,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "settings"] as const;
 
 interface Actions {
   hydrate: () => Promise<void>;
@@ -114,6 +115,13 @@ interface Actions {
   deleteCard: (id: ID) => void;
   restoreCard: (card: Flashcard) => void;
   setYearlyBooks: (n: number) => void;
+
+  addContact: (input: Pick<Contact, "name" | "circle"> & Partial<Pick<Contact, "every" | "birthday" | "phone" | "email" | "notes">>) => Contact;
+  updateContact: (id: ID, patch: Partial<Pick<Contact, "name" | "circle" | "every" | "birthday" | "phone" | "email" | "notes">>) => void;
+  deleteContact: (id: ID) => void;
+  restoreContact: (contact: Contact) => void;
+  logTouch: (id: ID, input: Pick<Touch, "kind"> & Partial<Pick<Touch, "on" | "note">>) => void;
+  deleteTouch: (id: ID, touchId: ID) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -407,6 +415,22 @@ export const useStore = create<Store>()((set_, get_) => ({
   deleteCard: (id) => set_((s) => ({ learning: { ...s.learning, cards: s.learning.cards.filter((c) => c.id !== id) } })),
   restoreCard: (card) => set_((s) => ({ learning: { ...s.learning, cards: [...s.learning.cards.filter((c) => c.id !== card.id), card] } })),
   setYearlyBooks: (n) => set_((s) => ({ learning: { ...s.learning, yearlyBooks: Math.min(1000, Math.max(1, Math.round(n))) } })),
+
+  addContact: (input) => {
+    const now = new Date().toISOString();
+    const contact: Contact = { ...cleanContact({ ...input, name: input.name.trim().slice(0, 200) || "?" }), id: uid(), touches: [], createdAt: now, updatedAt: now } as Contact;
+    set_((s) => ({ people: [...s.people, contact] }));
+    return contact;
+  },
+  updateContact: (id, patch) => set_((s) => ({ people: s.people.map((c) => (c.id === id ? { ...cleanContact({ ...c, ...patch, name: patch.name?.trim() ? patch.name.trim().slice(0, 200) : c.name }), updatedAt: new Date().toISOString() } as Contact : c)) })),
+  deleteContact: (id) => set_((s) => ({ people: s.people.filter((c) => c.id !== id) })),
+  restoreContact: (contact) => set_((s) => ({ people: [...s.people.filter((c) => c.id !== contact.id), contact] })),
+  logTouch: (id, { kind, on = dayKey(), note }) => {
+    const text = note?.trim().slice(0, MAX_CONTACT_TEXT);
+    const touch: Touch = { id: uid(), on, kind, ...(text ? { note: text } : {}) };
+    set_((s) => ({ people: s.people.map((c) => (c.id === id && c.touches.length < MAX_TOUCHES ? { ...c, touches: [touch, ...c.touches].sort((a, b) => b.on.localeCompare(a.on)), updatedAt: new Date().toISOString() } : c)) }));
+  },
+  deleteTouch: (id, touchId) => set_((s) => ({ people: s.people.map((c) => (c.id === id ? { ...c, touches: c.touches.filter((t) => t.id !== touchId), updatedAt: new Date().toISOString() } : c)) })),
   restoreTransaction: (transaction) => set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
 
   setSettings: (patch) => set_((s) => ({ settings: { ...s.settings, ...patch } })),
@@ -480,6 +504,19 @@ function applySavedWorkspace(data: AppData, extra: Partial<Store> = {}) {
   }
 }
 
+/** Trims the optional text fields and drops the empty ones, as backups restore them. */
+function cleanContact<T extends Partial<Contact>>(c: T): T {
+  const out: Partial<Contact> = { ...c };
+  for (const key of ["birthday", "phone", "email", "notes"] as const) {
+    const v = c[key]?.trim().slice(0, MAX_CONTACT_TEXT);
+    if (v) out[key] = v;
+    else delete out[key];
+  }
+  if (c.every && Number.isInteger(c.every) && c.every > 0) out.every = Math.min(3650, c.every);
+  else delete out.every;
+  return out as T;
+}
+
 /** Applies `change` to the log for `date`, creating it if needed and dropping it once it holds nothing. */
 function editHealthDay(days: HealthDay[], date: DayKey, change: (day: HealthDay) => HealthDay): HealthDay[] {
   const current = days.find((d) => d.date === date) ?? { date, workouts: [], updatedAt: "" };
@@ -490,7 +527,7 @@ function editHealthDay(days: HealthDay[], date: DayKey, change: (day: HealthDay)
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {

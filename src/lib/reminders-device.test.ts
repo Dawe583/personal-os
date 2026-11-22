@@ -96,10 +96,13 @@ describe("device reminders", () => {
     expect(showNotification).not.toHaveBeenCalled();
   });
 
+  const NO_PEOPLE = { reachOutCount: 0, reachOutTitles: [], birthdayCount: 0, birthdayTitles: [] };
+
   it("localizes task and habit content and leaves empty content empty", () => {
-    expect(reminderBody({ taskCount: 1, taskTitles: ["Plan"], habitCount: 2, habitTitles: ["Walk", "Read"], renewalCount: 0, renewalTitles: [] }, "cs")).toBe("Úkoly s dnešním nebo prošlým termínem: 1 — Plan\nNávyky ke splnění: 2 — Walk, Read");
-    expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 1, renewalTitles: ["Music"] }, "en")).toBe("Subscriptions renewing soon: 1 — Music");
-    expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [] }, "en")).toBe("");
+    expect(reminderBody({ taskCount: 1, taskTitles: ["Plan"], habitCount: 2, habitTitles: ["Walk", "Read"], renewalCount: 0, renewalTitles: [], ...NO_PEOPLE }, "cs")).toBe("Úkoly s dnešním nebo prošlým termínem: 1 — Plan\nNávyky ke splnění: 2 — Walk, Read");
+    expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 1, renewalTitles: ["Music"], ...NO_PEOPLE }, "en")).toBe("Subscriptions renewing soon: 1 — Music");
+    expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [], ...NO_PEOPLE }, "en")).toBe("");
+    expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [], reachOutCount: 2, reachOutTitles: ["Mum", "Tom"], birthdayCount: 1, birthdayTitles: ["Eva"] }, "en")).toBe("Birthdays today: 1 — Eva\nTime to reach out: 2 — Mum, Tom");
   });
 
   it("announces a timed task once, alongside the daily reminder", async () => {
