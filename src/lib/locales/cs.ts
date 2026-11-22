@@ -401,6 +401,8 @@ export const cs: Record<MessageKey, string> = {
   "assistant.clear": "Smazat konverzaci",
   "assistant.thinking": "Přemýšlím",
   "assistant.cloud.mode": "Cloudový chat",
+  "assistant.cloud.plan": "Naplánovat projekt",
+  "assistant.cloud.planDraft": "Rozděl tento projekt na úkoly, které můžu před přidáním zkontrolovat.\nCíl: \nTermín nebo omezení (nepovinné): ",
   "assistant.cloud.token": "Přístupový token pro cloud",
   "assistant.cloud.notice": "Odesláním předáš poskytovateli modelu svou zprávu, až sedm posledních zpráv z cloudu, jazyk aplikace a pouze poznámky, které vybereš. Ostatní pracovní data, místní chat ani přehledy portfolia se nepřikládají. Změna výběru poznámek smaže konverzaci, ale zachová přístupový token. Opuštění cloudového chatu smaže obojí.",
   "notes.askAssistant": "Zeptat se asistenta",

@@ -399,6 +399,8 @@ export const en = {
   "assistant.clear": "Clear chat",
   "assistant.thinking": "Thinking",
   "assistant.cloud.mode": "Cloud chat",
+  "assistant.cloud.plan": "Plan a project",
+  "assistant.cloud.planDraft": "Break this project into tasks I can review before adding.\nGoal: \nDeadline or constraints (optional): ",
   "assistant.cloud.token": "Cloud access token",
   "assistant.cloud.notice": "Sending shares your message, up to seven recent cloud messages, your language and only the notes you select with the model provider. Other workspace data, local chat and portfolio summaries are not included. Changing note selection clears the chat but keeps your access token. Leaving cloud chat clears both.",
   "notes.askAssistant": "Ask assistant",

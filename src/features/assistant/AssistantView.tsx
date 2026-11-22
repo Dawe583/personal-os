@@ -232,10 +232,16 @@ function CloudConversation({ notes, access, setAccess }: { notes: Note[]; access
         setChat((current) => current.map((m) => m.id === id ? { ...m, actions } : m));
       }} />
       {error && <p role="alert" className="text-sm text-danger">{t(`assistant.cloud.${error}`)}</p>}
-      {notes.length > 0 && <div className="flex flex-wrap gap-2">
-        <Button disabled={busy || !access.trim()} onClick={() => void send(t("assistant.notes.summarize"))}>{t("assistant.notes.summarize")}</Button>
-        <Button disabled={busy || !access.trim()} onClick={() => void send(t("assistant.notes.extract"))}>{t("assistant.notes.extract")}</Button>
-      </div>}
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={busy || !!input.trim()} onClick={() => setInput(t("assistant.cloud.planDraft"))}>
+          <TreeStructure />
+          {t("assistant.cloud.plan")}
+        </Button>
+        {notes.length > 0 && <>
+          <Button disabled={busy || !access.trim()} onClick={() => void send(t("assistant.notes.summarize"))}>{t("assistant.notes.summarize")}</Button>
+          <Button disabled={busy || !access.trim()} onClick={() => void send(t("assistant.notes.extract"))}>{t("assistant.notes.extract")}</Button>
+        </>}
+      </div>
       <Composer input={input} setInput={setInput} send={(value) => void send(value)} disabled={busy || !access.trim()} maxLength={CLOUD_MESSAGE_LIMIT} />
     </>
   );
