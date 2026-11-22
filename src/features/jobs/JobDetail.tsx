@@ -95,6 +95,7 @@ function WorkImport({ job }: { job: Job }) {
         <div className="grid gap-3 sm:grid-cols-3">{(["date", "minutes", "note"] as const).map((field) => <AppleSelect key={field} label={t(`jobs.${field}`)} options={field === "note" ? [`-1: ${t("jobs.noColumn")}`, ...options] : options} value={options[mapping[field]] ?? (field === "note" ? `-1: ${t("jobs.noColumn")}` : options[0])} onChange={(value) => setMapping({ ...mapping, [field]: Number(value.split(":")[0]) })} />)}</div>
         <p role="status" className="text-xs text-fg-muted">{t("jobs.preview", { count: preview.entries.length, duplicates: preview.duplicates, invalid: preview.invalid })}</p>
         {preview.entries.length > 0 && <ul className="max-h-48 overflow-y-auto rounded-xl bg-fill p-3 text-xs">{preview.entries.slice(0, 20).map((w, i) => <li key={i} className="py-1 break-words">{w.date} · {w.minutes} min · {w.note}</li>)}</ul>}
+        {preview.entries.length > 20 && <p className="text-xs text-fg-subtle">{t("jobs.previewLimit")}</p>}
         {overCapacity && <p className="text-xs text-danger">{t("jobs.capacity")}</p>}
         <Button onPress={commit} isDisabled={!preview.entries.length || overCapacity}>{t("jobs.importCommit")}</Button>
       </>}

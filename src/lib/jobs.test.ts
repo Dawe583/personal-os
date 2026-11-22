@@ -63,6 +63,7 @@ describe("job backups", () => {
     { changes: [{ id: "x", title: "x", priceMinor: 1, minutes: 1, delayDays: 0, status: "approved" }] },
   ])("rejects malformed finance or decision data %o", (patch) => {
     const data = seedData("en");
-    expect(() => parseBackup(JSON.stringify(createBackup({ ...data, jobs: [{ ...data.jobs[0], ...patch }] })))).toThrow();
+    const backup = { ...createBackup(data), data: { ...data, jobs: [{ ...data.jobs[0], ...patch }] } };
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow();
   });
 });

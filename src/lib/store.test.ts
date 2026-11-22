@@ -48,6 +48,9 @@ describe("jobs", () => {
     expect(useStore.getState().jobs).toEqual([]);
     s.restoreJob(saved);
     expect(useStore.getState().jobs).toEqual([saved]);
+    s.updateJob(job.id, { status: "completed" });
+    s.restoreJob(saved);
+    expect(useStore.getState().jobs[0].status).toBe("completed");
   });
   it("rejects invalid entries and missing decision evidence without partial writes", () => {
     const s = useStore.getState();

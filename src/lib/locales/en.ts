@@ -1536,6 +1536,7 @@ export const en = {
   "jobs.column": "Column {number}",
   "jobs.noColumn": "No description",
   "jobs.preview": "{count} ready · {duplicates} duplicates · {invalid} invalid rows",
+  "jobs.previewLimit": "Showing the first 20 ready entries. Import includes all ready entries.",
   "jobs.importCommit": "Import previewed entries",
   "jobs.capacity": "This import exceeds the 5,000-entry job limit.",
   "jobs.addChange": "Propose extra work",
