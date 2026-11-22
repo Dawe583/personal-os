@@ -345,6 +345,48 @@ export interface Invoice {
   updatedAt: string;
 }
 
+/** A local fixed-price engagement. Money uses integer hundredths; time uses minutes. */
+export interface JobWork {
+  id: ID;
+  date: DayKey;
+  minutes: number;
+  note: string;
+  /** Snapshot at booking time. Missing is unknown, never free labour. */
+  costRateMinor?: number;
+}
+
+export interface JobChange {
+  id: ID;
+  title: string;
+  priceMinor: number;
+  minutes: number;
+  delayDays: number;
+  status: "proposed" | "approved" | "rejected";
+  decisionNote?: string;
+  decidedAt?: string;
+}
+
+export interface Job {
+  id: ID;
+  title: string;
+  client: string;
+  currency: string;
+  status: "active" | "completed";
+  /** The agreed baseline is immutable; changes are separate, auditable records. */
+  baselinePriceMinor: number;
+  baselineMinutes: number;
+  baselineScope: string;
+  baselineDue?: DayKey;
+  costRateMinor?: number;
+  directCostMinor: number;
+  remainingMinutes?: number;
+  estimateUpdatedAt?: string;
+  work: JobWork[];
+  changes: JobChange[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppData {
   projects: Project[];
   tasks: Task[];
@@ -359,5 +401,6 @@ export interface AppData {
   people: Contact[];
   documents: Doc[];
   invoices: Invoice[];
+  jobs: Job[];
   settings: Settings;
 }

@@ -10,6 +10,8 @@ import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning, s
 import { MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
 import { DEFAULT_NOTICE, MAX_DOC_TEXT, renewedExpiry } from "./documents";
 import { MAX_INVOICE_TEXT, nextInvoiceNumber } from "./invoices";
+import { validJob, MAX_JOB_WORK } from "./jobs";
+import type { Job, JobChange, JobWork } from "./types";
 import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
 import { uid } from "./utils";
@@ -30,7 +32,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "settings"] as const;
 
 interface Actions {
   hydrate: () => Promise<void>;
@@ -139,6 +141,17 @@ interface Actions {
   setInvoicePaid: (id: ID, on?: DayKey) => void;
   deleteInvoice: (id: ID) => void;
   restoreInvoice: (invoice: Invoice) => void;
+
+  addJob: (input: Pick<Job, "title" | "client" | "currency" | "baselinePriceMinor" | "baselineMinutes" | "baselineScope"> & Partial<Pick<Job, "baselineDue" | "costRateMinor">>) => Job | undefined;
+  updateJob: (id: ID, patch: Partial<Pick<Job, "status" | "costRateMinor" | "directCostMinor" | "remainingMinutes">>) => void;
+  addJobWork: (id: ID, entries: Omit<JobWork, "id" | "costRateMinor">[]) => void;
+  deleteJobWork: (id: ID, workId: ID) => void;
+  restoreJobWork: (id: ID, work: JobWork) => void;
+  addJobChange: (id: ID, input: Pick<JobChange, "title" | "priceMinor" | "minutes" | "delayDays">) => void;
+  decideJobChange: (id: ID, changeId: ID, status: "approved" | "rejected", decisionNote: string) => void;
+  deleteJobChange: (id: ID, changeId: ID) => void;
+  deleteJob: (id: ID) => void;
+  restoreJob: (job: Job) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -471,6 +484,23 @@ export const useStore = create<Store>()((set_, get_) => ({
   setInvoicePaid: (id, on) => set_((s) => ({ invoices: s.invoices.map((i) => (i.id === id ? { ...cleanInvoice({ ...i, paidOn: on }), updatedAt: new Date().toISOString() } as Invoice : i)) })),
   deleteInvoice: (id) => set_((s) => ({ invoices: s.invoices.filter((i) => i.id !== id) })),
   restoreInvoice: (invoice) => set_((s) => ({ invoices: [...s.invoices.filter((i) => i.id !== invoice.id), invoice] })),
+
+  addJob: (input) => {
+    const now = new Date().toISOString();
+    const job: Job = { ...input, title: input.title.trim(), client: input.client.trim(), id: uid(), status: "active", directCostMinor: 0, work: [], changes: [], createdAt: now, updatedAt: now };
+    if (!validJob(job)) return;
+    set_((s) => ({ jobs: [...s.jobs, job] }));
+    return job;
+  },
+  updateJob: (id, patch) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, ...patch, ...(Object.hasOwn(patch, "remainingMinutes") ? { estimateUpdatedAt: new Date().toISOString() } : {}) })) })),
+  addJobWork: (id, entries) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => job.work.length + entries.length > MAX_JOB_WORK ? job : ({ ...job, work: [...job.work, ...entries.map((entry) => ({ ...entry, note: entry.note.trim(), id: uid(), costRateMinor: job.costRateMinor }))] })) })),
+  deleteJobWork: (id, workId) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, work: job.work.filter((w) => w.id !== workId) })) })),
+  restoreJobWork: (id, work) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, work: [...job.work.filter((w) => w.id !== work.id), work] })) })),
+  addJobChange: (id, input) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, changes: [...job.changes, { ...input, title: input.title.trim(), id: uid(), status: "proposed" }] })) })),
+  decideJobChange: (id, changeId, status, decisionNote) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, changes: job.changes.map((c) => c.id === changeId && c.status === "proposed" ? { ...c, status, decisionNote: decisionNote.trim(), decidedAt: new Date().toISOString() } : c) })) })),
+  deleteJobChange: (id, changeId) => set_((s) => ({ jobs: editJob(s.jobs, id, (job) => ({ ...job, changes: job.changes.filter((c) => c.id !== changeId || c.status !== "proposed") })) })),
+  deleteJob: (id) => set_((s) => ({ jobs: s.jobs.filter((j) => j.id !== id) })),
+  restoreJob: (job) => { if (validJob(job)) set_((s) => ({ jobs: [...s.jobs.filter((j) => j.id !== job.id), job] })); },
   deleteDoc: (id) => set_((s) => ({ documents: s.documents.filter((d) => d.id !== id) })),
   restoreDoc: (doc) => set_((s) => ({ documents: [...s.documents.filter((d) => d.id !== doc.id), doc] })),
   deleteTouch: (id, touchId) => set_((s) => ({ people: s.people.map((c) => (c.id === id ? { ...c, touches: c.touches.filter((t) => t.id !== touchId), updatedAt: new Date().toISOString() } : c)) })),
@@ -599,8 +629,16 @@ function editHealthDay(days: HealthDay[], date: DayKey, change: (day: HealthDay)
   return (empty ? rest : [...rest, next]).sort((a, b) => a.date.localeCompare(b.date));
 }
 
+function editJob(jobs: Job[], id: ID, change: (job: Job) => Job): Job[] {
+  return jobs.map((job) => {
+    if (job.id !== id) return job;
+    const next = { ...change(job), updatedAt: new Date().toISOString() };
+    return validJob(next) ? next : job;
+  });
+}
+
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {

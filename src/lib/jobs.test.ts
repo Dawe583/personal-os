@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { jobBudget, jobClientSummary, jobWorkCsv, previewJobWork, validJob } from "./jobs";
+import { seedData } from "./seed";
+import { createBackup, parseBackup, summarizeBackup } from "./backup";
+
+const job = () => seedData("en").jobs[0];
+
+describe("job budget", () => {
+  it("forecasts the research example without counting unapproved work as revenue", () => {
+    const j = job();
+    expect(validJob(j)).toBe(true);
+    expect(jobBudget(j)).toMatchObject({ priceMinor: 6000000, plannedMinutes: 3000, actualMinutes: 2520, forecastMinutes: 3720, forecastCostMinor: 4400000, marginMinor: 1600000, overMinutes: 720, pending: 1, atRisk: true });
+    expect(jobBudget(j).marginPercent).toBeCloseTo(26.6667);
+    const approved = { ...j, changes: j.changes.map((c) => ({ ...c, status: "approved" as const, decisionNote: "Email from client", decidedAt: j.updatedAt })) };
+    expect(jobBudget(approved)).toMatchObject({ priceMinor: 6800000, plannedMinutes: 3480, overMinutes: 240, pending: 0 });
+    const rejected = { ...j, changes: j.changes.map((c) => ({ ...c, status: "rejected" as const, decisionNote: "Not this time", decidedAt: j.updatedAt })) };
+    expect(jobBudget(rejected).priceMinor).toBe(6000000);
+    expect(jobBudget(approved).due).not.toBe(j.baselineDue);
+    expect(j.baselinePriceMinor).toBe(6000000);
+  });
+  it("keeps historic rates and treats missing estimates or rates as unknown", () => {
+    const j = job();
+    expect(jobBudget({ ...j, costRateMinor: 100000 }).forecastCostMinor).toBe(5100000);
+    expect(jobBudget({ ...j, remainingMinutes: undefined }).forecastCostMinor).toBeUndefined();
+    expect(jobBudget({ ...j, costRateMinor: undefined }).marginMinor).toBeUndefined();
+    expect(jobBudget({ ...j, work: [{ ...j.work[0], costRateMinor: undefined }] }).marginMinor).toBeUndefined();
+    expect(jobBudget({ ...j, costRateMinor: 0, work: [], remainingMinutes: 0, baselinePriceMinor: 0 }).marginPercent).toBeUndefined();
+  });
+  it("never exports private notes, costs, rates or proposed requests to a client", () => {
+    const j = job();
+    j.work[0].note = "PRIVATE salary discussion";
+    const summary = jobClientSummary(j, "en");
+    expect(summary).toContain(j.baselineScope);
+    for (const forbidden of ["PRIVATE", "650", "3,700", j.changes[0].title]) expect(summary).not.toContain(forbidden);
+    expect(summary).toContain("not an invoice");
+    expect(jobWorkCsv(j)).toContain("cost_rate");
+  });
+});
+
+describe("job work import", () => {
+  it("maps columns, skips duplicates, validates dates and limits, and rechecks existing work", () => {
+    const csv = 'description;day;duration\n"Build; header";2026-11-02;120\n"Build; header";2026-11-02;120\nbad;2026-02-30;60\nlong;2026-11-02;1441\nmissing;2026-11-02;\n';
+    const mapping = { date: 1, minutes: 2, note: 0 };
+    const result = previewJobWork(csv, mapping, []);
+    expect(result).toEqual({ entries: [{ date: "2026-11-02", minutes: 120, note: "Build; header" }], invalid: 3, duplicates: 1 });
+    expect(previewJobWork(csv, mapping, [{ ...result.entries[0], id: "x" }]).entries).toEqual([]);
+  });
+});
+
+describe("job backups", () => {
+  it("round trips and migrates every older backup without jobs", () => {
+    const data = seedData("cs");
+    const backup = createBackup(data);
+    expect(parseBackup(JSON.stringify(backup)).data.jobs).toEqual(data.jobs);
+    expect(summarizeBackup(data).jobs).toBe(1);
+    const old = { ...data } as Partial<typeof data>;
+    delete old.jobs;
+    for (let version = 1; version <= 12; version++) expect(parseBackup(JSON.stringify({ ...backup, version, data: old })).data.jobs).toEqual([]);
+  });
+  it.each([
+    { baselinePriceMinor: 1.5 }, { currency: "JPY" }, { remainingMinutes: -1 }, { directCostMinor: Infinity },
+    { baselineDue: "2026-02-30" }, { work: [{ id: "x", date: "2026-01-01", minutes: 60, note: "", costRateMinor: -1 }] },
+    { changes: [{ id: "x", title: "x", priceMinor: 1, minutes: 1, delayDays: 0, status: "approved" }] },
+  ])("rejects malformed finance or decision data %o", (patch) => {
+    const data = seedData("en");
+    expect(() => parseBackup(JSON.stringify(createBackup({ ...data, jobs: [{ ...data.jobs[0], ...patch }] })))).toThrow();
+  });
+});

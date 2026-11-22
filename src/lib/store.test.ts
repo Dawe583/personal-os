@@ -23,6 +23,43 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe("jobs", () => {
+  it("preserves baselines, stored rates, one-way decisions, persistence and undo", async () => {
+    const s = useStore.getState();
+    const job = s.addJob({ title: " Web ", client: "Studio", currency: "CZK", baselinePriceMinor: 6000000, baselineMinutes: 3000, baselineScope: "Five pages", costRateMinor: 65000 })!;
+    s.addJobWork(job.id, [{ date: "2026-11-01", minutes: 60, note: "Build" }]);
+    s.updateJob(job.id, { costRateMinor: 90000, remainingMinutes: 1200 });
+    s.addJobWork(job.id, [{ date: "2026-11-02", minutes: 120, note: "Test" }]);
+    s.addJobChange(job.id, { title: "Language", priceMinor: 800000, minutes: 480, delayDays: 3 });
+    const id = useStore.getState().jobs[0].changes[0].id;
+    s.decideJobChange(job.id, id, "approved", "Client email 2 November");
+    s.decideJobChange(job.id, id, "rejected", "Should not overwrite");
+    s.deleteJobChange(job.id, id);
+    const saved = useStore.getState().jobs[0];
+    expect(saved.baselinePriceMinor).toBe(6000000);
+    expect(saved.work.map((w) => w.costRateMinor)).toEqual([65000, 90000]);
+    expect(saved.changes[0]).toMatchObject({ status: "approved", decisionNote: "Client email 2 November" });
+    expect(saved.estimateUpdatedAt).toBeTruthy();
+    expect(parseBackup(JSON.stringify(createBackup(useStore.getState()))).data.jobs).toEqual([saved]);
+    s.deleteJob(job.id);
+    expect(useStore.getState().jobs).toEqual([]);
+    s.restoreJob(saved);
+    expect(useStore.getState().jobs).toEqual([saved]);
+    useStore.setState({ hydrated: true });
+    await saveWorkspace();
+    expect((db.value as { jobs: unknown }).jobs).toEqual([saved]);
+  });
+  it("rejects invalid entries and missing decision evidence without partial writes", () => {
+    const s = useStore.getState();
+    const job = s.addJob({ title: "Web", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "" })!;
+    s.addJobWork(job.id, [{ date: "2026-02-30", minutes: 60, note: "Bad" }]);
+    s.updateJob(job.id, { directCostMinor: -10 });
+    s.addJobChange(job.id, { title: "Extra", priceMinor: 50, minutes: 60, delayDays: 0 });
+    s.decideJobChange(job.id, useStore.getState().jobs[0].changes[0].id, "approved", " ");
+    expect(useStore.getState().jobs[0]).toMatchObject({ work: [], directCostMinor: 0, changes: [{ status: "proposed" }] });
+  });
+});
+
 describe("project recovery", () => {
   it("brings a deleted project back in place with the tasks it held", () => {
     const store = useStore.getState();

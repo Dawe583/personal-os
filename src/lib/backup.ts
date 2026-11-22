@@ -8,15 +8,17 @@ import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning } 
 import { isBirthday, MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
 import { MAX_DOC_TEXT } from "./documents";
 import { MAX_INVOICE_TEXT } from "./invoices";
+import { validJob } from "./jobs";
+import type { Job } from "./types";
 import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
 import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 12;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, BACKUP_VERSION];
+export const BACKUP_VERSION = 13;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -51,6 +53,7 @@ export interface BackupSummary {
   people: number;
   documents: number;
   invoices: number;
+  jobs: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -103,6 +106,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     people: data.people?.length ?? 0,
     documents: data.documents?.length ?? 0,
     invoices: data.invoices?.length ?? 0,
+    jobs: data.jobs?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -275,6 +279,10 @@ export function parseBackup(text: string): Backup {
     people: raw.people === undefined ? [] : list(raw.people, "people", contact),
     documents: raw.documents === undefined ? [] : list(raw.documents, "documents", doc),
     invoices: raw.invoices === undefined ? [] : list(raw.invoices, "invoices", invoice),
+    jobs: raw.jobs === undefined ? [] : list(raw.jobs, "jobs", (value, at): Job => {
+      expectField(validJob(value), at);
+      return value as unknown as Job;
+    }),
     settings: settings(raw.settings),
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";

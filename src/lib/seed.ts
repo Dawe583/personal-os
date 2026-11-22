@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -288,5 +288,12 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     bill(6, "Pekárna U Mostu", 21, 12500, undefined, t("Správa e-shopu", "Shop maintenance")),
     bill(7, "Fitko Praha", 6, 16000),
   ].map((inv, i, all) => ({ ...inv, number: `${inv.issued.slice(0, 4)}${String(all.slice(0, i + 1).filter((x) => x.issued.slice(0, 4) === inv.issued.slice(0, 4)).length).padStart(3, "0")}` }));
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, settings: { ...DEFAULT_SETTINGS, locale } };
+  const jobs: AppData["jobs"] = [{
+    id: "job-demo", title: t("Web pro Studio Nova", "Studio Nova website"), client: "Studio Nova s.r.o.", currency: "CZK", status: "active",
+    baselinePriceMinor: 6_000_000, baselineMinutes: 3000, baselineScope: t("Prezentační web, 5 stránek, 2 kola revizí. Texty a fotografie dodá klient.", "Five-page website, two revision rounds. Client supplies copy and photography."), baselineDue: addDays(today, 14),
+    costRateMinor: 65000, directCostMinor: 370000, remainingMinutes: 1200, estimateUpdatedAt: iso(0),
+    work: [{ id: "job-work-demo-1", date: addDays(today, -3), minutes: 840, note: t("Návrh rozhraní", "Interface design"), costRateMinor: 65000 }, { id: "job-work-demo-2", date: addDays(today, -2), minutes: 840, note: t("Vývoj", "Development"), costRateMinor: 65000 }, { id: "job-work-demo-3", date: addDays(today, -1), minutes: 840, note: t("Obsah a testování", "Content and testing"), costRateMinor: 65000 }],
+    changes: [{ id: "job-change-demo", title: t("Druhá jazyková verze", "Second language version"), priceMinor: 800000, minutes: 480, delayDays: 3, status: "proposed" }], createdAt: iso(20), updatedAt: iso(0),
+  }];
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, settings: { ...DEFAULT_SETTINGS, locale } };
 }
