@@ -1614,6 +1614,7 @@ export const cs: Record<MessageKey, string> = {
   "nav.offers": "Poptávky",
   "nav.cashflow": "Cashflow",
   "settings.restore.offers": "Poptávky a kalkulace",
+  "settings.restore.cashflow": "Cashflow plány",
   "offers.subtitle": "Od poptávky přes kalkulaci ke schválené zakázce.",
   "offers.new": "Nová poptávka",
   "offers.create": "Uložit poptávku",

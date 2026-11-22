@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { forecastCashflow, latePaymentRisk, newCashflowPlan, offerAcceptance, validCashflowPlan } from "./cashflow";
-import { createBackup, parseBackup } from "./backup";
+import { describe, expect, it, vi } from "vitest";
+import { forecastCashflow, latePaymentRisk, newCashflowPlan, offerAcceptance, upcomingReserveBreach, validCashflowPlan } from "./cashflow";
+import { createBackup, parseBackup, summarizeBackup } from "./backup";
 import { emptyData, seedData } from "./seed";
 import type { Invoice, Job, Offer, Subscription } from "./types";
 
@@ -82,6 +82,7 @@ describe("local cashflow", () => {
     const f = forecastCashflow(data, plan());
     expect(f.reserveOn).toBe("2026-04-01");
     expect(f.months[0].balance).toBe(300000);
+    expect(f.dailyBalances.filter((d) => d.date === today)).toEqual([{ date: today, balance: 100000 }]);
     expect(forecastCashflow({ ...emptyData(), invoices: [invoice({ due: "2027-01-01" })] }, plan()).months.at(-1)?.balance).toBe(100000);
   });
 
@@ -89,11 +90,63 @@ describe("local cashflow", () => {
     const data = { ...seedData("en"), cashflow: [plan()] };
     const backup = createBackup(data);
     expect(parseBackup(JSON.stringify(backup)).data.cashflow).toEqual(data.cashflow);
+    expect(summarizeBackup(data).cashflow).toBe(1);
     expect(validCashflowPlan({ ...plan(), reserveMinor: -1 })).toBe(false);
     expect(validCashflowPlan({ ...plan(), excludedJobIds: ["a", "a"] })).toBe(false);
     expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...data, cashflow: [{ ...plan(), months: 99 }] } }))).toThrow();
     const legacy = { ...data } as Partial<typeof data>;
     delete legacy.cashflow;
     expect(parseBackup(JSON.stringify({ ...backup, version: 14, data: legacy })).data.cashflow).toEqual([]);
+  });
+
+  it("records later actual receipts once, excluding payments already in the opening balance", () => {
+    const data = { ...emptyData(), invoices: [invoice({ paidOn: "2026-02-15" }), invoice({ id: "old", paidOn: today })] };
+    const f = forecastCashflow(data, plan());
+    expect(f.events).toEqual([{ date: "2026-02-15", amountMinor: 100000, source: "invoice", id: "i" }]);
+    expect(f.invoiceRisks).toEqual([]);
+    expect(f.months.at(-1)?.balance).toBe(200000);
+  });
+
+  it("uses approved deadline extensions, but not proposed changes", () => {
+    const change = { id: "c", title: "Extension", priceMinor: 0, minutes: 0, delayDays: 14, status: "approved" as const, decidedAt: today };
+    const data = { ...emptyData(), jobs: [job({ changes: [change, { ...change, id: "pending", status: "proposed" }] })] };
+    expect(forecastCashflow(data, plan()).events[0].date).toBe("2026-03-15");
+  });
+
+  it("allocates invoices by the local job creation day across a UTC day boundary", () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
+    try {
+      const data = { ...emptyData(), jobs: [job({ createdAt: "2026-02-02T01:00:00Z" })], invoices: [invoice()] };
+      expect(forecastCashflow(data, plan()).jobRows[0].remainingMinor).toBe(100000);
+    } finally { vi.unstubAllEnvs(); }
+  });
+
+  it("recognizes imported historical renewals and skips early charges already in the opening balance", () => {
+    const data = emptyData();
+    data.budget.subscriptions = [sub({ next: "2026-03-31" }), sub({ id: "early", name: "Music", next: "2026-02-28" })];
+    data.budget.transactions = [
+      { id: "old", date: "2026-01-30", amount: -100, description: "Hosting monthly", createdAt: today },
+      { id: "food", date: "2026-01-10", amount: -280, description: "Food", createdAt: today },
+      { id: "early", date: "2026-02-26", amount: -100, description: "Music", createdAt: today },
+    ];
+    const f = forecastCashflow(data, { ...plan(), asOf: "2026-02-27" });
+    expect(f.averageMinor).toBe(28000);
+    expect(f.events.filter((e) => e.source === "subscription" && e.id === "early").map((e) => e.date)).toEqual(["2026-03-28", "2026-04-28"]);
+    expect(f.events.filter((e) => e.source === "subscription" && e.id === "s").map((e) => e.date)).toEqual(["2026-03-31", "2026-04-30"]);
+  });
+
+  it("treats exactly zero cash as depletion", () => {
+    const data = { ...emptyData(), budget: { ...emptyData().budget, subscriptions: [sub({ amount: 1000, next: "2026-02-10" })] } };
+    expect(forecastCashflow(data, plan()).zeroOn).toBe("2026-02-10");
+    expect(forecastCashflow(emptyData(), { ...plan(), balanceMinor: 0 }).zeroOn).toBe(today);
+  });
+
+  it("warns for the next breach after recovery, not a past breach or stale horizon", () => {
+    const data = { ...emptyData(), invoices: [invoice({ amount: 1500, paidOn: "2026-02-10" })], budget: { ...emptyData().budget, subscriptions: [sub({ amount: 1000, next: "2026-02-02" })] } };
+    const p = plan(), f = forecastCashflow(data, p);
+    expect(f.reserveOn).toBe("2026-02-02");
+    expect(upcomingReserveBreach(f, p, "2026-02-05")).toBe("2026-02-05");
+    expect(upcomingReserveBreach(f, p, "2026-02-15")).toBe("2026-04-02");
+    expect(upcomingReserveBreach(f, p, "2026-05-01")).toBeUndefined();
   });
 });

@@ -58,6 +58,7 @@ export interface BackupSummary {
   invoices: number;
   jobs: number;
   offers: number;
+  cashflow: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -112,6 +113,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     invoices: data.invoices?.length ?? 0,
     jobs: data.jobs?.length ?? 0,
     offers: data.offers?.length ?? 0,
+    cashflow: data.cashflow?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,

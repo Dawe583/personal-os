@@ -1612,6 +1612,7 @@ export const en = {
   "nav.offers": "Quotes",
   "nav.cashflow": "Cashflow",
   "settings.restore.offers": "Quotes",
+  "settings.restore.cashflow": "Cashflow plans",
   "offers.subtitle": "From inquiry to calculation to approved job.",
   "offers.new": "New inquiry",
   "offers.create": "Save inquiry",
