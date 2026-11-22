@@ -680,8 +680,9 @@ describe("offers", () => {
     const id = draft();
     s.updateOffer(id, { scope: "x".repeat(7990) });
     expect(canSendOffer(get_(id))).toBe(false);
-    s.updateOffer(id, { scope: "Shop" });
-    expect(canSendOffer(get_(id))).toBe(true);
+    s.updateOffer(id, { scope: "Shop", validUntil: "2026-11-01" });
+    expect(canSendOffer(get_(id), "2026-11-02")).toBe(false);
+    expect(canSendOffer(get_(id), "2026-11-01")).toBe(true);
     const approved = { ...get_(id), status: "approved" as const, sentAt: "2026-11-02T10:00:00.000Z", decidedAt: "2026-11-03T10:00:00.000Z", decisionNote: "Yes" };
     expect(offerToJob(approved, "2026-11-20")?.baselineDue).toBe("2026-11-17");
     expect(offerToJob(approved, "2026-11-20")?.baselineScope).toBe(offerJobScope(approved));

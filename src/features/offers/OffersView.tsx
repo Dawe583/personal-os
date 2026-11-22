@@ -15,7 +15,7 @@ import { navigateOffline } from "@/lib/pwa";
 import { formatShortDay } from "@/lib/format";
 import { matches } from "@/lib/domain";
 import { JOB_CURRENCIES } from "@/lib/jobs";
-import { canSendOffer, offerClientText, offerStage, offerTotals } from "@/lib/offers";
+import { canSendOffer, offerClientText, offerStage, offerToJob, offerTotals } from "@/lib/offers";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Offer } from "@/lib/types";
@@ -237,9 +237,9 @@ function OfferTab({ offer }: { offer: Offer }) {
     <div className="space-y-4">
       {offer.status === "open" && <Card><CardHeader title={t("offers.send")} /><p className="mb-4 text-xs leading-relaxed text-fg-muted">{t(canSendOffer(offer) ? "offers.sendHint" : "offers.sendBlocked")}</p><Button isDisabled={!canSendOffer(offer)} onPress={() => { useStore.getState().sendOffer(offer.id); toast.success(t("offers.sentToast")); }}>{t("offers.markSent")}</Button></Card>}
       {offer.status === "sent" && <Decision offer={offer} />}
-      {(offer.status === "approved" || offer.status === "declined") && <Card data-testid="offer-outcome"><CardHeader title={t(`offers.stage.${offer.status}`)} /><p className="whitespace-pre-wrap break-words text-sm">{offer.decisionNote}</p><p className="mt-2 text-xs text-fg-subtle">{formatShortDay(locale, offer.decidedAt!.slice(0, 10))}</p>
+      {(offer.status === "approved" || offer.status === "declined") && <Card data-testid="offer-outcome"><CardHeader title={t(`offers.stage.${offer.status}`)} /><p className="whitespace-pre-wrap break-words text-sm">{offer.decisionNote}</p><p className="mt-2 text-xs text-fg-subtle">{formatShortDay(locale, dayKey(new Date(offer.decidedAt!)))}</p>
         {offer.status === "approved" && (offer.jobId ? <div className="mt-4">{jobExists ? <Link href={`/jobs?job=${encodeURIComponent(offer.jobId)}`} className="text-sm text-accent-text underline">{t("offers.openJob")}</Link> : <p className="text-xs text-fg-muted">{t("offers.jobRemoved")}</p>}</div>
-          : <div className="mt-4"><p className="mb-3 text-xs text-fg-muted">{t("offers.convertHint")}</p><Button isDisabled={offerTotals(offer).plannedMinutes <= 0} onPress={convert}>{t("offers.convert")}</Button></div>)}
+          : <div className="mt-4"><p className="mb-3 text-xs text-fg-muted">{t("offers.convertHint")}</p><Button isDisabled={!offerToJob(offer, dayKey())} onPress={convert}>{t("offers.convert")}</Button></div>)}
       </Card>}
     </div>
   </div>;

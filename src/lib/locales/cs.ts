@@ -1637,7 +1637,7 @@ export const cs: Record<MessageKey, string> = {
   "offers.copy": "Kopírovat nabídku",
   "offers.send": "Odeslat klientovi",
   "offers.sendHint": "Zkopíruj nebo stáhni nabídku, pošli ji a označ jako odeslanou. Kalkulace se pak uzamkne.",
-  "offers.sendBlocked": "Před odesláním doplň rozsah a alespoň jednu práci s hodinami.",
+  "offers.sendBlocked": "Před odesláním doplň rozsah, alespoň jednu práci s hodinami a platnost, která ještě neuplynula.",
   "offers.markSent": "Označit jako odeslané",
   "offers.sentToast": "Nabídka označena jako odeslaná",
   "offers.decision": "Odpověď klienta",

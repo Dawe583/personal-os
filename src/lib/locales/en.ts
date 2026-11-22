@@ -1635,7 +1635,7 @@ export const en = {
   "offers.copy": "Copy quote",
   "offers.send": "Send to client",
   "offers.sendHint": "Copy or download the quote, send it, then mark it as sent. The calculation then locks.",
-  "offers.sendBlocked": "Add scope and at least one work item with hours before sending.",
+  "offers.sendBlocked": "Before sending, add scope, at least one work item with hours and a validity date that has not passed.",
   "offers.markSent": "Mark as sent",
   "offers.sentToast": "Quote marked as sent",
   "offers.decision": "Client answer",
