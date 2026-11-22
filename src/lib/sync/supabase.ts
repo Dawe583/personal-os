@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SYNC_KINDS, type PushOp, type PushResult, type RemoteRecord, type SyncBackend } from "./types";
+import { SYNC_KINDS, type LegacySyncKind, type PushOp, type PushResult, type RemoteRecord, type SyncBackend } from "./types";
 
 export const SYNC_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 export const SYNC_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
@@ -18,7 +18,7 @@ export function supabase(): Promise<SupabaseClient> {
 }
 
 function isRecord(value: unknown): value is RemoteRecord {
-  const r = value as RemoteRecord;
+  const r = value as RemoteRecord & { kind: LegacySyncKind };
   return !!r && SYNC_KINDS.includes(r.kind) && typeof r.id === "string" && typeof r.rev === "number" && (r.data === null || typeof r.data === "object");
 }
 

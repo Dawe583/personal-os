@@ -1,6 +1,8 @@
-/** What sync covers in this version. Habits, goals, Focus, Finance, chat and settings stay on the device. */
-export type SyncKind = "project" | "task" | "note";
-export const SYNC_KINDS: readonly SyncKind[] = ["project", "task", "note"];
+export const SYNC_KINDS = ["project", "task", "note"] as const;
+export const EXTRA_KINDS = ["habit", "goal"] as const;
+export type LegacySyncKind = (typeof SYNC_KINDS)[number];
+export type ExtraKind = (typeof EXTRA_KINDS)[number];
+export type SyncKind = LegacySyncKind | ExtraKind;
 
 /** A record as JSON: no `undefined` values, so two copies compare by content. */
 export type RecordData = Record<string, unknown>;

@@ -29,14 +29,19 @@ interface Item {
 }
 
 /** Checklists merge item by item, so ticking different items on two devices keeps both. */
-function mergeItems(base: Value, local: Value, remote: Value, conflicts: string[], field: string): Item[] {
+function mergeItems(base: Value, local: Value, remote: Value, conflicts: string[], field: string, stableOrder = false): Item[] {
   const asList = (v: Value) => (Array.isArray(v) ? (v as Item[]) : []);
   const b = new Map(asList(base).map((i) => [i.id, i]));
   const l = new Map(asList(local).map((i) => [i.id, i]));
   const r = new Map(asList(remote).map((i) => [i.id, i]));
-  const ids = [...new Set([...r.keys(), ...l.keys()])];
+  const incoming = [...new Set([...r.keys(), ...l.keys()])];
+  const ids = stableOrder ? [...b.keys(), ...incoming.filter((id) => !b.has(id)).sort()] : incoming;
   const out: Item[] = [];
   for (const id of ids) {
+    if (stableOrder && !b.has(id) && (!l.has(id) || !r.has(id))) {
+      out.push((l.get(id) ?? r.get(id))!);
+      continue;
+    }
     const result = mergeFields(b.get(id) ?? null, l.get(id) ?? null, r.get(id) ?? null);
     if ("conflict" in result) {
       conflicts.push(field);
@@ -69,6 +74,8 @@ function mergeFields(base: RecordData | null, local: RecordData | null, remote: 
     else if (field === "order" || field === "completedAt") value = pick(b, l, r, hasBase)?.value ?? r ?? l;
     else if (field === "tags") value = mergeSet(b, l, r);
     else if (field === "subtasks") value = mergeItems(b, l, r, conflicts, field);
+    else if (kind === "habit" && field === "log") value = (mergeSet(b, l, r) as string[]).sort();
+    else if (kind === "goal" && field === "milestones") value = mergeItems(b, l, r, conflicts, field, true);
     else {
       const chosen = pick(b, l, r, hasBase);
       if (!chosen) {
@@ -80,6 +87,15 @@ function mergeFields(base: RecordData | null, local: RecordData | null, remote: 
     if (value !== undefined) merged[field] = value;
   }
   if (conflicts.length) return { conflict: [...new Set(conflicts)] };
+  if (kind === "goal") {
+    const changed = (side: RecordData, field: string) => !sameData(side[field], base?.[field]);
+    const amountChanged = (side: RecordData) => changed(side, "current") || changed(side, "target");
+    if (base && !sameData(local.unit, remote.unit)
+      && ((changed(local, "unit") && amountChanged(remote)) || (changed(remote, "unit") && amountChanged(local)))) {
+      return { conflict: ["unit", "target", "current"] };
+    }
+    if (Number(merged.current) > Number(merged.target)) return { conflict: ["current", "target"] };
+  }
   if (kind === "task") {
     // Two devices can each keep one half: a time only means something on a due day.
     if (!merged.due) delete merged.time;
@@ -96,5 +112,6 @@ function mergeFields(base: RecordData | null, local: RecordData | null, remote: 
  * never decided by which device's clock is later.
  */
 export function mergeRecord(kind: SyncKind, base: RecordData | null, local: RecordData | null, remote: RecordData | null): MergeResult {
+  if ((kind === "habit" || kind === "goal") && local?.invalidLocal === true) return { conflict: ["invalidLocal"] };
   return mergeFields(base, local, remote, kind);
 }

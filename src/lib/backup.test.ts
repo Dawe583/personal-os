@@ -94,6 +94,21 @@ describe("backup", () => {
     expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, learning: overRead } }))).toThrow();
   });
 
+  it("restores invoices, reads older backups without them and rejects broken dates and amounts", () => {
+    const backup = createBackup(data, NOW);
+    expect(data.invoices.length).toBeGreaterThan(0);
+    expect(parseBackup(JSON.stringify(backup)).data.invoices).toEqual(data.invoices);
+    expect(summarizeBackup(data).invoices).toBe(data.invoices.length);
+    const old = { ...backup.data } as Record<string, unknown>;
+    delete old.invoices;
+    expect(parseBackup(JSON.stringify({ ...backup, version: 11, data: old })).data.invoices).toEqual([]);
+    const bad = (patch: object) => () => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, invoices: [{ ...data.invoices[0], ...patch }] } }));
+    expect(bad({ due: "2000-01-01" })).toThrow();
+    expect(bad({ amount: 0 })).toThrow();
+    expect(bad({ paidOn: "2026-13-01" })).toThrow();
+    expect(bad({ currency: "Kč" })).toThrow();
+  });
+
   it("restores documents, reads older backups without them and rejects broken dates and costs", () => {
     const backup = createBackup(data, NOW);
     expect(data.documents.length).toBeGreaterThan(0);

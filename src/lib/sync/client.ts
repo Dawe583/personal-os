@@ -7,12 +7,13 @@ import { downloadDeviceBackup } from "../backup-device";
 import { catchUpWithStorage, DB_KEY, saveWorkspace, useStore } from "../store";
 import { uid } from "../utils";
 import { capture, emptyState, pendingCount, releaseDeletes, resolve, syncOnce, type Changes, type Resolution } from "./engine";
+import { pauseExtra, setExtraSession, startExtraSync } from "./extra-client";
 import { applyRecords, recordsOf, sameData, type SyncedData } from "./records";
 import { remoteCounts, supabase, supabaseBackend, syncConfigured } from "./supabase";
-import type { Conflict, RecordData, RecordKey, SyncKind, SyncState } from "./types";
+import type { Conflict, LegacySyncKind, RecordData, RecordKey, SyncState } from "./types";
+import { canTouchWorkspace, exclusiveSync as exclusive } from "./workspace";
 
 export const SYNC_KEY = `${DB_KEY}:sync`;
-const LOCK = `${DB_KEY}:sync-lock`;
 /** This device's records set aside by "use the account's data", kept until the user adds them back or discards them. */
 const ASIDE_KEY = `${DB_KEY}:sync-aside`;
 
@@ -26,7 +27,7 @@ export interface SyncStatus {
   heldDeletes?: number;
   lastSyncedAt?: string;
   /** Records on this device and in the account, shown before the first sync. */
-  preview?: { local: Record<SyncKind, number>; remote: Record<SyncKind, number> };
+  preview?: { local: Record<LegacySyncKind, number>; remote: Record<LegacySyncKind, number> };
   /** Records set aside on this device at the first sync. */
   aside?: number;
 }
@@ -59,17 +60,6 @@ async function writeRecords(changes: Changes) {
   const s = useStore.getState();
   useStore.setState(applyRecords({ projects: s.projects, tasks: s.tasks, notes: s.notes }, changes));
   if (!(await saveWorkspace())) throw new Error("Workspace not saved");
-}
-
-function canTouchWorkspace() {
-  const { hydrated, saveStatus, needsWorkspaceChoice } = useStore.getState();
-  return hydrated && !needsWorkspaceChoice && saveStatus !== "conflict" && saveStatus !== "readError";
-}
-
-/** Runs `task` in one tab at a time, so two tabs never send the same outbox at once. */
-function exclusive<T>(task: () => Promise<T>): Promise<T> {
-  if (typeof navigator !== "undefined" && navigator.locks) return navigator.locks.request(LOCK, task) as Promise<T>;
-  return task();
 }
 
 async function run() {
@@ -126,7 +116,7 @@ export function syncNow(): Promise<void> {
   return running;
 }
 
-function counts(data: SyncedData): Record<SyncKind, number> {
+function counts(data: SyncedData): Record<LegacySyncKind, number> {
   return { project: data.projects.length, task: data.tasks.length, note: data.notes.length };
 }
 
@@ -178,6 +168,7 @@ async function onUser(next: User | undefined) {
 /** Starts sync for a signed-in account; without a configured project this does nothing. */
 export function startSync(): () => void {
   if (!syncConfigured) return () => {};
+  const stopExtra = startExtraSync();
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let unsubscribeAuth: (() => void) | undefined;
@@ -189,6 +180,7 @@ export function startSync(): () => void {
     if (stopped) return;
     db = client;
     const { data } = client.auth.onAuthStateChange((event, session) => {
+      setExtraSession(client, session?.user.id);
       if (event === "TOKEN_REFRESHED" && session?.user.id === user?.id) return;
       // Supabase asks not to await other calls inside this callback.
       setTimeout(() => void onUser(session?.user ?? undefined), 0);
@@ -211,6 +203,7 @@ export function startSync(): () => void {
   document.addEventListener("visibilitychange", wake);
   return () => {
     stopped = true;
+    stopExtra();
     clearTimeout(timer);
     clearInterval(interval);
     unsubscribe();
@@ -307,6 +300,8 @@ export function confirmDeletes(confirm: boolean): Promise<void> {
 
 /** Signs out and forgets the synced copy's bookkeeping; the workspace stays on this device. */
 export async function signOut(): Promise<void> {
+  await pauseExtra();
+  setExtraSession(undefined);
   await exclusive(async () => {
     await del(SYNC_KEY);
   });

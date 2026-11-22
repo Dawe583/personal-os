@@ -8,7 +8,7 @@
 | Markets | Finance supports custom watchlist tickers, live quotes, charts and indicators, portfolio tracking and price alerts. Today can pin up to four instruments, including custom tickers, and labels cached quotes as last known. Market Calendar shows upcoming earnings and dividends for covered tickers and this week's U.S. and euro-area economic releases. |
 | Personal finance | Budget has monthly category limits and bank CSV import. Subscriptions show recurring costs and upcoming charges, which can be booked into Budget. |
 | Personal records | Journal tracks daily entries and mood; Health tracks sleep, weight and workouts; Learning tracks books, articles and spaced flashcard review; People tracks contacts, birthdays and reach-outs. |
-| Assistant and capture | Czech and English capture understands dates, times, repeats, priority and projects. The local assistant can break down projects and draft weekly reviews. Optional Cloud chat can use explicitly selected notes; proposed writes still require approval. |
+| Assistant and capture | Czech and English capture understands dates, times, repeats, priority and projects. The local assistant can break down projects and draft weekly reviews. Optional Cloud chat can draft editable weekly reviews from supplied reflections and included notes; saving still requires approval. |
 | Calendar and reminders | One-way `.ics` export for dated tasks (including times) and scheduled habits. Local notifications cover tasks and habits, upcoming subscription charges, birthdays and reach-outs. They require notification permission and the app to be running. |
 | Sync and backup | Optional Supabase sign-in syncs only projects, tasks and notes, with per-record conflict handling. Backups can be exported with password encryption. |
 | Integrations | Optional OpenTerminal embed in Finance and an Oh My Pi collaboration client for an existing room. Both require a network connection. |
@@ -23,7 +23,6 @@ Not counted as shipped while the pull requests are open:
 
 ## Later
 
-- Model-backed weekly review drafts. Local weekly reviews already work.
 - Reminders with the app closed. This needs Web Push infrastructure; local notifications and price alerts do not run when the app is closed.
 - Native iOS after the PWA is complete, reusing the data model and sync.
 
