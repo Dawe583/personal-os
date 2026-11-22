@@ -142,6 +142,13 @@ test("saves pending edits before changing rows and reopens the active invoice on
   await expect(detail.getByLabel("Client", { exact: true })).toHaveValue("Fitko Praha");
   await originalRow.press("Enter");
   await expect(detail.getByLabel("Client", { exact: true })).toHaveValue("Saved on row change");
+  await originalRow.getByRole("rowheader").focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(otherRow.getByRole("rowheader")).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(detail.getByLabel("Client", { exact: true })).toHaveValue("Fitko Praha");
+  await originalRow.getByRole("rowheader").press("Enter");
+  await expect(detail.getByLabel("Client", { exact: true })).toHaveValue("Saved on row change");
   await page.setViewportSize({ width: 320, height: 568 });
   await list.getByRole("row").filter({ hasText: "2026006" }).scrollIntoViewIfNeeded();
   await expect(detail).not.toBeInViewport();

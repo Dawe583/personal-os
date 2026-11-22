@@ -286,7 +286,7 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
             // React Aria row actions use Enter; preserve Space activation too,
             // without intercepting keys on nested payment buttons.
             const target = event.target;
-            if (event.key !== " " || !(target instanceof HTMLElement) || !["row", "gridcell"].includes(target.getAttribute("role") ?? "")) return;
+            if (event.key !== " " || !(target instanceof HTMLElement) || !["row", "gridcell", "rowheader"].includes(target.getAttribute("role") ?? "")) return;
             const id = target.closest<HTMLElement>("[data-invoice-id]")?.dataset.invoiceId;
             if (id) {
               event.preventDefault();
