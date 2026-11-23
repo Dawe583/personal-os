@@ -61,6 +61,8 @@ test("builds a timesheet from unbilled time and turns it into an invoice", async
   await page.goto("/time?tab=invoice");
   // Demo entries can span two months at a month boundary; invoice what is left.
   const again = page.getByRole("button", { name: "Invoice", exact: true });
+  const empty = page.getByText("Nothing to invoice.");
+  await expect(again.first().or(empty)).toBeVisible();
   if (await again.count()) {
     await again.first().click();
     await expect(page).toHaveURL(/\/invoices/);
