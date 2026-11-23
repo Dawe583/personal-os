@@ -23,6 +23,8 @@
 @import "@heroui/styles/components/tooltip.css" layer(components);
 @import "@heroui/styles/components/combo-box.css" layer(components);
 @import "@heroui/styles/components/modal.css" layer(components);
+@import "@heroui/styles/components/calendar.css" layer(components);
+@import "@heroui/styles/components/popover.css" layer(components);
 @import "@fontsource-variable/inter";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -506,3 +508,55 @@
 .graph-node[data-selected] .graph-node-halo { fill-opacity: 0.24; }
 .graph-node-label { fill: var(--fg); font-size: 11.5px; font-weight: 500; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 .graph-node:focus-visible .graph-node-label { text-decoration: underline; }
+
+/* CalendarPicker: popover day-grid beside the shared segmented DateInput. */
+.picker-trigger {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--fg-subtle);
+  transition: background 0.15s, color 0.15s;
+}
+.picker-trigger:hover { background: var(--fill); color: var(--fg); }
+.picker-popover {
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-pop, 0 12px 32px rgb(15 20 30 / 0.14));
+  padding: 10px;
+}
+.picker-quick {
+  display: flex;
+  gap: 6px;
+  padding: 0 2px 8px;
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: 6px;
+}
+.picker-chip {
+  font-size: 12px;
+  line-height: 1;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  color: var(--fg-muted);
+  background: transparent;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.picker-chip:hover:not(:disabled) { background: var(--fill); color: var(--fg); }
+.picker-chip:disabled { opacity: 0.4; cursor: default; }
+
+/* Public booking page (/meet/<slug>) — standalone like the portal. */
+.meet-body {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+}
+.meet-body .calendar { width: 100%; }
