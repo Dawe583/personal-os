@@ -587,8 +587,9 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   updateInvoice: (id, patch) => set_((s) => ({ invoices: s.invoices.map((i) => (i.id === id ? { ...cleanInvoice({ ...i, ...patch, number: patch.number?.trim() || i.number, client: patch.client?.trim() || i.client }), updatedAt: new Date().toISOString() } as Invoice : i)) })),
   setInvoicePaid: (id, on) => set_((s) => ({ invoices: s.invoices.map((i) => (i.id === id ? { ...cleanInvoice({ ...i, paidOn: on }), updatedAt: new Date().toISOString() } as Invoice : i)) })),
-  deleteInvoice: (id) => set_((s) => ({ invoices: s.invoices.filter((i) => i.id !== id), timesheets: s.timesheets.map((t) => t.invoiceId === id ? { ...t, status: "sent", invoiceId: undefined, updatedAt: now() } : t) })),
-  restoreInvoice: (invoice) => set_((s) => ({ invoices: [...s.invoices.filter((i) => i.id !== invoice.id), invoice] })),
+  // Deleting an invoice sends its timesheets back to sent; restoring it re-marks them invoiced.
+  deleteInvoice: (id) => set_((s) => ({ invoices: s.invoices.filter((i) => i.id !== id), timesheets: s.timesheets.map((t) => t.invoiceId === id ? { ...t, status: "sent", updatedAt: now() } : t) })),
+  restoreInvoice: (invoice) => set_((s) => ({ invoices: [...s.invoices.filter((i) => i.id !== invoice.id), invoice], timesheets: s.timesheets.map((t) => t.invoiceId === invoice.id ? { ...t, status: "invoiced", updatedAt: now() } : t) })),
 
   addJob: (input) => {
     const now = new Date().toISOString();
@@ -663,12 +664,23 @@ export const useStore = create<Store>()((set_, get_) => ({
   stopTimer: (today = dayKey()) => {
     const timer = get_().settings.runningTimer;
     if (!timer) return;
-    const minutes = Math.max(1, Math.round((Date.now() - Date.parse(timer.startedAt)) / 60_000));
-    const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, today, timer.jobId ? get_().jobs.find((j) => j.id === timer.jobId) : undefined));
-    // Keep the timer running when the entry is rejected, so the tracked time is not lost.
-    if (!entry) return;
+    let remaining = Math.max(1, Math.round((Date.now() - Date.parse(timer.startedAt)) / 60_000));
+    const job = timer.jobId ? get_().jobs.find((j) => j.id === timer.jobId) : undefined;
+    // A day caps an entry at 24 h; longer timers split into one entry per day.
+    let last: TimeEntry | undefined;
+    let daysBack = 0;
+    while (remaining > 0) {
+      const minutes = Math.min(1440, remaining);
+      const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, daysBack ? addDays(today, -daysBack) : today, job));
+      if (!entry) break;
+      last = entry;
+      remaining -= minutes;
+      daysBack++;
+    }
+    // Keep the timer running when every entry is rejected, so the tracked time is not lost.
+    if (!last) return;
     set_((s) => ({ settings: { ...s.settings, runningTimer: undefined } }));
-    return entry;
+    return last;
   },
   discardTimer: () => set_((s) => ({ settings: { ...s.settings, runningTimer: undefined } })),
   saveTimesheet: (input) => {
