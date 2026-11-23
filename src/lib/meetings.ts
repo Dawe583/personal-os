@@ -155,17 +155,22 @@ interface Interval {
 const at = (day: DayKey, hm: string, zone?: string): number => {
   const [y, mo, d] = day.split("-").map(Number);
   const [h, mi] = hm.split(":").map(Number);
-  const local = new Date(y, mo - 1, d, h, mi).getTime();
-  if (!zone || zone === Intl.DateTimeFormat().resolvedOptions().timeZone) return local;
-  // The instant that reads `hm` on `day` in `zone`: shift the local guess by the zone offset diff.
-  const inZone = new Date(new Date(local).toLocaleString("en-US", { timeZone: zone })).getTime();
-  const inLocal = new Date(new Date(local).toLocaleString("en-US")).getTime();
-  return local + (inLocal - inZone);
+  if (!zone || zone === Intl.DateTimeFormat().resolvedOptions().timeZone) return new Date(y, mo - 1, d, h, mi).getTime();
+  // Guess the wall time as UTC, then shift by the offset the zone reports at that guess.
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(new Date(guess));
+  const num = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const wall = Date.UTC(num("year"), num("month") - 1, num("day"), num("hour") % 24, num("minute"), num("second"));
+  return guess - (wall - guess);
 };
 
 /** Day key of `instant` as it reads in `zone` — the host's "today" for horizon math. */
-const dayKeyInZone = (instant: Date, zone?: string): DayKey =>
-  zone ? new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(instant) : dayKey(instant);
+const dayKeyInZone = (instant: Date, zone?: string): DayKey => {
+  if (!zone) return dayKey(instant);
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(instant);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+};
 
 /**
  * Busy intervals on `day` in epoch ms, each widened by `buffer` minutes on both sides.

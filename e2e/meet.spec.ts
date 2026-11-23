@@ -49,3 +49,20 @@ test("availability tab lists booking pages and the public page books a slot", as
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByText("Your consultation —")).toBeVisible();
 });
+
+async function waitForServiceWorker(page: Page) {
+  await page.waitForFunction(async () => {
+    await navigator.serviceWorker.ready;
+    return !!navigator.serviceWorker.controller;
+  });
+}
+
+test("opens the Meetings workspace offline", async ({ page, context }) => {
+  await openSample(page, "/meet");
+  await expect(page.getByText("Call – Studio Nova")).toBeVisible();
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Meetings" })).toBeVisible();
+  await expect(page.getByText("Call – Studio Nova")).toBeVisible();
+});
