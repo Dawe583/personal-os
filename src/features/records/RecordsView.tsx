@@ -46,9 +46,9 @@ function LocalizedDateInput({ draftRef }: { draftRef?: Ref<DateDraft> }) {
   return <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>;
 }
 
-/** A locale-aware date field that commits a complete calendar date (clear all segments to unset). Shortened years never commit. */
+/** A locale-aware date field that commits a complete calendar date (clear all segments to unset). Implausible years are rejected by the draft check, not mid-edit — a controlled onChange that swallows a value wipes the other segments. */
 function LocalizedDateField({ label, value, onChange, draftRef }: { label: string; value?: string; onChange: (v: string | undefined) => void; draftRef?: Ref<DateDraft> }) {
-  return <DateField value={value ? parseDate(value) : null} onChange={(v) => { if (!v) onChange(undefined); else if (v.year >= 1900) onChange(v.toString()); }} granularity="day">
+  return <DateField value={value ? parseDate(value) : null} onChange={(v) => onChange(v ? v.toString() : undefined)} granularity="day">
     <Label>{label}</Label>
     <DateField.Group><LocalizedDateInput draftRef={draftRef} /></DateField.Group>
   </DateField>;
