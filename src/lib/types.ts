@@ -177,6 +177,8 @@ export interface Settings {
   sidebarCollapsed: boolean;
   /** Layout last used in Tasks, so it survives a reload. */
   tasksView: "list" | "board" | "calendar";
+  /** The one running work timer, per device; never a backup domain. */
+  runningTimer?: import("./time").RunningTimer;
 }
 
 export type Mood = 1 | 2 | 3 | 4 | 5;
@@ -474,5 +476,7 @@ export interface AppData {
   voice: import("./voice").VoiceProfile[];
   aiExamples: import("./ai/evals").AiExample[];
   assets: import("./assets").Asset[];
+  timeEntries: import("./time").TimeEntry[];
+  timesheets: import("./time").TimesheetPeriod[];
   settings: Settings;
 }

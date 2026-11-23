@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -322,5 +322,16 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
       supplier: "IKEA", warrantyUntil: addDays(today, 3500), docIds: [], jobShares: [], createdAt: iso(-90), updatedAt: iso(-90),
     },
   ];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, settings: { ...DEFAULT_SETTINGS, locale } };
+  const timeEntries: AppData["timeEntries"] = [
+    { id: "time-demo-1", jobId: "job-demo", clientId: "Studio Nova s.r.o.", date: addDays(today, -8), startedAt: iso(-8, 9), minutes: 180, billable: true, rateMinorPerHour: 120_000, currency: "CZK", note: t("Domovská stránka – první návrh", "Homepage first draft"), lockedBy: "timesheet-demo", createdAt: iso(-8, 9), updatedAt: iso(-8, 12) },
+    { id: "time-demo-2", jobId: "job-demo", clientId: "Studio Nova s.r.o.", date: addDays(today, -7), startedAt: iso(-7, 9), minutes: 240, billable: true, rateMinorPerHour: 120_000, currency: "CZK", note: t("Galerie a kontaktní formulář", "Gallery and contact form"), lockedBy: "timesheet-demo", createdAt: iso(-7, 9), updatedAt: iso(-7, 13) },
+    { id: "time-demo-3", jobId: "job-demo", clientId: "Studio Nova s.r.o.", date: addDays(today, -3), startedAt: iso(-3, 14), minutes: 90, billable: true, rateMinorPerHour: 120_000, currency: "CZK", note: t("Revize podle připomínek klienta", "Client feedback revisions"), createdAt: iso(-3, 14), updatedAt: iso(-3, 15) },
+    { id: "time-demo-4", jobId: "job-demo", clientId: "Studio Nova s.r.o.", date: addDays(today, -1), startedAt: iso(-1, 9), minutes: 150, billable: true, rateMinorPerHour: 120_000, currency: "CZK", note: t("Nasazení na staging", "Staging deploy"), createdAt: iso(-1, 9), updatedAt: iso(-1, 11) },
+    { id: "time-demo-5", jobId: "job-demo", clientId: "Studio Nova s.r.o.", date: today, startedAt: iso(0, 9), minutes: 60, billable: true, rateMinorPerHour: 120_000, currency: "CZK", note: t("Drobné úpravy textů", "Copy tweaks"), createdAt: iso(0, 9), updatedAt: iso(0, 10) },
+    { id: "time-demo-6", date: today, startedAt: iso(0, 13), minutes: 45, billable: false, note: t("Vlastní administrativa", "Own admin"), createdAt: iso(0, 13), updatedAt: iso(0, 13) },
+  ];
+  const timesheets: AppData["timesheets"] = [
+    { id: "timesheet-demo", clientId: "Studio Nova s.r.o.", month: today.slice(0, 7), entryIds: ["time-demo-1", "time-demo-2"], status: "sent", createdAt: iso(-6), updatedAt: iso(-5) },
+  ];
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, settings: { ...DEFAULT_SETTINGS, locale } };
 }

@@ -25,12 +25,14 @@ import { completedPerDay, focusTasks, MAX_FOCUS, suggestNext, unfinishedToday } 
 import { formatLongDate, formatRelativeTime, formatWeekday } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
+import { unbilled } from "@/lib/time";
 import { navigateOffline } from "@/lib/pwa";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { WeeklyAgenda } from "./WeeklyAgenda";
 import { jobBudget } from "@/lib/jobs";
+import { useJobFormat } from "@/features/jobs/ui";
 import { needsFollowUp } from "@/features/offers/followUp";
 import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
 import { ReserveWarning } from "@/features/cashflow/ReserveWarning";
@@ -48,6 +50,7 @@ export function TodayView() {
   const today = useToday();
   const router = useRouter();
   const tasks = useStore((s) => s.tasks);
+  const timeEntries = useStore((s) => s.timeEntries);
   const habits = useStore((s) => s.habits);
   const notes = useStore((s) => s.notes);
   const goals = useStore((s) => s.goals);
@@ -90,6 +93,8 @@ export function TodayView() {
     [tasks, today],
   );
   const doneToday = useMemo(() => tasks.filter((x) => x.completedAt && dayKey(new Date(x.completedAt)) === today), [tasks, today]);
+  const { hours } = useJobFormat();
+  const unbilledMinutes = useMemo(() => unbilled(timeEntries).reduce((sum, e) => sum + e.minutes, 0), [timeEntries]);
   const todaysHabits = useMemo(() => habits.filter((h) => !h.archived && isScheduled(h, today)), [habits, today]);
   const habitsDone = todaysHabits.filter((h) => h.log.includes(today)).length;
 
@@ -120,6 +125,7 @@ export function TodayView() {
       actions={<Button variant="primary" onClick={() => openCapture()}><Plus />{t("capture.title")}</Button>}
     >
       {followUp && <Link href={`/offers?offer=${encodeURIComponent(followUp.id)}`} onNavigate={(e) => { if (navigateOffline(`/offers?offer=${encodeURIComponent(followUp.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("offers.todayFollowUp", { title: followUp.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
+      {unbilledMinutes > 0 && <Link href="/time?tab=invoice" onNavigate={(e) => { if (navigateOffline("/time?tab=invoice")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("time.todayUnbilled", { hours: hours(unbilledMinutes) })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {riskJob && <Link href={`/jobs?job=${encodeURIComponent(riskJob.id)}`} onNavigate={(e) => { if (navigateOffline(`/jobs?job=${encodeURIComponent(riskJob.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("jobs.todayRisk", { title: riskJob.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-danger" /></Link>}
       <ReserveWarning today={today} />
       <TaxDeadline today={today} />

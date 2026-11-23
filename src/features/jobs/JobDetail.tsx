@@ -45,6 +45,7 @@ function Budget({ job }: { job: Job }) {
   const locale = useLocale();
   const { money, hours, percent } = useJobFormat();
   const b = jobBudget(job);
+  const tracked = useStore((s) => s.timeEntries).filter((e) => e.jobId === job.id).reduce((sum, e) => sum + e.minutes, 0);
   return <>
     <div className="grid gap-3 sm:grid-cols-3" data-testid="job-metrics">
       <Metric label={t("jobs.confirmed")} value={money(b.priceMinor, job.currency)} detail={t("jobs.price")} />
@@ -54,6 +55,7 @@ function Budget({ job }: { job: Job }) {
     <Card className="mt-4" data-testid="job-progress">
       <div className="mb-3 flex flex-wrap justify-between gap-2 text-sm"><span>{t("jobs.used")}: <strong className="tabular">{hours(b.actualMinutes)}</strong> / {hours(b.plannedMinutes)}</span>{(b.overMinutes ?? 0) > 0 && <span className="text-danger">{t("jobs.over", { hours: (b.overMinutes! / 60).toLocaleString(locale, { maximumFractionDigits: 2 }) })}</span>}</div>
       <ProgressBar value={Math.min(1, b.actualMinutes / b.plannedMinutes)} color={b.atRisk ? "var(--danger)" : "var(--accent)"} />
+      {tracked > 0 && <p className="mt-3 text-sm text-fg-muted">{t("time.jobTracked")}: <strong className="tabular">{hours(tracked)}</strong> / {hours(job.baselineMinutes)}{tracked > job.baselineMinutes && <span className="text-danger"> · {t("time.jobTrackedOver")}</span>}</p>}
       <p className="mt-3 text-xs text-fg-muted">{t("jobs.marginHint")}</p>
     </Card>
     <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1.15fr_1fr]">
