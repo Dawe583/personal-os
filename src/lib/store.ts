@@ -743,10 +743,13 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (!existing && get_().expenses.length >= MAX_EXPENSES) return;
     set_((s) => {
       const linked = expense.transactionId ? s.budget.transactions.find((t) => t.id === expense.transactionId) : undefined;
-      const next = { ...expense, transactionId: linked ? expense.transactionId : undefined };
+      // A booked expense switched to another currency can no longer be a budget
+      // transaction — drop the link and the stale transaction with it.
+      const keep = linked && expense.currency === s.budget.currency;
+      const next = { ...expense, transactionId: keep ? expense.transactionId : undefined };
       return {
         expenses: [...s.expenses.filter((e) => e.id !== next.id), next].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
-        ...(linked ? { budget: { ...s.budget, transactions: s.budget.transactions.map((t) => t.id === linked.id ? { ...t, date: next.date, amount: -next.totalMinor / 100, description: next.vendor?.trim() || next.note?.trim() || "" } : t) } } : {}),
+        ...(linked ? { budget: { ...s.budget, transactions: s.budget.transactions.flatMap((t) => t.id !== linked.id ? [t] : keep ? [{ ...t, date: next.date, amount: -next.totalMinor / 100, description: next.vendor?.trim() || next.note?.trim() || "" }] : []) } } : {}),
       };
     });
     return expense;
