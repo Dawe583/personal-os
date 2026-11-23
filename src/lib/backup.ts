@@ -19,6 +19,7 @@ import { MAX_LAUNCHES, validLaunch, type LaunchRun } from "./launches";
 import { validVoiceProfile, type VoiceProfile } from "./voice";
 import { MAX_AI_EXAMPLES, validAiExample, type AiExample } from "./ai/evals";
 import { MAX_ASSETS, validAsset, type Asset } from "./assets";
+import { MAX_TIME_ENTRIES, MAX_TIMESHEETS, validTimeEntry, validTimesheet, type TimeEntry, type TimesheetPeriod } from "./time";
 import type { Job, Offer } from "./types";
 import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
 import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
@@ -26,8 +27,8 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 21;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets. */
+export const BACKUP_VERSION = 22;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets. */
 const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
@@ -72,6 +73,8 @@ export interface BackupSummary {
   voice: number;
   aiExamples: number;
   assets: number;
+  timeEntries: number;
+  timesheets: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -133,6 +136,8 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     voice: data.voice?.length ?? 0,
     aiExamples: data.aiExamples?.length ?? 0,
     assets: data.assets?.length ?? 0,
+    timeEntries: data.timeEntries?.length ?? 0,
+    timesheets: data.timesheets?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -360,6 +365,25 @@ export function parseBackup(text: string): Backup {
         return value as unknown as Asset;
       });
       expectField(new Set(items.map((a) => a.id)).size === items.length, "assets");
+      return items;
+    })(),
+    timeEntries: raw.timeEntries === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.timeEntries) && raw.timeEntries.length <= MAX_TIME_ENTRIES, "timeEntries");
+      const items = list(raw.timeEntries, "timeEntries", (value, at): TimeEntry => {
+        expectField(validTimeEntry(value), at);
+        return value as unknown as TimeEntry;
+      });
+      expectField(new Set(items.map((e) => e.id)).size === items.length, "timeEntries");
+      return items;
+    })(),
+    timesheets: raw.timesheets === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.timesheets) && raw.timesheets.length <= MAX_TIMESHEETS, "timesheets");
+      const items = list(raw.timesheets, "timesheets", (value, at): TimesheetPeriod => {
+        expectField(validTimesheet(value), at);
+        return value as unknown as TimesheetPeriod;
+      });
+      const entryIds = new Set(items.flatMap((t) => t.entryIds));
+      expectField(entryIds.size <= MAX_TIME_ENTRIES, "timesheets");
       return items;
     })(),
     settings: settings(raw.settings),

@@ -19,6 +19,7 @@ import { validTaxYear } from "./taxes";
 import { validVoiceProfile } from "./voice";
 import { assetCharges, isAssetChargeBooked, assetTransaction, validAsset, type Asset } from "./assets";
 import { addAiExample, validAiExample, type AiExample } from "./ai/evals";
+import { entryFromTimer, MAX_TIME_ENTRIES, MAX_TIMESHEETS, sanitizeRunningTimer, validTimeEntry, validTimesheet, type RunningTimer, type TimeEntry, type TimesheetPeriod } from "./time";
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
 import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
@@ -40,7 +41,9 @@ export const PAPERWORK_KEY = "personal-os:paperwork:v1";
 export const VOICE_KEY = "personal-os:voice:v1";
 export const AI_EXAMPLES_KEY = "personal-os:aiExamples:v1";
 export const ASSETS_KEY = "personal-os:assets:v1";
-const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }] as const;
+export const TIME_ENTRIES_KEY = "personal-os:timeEntries:v1";
+export const TIMESHEETS_KEY = "personal-os:timesheets:v1";
+const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }, { field: "timeEntries", key: TIME_ENTRIES_KEY, valid: validTimeEntry }, { field: "timesheets", key: TIMESHEETS_KEY, valid: validTimesheet }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
@@ -69,7 +72,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "settings"] as const;
 
 interface Actions {
   saveCashflowPlan: (plan: CashflowPlan) => void;
@@ -223,6 +226,22 @@ interface Actions {
   handOverLaunch: (id: ID) => void;
   deleteLaunch: (id: ID) => void;
   restoreLaunch: (run: LaunchRun) => void;
+
+  addTimeEntry: (input: Omit<TimeEntry, "id" | "createdAt" | "updatedAt">) => TimeEntry | undefined;
+  /** Locked entries are never edited: corrections are new entries. */
+  updateTimeEntry: (id: ID, patch: Partial<Pick<TimeEntry, "jobId" | "taskId" | "date" | "minutes" | "billable" | "rateMinorPerHour" | "currency" | "note">>) => void;
+  deleteTimeEntry: (id: ID) => void;
+  restoreTimeEntry: (entry: TimeEntry) => void;
+  startTimer: (input: Omit<RunningTimer, "startedAt">) => void;
+  /** Stops the running timer into an entry; returns it, or undefined when nothing ran. */
+  stopTimer: (today?: DayKey) => TimeEntry | undefined;
+  discardTimer: () => void;
+  /** Drafts a timesheet over the given entries and locks them to it. */
+  saveTimesheet: (input: Pick<TimesheetPeriod, "clientId" | "month" | "entryIds"> & Partial<Pick<TimesheetPeriod, "note">>) => TimesheetPeriod | undefined;
+  setTimesheetStatus: (id: ID, status: "sent") => void;
+  markTimesheetInvoiced: (id: ID, invoiceId: ID) => void;
+  /** Deletes a draft timesheet and unlocks its entries. */
+  deleteTimesheet: (id: ID) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -624,6 +643,49 @@ export const useStore = create<Store>()((set_, get_) => ({
   deleteOffer: (id) => set_((s) => ({ offers: s.offers.filter((q) => q.id !== id) })),
   restoreOffer: (offer) => { if (validOffer(offer)) set_((s) => ({ offers: s.offers.some((q) => q.id === offer.id) ? s.offers : [...s.offers, offer] })); },
 
+  addTimeEntry: (input) => {
+    const stamp = now();
+    const entry: TimeEntry = { ...input, clientId: input.clientId?.trim() || (input.jobId ? get_().jobs.find((j) => j.id === input.jobId)?.client : undefined), note: input.note?.trim() || undefined, id: uid(), createdAt: stamp, updatedAt: stamp };
+    if (entry.clientId === undefined) delete entry.clientId;
+    if (!validTimeEntry(entry)) return;
+    set_((s) => s.timeEntries.length >= MAX_TIME_ENTRIES ? {} : { timeEntries: [...s.timeEntries, entry] });
+    return entry;
+  },
+  updateTimeEntry: (id, patch) => set_((s) => ({ timeEntries: s.timeEntries.map((e) => {
+    if (e.id !== id || e.lockedBy) return e;
+    const job = Object.hasOwn(patch, "jobId") ? s.jobs.find((j) => j.id === patch.jobId) : s.jobs.find((j) => j.id === e.jobId);
+    const next: TimeEntry = { ...e, ...patch, clientId: (Object.hasOwn(patch, "jobId") ? job?.client : undefined) ?? e.clientId, note: Object.hasOwn(patch, "note") ? (patch.note?.trim() || undefined) : e.note, updatedAt: now() };
+    return validTimeEntry(next) ? next : e;
+  }) })),
+  deleteTimeEntry: (id) => set_((s) => ({ timeEntries: s.timeEntries.filter((e) => e.id !== id || e.lockedBy) })),
+  restoreTimeEntry: (entry) => { if (validTimeEntry(entry)) set_((s) => ({ timeEntries: s.timeEntries.some((e) => e.id === entry.id) || s.timeEntries.length >= MAX_TIME_ENTRIES ? s.timeEntries : [...s.timeEntries, entry] })); },
+  startTimer: (input) => set_((s) => s.settings.runningTimer ? {} : { settings: { ...s.settings, runningTimer: { ...input, startedAt: now() } } }),
+  stopTimer: (today = dayKey()) => {
+    const timer = get_().settings.runningTimer;
+    if (!timer) return;
+    const minutes = Math.max(1, Math.round((Date.now() - Date.parse(timer.startedAt)) / 60_000));
+    const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, today, timer.jobId ? get_().jobs.find((j) => j.id === timer.jobId) : undefined));
+    set_((s) => ({ settings: { ...s.settings, runningTimer: undefined } }));
+    return entry;
+  },
+  discardTimer: () => set_((s) => ({ settings: { ...s.settings, runningTimer: undefined } })),
+  saveTimesheet: (input) => {
+    const stamp = now();
+    const period: TimesheetPeriod = { ...input, id: uid(), status: "draft", createdAt: stamp, updatedAt: stamp };
+    if (!validTimesheet(period)) return;
+    const eligible = new Set(get_().timeEntries.filter((e) => input.entryIds.includes(e.id) && e.billable && !e.lockedBy).map((e) => e.id));
+    if (eligible.size !== input.entryIds.length) return;
+    set_((s) => s.timesheets.length >= MAX_TIMESHEETS ? {} : { timesheets: [...s.timesheets, period], timeEntries: s.timeEntries.map((e) => eligible.has(e.id) ? { ...e, lockedBy: period.id, updatedAt: stamp } : e) });
+    return period;
+  },
+  setTimesheetStatus: (id, status) => set_((s) => ({ timesheets: s.timesheets.map((t) => t.id === id && t.status === "draft" ? { ...t, status, updatedAt: now() } : t) })),
+  markTimesheetInvoiced: (id, invoiceId) => set_((s) => ({ timesheets: s.timesheets.map((t) => t.id === id && t.status !== "invoiced" ? { ...t, status: "invoiced", invoiceId, updatedAt: now() } : t) })),
+  deleteTimesheet: (id) => set_((s) => {
+    const period = s.timesheets.find((t) => t.id === id);
+    if (!period || period.status !== "draft") return {};
+    return { timesheets: s.timesheets.filter((t) => t.id !== id), timeEntries: s.timeEntries.map((e) => e.lockedBy === id ? { ...e, lockedBy: undefined, updatedAt: now() } : e) };
+  }),
+
   saveAsset: (asset) => { if (validAsset(asset)) set_((s) => (s.assets.some((a) => a.id === asset.id) || s.assets.length < 500 ? { assets: [...s.assets.filter((a) => a.id !== asset.id), asset] } : {})); },
   deleteAsset: (id) => set_((s) => ({ assets: s.assets.filter((a) => a.id !== id) })),
   restoreAsset: (asset) => { if (validAsset(asset)) set_((s) => ({ assets: s.assets.some((a) => a.id === asset.id) || s.assets.length >= 500 ? s.assets : [...s.assets, asset] })); },
@@ -817,7 +879,7 @@ function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Of
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {
@@ -845,6 +907,8 @@ async function writeWorkspace(data: AppData) {
       objectStore.put(data.voice, VOICE_KEY);
       objectStore.put(data.aiExamples, AI_EXAMPLES_KEY);
       objectStore.put(data.assets, ASSETS_KEY);
+      objectStore.put(data.timeEntries, TIME_ENTRIES_KEY);
+      objectStore.put(data.timesheets, TIMESHEETS_KEY);
       return { ...data, stamp };
     }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;
