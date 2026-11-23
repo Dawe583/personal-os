@@ -191,7 +191,7 @@ export function freeSlots(rule: BookingRule, meetings: Meeting[], tasks: Task[],
   const slots: number[] = [];
   for (let day = from; day <= end; day = addDays(day, 1)) {
     if (rule.blackoutDays?.includes(day)) continue;
-    const dow = weekdayOf(day) as BookingWindow["dow"];
+    const dow = ((weekdayOf(day) + 6) % 7) as BookingWindow["dow"];
     const busy = busyIntervals(meetings, tasks, day, rule.bufferMinutes);
     for (const window of rule.weekdays) {
       if (window.dow !== dow) continue;

@@ -9,7 +9,7 @@ const rule = (over: Partial<BookingRule> = {}): BookingRule => ({
   slug: "call",
   kind: "call",
   minutes: 30,
-  weekdays: [{ dow: 1, from: "09:00", to: "11:00" }],
+  weekdays: [{ dow: 0, from: "09:00", to: "11:00" }],
   bufferMinutes: 0,
   horizonDays: 14,
   blackoutDays: [],

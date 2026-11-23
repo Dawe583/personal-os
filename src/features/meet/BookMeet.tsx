@@ -75,7 +75,7 @@ function Booking({ rule }: { rule: BookingRule }) {
             <Field label={t("booking.picker.date")}>
               <CalendarPicker value={pickedDay} onChange={(v) => { setPickedDay(v); setPickedSlot(null); }} min={today} max={maxDay} aria-label={t("booking.picker.date")} />
             </Field>
-            <Field label={`${t("booking.picker.slot")} — ${plural(locale, slots.length, [t("booking.slots.one"), t("booking.slots.few"), t("booking.slots.many")])}`}>
+            <Field label={`${t("booking.picker.slot")} — ${plural(locale, slots.length, [t("booking.slots.one", { n: slots.length }), t("booking.slots.few", { n: slots.length }), t("booking.slots.many", { n: slots.length })])}`}>
               {slots.length === 0
                 ? <p className="text-sm text-fg-muted">{t("booking.picker.none")}</p>
                 : <div className="flex flex-wrap gap-2">
