@@ -765,6 +765,16 @@ export const useStore = create<Store>()((set_, get_) => ({
       if (get_().budget.transactions.some((t) => t.id === expense.transactionId)) return;
       set_((s) => ({ expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: undefined, updatedAt: now() } : e) }));
     }
+    // An unlinked-but-existing charge of this expense is reused, not duplicated.
+    const orphan = get_().budget.transactions.find((t) => t.expenseId === expense.id);
+    if (orphan) {
+      const description = expense.vendor?.trim() || expense.note?.trim() || "";
+      set_((s) => ({
+        budget: { ...s.budget, transactions: s.budget.transactions.map((t) => t.id === orphan.id ? { ...t, date: expense.date, amount: -expense.totalMinor / 100, description } : t) },
+        expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: orphan.id, updatedAt: now() } : e),
+      }));
+      return orphan;
+    }
     const [tx] = get_().addTransactions([{ date: expense.date, amount: -expense.totalMinor / 100, description: expense.vendor?.trim() || expense.note?.trim() || "", expenseId: expense.id, createdAt: now() }]);
     if (!tx) return;
     set_((s) => ({ expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: tx.id, updatedAt: now() } : e) }));
