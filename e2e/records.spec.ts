@@ -50,20 +50,25 @@ test("records module: profile, packet and submission persist and legacy writes c
       tx.onabort = () => reject(tx.error);
     };
   }));
-  await page.reload();
-  await page.getByRole("button", { name: "Add member" }).click();
-  // The save debounce is 250ms — wait past it so a wrongly persisted 51st member could not hide.
-  await page.waitForTimeout(1_500);
-  expect(await page.evaluate(() => new Promise<number>((resolve) => {
+  const readWorkspace = (page: Page) => page.evaluate(() => new Promise<{ stamp?: string; members?: number }>((resolve) => {
     const request = indexedDB.open("keyval-store");
     request.onsuccess = () => {
       const db = request.result;
       const tx = db.transaction("keyval", "readonly");
       const read = tx.objectStore("keyval").get("personal-os:v1");
-      read.onsuccess = () => resolve((read.result as { paperwork?: { kind: string; household?: unknown[] }[] })?.paperwork?.find((i) => i.kind === "profile")?.household?.length ?? -1);
+      read.onsuccess = () => {
+        const workspace = read.result as { stamp?: string; paperwork?: { kind: string; household?: unknown[] }[] };
+        resolve({ stamp: workspace?.stamp, members: workspace?.paperwork?.find((i) => i.kind === "profile")?.household?.length });
+      };
       tx.oncomplete = () => db.close();
     };
-  }))).toBe(50);
+  }));
+  await page.reload();
+  const before = await readWorkspace(page);
+  await page.getByRole("button", { name: "Add member" }).click();
+  // The save debounce is 250ms — wait past it so a wrongly persisted 51st member could not hide.
+  await page.waitForTimeout(1_500);
+  expect(await readWorkspace(page)).toEqual(before);
 
   // Packet from a template.
   await page.getByRole("radiogroup", { name: "Official records" }).getByText("Packets", { exact: true }).click();
