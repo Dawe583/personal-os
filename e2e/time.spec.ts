@@ -1,0 +1,78 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function openEmpty(page: Page, path: string) {
+  await page.goto(path);
+  await page.getByRole("button", { name: "Start empty" }).click();
+}
+
+async function openSample(page: Page, path: string) {
+  await page.goto(path);
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+}
+
+async function waitForServiceWorker(page: Page) {
+  await page.waitForFunction(async () => {
+    await navigator.serviceWorker.ready;
+    return !!navigator.serviceWorker.controller;
+  });
+}
+
+test("logs a manual entry, runs the timer and keeps both across an offline reload", async ({ page, context }) => {
+  await openEmpty(page, "/time");
+  await page.getByRole("button", { name: "Log time", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Minutes" }).fill("45");
+  await dialog.getByRole("textbox", { name: "Note" }).fill("Manual entry");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Manual entry", { exact: true })).toBeVisible();
+
+  await page.getByRole("textbox", { name: "Note", exact: true }).fill("Timer note");
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByText(/Running \d{2}:\d{2}:\d{2}/)).toBeVisible();
+  await page.getByRole("button", { name: "Stop & save" }).click();
+  await expect(page.getByText("Timer note", { exact: true })).toBeVisible();
+
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText("Manual entry", { exact: true })).toBeVisible();
+  await expect(page.getByText("Timer note", { exact: true })).toBeVisible();
+});
+
+test("builds a timesheet from unbilled time and turns it into an invoice", async ({ page }) => {
+  await openSample(page, "/time?tab=invoice");
+  const card = page.locator("section").filter({ hasText: "Studio Nova s.r.o." }).first();
+  await expect(card.getByText(/unbilled/)).toBeVisible();
+  await card.getByRole("button", { name: "Create timesheet" }).click();
+  await expect(page.getByText("Timesheet created")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Timesheets" })).toBeChecked();
+  const period = page.locator("section").filter({ hasText: "Draft" }).first();
+  await period.getByRole("button", { name: "Create invoice" }).click();
+  await expect(page).toHaveURL(/\/invoices/);
+  await expect(page.getByText(/Studio Nova s\.r\.o\./).first()).toBeVisible();
+  await page.goto("/time?tab=invoice");
+  await expect(page.getByText("Nothing to invoice.")).toBeVisible();
+});
+
+test("round-trips time entries through a backup export and restore", async ({ page }) => {
+  await openSample(page, "/time");
+  await expect(page.getByText("Copy tweaks", { exact: true })).toBeVisible();
+  await page.goto("/settings");
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export JSON" }).click();
+  const file = await pending;
+  const text = await (await file.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString());
+  const backup = JSON.parse(text);
+  expect(backup.data.timeEntries).toHaveLength(6);
+  expect(backup.data.timesheets).toHaveLength(1);
+
+  await openEmpty(page, "/settings");
+  await page.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(text) });
+  const dialog = page.getByRole("dialog", { name: "Restore from backup?" });
+  await dialog.getByRole("button", { name: "Replace data" }).click();
+  await expect(page.getByText("Workspace saved", { exact: true })).toBeVisible();
+  await page.goto("/time");
+  await expect(page.getByText("Copy tweaks", { exact: true })).toBeVisible();
+  await page.goto("/time?tab=timesheets");
+  await expect(page.getByText(/Studio Nova s\.r\.o\./).first()).toBeVisible();
+});
