@@ -130,7 +130,7 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
                 <div key={o.id} className="flex flex-wrap items-center gap-2">
                   <div className="min-w-40 flex-1"><Input value={o.title} placeholder={t("ctr.obligation.ph")} onChange={(e) => setObligations(obligations.map((x, j) => j === i ? { ...x, title: e.target.value } : x))} /></div>
                   <div className="w-32"><AppleSelect label={t("ctr.obligation.every")} hideLabel placeholder={t("ctr.obligation.every")} value={o.every ?? "once"} onChange={(v) => setObligations(obligations.map((x, j) => j === i ? { ...x, every: v as ObligationEvery } : x))} options={OBLIGATION_EVERY.map((ev) => ({ id: ev, label: t(`ctr.obligation.${ev}`) }))} /></div>
-                  <div className="w-32"><CalendarPicker value={o.dueOn ?? ""} onChange={(d) => setObligations(obligations.map((x, j) => j === i ? { ...x, dueOn: d || undefined } : x))} /></div>
+                  <div className="w-40"><CalendarPicker value={o.dueOn ?? ""} onChange={(d) => setObligations(obligations.map((x, j) => j === i ? { ...x, dueOn: d || undefined } : x))} /></div>
                   <Button type="button" size="sm" variant="glass" onPress={() => setObligations(obligations.filter((_, j) => j !== i))} aria-label={t("ctr.delete")}><Trash /></Button>
                 </div>
               ))}
