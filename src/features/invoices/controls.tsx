@@ -12,16 +12,17 @@ import { cn } from "@/lib/utils";
 // Portaled controls need the same semantic tokens as the Invoices page.
 export const INVOICE_THEME = "invoice-theme";
 
-export function InvoiceSelect({ label, value, onChange, options, className, hideLabel = false }: {
+export function InvoiceSelect({ label, value, onChange, options, className, hideLabel = false, placeholder }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: readonly string[];
   className?: string;
   hideLabel?: boolean;
+  placeholder?: string;
 }) {
   return (
-    <Select aria-label={hideLabel ? label : undefined} value={value} onChange={(key) => { if (key !== null) onChange(String(key)); }} className={cn("min-w-0", className)}>
+    <Select aria-label={hideLabel ? label : undefined} value={value} onChange={(key) => { if (key !== null) onChange(String(key)); }} placeholder={placeholder ?? label} className={cn("min-w-0", className)}>
       {!hideLabel && <Label>{label}</Label>}
       <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
       <Select.Popover className={INVOICE_THEME}>

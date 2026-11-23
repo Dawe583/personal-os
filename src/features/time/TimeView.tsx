@@ -73,12 +73,13 @@ function EntryDialog({ entry, prefill, onClose }: { entry?: TimeEntry; prefill?:
     onClose();
   };
   const selectJobs = jobs.filter((j) => j.status === "active" || j.id === jobId);
-  const jobOptions = ["", ...selectJobs.map((j) => j.title)];
+  const noJob = t("time.timer.none");
+  const jobOptions = [noJob, ...selectJobs.map((j) => j.title)];
   return <Modal.Dialog><form onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4" data-testid="time-entry-dialog">
     <Modal.CloseTrigger aria-label={t("common.close")} />
     <Modal.Header><Modal.Icon><Timer /></Modal.Icon><Modal.Heading>{entry ? t("time.entry.edit") : t("time.entry.new")}</Modal.Heading></Modal.Header>
     <Modal.Body className="space-y-4">
-      <Field label={t("time.timer.job")}><AppleSelect label={t("time.timer.job")} hideLabel value={job?.title ?? ""} onChange={pickJob} options={jobOptions} /></Field>
+      <Field label={t("time.timer.job")}><AppleSelect label={t("time.timer.job")} hideLabel value={job?.title ?? noJob} onChange={pickJob} options={jobOptions} /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("time.entry.date")}><DateInput value={date} onChange={setDate} required /></Field>
         <Field label={t("time.entry.minutes")}><Input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} required /></Field>
@@ -119,8 +120,8 @@ function TimerCard({ onLog }: { onLog: (prefill?: Partial<TimeEntry>) => void })
         </div>
       ) : (
         <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-44 flex-1"><AppleSelect label={t("time.timer.job")} hideLabel value={job?.title ?? ""} onChange={(title) => setJobId(jobs.find((j) => j.title === title)?.id ?? "")} options={["", ...jobs.filter((j) => j.status === "active").map((j) => j.title)]} /></div>
-          <div className="min-w-40 flex-1"><Input aria-label={t("time.timer.note")} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("time.timer.note")} /></div>
+          <div className="min-w-44 flex-1"><AppleSelect label={t("time.timer.job")} hideLabel value={job?.title ?? t("time.timer.none")} onChange={(title) => setJobId(jobs.find((j) => j.title === title)?.id ?? "")} options={[t("time.timer.none"), ...jobs.filter((j) => j.status === "active").map((j) => j.title)]} /></div>
+          <div className="min-w-40 flex-1 basis-full sm:basis-0"><Input aria-label={t("time.timer.note")} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("time.timer.note")} /></div>
           <Button variant="primary" onPress={() => { useStore.getState().startTimer({ jobId: jobId || undefined, clientId: jobs.find((j) => j.id === jobId)?.client, note: note.trim() || undefined }); setNote(""); }}><Play />{t("time.timer.start")}</Button>
           <Button variant="glass" onPress={() => onLog()}><Plus />{t("time.entry.new")}</Button>
         </div>
@@ -307,7 +308,7 @@ function NewTimesheet({ onCreated }: { onCreated: () => void }) {
       <CardHeader icon={<Plus />} title={t("time.sheets.new")} />
       <div className="grid gap-3 sm:grid-cols-2">
         <ClientPicker label={t("time.sheets.client")} value={client} onChange={(c) => { setClient(c); setMonth(""); setPicked(new Set()); }} clients={allClients} />
-        <AppleSelect label={t("time.sheets.month")} value={month} onChange={setMonth} options={months} />
+        <AppleSelect label={t("time.sheets.month")} placeholder={t("palette.hint.select")} value={month} onChange={setMonth} options={months} />
       </div>
       {eligible.length > 0 && (
         <div className="mt-3">
