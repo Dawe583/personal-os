@@ -11,7 +11,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, Field, Stagger } from "@/c
 import { DateInput } from "@/components/ui/date-fields";
 import { APPLE_THEME, AppleSelect, Metric, numeric, useJobFormat } from "@/features/jobs/ui";
 import { toCsv, downloadCsv } from "@/lib/csv";
-import { formatDayMonth } from "@/lib/format";
+import { formatDayMonth, formatMonth, formatNumber } from "@/lib/format";
 import { useLocale, useT, plural } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
@@ -66,6 +66,7 @@ function VehicleDialog({ vehicle, hasTrips, onClose }: { vehicle?: Vehicle; hasT
 
 function TripDialog({ trip, onClose }: { trip?: Trip; onClose: () => void }) {
   const t = useT();
+  const locale = useLocale();
   const today = useToday();
   const vehicles = useStore((s) => s.vehicles);
   const trips = useStore((s) => s.trips);
@@ -131,7 +132,7 @@ function TripDialog({ trip, onClose }: { trip?: Trip; onClose: () => void }) {
           </div>
           {suggestion && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-fill px-3 py-2 text-xs text-fg-muted" data-testid="trip-suggestion">
-              <span className="min-w-0 truncate">{t("trip.suggest")}: {suggestion.from} → {suggestion.to} · {suggestion.km} km</span>
+              <span className="min-w-0 truncate">{t("trip.suggest")}: {suggestion.from} → {suggestion.to} · {formatNumber(locale, suggestion.km)} km</span>
               <Button type="button" size="sm" variant="glass" onPress={useSuggestion}>{t("trip.suggest.use")}</Button>
             </div>
           )}
@@ -202,13 +203,16 @@ export function TripsView() {
           {vehicles.length === 0 && <p className="text-sm text-fg-muted">{t("trip.vehicle.none")}</p>}
           <div className="flex flex-wrap gap-2">
             {vehicles.map((v) => (
-              <button key={v.id} type="button" onClick={() => setVehicleDialog(v)} className="flex items-center gap-2 rounded-xl border border-hairline px-3 py-2 text-left text-sm" data-testid={`vehicle-${v.id}`}>
-                <Car className="size-4 text-fg-muted" />
-                <span className="font-medium">{v.name}</span>
-                {v.plate && <span className="text-fg-muted">{v.plate}</span>}
-                <Badge>{t(`trip.fuel.${v.fuel}`)}</Badge>
-                <Badge color="var(--green)">{fmt.percent(shareFor(v))}</Badge>
-                <PencilSimple className="size-3.5 text-fg-subtle" />
+              <button key={v.id} type="button" onClick={() => setVehicleDialog(v)} className="flex items-start gap-2 rounded-xl border border-hairline px-3 py-2 text-left text-sm" data-testid={`vehicle-${v.id}`}>
+                <Car className="mt-0.5 size-4 shrink-0 text-fg-muted" />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="flex items-center gap-1.5 font-medium">{v.name}<PencilSimple className="size-3.5 shrink-0 text-fg-subtle" /></span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    {v.plate && <span className="whitespace-nowrap text-fg-muted">{v.plate}</span>}
+                    <Badge>{t(`trip.fuel.${v.fuel}`)}</Badge>
+                    <Badge color="var(--green)">{fmt.percent(shareFor(v))}</Badge>
+                  </span>
+                </span>
               </button>
             ))}
           </div>
@@ -222,7 +226,7 @@ export function TripsView() {
               <span className="text-sm font-medium">{s.vehicle.name}</span>
               <div className="flex flex-wrap gap-2">
                 <Badge>{s.trips} {plural(locale, s.trips, [t("trip.count.one"), t("trip.count.few"), t("trip.count.many")])}</Badge>
-                <Badge>{s.businessKm} / {s.totalKm} km</Badge>
+                <Badge>{formatNumber(locale, s.businessKm)} / {formatNumber(locale, s.totalKm)} km</Badge>
                 <Badge color="var(--green)">{fmt.percent(s.share)}</Badge>
                 {s.deductMinor !== undefined && <Badge color="var(--blue)">{fmt.money(s.deductMinor, "CZK")}</Badge>}
               </div>
@@ -231,8 +235,8 @@ export function TripsView() {
           {mileage === undefined && stats.length > 0 && <p className="mt-2 text-xs text-fg-muted">{t("trip.noRules", { year })}</p>}
           {totalDeduct !== undefined && stats.length > 0 && (
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Metric label={t("trip.totalKm")} value={`${stats.reduce((a, s) => a + s.totalKm, 0)} km`} />
-              <Metric label={t("trip.businessKm")} value={`${stats.reduce((a, s) => a + s.businessKm, 0)} km`} />
+              <Metric label={t("trip.totalKm")} value={`${formatNumber(locale, stats.reduce((a, s) => a + s.totalKm, 0))} km`} />
+              <Metric label={t("trip.businessKm")} value={`${formatNumber(locale, stats.reduce((a, s) => a + s.businessKm, 0))} km`} />
               <Metric label={t("trip.deduction")} value={fmt.money(totalDeduct, "CZK")} />
             </div>
           )}
@@ -245,7 +249,7 @@ export function TripsView() {
             action={
               <div className="flex flex-wrap gap-2">
                 <AppleSelect label={t("trip.vehicle")} hideLabel placeholder={t("trip.vehicle.all")} value={vehicleFilter} onChange={setVehicleFilter} options={[{ id: "", label: t("trip.vehicle.all") }, ...vehicles.map((v) => ({ id: v.id, label: v.name }))]} />
-                <AppleSelect label={t("trip.month")} hideLabel placeholder={t("trip.month.all")} value={month} onChange={setMonth} options={(months.length ? months : [month]).map((m) => ({ id: m, label: m }))} />
+                <AppleSelect label={t("trip.month")} hideLabel placeholder={t("trip.month.all")} value={month} onChange={setMonth} options={(months.length ? months : [month]).map((m) => ({ id: m, label: formatMonth(locale, m) }))} />
               </div>
             }
           />
@@ -258,7 +262,7 @@ export function TripsView() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{tr.from} → {tr.to}</p>
                   <p className="text-xs text-fg-muted">
-                    {formatDayMonth(locale, tr.date)} · {vehicle?.name ?? "?"} · {tr.km} km
+                    {formatDayMonth(locale, tr.date)} · {vehicle?.name ?? "?"} · {formatNumber(locale, tr.km)} km
                     {tr.odometerStart !== undefined && tr.odometerEnd !== undefined && ` · ${tr.odometerStart}–${tr.odometerEnd}`}
                     {linked && <> · <Link href={tr.jobId ? `/jobs?job=${encodeURIComponent(tr.jobId)}` : "/people"} className="text-accent-text underline">{linked}</Link></>}
                     {tr.note && ` · ${tr.note}`}
