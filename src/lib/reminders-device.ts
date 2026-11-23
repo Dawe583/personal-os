@@ -93,7 +93,9 @@ export async function checkDailyReminder(): Promise<void> {
     const meetings = dueMeetingReminders(prefs, workspace.meetings, now);
     if (!daily && timed.length === 0 && meetings.length === 0) return;
     const next: ReminderPreferences = { ...prefs, ...(daily ? { lastNotified: today } : {}) };
-    if (timed.length || meetings.length) next.notifiedTasks = [...(prefs.notifiedTasks ?? []).filter((key) => key.includes(`@${today}`)), ...timed.map(taskReminderKey), ...meetings.map(meetingReminderKey)];
+    // Meeting keys embed the UTC instant, task keys the local day — keep both forms of "today".
+    const todayUtc = now.toISOString().slice(0, 10);
+    if (timed.length || meetings.length) next.notifiedTasks = [...(prefs.notifiedTasks ?? []).filter((key) => key.includes(`@${today}`) || key.includes(`@${todayUtc}`)), ...timed.map(taskReminderKey), ...meetings.map(meetingReminderKey)];
     // Claimed before delivery, so another tab cannot announce the same reminder.
     localStorage.setItem(REMINDERS_KEY, JSON.stringify(next));
     useReminders.setState(next, true);

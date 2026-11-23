@@ -3,6 +3,7 @@
 import { useState, type Ref } from "react";
 import { Calendar } from "@heroui/react/calendar";
 import { Popover } from "@heroui/react/popover";
+import { Button as TriggerButton } from "react-aria-components/Button";
 import { I18nProvider } from "react-aria-components/I18nProvider";
 import { parseDate, today, getLocalTimeZone } from "@internationalized/date";
 import { CalendarDots } from "@/components/icons";
@@ -49,9 +50,9 @@ export function CalendarPicker({ value, onChange, min, max, required, disabled, 
     <span className={`relative block ${className ?? ""}`}>
       <DateInput value={value} onChange={onChange} min={min} max={max} required={required} disabled={disabled} aria-label={ariaLabel} id={id} draftRef={draftRef} />
       <Popover isOpen={open} onOpenChange={setOpen}>
-        <button type="button" aria-label={t("picker.open")} disabled={disabled} className="picker-trigger">
+        <TriggerButton aria-label={t("picker.open")} isDisabled={disabled} className="picker-trigger">
           <CalendarDots size={18} weight="regular" />
-        </button>
+        </TriggerButton>
         <Popover.Content placement="bottom" aria-label={t("picker.title")} className="picker-popover">
           <Popover.Dialog>
             <I18nProvider locale={i18n}>

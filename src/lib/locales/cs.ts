@@ -2016,6 +2016,8 @@ export const cs: Record<MessageKey, string> = {
   "settings.restore.expenses": "Výdaje",
   "settings.restore.contracts": "Smlouvy",
   "settings.restore.vehicles": "Vozidla",
+  "settings.restore.meetings": "Schůzky",
+  "settings.restore.bookingRules": "Rezervační stránky",
   "settings.restore.trips": "Jízdy",
 
   "voice.title": "Můj styl",

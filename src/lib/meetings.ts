@@ -34,7 +34,7 @@ export interface Meeting {
 }
 
 export interface BookingWindow {
-  /** 0 = Sunday … 6 = Saturday. */
+  /** 0 = Monday … 6 = Sunday (ISO weekday). */
   dow: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   /** Local "HH:MM". */
   from: string;
@@ -151,27 +151,42 @@ interface Interval {
   end: number;
 }
 
-/** Local "HH:MM" on `day` as an instant; DST-aware through the local Date constructor. */
-const at = (day: DayKey, hm: string): number => {
+/** "HH:MM" on `day` in `zone` (default the device's zone) as an instant; DST-aware. */
+const at = (day: DayKey, hm: string, zone?: string): number => {
   const [y, mo, d] = day.split("-").map(Number);
   const [h, mi] = hm.split(":").map(Number);
-  return new Date(y, mo - 1, d, h, mi).getTime();
+  const local = new Date(y, mo - 1, d, h, mi).getTime();
+  if (!zone || zone === Intl.DateTimeFormat().resolvedOptions().timeZone) return local;
+  // The instant that reads `hm` on `day` in `zone`: shift the local guess by the zone offset diff.
+  const inZone = new Date(new Date(local).toLocaleString("en-US", { timeZone: zone })).getTime();
+  const inLocal = new Date(new Date(local).toLocaleString("en-US")).getTime();
+  return local + (inLocal - inZone);
 };
+
+/** Day key of `instant` as it reads in `zone` — the host's "today" for horizon math. */
+const dayKeyInZone = (instant: Date, zone?: string): DayKey =>
+  zone ? new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(instant) : dayKey(instant);
 
 /**
  * Busy intervals on `day` in epoch ms, each widened by `buffer` minutes on both sides.
  * Meetings block their full duration; a dated task with a time blocks the default
  * half-hour slot used by the calendar export.
  */
-function busyIntervals(meetings: Meeting[], tasks: Task[], day: DayKey, buffer: number): Interval[] {
+function busyIntervals(meetings: Meeting[], tasks: Task[], day: DayKey, buffer: number, zone?: string): Interval[] {
   const list: Interval[] = [];
+  const dayStart = at(day, "00:00", zone);
+  const dayEnd = at(addDays(day, 1), "00:00", zone);
   for (const m of meetings) {
-    if (!blocksSlot(m) || dayKey(new Date(m.startsAt)) !== day) continue;
-    list.push({ start: startOf(m.startsAt) - buffer * 60_000, end: endOf(m) + buffer * 60_000 });
+    if (!blocksSlot(m)) continue;
+    const start = startOf(m.startsAt);
+    const end = endOf(m);
+    if (end <= dayStart || start >= dayEnd) continue; // keeps meetings spilling over midnight
+    list.push({ start: start - buffer * 60_000, end: end + buffer * 60_000 });
   }
   for (const task of tasks) {
-    if (task.status === "done" || task.due !== day || !isClockTime(task.time)) continue;
-    const start = at(day, task.time);
+    if (task.status === "done" || !task.due || !isClockTime(task.time)) continue;
+    if (task.due !== day && task.due !== addDays(day, -1)) continue; // a 23:5x task's buffer may reach into `day`
+    const start = at(task.due, task.time, zone);
     list.push({ start: start - buffer * 60_000, end: start + MINUTES_DEFAULT * 60_000 + buffer * 60_000 });
   }
   return list;
@@ -185,17 +200,18 @@ const overlaps = (start: number, end: number, busy: Interval) => start < busy.en
  * horizon, skipping blackout days, past slots and anything colliding with a
  * buffered busy interval.
  */
-export function freeSlots(rule: BookingRule, meetings: Meeting[], tasks: Task[], from: DayKey, to: DayKey, now: Date = new Date()): number[] {
-  const horizonEnd = addDays(dayKey(now), rule.horizonDays);
+export function freeSlots(rule: BookingRule, meetings: Meeting[], tasks: Task[], from: DayKey, to: DayKey, now: Date = new Date(), zone?: string): number[] {
+  const horizonEnd = addDays(dayKeyInZone(now, zone), rule.horizonDays);
   const end = to < horizonEnd ? to : horizonEnd;
   const slots: number[] = [];
   for (let day = from; day <= end; day = addDays(day, 1)) {
     if (rule.blackoutDays?.includes(day)) continue;
+    // `day` is a calendar date in the host's zone; ISO weekday (0 = Monday).
     const dow = ((weekdayOf(day) + 6) % 7) as BookingWindow["dow"];
-    const busy = busyIntervals(meetings, tasks, day, rule.bufferMinutes);
+    const busy = busyIntervals(meetings, tasks, day, rule.bufferMinutes, zone);
     for (const window of rule.weekdays) {
       if (window.dow !== dow) continue;
-      for (let start = at(day, window.from); start + rule.minutes * 60_000 <= at(day, window.to); start += rule.minutes * 60_000) {
+      for (let start = at(day, window.from, zone); start + rule.minutes * 60_000 <= at(day, window.to, zone); start += rule.minutes * 60_000) {
         const finish = start + rule.minutes * 60_000;
         if (start <= now.getTime()) continue;
         if (busy.some((b) => overlaps(start, finish, b))) continue;

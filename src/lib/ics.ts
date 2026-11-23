@@ -83,9 +83,12 @@ export function buildCalendar(data: Pick<AppData, "tasks" | "projects" | "habits
     if (meeting.status === "cancelled") continue;
     const start = new Date(meeting.startsAt);
     if (!Number.isFinite(start.getTime())) continue;
-    const day = dayKey(start);
-    const time = `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`;
-    event(`meeting-${meeting.id}`, meeting.title, day, meeting.agenda, undefined, time, meeting.minutes);
+    // UTC instant form — a floating local time would drift in another zone.
+    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+    const end = new Date(start.getTime() + meeting.minutes * 60_000);
+    lines.push("BEGIN:VEVENT", `UID:${text(`meeting-${meeting.id}`)}@personal-os`, `DTSTAMP:${stamp}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`, `SUMMARY:${text(meeting.title)}`);
+    if (meeting.agenda) lines.push(`DESCRIPTION:${text(meeting.agenda)}`);
+    lines.push("END:VEVENT");
   }
   if (options.includeGoals) for (const goal of data.goals) {
     if (validDay(goal.due)) event(`goal-${goal.id}`, goal.title, goal.due, goal.why);

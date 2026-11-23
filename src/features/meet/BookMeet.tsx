@@ -1,19 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Input } from "@heroui/react/input";
 import { CalendarCheck, LinkSimple } from "@/components/icons";
 import { Badge, Button, Card, EmptyState, Field } from "@/components/ui/primitives";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { useLocale, useT, plural } from "@/lib/i18n";
-import { addDays, dayKey } from "@/lib/dates";
+import { addDays } from "@/lib/dates";
 import { useStore } from "@/lib/store";
 import { bookingText, freeSlots, type BookingRule } from "@/lib/meetings";
 import { Providers } from "@/components/shell/Providers";
 
-function slotLabel(ms: number) {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+function slotLabel(ms: number, locale: string, zone?: string) {
+  return new Intl.DateTimeFormat(locale === "cs" ? "cs-CZ" : "en-GB", { hour: "2-digit", minute: "2-digit", ...(zone ? { timeZone: zone } : {}) }).format(new Date(ms));
 }
 
 function Booking({ rule }: { rule: BookingRule }) {
@@ -25,18 +24,19 @@ function Booking({ rule }: { rule: BookingRule }) {
   const addContact = useStore((s) => s.addContact);
   const saveMeeting = useStore((s) => s.saveMeeting);
   const settings = useStore((s) => s.settings);
-  const [pickedDay, setPickedDay] = useState<string>(dayKey());
+  const [pickedDay, setPickedDay] = useState<string>(() => new Date().toLocaleDateString("en-CA", settings.timeZone ? { timeZone: settings.timeZone } : {}));
   const [pickedSlot, setPickedSlot] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const today = dayKey();
+  const zone = settings.timeZone;
+  const today = new Date().toLocaleDateString("en-CA", zone ? { timeZone: zone } : {});
   const maxDay = addDays(today, rule.horizonDays);
   const slots = useMemo(
-    () => (pickedDay ? freeSlots(rule, meetings, tasks, pickedDay, pickedDay, new Date()) : []),
-    [rule, meetings, tasks, pickedDay],
+    () => (pickedDay ? freeSlots(rule, meetings, tasks, pickedDay, pickedDay, new Date(), zone) : []),
+    [rule, meetings, tasks, pickedDay, zone],
   );
 
   const book = () => {
@@ -82,7 +82,7 @@ function Booking({ rule }: { rule: BookingRule }) {
                     {slots.map((ms) => (
                       <button key={ms} type="button" onClick={() => setPickedSlot(ms)}
                         className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${pickedSlot === ms ? "border-accent bg-accent/10 text-fg" : "border-hairline bg-bg-elevated text-fg-muted hover:text-fg"}`}>
-                        {slotLabel(ms)}
+                        {slotLabel(ms, locale, zone)}
                       </button>
                     ))}
                   </div>}
@@ -104,7 +104,13 @@ function BookMeetInner({ slug }: { slug: string }) {
   const hydrated = useStore((s) => s.hydrated);
   const rules = useStore((s) => s.bookingRules);
   const rule = rules.find((r) => r.slug === slug && r.active);
-  if (!hydrated) return <div className="grid min-h-dvh place-items-center text-fg-muted">…</div>;
+  // A fresh browser has no published workspace; stop spinning and say the link resolves nothing here.
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setGaveUp(true), 4000);
+    return () => clearTimeout(id);
+  }, []);
+  if (!hydrated && !gaveUp) return <div className="grid min-h-dvh place-items-center text-fg-muted">…</div>;
   if (!rule) return (
     <div className="grid min-h-dvh place-items-center px-6">
       <EmptyState icon={<LinkSimple />} title={t("booking.picker.notFound")} />

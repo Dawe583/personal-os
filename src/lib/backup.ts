@@ -33,7 +33,7 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 export const BACKUP_APP = "personal-os";
 export const BACKUP_VERSION = 26;
 /** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, BACKUP_VERSION];
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -287,7 +287,8 @@ function settings(value: unknown): Settings {
   check("openTerminalUrl", isStr);
   check("sidebarCollapsed", (v) => typeof v === "boolean");
   check("tasksView", oneOf(["list", "board", "calendar"]));
-  const known = Object.fromEntries(Object.keys(DEFAULT_SETTINGS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
+  check("timeZone", isStr);
+  const known = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), "timeZone"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
   return { ...DEFAULT_SETTINGS, ...known };
 }
 

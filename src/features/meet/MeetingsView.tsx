@@ -193,9 +193,9 @@ function MeetingRow({ meeting, past, onEdit }: { meeting: Meeting; past: boolean
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
           <span>{fmtDay(meeting.startsAt, locale)} · {meeting.minutes} min</span>
-          {client && <Link href={`/people?id=${client.id}`} className="truncate text-accent hover:underline">{client.name}</Link>}
-          {job && <Link href={`/jobs?id=${job.id}`} className="truncate text-accent hover:underline">{job.title}</Link>}
-          {meeting.noteId && <Link href={`/notes?id=${meeting.noteId}`} className="inline-flex items-center gap-1 text-accent hover:underline"><Notebook className="size-3.5" />{t("meet.minutes.link")}</Link>}
+          {client && <Link href={"/people"} className="truncate text-accent hover:underline">{client.name}</Link>}
+          {job && <Link href={`/jobs?job=${encodeURIComponent(job.id)}`} className="truncate text-accent hover:underline">{job.title}</Link>}
+          {meeting.noteId && <Link href={`/notes#note=${encodeURIComponent(meeting.noteId)}`} className="inline-flex items-center gap-1 text-accent hover:underline"><Notebook className="size-3.5" />{t("meet.minutes.link")}</Link>}
         </div>
         {meeting.agenda && <p className="mt-1 truncate text-sm text-fg-subtle">{meeting.agenda}</p>}
       </div>

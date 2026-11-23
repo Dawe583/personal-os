@@ -2015,6 +2015,8 @@ export const en = {
   "settings.restore.expenses": "Expenses",
   "settings.restore.contracts": "Contracts",
   "settings.restore.vehicles": "Vehicles",
+  "settings.restore.meetings": "Meetings",
+  "settings.restore.bookingRules": "Booking pages",
   "settings.restore.trips": "Trips",
 
   "voice.title": "My style",
