@@ -20,6 +20,7 @@ import { validVoiceProfile } from "./voice";
 import { assetCharges, isAssetChargeBooked, assetTransaction, validAsset, type Asset } from "./assets";
 import { addAiExample, validAiExample, type AiExample } from "./ai/evals";
 import { entryFromTimer, MAX_TIME_ENTRIES, MAX_TIMESHEETS, sanitizeRunningTimer, validTimeEntry, validTimesheet, type RunningTimer, type TimeEntry, type TimesheetPeriod } from "./time";
+import { MAX_EXPENSES, validExpense, type Expense } from "./expenses";
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
 import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
@@ -43,7 +44,8 @@ export const AI_EXAMPLES_KEY = "personal-os:aiExamples:v1";
 export const ASSETS_KEY = "personal-os:assets:v1";
 export const TIME_ENTRIES_KEY = "personal-os:timeEntries:v1";
 export const TIMESHEETS_KEY = "personal-os:timesheets:v1";
-const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }, { field: "timeEntries", key: TIME_ENTRIES_KEY, valid: validTimeEntry }, { field: "timesheets", key: TIMESHEETS_KEY, valid: validTimesheet }] as const;
+export const EXPENSES_KEY = "personal-os:expenses:v1";
+const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }, { field: "timeEntries", key: TIME_ENTRIES_KEY, valid: validTimeEntry }, { field: "timesheets", key: TIMESHEETS_KEY, valid: validTimesheet }, { field: "expenses", key: EXPENSES_KEY, valid: validExpense }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
@@ -72,7 +74,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "settings"] as const;
 
 interface Actions {
   saveCashflowPlan: (plan: CashflowPlan) => void;
@@ -242,6 +244,13 @@ interface Actions {
   markTimesheetInvoiced: (id: ID, invoiceId: ID) => void;
   /** Deletes a draft timesheet and unlocks its entries. */
   deleteTimesheet: (id: ID) => void;
+
+  saveExpense: (input: Omit<Expense, "id" | "createdAt" | "updatedAt"> & { id?: ID }) => Expense | undefined;
+  deleteExpense: (id: ID) => void;
+  restoreExpense: (expense: Expense) => void;
+  /** Books the expense as one negative budget transaction in the budget currency; no-op when booked already. */
+  bookExpense: (id: ID) => Transaction | undefined;
+  unbookExpense: (id: ID) => void;
 
   setSettings: (patch: Partial<Settings>) => void;
   replaceData: (data: AppData) => void;
@@ -725,6 +734,60 @@ export const useStore = create<Store>()((set_, get_) => ({
     return { timesheets: s.timesheets.filter((t) => t.id !== id), timeEntries: s.timeEntries.map((e) => e.lockedBy === id ? { ...e, lockedBy: undefined, updatedAt: now() } : e) };
   }),
 
+  saveExpense: (input) => {
+    const { id: wanted, ...body } = input;
+    const stamp = now();
+    const existing = wanted ? get_().expenses.find((e) => e.id === wanted) : undefined;
+    const expense: Expense = { ...existing, ...body, id: wanted ?? uid(), createdAt: existing?.createdAt ?? stamp, updatedAt: stamp };
+    if (!validExpense(expense)) return;
+    if (!existing && get_().expenses.length >= MAX_EXPENSES) return;
+    set_((s) => {
+      const linked = expense.transactionId ? s.budget.transactions.find((t) => t.id === expense.transactionId) : undefined;
+      // A booked expense in a non-budget currency (after a Budget currency
+      // switch or an expense currency edit) unlinks but never deletes the
+      // existing budget transaction — it can be rebooked or removed by hand.
+      const keep = linked && expense.currency === s.budget.currency;
+      const next = { ...expense, transactionId: keep ? expense.transactionId : undefined };
+      return {
+        expenses: [...s.expenses.filter((e) => e.id !== next.id), next].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+        ...(keep ? { budget: { ...s.budget, transactions: s.budget.transactions.map((t) => t.id === linked.id ? { ...t, date: next.date, amount: -next.totalMinor / 100, description: next.vendor?.trim() || next.note?.trim() || "" } : t) } } : {}),
+      };
+    });
+    return expense;
+  },
+  deleteExpense: (id) => set_((s) => ({ expenses: s.expenses.filter((e) => e.id !== id) })),
+  restoreExpense: (expense) => { if (validExpense(expense)) set_((s) => ({ expenses: s.expenses.some((e) => e.id === expense.id) || s.expenses.length >= MAX_EXPENSES ? s.expenses : [...s.expenses, expense] })); },
+  bookExpense: (id) => {
+    const expense = get_().expenses.find((e) => e.id === id);
+    // Budget transactions are in budget.currency; a foreign amount has no rate to convert with.
+    if (!expense || expense.currency !== get_().budget.currency) return;
+    if (expense.transactionId) {
+      if (get_().budget.transactions.some((t) => t.id === expense.transactionId)) return;
+      set_((s) => ({ expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: undefined, updatedAt: now() } : e) }));
+    }
+    // An unlinked-but-existing charge of this expense is reused, not duplicated.
+    const orphan = get_().budget.transactions.find((t) => t.expenseId === expense.id);
+    if (orphan) {
+      const description = expense.vendor?.trim() || expense.note?.trim() || "";
+      const tx = { ...orphan, date: expense.date, amount: -expense.totalMinor / 100, description };
+      set_((s) => ({
+        budget: { ...s.budget, transactions: s.budget.transactions.map((t) => t.id === orphan.id ? tx : t) },
+        expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: orphan.id, updatedAt: now() } : e),
+      }));
+      return tx;
+    }
+    const [tx] = get_().addTransactions([{ date: expense.date, amount: -expense.totalMinor / 100, description: expense.vendor?.trim() || expense.note?.trim() || "", expenseId: expense.id, createdAt: now() }]);
+    if (!tx) return;
+    set_((s) => ({ expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: tx.id, updatedAt: now() } : e) }));
+    return tx;
+  },
+  unbookExpense: (id) => {
+    const expense = get_().expenses.find((e) => e.id === id);
+    if (!expense?.transactionId) return;
+    get_().deleteTransaction(expense.transactionId);
+    set_((s) => ({ expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: undefined, updatedAt: now() } : e) }));
+  },
+
   saveAsset: (asset) => { if (validAsset(asset)) set_((s) => (s.assets.some((a) => a.id === asset.id) || s.assets.length < 500 ? { assets: [...s.assets.filter((a) => a.id !== asset.id), asset] } : {})); },
   deleteAsset: (id) => set_((s) => ({ assets: s.assets.filter((a) => a.id !== id) })),
   restoreAsset: (asset) => { if (validAsset(asset)) set_((s) => ({ assets: s.assets.some((a) => a.id === asset.id) || s.assets.length >= 500 ? s.assets : [...s.assets, asset] })); },
@@ -918,7 +981,7 @@ function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Of
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings, runningTimer: sanitizeRunningTimer(data.settings?.runningTimer) } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], expenses: data.expenses ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings, runningTimer: sanitizeRunningTimer(data.settings?.runningTimer) } };
 }
 
 function queueSave() {
@@ -948,6 +1011,7 @@ async function writeWorkspace(data: AppData) {
       objectStore.put(data.assets, ASSETS_KEY);
       objectStore.put(data.timeEntries, TIME_ENTRIES_KEY);
       objectStore.put(data.timesheets, TIMESHEETS_KEY);
+      objectStore.put(data.expenses, EXPENSES_KEY);
       return { ...data, stamp };
     }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;

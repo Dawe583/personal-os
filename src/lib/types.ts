@@ -137,6 +137,8 @@ export interface Transaction {
   subscriptionId?: ID;
   /** The asset this purchase or instalment was booked from. */
   assetId?: ID;
+  /** The expense this transaction was booked from; one expense books once. */
+  expenseId?: ID;
   /** Which charge of the asset the transaction settles; one charge books once. */
   chargeId?: string;
 }
@@ -478,5 +480,6 @@ export interface AppData {
   assets: import("./assets").Asset[];
   timeEntries: import("./time").TimeEntry[];
   timesheets: import("./time").TimesheetPeriod[];
+  expenses: import("./expenses").Expense[];
   settings: Settings;
 }
