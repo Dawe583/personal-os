@@ -16,7 +16,7 @@ export function InvoiceSelect({ label, value, onChange, options, className, hide
   label: string;
   value: string;
   onChange: (value: string) => void;
-  options: readonly string[];
+  options: readonly (string | { id: string; label: string })[];
   className?: string;
   hideLabel?: boolean;
   placeholder?: string;
@@ -26,7 +26,11 @@ export function InvoiceSelect({ label, value, onChange, options, className, hide
       {!hideLabel && <Label>{label}</Label>}
       <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
       <Select.Popover className={INVOICE_THEME}>
-        <ListBox>{options.map((option) => <ListBox.Item key={option} id={option} textValue={option}><Label>{option}</Label><ListBox.ItemIndicator /></ListBox.Item>)}</ListBox>
+        <ListBox>{options.map((option) => {
+          const id = typeof option === "string" ? option : option.id;
+          const text = typeof option === "string" ? option : option.label;
+          return <ListBox.Item key={id} id={id} textValue={text}><Label>{text}</Label><ListBox.ItemIndicator /></ListBox.Item>;
+        })}</ListBox>
       </Select.Popover>
     </Select>
   );
