@@ -36,14 +36,14 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
   const lint = () => (profile ? styleLint(text, profile, kind) : []);
   const warnings = lint();
 
-  const record = (outcome: "approved" | "edited" | "rejected") => {
+  const record = (outcome: "approved" | "edited" | "rejected", providerOverride?: string) => {
     if (recorded.current || !draft) return;
     recorded.current = true;
     useStore.getState().recordAiExample({
       task: kind,
       area: TASK_AREA[kind],
-      provider: draft.provider,
-      model: draft.provider,
+      provider: providerOverride ?? draft.provider,
+      model: providerOverride ?? draft.provider,
       input: exampleInput({ kind, locale, context, voice: profile }),
       output: draft.text,
       outcome,
@@ -81,16 +81,23 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
     toast.success(t("voice.sampleSaved"));
   };
 
+  /** Kept text that is byte-identical to the template counts as the template's outcome, not the model's. */
+  const recordKept = () => {
+    if (!draft) return;
+    const isTemplate = draft.provider !== "template" && text === templateDraft({ kind, locale, context, voice: profile }).text;
+    record(text === draft.text ? "approved" : "edited", isTemplate ? "template" : undefined);
+  };
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      record(text === draft?.text ? "approved" : "edited");
+      recordKept();
       toast.success(t("jobs.copied"));
     } catch { toast.error(t("jobs.copyFailed")); }
   };
 
   const mailto = () => {
-    record(text === draft?.text ? "approved" : "edited");
+    recordKept();
     // URLSearchParams encodes spaces as "+", which mail clients print literally — use percent encoding.
     const q = [subject ? `subject=${encodeURIComponent(subject)}` : "", `body=${encodeURIComponent(text)}`].filter(Boolean).join("&");
     window.open(`mailto:?${q}`, "_self");
@@ -98,6 +105,9 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
 
   const discard = () => {
     record("rejected");
+    setDraft(undefined);
+    setText("");
+    setPrevText(undefined);
     setOpen(false);
   };
 
