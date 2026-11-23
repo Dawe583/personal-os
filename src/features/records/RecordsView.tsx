@@ -3,9 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { Modal } from "@heroui/react/modal";
 import { toast } from "sonner";
-import { CalendarClock, DownloadSimple, FileText, IdCard, ListChecks, Plus, Trash, UsersThree, Warning } from "@/components/icons";
+import { DownloadSimple, FileText, House, IdCard, ListChecks, Plus, Trash, UsersThree, Warning } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Button, Card, CardHeader, Field, Input, Select } from "@/components/ui/primitives";
+import { Badge, Button, Card, CardHeader, Field, Input, Select } from "@/components/ui/primitives";
 import { APPLE_THEME, AppleSegments, JobFrame, Metric } from "@/features/jobs/ui";
 import { dayKey } from "@/lib/dates";
 import { formatShortDay } from "@/lib/format";
@@ -13,7 +13,8 @@ import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { packetExportFile } from "@/lib/paperwork-export";
 import {
-  OPEN_SUBMISSION_STATUSES, dueSubmissions, incomeConfirmation, newPacket, newSubmission,
+  CZECH_INSURERS, OPEN_SUBMISSION_STATUSES, bankAccountOk, dicOk, dueSubmissions, icoOk, incomeConfirmation,
+  newPacket, newSubmission,
   packetStatus, packetsOf, profileOf, setSubmissionStatus, submissionDue, submissionsOf, validPaperwork,
   type PaperworkItem, type PaperworkPacket, type PaperworkProfile, type PaperworkSubmission, type PacketItem, type PacketPurpose, type PacketItemStatus, type SubmissionStatus,
 } from "@/lib/paperwork";
@@ -23,14 +24,18 @@ import type { DayKey, Doc } from "@/lib/types";
 const PURPOSES: PacketPurpose[] = ["mortgage", "rental", "grant", "tender", "custom"];
 
 /** A field that commits its draft on blur and follows external saves. */
-function TextField({ label, value, onCommit, placeholder, type = "text" }: { label: string; value: string; onCommit: (v: string) => void; placeholder?: string; type?: string }) {
+function TextField({ label, value, onCommit, placeholder, type = "text", warn }: { label: string; value: string; onCommit: (v: string) => void; placeholder?: string; type?: string; warn?: boolean }) {
   const [draft, setDraft] = useState(value);
   const [saved, setSaved] = useState(value);
   if (saved !== value) {
     setSaved(value);
     setDraft(value);
   }
-  return <Field label={label}><Input type={type} value={draft} placeholder={placeholder} onChange={(e) => setDraft(e.target.value)} onBlur={() => draft !== value && onCommit(draft)} /></Field>;
+  const t = useT();
+  return <Field label={label}>
+    <Input type={type} value={draft} placeholder={placeholder} onChange={(e) => setDraft(e.target.value)} onBlur={() => draft !== value && onCommit(draft)} aria-invalid={warn || undefined} />
+    {warn && <p className="text-[11px] text-danger" role="alert">{t("records.profile.invalid")}</p>}
+  </Field>;
 }
 
 function download(blob: Blob, name: string) {
@@ -76,25 +81,38 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
   const setMember = (i: number, patch: Partial<PaperworkProfile["household"][number]>) =>
     save({ household: profile.household.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
 
+  const insurerOptions = CZECH_INSURERS.map(([code, name]) => `${code} ${name}`);
+  const checks: [boolean, string][] = [
+    [!!profile.businessId && icoOk(profile.businessId), "businessId"],
+    [!!profile.vatId && dicOk(profile.vatId), "vatId"],
+    [!!profile.bankAccount && bankAccountOk(profile.bankAccount), "bankAccount"],
+    [!!profile.healthInsurer, "healthInsurer"],
+    [profile.addresses.some((a) => a.street && a.city && a.zip), "addresses"],
+    [profile.household.some((m) => m.name && m.relation), "household"],
+  ];
+  const doneCount = checks.filter(([ok]) => ok).length;
   return <div className="space-y-5" data-testid="records-profile">
-    <Card><CardHeader title={t("records.tab.profile")} icon={<IdCard />} />
+    <Card><CardHeader title={t("records.tab.profile")} icon={<IdCard />} action={<Badge color={doneCount === checks.length ? "var(--green)" : "var(--amber)"}>{t("records.profile.completeness", { done: doneCount, total: checks.length })}</Badge>} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label={t("records.profile.businessId")} value={profile.businessId ?? ""} onCommit={(v) => save({ businessId: v.trim() || undefined })} />
-        <TextField label={t("records.profile.vatId")} value={profile.vatId ?? ""} onCommit={(v) => save({ vatId: v.trim() || undefined })} />
-        <TextField label={t("records.profile.bankAccount")} value={profile.bankAccount ?? ""} onCommit={(v) => save({ bankAccount: v.trim() || undefined })} />
-        <TextField label={t("records.profile.healthInsurer")} value={profile.healthInsurer ?? ""} onCommit={(v) => save({ healthInsurer: v.trim() || undefined })} />
+        <TextField label={t("records.profile.businessId")} value={profile.businessId ?? ""} onCommit={(v) => save({ businessId: v.trim() || undefined })} placeholder="12345678" warn={!!profile.businessId && !icoOk(profile.businessId)} />
+        <TextField label={t("records.profile.vatId")} value={profile.vatId ?? ""} onCommit={(v) => save({ vatId: v.trim() || undefined })} placeholder="CZ12345678" warn={!!profile.vatId && !dicOk(profile.vatId)} />
+        <TextField label={t("records.profile.bankAccount")} value={profile.bankAccount ?? ""} onCommit={(v) => save({ bankAccount: v.trim() || undefined })} placeholder="123456789/0800" warn={!!profile.bankAccount && !bankAccountOk(profile.bankAccount)} />
+        <Field label={t("records.profile.healthInsurer")}><Select value={profile.healthInsurer ?? ""} onChange={(e) => save({ healthInsurer: e.target.value || undefined })}>
+          <option value="">—</option>
+          {insurerOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+        </Select></Field>
       </div>
     </Card>
 
-    <Card><CardHeader title={t("records.profile.addresses")} icon={<CalendarClock />} />
+    <Card><CardHeader title={t("records.profile.addresses")} icon={<House />} />
       <div className="space-y-4">
         {profile.addresses.map((a, i) => <div key={i} className="rounded-xl border border-hairline p-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField label={t("records.profile.addressLabel")} value={a.label} onCommit={(v) => setAddress(i, { label: v })} />
-            <TextField label={t("records.profile.street")} value={a.street} onCommit={(v) => setAddress(i, { street: v })} />
-            <TextField label={t("records.profile.city")} value={a.city} onCommit={(v) => setAddress(i, { city: v })} />
+            <TextField label={t("records.profile.addressLabel")} value={a.label} onCommit={(v) => setAddress(i, { label: v })} placeholder={locale === "cs" ? "Domů" : "Home"} />
+            <TextField label={t("records.profile.street")} value={a.street} onCommit={(v) => setAddress(i, { street: v })} placeholder={locale === "cs" ? "Václavské náměstí 1" : "1 Main St"} />
+            <TextField label={t("records.profile.city")} value={a.city} onCommit={(v) => setAddress(i, { city: v })} placeholder={locale === "cs" ? "Praha" : "Prague"} />
             <div className="flex items-end gap-2">
-              <TextField label={t("records.profile.zip")} value={a.zip} onCommit={(v) => setAddress(i, { zip: v })} />
+              <TextField label={t("records.profile.zip")} value={a.zip} onCommit={(v) => setAddress(i, { zip: v })} placeholder="110 00" />
               <Button size="sm" variant="glass" aria-label={t("records.remove")} onPress={() => save({ addresses: profile.addresses.filter((_, j) => j !== i) })}><Trash className="size-4" /></Button>
             </div>
           </div>
@@ -136,7 +154,7 @@ function NewPacketDialog({ close, today, locale }: { close: () => void; today: D
       <Field label={t("records.packet.purpose")}><Select value={purpose} onChange={(e) => setPurpose(e.target.value as PacketPurpose)}>{PURPOSES.map((p) => <option key={p} value={p}>{t(`records.packet.purpose.${p}`)}</option>)}</Select></Field>
       <Field label={t("records.packet.title")}><Input value={title} placeholder={t("records.packet.titleHint")} onChange={(e) => setTitle(e.target.value)} required maxLength={200} /></Field>
       <Field label={t("records.packet.targetDate")}><Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} /></Field>
-      <p className="text-xs text-fg-muted">{packetTemplate(purpose).items.length} {t("records.packet.progress", { done: 0, total: packetTemplate(purpose).items.length }).split(" ").slice(-1)[0]}</p>
+      <p className="text-xs text-fg-muted">{t("records.packet.templateItems", { count: packetTemplate(purpose).items.length })}</p>
     </Modal.Body>
     <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="ghost" onPress={close}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!title.trim()}>{t("records.packet.create")}</Button></Modal.Footer>
   </form></Modal.Dialog>;
@@ -274,7 +292,24 @@ function PacketsSection({ today, locale, packets }: { today: DayKey; locale: "cs
   const [adding, setAdding] = useState(false);
   return <div className="space-y-5" data-testid="records-packets">
     <div className="flex justify-end"><Button onPress={() => setAdding(true)}><Plus className="size-4" />{t("records.packet.new")}</Button></div>
-    {packets.length === 0 && <Card><p className="text-sm text-fg-muted">{t("records.packet.empty")}</p></Card>}
+    {packets.length === 0 && <div className="space-y-3">
+      <p className="text-sm text-fg-muted">{t("records.packet.empty")}</p>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {PURPOSES.map((p) => <button
+          key={p}
+          type="button"
+          onClick={() => {
+            const packet = newPacket(p, t(`records.packet.purpose.${p}`), templateItems(p, today, locale));
+            useStore.getState().savePaperwork(packet);
+            toast.success(t("records.packet.create"));
+          }}
+          className="lift workspace-card glass flex flex-col items-start gap-1.5 rounded-(--radius-card) p-4 text-left"
+        >
+          <span className="flex items-center gap-2 text-sm font-semibold text-fg"><ListChecks className="size-4 text-fg-muted" />{t(`records.packet.purpose.${p}`)}</span>
+          <span className="text-xs text-fg-muted">{t("records.packet.templateItems", { count: packetTemplate(p).items.length })}</span>
+        </button>)}
+      </div>
+    </div>}
     {packets.map((p) => <PacketCard key={p.id} packet={p} today={today} locale={locale} />)}
     <Modal isOpen={adding} onOpenChange={setAdding}><Modal.Backdrop className={APPLE_THEME}><Modal.Container><NewPacketDialog close={() => setAdding(false)} today={today} locale={locale} /></Modal.Container></Modal.Backdrop></Modal>
   </div>;

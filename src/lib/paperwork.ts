@@ -114,7 +114,7 @@ function validAddress(v: unknown): v is PaperworkAddress {
 }
 
 function validMember(v: unknown): v is HouseholdMember {
-  return obj(v) && filled(v.name, 200) && filled(v.relation, 100) && optional(v.born, realJobDay);
+  return obj(v) && text(v.name, 200) && text(v.relation, 100) && optional(v.born, realJobDay);
 }
 
 /** Shared boundary for backups and store actions; `kind` decides the shape. */
@@ -152,6 +152,46 @@ export function validPaperwork(v: unknown): v is PaperworkItem {
 }
 
 const now = () => new Date().toISOString();
+
+/** Czech health insurers (code, short name) for the profile select. */
+export const CZECH_INSURERS: ReadonlyArray<readonly [string, string]> = [
+  ["111", "VZP"],
+  ["201", "VoZP"],
+  ["205", "ČPZP"],
+  ["207", "OZP"],
+  ["209", "ZPŠ"],
+  ["211", "ZP MV ČR"],
+  ["213", "RBP"],
+];
+
+/** Czech IČO: 8 digits, mod-11 checksum (vyhl. 559/2004 Sb.). */
+export function icoOk(v: string): boolean {
+  const s = v.trim();
+  if (!/^\d{8}$/.test(s)) return false;
+  const digits = [...s].map(Number);
+  const mod = [8, 7, 6, 5, 4, 3, 2].reduce((sum, w, i) => sum + digits[i] * w, 0) % 11;
+  return digits[7] === (11 - mod) % 10;
+}
+
+/** Czech DIČ: CZ + IČO (8 digits, checksum) or birth number (9/10 digits). */
+export function dicOk(v: string): boolean {
+  const s = v.trim().toUpperCase();
+  if (!/^CZ\d{8,10}$/.test(s)) return false;
+  const digits = s.slice(2);
+  return digits.length === 8 ? icoOk(digits) : /^\d{9,10}$/.test(digits);
+}
+
+/** Czech account "prefix-number/bank": numeric parts pass mod-11 (weights 6,3,7,9,10,5,8,4,2,1, right-aligned). */
+export function bankAccountOk(v: string): boolean {
+  const m = /^(?:(\d{1,6})-)?(\d{1,10})\/(\d{4})$/.exec(v.trim().replace(/\s+/g, ""));
+  if (!m) return false;
+  const weights = [6, 3, 7, 9, 10, 5, 8, 4, 2, 1];
+  const mod11 = (digits: string) => {
+    const w = weights.slice(weights.length - digits.length);
+    return [...digits].reduce((sum, d, i) => sum + Number(d) * w[i], 0) % 11 === 0;
+  };
+  return (m[1] === undefined || mod11(m[1])) && mod11(m[2]);
+}
 
 export function newProfile(): PaperworkProfile {
   return { kind: "profile", id: "profile", addresses: [], household: [], updatedAt: now() };

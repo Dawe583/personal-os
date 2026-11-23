@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  dueSubmissions, expiringProofs, incomeConfirmation, incomeRows, newPacket, newProfile, newSubmission,
+  bankAccountOk, dicOk, dueSubmissions, expiringProofs, icoOk, incomeConfirmation, incomeRows,
+  newPacket, newProfile, newSubmission,
   packetStatus, profileOf, setSubmissionStatus, submissionDue, submissionsOf, validPaperwork,
   type PaperworkPacket, type PaperworkProfile,
 } from "./paperwork";
@@ -109,5 +110,35 @@ describe("incomeConfirmation", () => {
     expect(html).toContain("12345678");
     expect(html).toContain("2026002");
     expect(html).not.toContain("2026003");
+  });
+});
+
+describe("Czech identifier validators", () => {
+  it("validates IČO with the mod-11 checksum", () => {
+    expect(icoOk("25596641")).toBe(true);   // real valid checksum
+    expect(icoOk("70994234")).toBe(true);   // check digit 4
+    expect(icoOk("25596642")).toBe(false);  // bad check digit
+    expect(icoOk("1234567")).toBe(false);   // too short
+    expect(icoOk("123456789")).toBe(false); // too long
+    expect(icoOk("12a45678")).toBe(false);
+  });
+
+  it("validates DIČ (CZ + IČO or birth number)", () => {
+    expect(dicOk("CZ25596641")).toBe(true);
+    expect(dicOk("cz70994234")).toBe(true);   // case-insensitive prefix
+    expect(dicOk("CZ800101123")).toBe(true);  // 9-digit birth number
+    expect(dicOk("CZ8001011234")).toBe(true); // 10-digit birth number
+    expect(dicOk("CZ25596642")).toBe(false);  // bad IČO checksum
+    expect(dicOk("25596641")).toBe(false);    // missing CZ prefix
+    expect(dicOk("CZ123")).toBe(false);
+  });
+
+  it("validates Czech bank accounts with mod-11", () => {
+    expect(bankAccountOk("19-2000145399/0800")).toBe(true);
+    expect(bankAccountOk("2000145399/0800")).toBe(true);
+    expect(bankAccountOk("2000145400/0800")).toBe(false); // bad main part
+    expect(bankAccountOk("20-2000145399/0800")).toBe(false); // bad prefix
+    expect(bankAccountOk("CZ6508000000192000145399")).toBe(false); // IBAN rejected (not this field)
+    expect(bankAccountOk("123/0800")).toBe(true); // short account is legal if mod-11 passes
   });
 });
