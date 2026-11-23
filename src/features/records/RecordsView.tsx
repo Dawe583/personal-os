@@ -6,6 +6,7 @@ import { DateField } from "@heroui/react/date-field";
 import { Label } from "@heroui/react/label";
 import { I18nProvider } from "react-aria-components/I18nProvider";
 import { DateFieldStateContext, type DateValue } from "react-aria-components/DateField";
+import { FieldError } from "react-aria-components/FieldError";
 import { parseDate } from "@internationalized/date";
 import { toast } from "sonner";
 import { DownloadSimple, FileText, House, IdCard, ListChecks, Plus, Trash, UsersThree, Warning } from "@/components/icons";
@@ -59,7 +60,7 @@ function LocalizedDateField({ label, value, onChange, draftRef }: { label: strin
   return <DateField value={draft} onChange={(v) => { setDraft(v); if (v === null || v.year >= 1900) onChange(v ? v.toString() : undefined); }} granularity="day" isInvalid={invalid}>
     <Label>{label}</Label>
     <DateField.Group><LocalizedDateInput draftRef={draftRef} /></DateField.Group>
-    {invalid && <p className="text-[11px] text-danger" role="alert">{t("records.date.tooEarly")}</p>}
+    {invalid && <FieldError className="text-[11px] text-danger">{t("records.date.tooEarly")}</FieldError>}
   </DateField>;
 }
 
