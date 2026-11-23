@@ -65,13 +65,14 @@ export function TaxesView() {
   // Expenses tied to a vehicle's asset count at that vehicle's business-km share, not in full.
   const vehicleByAsset = new Map(vehicles.filter((v) => v.assetId).map((v) => [v.assetId!, v]));
   const expenseExtra = deductibleTotal(unbookedRows.filter((e) => !e.assetId || !vehicleByAsset.has(e.assetId)), year).find((r) => r.currency === "CZK")?.totalMinor ?? 0;
-  // One vehicle per asset: two vehicles sharing an asset must not scale the same receipt twice.
-  const vehicleExtra = [...vehicleByAsset.values()].reduce((sum, v) => sum + vehicleExpenseMinor(unbookedRows, trips, v, year), 0);
+  // One share per asset: every vehicle linked to it pools its km, so renames can't change the deduction.
+  const vehicleExtra = [...vehicleByAsset.keys()].reduce((sum, assetId) => sum + vehicleExpenseMinor(unbookedRows, trips, vehicles, assetId, year), 0);
   // A booked vehicle receipt already counted in full inside yearExpenses: subtract its private-use part.
-  const bookedVehiclePrivate = expenseRows
+  // Only when the Budget total is CZK — otherwise those transactions were never counted and there's nothing to correct.
+  const bookedVehiclePrivate = expenses.currency !== "CZK" ? 0 : expenseRows
     .filter((e) => e.deductible && e.assetId && vehicleByAsset.has(e.assetId) && e.currency === "CZK" && e.date.startsWith(`${year}-`))
     .filter((e) => { const tx = e.transactionId ? txById.get(e.transactionId) : undefined; return tx?.categoryId !== undefined && wantedCategories.has(tx.categoryId); })
-    .reduce((sum, e) => sum + vehiclePrivateMinor(e, trips, vehicleByAsset.get(e.assetId!)!, year), 0);
+    .reduce((sum, e) => sum + vehiclePrivateMinor(e, trips, vehicles, e.assetId!, year), 0);
   const mileageExtra = deductionAmount(trips, vehicles, rules?.mileage, year) ?? 0;
   const extraCzk = expenseExtra + vehicleExtra + mileageExtra - bookedVehiclePrivate;
   const results = rules ? compareRegimes(income.totalMinor, (expenses.currency === "CZK" ? expenses.totalMinor : 0) + extraCzk, rules, taxYear) : [];

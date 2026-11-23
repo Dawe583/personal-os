@@ -186,19 +186,27 @@ export function exportLogbook(trips: Trip[], vehicles: Vehicle[], period: TripPe
   ];
 }
 
-/** Deductible expenses linked to a vehicle's asset, scaled to its business share — Taxes' actual-expenses input. */
-export function vehicleExpenseMinor(expenses: { date: DayKey; assetId?: ID; totalMinor: number; currency: string; deductible: boolean }[], trips: Trip[], vehicle: Vehicle, year: number): number {
-  if (!vehicle.assetId) return 0;
-  const share = businessShare(trips, vehicle.id, { from: `${year}-01-01`, to: `${year}-12-31` });
+/** Business share of an asset: km across every vehicle linked to it, so shared assets get one stable share. */
+export function assetBusinessShare(trips: Trip[], vehicles: Vehicle[], assetId: ID, period: TripPeriod = {}): number {
+  const ids = new Set(vehicles.filter((v) => v.assetId === assetId).map((v) => v.id));
+  const list = trips.filter((t) => ids.has(t.vehicleId) && inPeriod(t, period));
+  const total = list.reduce((sum, t) => sum + t.km, 0);
+  if (total === 0) return 0;
+  return Math.round((businessKmOf(list) / total) * 1000) / 10;
+}
+
+/** Deductible expenses linked to an asset, scaled to its business share — Taxes' actual-expenses input. */
+export function vehicleExpenseMinor(expenses: { date: DayKey; assetId?: ID; totalMinor: number; currency: string; deductible: boolean }[], trips: Trip[], vehicles: Vehicle[], assetId: ID, year: number): number {
+  const share = assetBusinessShare(trips, vehicles, assetId, { from: `${year}-01-01`, to: `${year}-12-31` });
   return expenses
-    .filter((e) => e.deductible && e.assetId === vehicle.assetId && e.currency === "CZK" && e.date.startsWith(`${year}-`))
+    .filter((e) => e.deductible && e.assetId === assetId && e.currency === "CZK" && e.date.startsWith(`${year}-`))
     .reduce((sum, e) => sum + Math.round((e.totalMinor * share) / 100), 0);
 }
 
-/** The private-use part of a vehicle-asset expense: amount × (100 − business share). Taxes subtracts it when the expense was already booked in full. */
-export function vehiclePrivateMinor(expense: { totalMinor: number }, trips: Trip[], vehicle: Vehicle, year: number): number {
-  const share = businessShare(trips, vehicle.id, { from: `${year}-01-01`, to: `${year}-12-31` });
-  return Math.round((expense.totalMinor * (100 - share)) / 100);
+/** The private-use part of an asset-linked expense: the amount not claimed as business. Taxes subtracts it when the expense was already booked in full. */
+export function vehiclePrivateMinor(expense: { totalMinor: number }, trips: Trip[], vehicles: Vehicle[], assetId: ID, year: number): number {
+  const share = assetBusinessShare(trips, vehicles, assetId, { from: `${year}-01-01`, to: `${year}-12-31` });
+  return expense.totalMinor - Math.round((expense.totalMinor * share) / 100);
 }
 
 /** The drive cost shown on a job card: sum of its business trips at the year's rates. */

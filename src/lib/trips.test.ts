@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businessShare, deductionAmount, exportLogbook, jobDriveMinor, suggestRoute, unloggedOdometer, validTrip, validVehicle, vehicleExpenseMinor, vehicleReminders, yearStats, type MileageRules, type Trip, type Vehicle } from "./trips";
+import { businessShare, deductionAmount, exportLogbook, jobDriveMinor, suggestRoute, unloggedOdometer, validTrip, validVehicle, vehicleExpenseMinor, vehiclePrivateMinor, vehicleReminders, yearStats, type MileageRules, type Trip, type Vehicle } from "./trips";
 import type { Doc } from "./types";
 
 const now = new Date().toISOString();
@@ -114,8 +114,22 @@ describe("vehicleExpenseMinor", () => {
     ];
     const car = vehicle({ assetId: "asset-1" });
     const list = [trip({ km: 50 }), trip({ id: "p", km: 50, purpose: "private" })];
-    expect(vehicleExpenseMinor(expenses, list, car, 2026)).toBe(50_000);
-    expect(vehicleExpenseMinor(expenses, list, vehicle(), 2026)).toBe(0);
+    expect(vehicleExpenseMinor(expenses, list, [car], "asset-1", 2026)).toBe(50_000);
+    expect(vehicleExpenseMinor(expenses, list, [vehicle()], "asset-1", 2026)).toBe(0);
+  });
+
+  it("pools the share of every vehicle linked to one asset", () => {
+    const expenses = [{ date: "2026-02-01", assetId: "asset-1", totalMinor: 100_000, currency: "CZK", deductible: true }];
+    const fleet = [vehicle({ assetId: "asset-1" }), vehicle({ id: "veh-2", assetId: "asset-1" })];
+    const list = [trip({ km: 100 }), trip({ vehicleId: "veh-2", km: 100, purpose: "private" })];
+    expect(vehicleExpenseMinor(expenses, list, fleet, "asset-1", 2026)).toBe(50_000);
+  });
+
+  it("splits an odd receipt so business and private parts sum to the whole", () => {
+    const car = vehicle({ assetId: "asset-1" });
+    const list = [trip({ km: 50 }), trip({ id: "p", km: 50, purpose: "private" })];
+    const receipt = { totalMinor: 99 };
+    expect(vehiclePrivateMinor(receipt, list, [car], "asset-1", 2026) + Math.round((99 * 50) / 100)).toBe(99);
   });
 });
 
