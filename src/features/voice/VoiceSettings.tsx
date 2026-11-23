@@ -7,6 +7,7 @@ import { useLocale, useT } from "@/lib/i18n";
 import { MAX_BANNED, MAX_BANNED_LEN, MAX_SAMPLES_PER_KIND, MAX_TEMPLATE_BODY, MAX_VOICE_TEXT, VOICE_KINDS, addVoiceSample, defaultVoiceProfile, removeVoiceSample, type VoiceKind, type VoiceProfile, type VoiceSampleKind } from "@/lib/voice";
 import type { Locale } from "@/lib/types";
 import { useStore } from "@/lib/store";
+import { readVoiceCloudToken, writeVoiceCloudToken } from "./cloudToken";
 import { toast } from "sonner";
 
 /** Settings → My style: the one VoiceProfile, its templates and samples. */
@@ -28,6 +29,33 @@ export function VoiceCard() {
     );
   }
   return <VoiceEditor profile={profile} appLocale={appLocale} kind={kind} setKind={setKind} sampleKind={sampleKind} setSampleKind={setSampleKind} sampleText={sampleText} setSampleText={setSampleText} />;
+}
+
+/** The one place the cloud access token lives; the draft panels just use it. */
+function CloudToken() {
+  const t = useT();
+  const [value, setValue] = useState(() => readVoiceCloudToken());
+  const [saved, setSaved] = useState(() => !!readVoiceCloudToken());
+  const commit = (next: string) => {
+    writeVoiceCloudToken(next);
+    setValue(next);
+    setSaved(!!next.trim());
+    if (next.trim()) toast.success(t("voice.tokenSaved"));
+  };
+  return (
+    <div className="mt-4 border-t border-hairline pt-4">
+      <Field label={t("assistant.cloud.token")}>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-40 flex-1">
+            <Input type="password" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={128} value={value} onChange={(e) => setValue(e.target.value)} />
+          </div>
+          <Button variant="glass" size="sm" isDisabled={!value.trim() || value === (saved ? readVoiceCloudToken() : "")} onPress={() => commit(value)}>{t("voice.tokenSave")}</Button>
+          {saved && <Button variant="ghost" size="sm" onPress={() => commit("")}>{t("voice.tokenClear")}</Button>}
+        </div>
+      </Field>
+      <p className="mt-1 text-xs text-fg-subtle">{t("voice.tokenHint")}</p>
+    </div>
+  );
 }
 
 function VoiceEditor({ profile, appLocale, kind, setKind, sampleKind, setSampleKind, sampleText, setSampleText }: {
@@ -73,6 +101,7 @@ function VoiceEditor({ profile, appLocale, kind, setKind, sampleKind, setSampleK
           <Textarea rows={2} maxLength={MAX_BANNED * MAX_BANNED_LEN} value={profile.banned.join("\n")} placeholder={t("voice.bannedHint")}
             onChange={(e) => save({ banned: e.target.value.split("\n").map((b) => b.trim()).filter(Boolean).slice(0, MAX_BANNED) })} />
         </Field>
+        <CloudToken />
       </Card>
 
       <Card className="mt-5" data-testid="voice-templates">

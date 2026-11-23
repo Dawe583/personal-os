@@ -52,8 +52,8 @@ const T = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en
 export function defaultTemplates(locale: Locale): Record<VoiceKind, VoiceTemplate> {
   return {
     inquiry_reply: { body: T(locale,
-      "{{greeting}}\n\ndíky za zprávu k {{title}}. Mrknu na to a do {{replyBy}} ti pošlu návrh postupu s odhadem ceny.\n\n{{notes}}\n\n{{signOff}}",
-      "{{greeting}}\n\nthanks for reaching out about {{title}}. I'll look it over and send you a proposal with a price estimate by {{replyBy}}.\n\n{{notes}}\n\n{{signOff}}") },
+      "{{greeting}}\n\ndíky za zprávu k {{title}}. Mrknu na to a do {{replyBy}} ti pošlu návrh postupu s odhadem ceny.\n\n{{signOff}}",
+      "{{greeting}}\n\nthanks for reaching out about {{title}}. I'll look it over and send you a proposal with a price estimate by {{replyBy}}.\n\n{{signOff}}") },
     quote_followup: { body: T(locale,
       "{{greeting}}\n\njen se ozývám kvůli nabídce na {{title}}, kterou jsem ti poslal {{sentAt}}. Platí do {{validUntil}} – dej vědět, jestli máš dotazy nebo chceš něco upravit.\n\n{{signOff}}",
       "{{greeting}}\n\nquick follow-up on the quote for {{title}} I sent on {{sentAt}}. It's valid until {{validUntil}} – let me know if you have questions or want anything adjusted.\n\n{{signOff}}") },

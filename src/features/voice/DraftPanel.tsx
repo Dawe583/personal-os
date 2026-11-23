@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, Input, Textarea } from "@/components/ui/primitives";
+import { Button, Textarea } from "@/components/ui/primitives";
 import { ArrowSquareOut, Check, Sparkle, WarningCircle } from "@/components/icons";
 import { cloudSamples, styleLint, templateDraft, type Draft } from "@/lib/ai/draft";
+import { readVoiceCloudToken } from "./cloudToken";
 import { askVoiceDraft, isAssistantConfigured } from "@/lib/assistant-client";
 import { useLocale, useT } from "@/lib/i18n";
 import { addVoiceSample, type VoiceKind } from "@/lib/voice";
@@ -22,9 +23,8 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>();
   const [text, setText] = useState("");
-  const [access, setAccess] = useState("");
   const [busy, setBusy] = useState(false);
-  const [cloudHint, setCloudHint] = useState<"failed" | "access" | "limit" | "unavailable">();
+  const [cloudHint, setCloudHint] = useState<"failed" | "access" | "limit" | "unavailable" | "noToken">();
 
   const lint = () => (profile ? styleLint(text, profile, kind) : []);
   const warnings = lint();
@@ -34,6 +34,8 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
     setCloudHint(undefined);
     try {
       if (cloud) {
+        const access = readVoiceCloudToken();
+        if (!access) { setCloudHint("noToken"); return; }
         const ok = await isAssistantConfigured(AbortSignal.timeout(4000));
         if (!ok) { setCloudHint("unavailable"); return; }
         const body = await askVoiceDraft({
@@ -47,7 +49,7 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
             banned: profile.banned,
             samples: cloudSamples(profile, kind).map((s) => s.text),
           } : undefined,
-        }, locale, access.trim(), AbortSignal.timeout(60_000));
+        }, locale, access, AbortSignal.timeout(60_000));
         setText(body);
         setDraft({ text: body, provider: "cloud", warnings: profile ? styleLint(body, profile, kind) : [] });
       } else {
@@ -84,12 +86,12 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
   }
 
   return (
-    <div className="rounded-2xl border border-hairline bg-bg-elevated p-4" data-testid="draft-panel">
+    <div className="mb-16 rounded-2xl border border-hairline bg-bg-elevated p-4 sm:mb-2" data-testid="draft-panel">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold">{t(`voice.draft.${kind}`)}</p>
         <span className="text-xs text-fg-subtle">{draft?.provider === "cloud" ? t("voice.provider.cloud") : t("voice.provider.template")}</span>
       </div>
-      <Textarea aria-label={t("voice.panelTitle")} rows={8} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} className="font-mono text-sm leading-relaxed" data-testid="draft-text" />
+      <Textarea aria-label={t("voice.panelTitle")} rows={8} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} className="text-sm leading-relaxed" data-testid="draft-text" />
       {warnings.length > 0 && (
         <ul className="mt-3 space-y-1.5" data-testid="draft-warnings">
           {warnings.map((w, i) => (
@@ -105,14 +107,7 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
         <Button variant="ghost" size="sm" isDisabled={!profile || !text.trim() || text === draft?.text} onPress={saveExample}><Check />{t("voice.saveExample")}</Button>
       </div>
       <div className="mt-4 border-t border-hairline pt-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-40 flex-1">
-            <Field label={t("assistant.cloud.token")}>
-              <Input type="password" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={128} value={access} disabled={busy} onChange={(e) => setAccess(e.target.value)} />
-            </Field>
-          </div>
-          <Button variant="glass" size="sm" isDisabled={busy || !access.trim()} onPress={() => void make(true)}><Sparkle />{t("voice.improve")}</Button>
-        </div>
+        <Button variant="glass" size="sm" isDisabled={busy} onPress={() => void make(true)}><Sparkle />{t("voice.improve")}</Button>
         {cloudHint && <p className="mt-2 text-xs text-danger">{t(`voice.cloud.${cloudHint}`)}</p>}
         {!profile && <p className="mt-2 text-xs text-fg-subtle">{t("voice.noProfile")}</p>}
       </div>
