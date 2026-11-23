@@ -2011,6 +2011,8 @@ export const cs: Record<MessageKey, string> = {
   "settings.restore.voice": "Můj styl",
   "settings.restore.aiExamples": "Příklady AI",
   "settings.restore.assets": "Majetek",
+  "settings.restore.timeEntries": "Záznamy času",
+  "settings.restore.timesheets": "Výkazy",
 
   "voice.title": "Můj styl",
   "voice.hint": "Jak znějí tvoje zprávy klientům: oslovení, pozdrav, podpis, délka a fráze, které nikdy nepoužíváš. Šablony a vzory zůstávají jen v tomto zařízení; jen přepsání asistentem posílá návrh, kontext a vzory do cloudu.",
@@ -2196,6 +2198,7 @@ export const cs: Record<MessageKey, string> = {
   "time.invoice.stale": "z toho {hours} starší 30 dnů",
   "time.invoice.go": "Fakturovat",
   "time.invoice.done": "Faktura {number} vytvořena",
+  "time.invoice.blocked": "Fakturu nelze vytvořit — některé záznamy nemají sazbu nebo mají jinou měnu.",
   "time.today.unbilled": "Nefakturované hodiny k fakturaci",
   "reminders.tracked": "Zapsaný čas: {count} — {titles}",
 

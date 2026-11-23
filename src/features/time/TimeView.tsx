@@ -223,12 +223,16 @@ function useInvoiceFromTimesheet() {
     const state = useStore.getState();
     const lines = invoiceLines(period, entries, state.jobs);
     const total = invoiceTotal(lines);
+    if (total.amountMinor === undefined || !total.currency) {
+      toast.error(t("time.invoice.blocked"));
+      return;
+    }
     const invoice = state.addInvoice({
       client: period.clientId,
       issued: today,
       due: addDays(today, DEFAULT_TERMS),
-      amount: (total.amountMinor ?? 0) / 100,
-      currency: total.currency ?? state.budget.currency,
+      amount: total.amountMinor / 100,
+      currency: total.currency,
       description: invoiceDescription(lines, locale, money),
     });
     state.markTimesheetInvoiced(period.id, invoice.id);
@@ -346,14 +350,14 @@ function InvoiceTab({ onTimesheet }: { onTimesheet: () => void }) {
     const list = open.filter((e) => ids.includes(e.id));
     const months = [...new Set(list.map((e) => e.date.slice(0, 7)))].sort();
     const state = useStore.getState();
-    let period: TimesheetPeriod | undefined;
+    const created: { period: TimesheetPeriod; list: TimeEntry[] }[] = [];
     for (const m of months) {
       const monthIds = list.filter((e) => e.date.startsWith(m)).map((e) => e.id);
-      const created = state.saveTimesheet({ clientId: client, month: m, entryIds: monthIds });
-      if (!created) return;
-      period = created;
+      const period = state.saveTimesheet({ clientId: client, month: m, entryIds: monthIds });
+      if (!period) return;
+      created.push({ period, list: list.filter((e) => e.date.startsWith(m)) });
     }
-    if (period) makeInvoice(period, list.filter((e) => e.date.startsWith(period!.month)));
+    for (const sheet of created) makeInvoice(sheet.period, sheet.list);
   };
   if (open.length === 0) return <Card><EmptyState icon={<Hourglass />} title={t("time.invoice.empty")} /></Card>;
   return (

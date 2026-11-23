@@ -2010,6 +2010,8 @@ export const en = {
   "settings.restore.voice": "My style",
   "settings.restore.aiExamples": "AI examples",
   "settings.restore.assets": "Equipment",
+  "settings.restore.timeEntries": "Time entries",
+  "settings.restore.timesheets": "Timesheets",
 
   "voice.title": "My style",
   "voice.hint": "How your drafted client messages sound: tone, greeting, sign-off, length and phrases you never use. Templates and samples stay on this device.",
@@ -2195,6 +2197,7 @@ export const en = {
   "time.invoice.stale": "incl. {hours} older than 30 days",
   "time.invoice.go": "Invoice",
   "time.invoice.done": "Invoice {number} created",
+  "time.invoice.blocked": "Cannot create the invoice — some entries have no rate or use another currency.",
   "time.today.unbilled": "Unbilled hours to invoice",
   "reminders.tracked": "Tracked time: {count} — {titles}",
 
