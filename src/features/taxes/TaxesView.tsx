@@ -11,7 +11,7 @@ import { compareRegimes, obligations, reserveShare, vatWatch, yearExpenses, year
 import { deductibleTotal } from "@/lib/expenses";
 import { newTaxYear, validTaxYear } from "@/lib/taxes";
 import { ruleFor } from "@/lib/taxes/rules";
-import { deductionAmount, vehicleExpenseMinor } from "@/lib/trips";
+import { deductionAmount, vehicleExpenseMinor, vehiclePrivateMinor } from "@/lib/trips";
 import type { TaxYear } from "@/lib/taxes/types";
 import { dayKey } from "@/lib/dates";
 import { formatNumber } from "@/lib/format";
@@ -65,9 +65,15 @@ export function TaxesView() {
   // Expenses tied to a vehicle's asset count at that vehicle's business-km share, not in full.
   const vehicleByAsset = new Map(vehicles.filter((v) => v.assetId).map((v) => [v.assetId!, v]));
   const expenseExtra = deductibleTotal(unbookedRows.filter((e) => !e.assetId || !vehicleByAsset.has(e.assetId)), year).find((r) => r.currency === "CZK")?.totalMinor ?? 0;
-  const vehicleExtra = vehicles.reduce((sum, v) => sum + vehicleExpenseMinor(unbookedRows, trips, v, year), 0);
+  // One vehicle per asset: two vehicles sharing an asset must not scale the same receipt twice.
+  const vehicleExtra = [...vehicleByAsset.values()].reduce((sum, v) => sum + vehicleExpenseMinor(unbookedRows, trips, v, year), 0);
+  // A booked vehicle receipt already counted in full inside yearExpenses: subtract its private-use part.
+  const bookedVehiclePrivate = expenseRows
+    .filter((e) => e.deductible && e.assetId && vehicleByAsset.has(e.assetId) && e.currency === "CZK" && e.date.startsWith(`${year}-`))
+    .filter((e) => { const tx = e.transactionId ? txById.get(e.transactionId) : undefined; return tx?.categoryId !== undefined && wantedCategories.has(tx.categoryId); })
+    .reduce((sum, e) => sum + vehiclePrivateMinor(e, trips, vehicleByAsset.get(e.assetId!)!, year), 0);
   const mileageExtra = deductionAmount(trips, vehicles, rules?.mileage, year) ?? 0;
-  const extraCzk = expenseExtra + vehicleExtra + mileageExtra;
+  const extraCzk = expenseExtra + vehicleExtra + mileageExtra - bookedVehiclePrivate;
   const results = rules ? compareRegimes(income.totalMinor, (expenses.currency === "CZK" ? expenses.totalMinor : 0) + extraCzk, rules, taxYear) : [];
   const cheapest = results.filter((r) => r.eligible).sort((a, b) => a.totalMinor - b.totalMinor)[0];
   const selected = results.find((r) => r.regime === taxYear.regime);
