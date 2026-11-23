@@ -89,7 +89,7 @@ function withMinimums(lines: TaxLine[], rules: TaxRules): TaxLine[] {
   return lines.map((l) => {
     const floor = l.key === "tax.social" ? min.socialMinor : l.key === "tax.health" ? min.healthMinor : undefined;
     if (floor === undefined || l.amountMinor >= floor) return l;
-    return { ...l, amountMinor: floor, formula: { cs: `${l.formula.cs} → nejméně ${cz(floor)} Kč (minimální zálohy)`, en: `${l.formula.en} → at least ${en(floor)} CZK (minimum advances)` } };
+    return { ...l, amountMinor: floor, minimumFloor: true, formula: { cs: `${l.formula.cs} → nejméně ${cz(floor)} Kč (minimální zálohy)`, en: `${l.formula.en} → at least ${en(floor)} CZK (minimum advances)` } };
   });
 }
 
@@ -226,9 +226,11 @@ export function taxEvents(rules: TaxRules, taxYear: TaxYear, today: DayKey = day
     const monthlyMinor = d.kind === "flat_tax"
       ? rules.flatTax.bands.find((b) => b.band === (taxYear.flatTaxBand ?? 1))!.monthlyMinor
       : d.id === "advance_health" ? rules.health.minMonthlyAdvanceMinor : rules.social.minMonthlyAdvanceMinor;
-    for (let m = 0; m < 24; m++) {
+    for (let m = -1; m < 24; m++) {
       const first = addMonthsClamped(`${today.slice(0, 7)}-01`, m);
       const month = first.slice(0, 7);
+      if (month > `${taxYear.id}-12`) break;
+      if (month < `${taxYear.id}-01`) continue;
       const last = addDays(addMonthsClamped(first, 1), -1);
       const date = nextWorkingDay(`${month}-${String(Math.min(d.dayOfMonth ?? 31, Number(last.slice(8)))).padStart(2, "0")}`);
       if (date < today) continue;

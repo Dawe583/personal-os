@@ -54,14 +54,14 @@ describe("compareRegimes", () => {
     const actual = results.find((r) => r.regime === "actual_expenses")!;
     const base = income - expenses;
     const tax = Math.round(base * 0.15) - Math.min(Math.round(base * 0.15), 3_084_000);
-    const social = Math.round(base * 0.5 * 0.292);
+    const social = Math.round(base * 0.55 * 0.292);
     const health = Math.round(base * 0.5 * 0.135);
     expect(actual.totalMinor).toBe(tax + Math.max(social, 6 * 5_720_00 + 6 * 5_005_00) + Math.max(health, 12 * 3_306_00));
     const flatExp = results.find((r) => r.regime === "flat_expenses")!;
     const flatBase = income - Math.min(Math.round(income * 0.6), 120_000_000);
     expect(flatBase).toBe(48_000_000);
     const expTax = Math.round(flatBase * 0.15) - 3_084_000;
-    expect(flatExp.totalMinor).toBe(expTax + Math.max(Math.round(flatBase * 0.5 * 0.292), 6 * 5_720_00 + 6 * 5_005_00) + Math.max(Math.round(flatBase * 0.5 * 0.135), 12 * 3_306_00));
+    expect(flatExp.totalMinor).toBe(expTax + Math.max(Math.round(flatBase * 0.55 * 0.292), 6 * 5_720_00 + 6 * 5_005_00) + Math.max(Math.round(flatBase * 0.5 * 0.135), 12 * 3_306_00));
   });
 
   it("marks flat tax ineligible above band 3 income limit", () => {

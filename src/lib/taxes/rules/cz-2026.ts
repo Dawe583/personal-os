@@ -40,7 +40,8 @@ export const cz2026: TaxRules = {
     ],
   },
   social: {
-    assessmentBasePercent: 0.5,
+    // 55 % since the 2024 consolidation act (zákon č. 349/2023 Sb.).
+    assessmentBasePercent: 0.55,
     ratePercent: 0.292,
     // Main activity: 5 720 Kč Jan–Jun (40 % of avg wage), 5 005 Kč from July
     // (35 %, zákon č. 90/2026 Sb.).

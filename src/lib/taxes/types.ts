@@ -52,6 +52,8 @@ export interface TaxLine {
   formula: { cs: string; en: string };
   /** Informational lines (tax base, expense deduction) do not count toward the total. */
   informational?: boolean;
+  /** Clamped up to the statutory minimum advance. */
+  minimumFloor?: boolean;
   inputs: Record<string, number>;
 }
 

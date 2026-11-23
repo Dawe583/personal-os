@@ -50,13 +50,13 @@ export function TaxesView() {
 
   const income = yearIncome(invoices, taxYear);
   const expenses = yearExpenses(budget, taxYear);
-  const results = rules ? compareRegimes(income.totalMinor, expenses.totalMinor, rules, taxYear) : [];
+  const results = rules ? compareRegimes(income.totalMinor, expenses.currency === "CZK" ? expenses.totalMinor : 0, rules, taxYear) : [];
   const cheapest = results.filter((r) => r.eligible).sort((a, b) => a.totalMinor - b.totalMinor)[0];
   const selected = results.find((r) => r.regime === taxYear.regime);
   const dues = rules ? obligations(rules, taxYear, today) : [];
   const pastMonthly = dues.filter((o) => !o.filed && o.monthly && o.date < today);
   const [showPast, setShowPast] = useState(false);
-  const visibleDues = dues.filter((o) => showPast || o.filed || o.date >= today);
+  const visibleDues = dues.filter((o) => showPast || o.filed || o.date >= today || !o.monthly);
   const markPastFiled = () => patch({ filedOn: [...taxYear.filedOn, ...pastMonthly.filter((o) => !taxYear.filedOn.some((f) => f.filingId === o.filingId)).map((o) => ({ filingId: o.filingId, date: today }))] });
   const upcoming = dues.filter((o) => !o.filed).filter((o) => o.date >= today || o.monthly);
   const vat = rules ? vatWatch(invoices, rules, taxYear, today) : undefined;
@@ -92,7 +92,7 @@ export function TaxesView() {
         <div className="tax-metrics grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="tax-metrics">
           <Metric label={t("tax.income")} value={money(income.totalMinor)} icon={<Bank />} />
           <Metric label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} detail={expenses.currency !== "CZK" ? `${expenses.currency} —` : t("tax.expense.rows", { count: expenses.rows.length })} />
-          {selected && <Metric label={t("tax.annualCost")} value={money(selected.totalMinor)} detail={<span className="block"><span>{selected.eligible ? t(`tax.regime.${taxYear.regime}`) : selected.blockedReason?.[cs ? "cs" : "en"]}</span>{selected.lines.some((l) => (l.key === "tax.social" || l.key === "tax.health") && l.formula.en.includes("(minimum advances)")) && <span className="mt-1 block">{t("tax.minimumsNote")}</span>}</span>} danger={!selected.eligible} />}
+          {selected && <Metric label={t("tax.annualCost")} value={money(selected.totalMinor)} detail={<span className="block"><span>{selected.eligible ? t(`tax.regime.${taxYear.regime}`) : selected.blockedReason?.[cs ? "cs" : "en"]}</span>{selected.lines.some((l) => (l.key === "tax.social" || l.key === "tax.health") && l.minimumFloor) && <span className="mt-1 block">{t("tax.minimumsNote")}</span>}</span>} danger={!selected.eligible} />}
           {vat && <Metric label={t("tax.vat.watch")} value={money(vat.turnoverMinor)} detail={t("tax.vat.text", { amount: money(vat.turnoverMinor), threshold: money(vat.thresholdMinor), percent: formatNumber(locale, vat.fraction * 100, { maximumFractionDigits: 1 }) })} danger={vat.fraction >= 0.8} />}
         </div>
         {income.unconverted.length > 0 && <Card><CardHeader title={t("tax.unconverted", { count: income.unconverted.length, currency: missingRates.join(", ") })} icon={<Warning />} />

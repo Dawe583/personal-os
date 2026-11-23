@@ -136,7 +136,7 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
     const month = addMonthsClamped(start, m).slice(0, 7);
     const rows = events.filter((e) => e.date.startsWith(month));
     const sum = (sources: CashEvent["source"][]) => rows.filter((e) => sources.includes(e.source)).reduce((n, e) => n + e.amountMinor, 0);
-    const invoices = sum(["invoice"]), pipeline = sum(["job", "offer"]), expenses = -sum(["budget", "subscription"]);
+    const invoices = sum(["invoice"]), pipeline = sum(["job", "offer"]), expenses = -sum(["budget", "subscription", "tax"]);
     const net = invoices + pipeline - expenses;
     closing += net;
     return { month, invoices, pipeline, expenses, net, balance: closing };
