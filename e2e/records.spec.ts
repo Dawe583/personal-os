@@ -50,7 +50,9 @@ test("records module: profile, packet and submission persist and legacy writes c
   }));
   await page.reload();
   await page.getByRole("button", { name: "Add member" }).click();
-  await expect.poll(async () => ((await readPaperwork(page)) as { household?: unknown[] }[])?.[0]?.household?.length).toBe(50);
+  // The save debounce is 250ms — wait past it so a wrongly persisted 51st member could not hide.
+  await page.waitForTimeout(1_500);
+  expect(((await readPaperwork(page)) as { household?: unknown[] }[])?.[0]?.household?.length).toBe(50);
 
   // Packet from a template.
   await page.getByRole("radiogroup", { name: "Official records" }).getByText("Packets", { exact: true }).click();
