@@ -60,7 +60,7 @@ function LocalizedDateField({ label, value, onChange, draftRef }: { label: strin
   return <DateField value={draft} onChange={(v) => { setDraft(v); if (v === null || v.year >= 1900) onChange(v ? v.toString() : undefined); }} granularity="day" isInvalid={invalid}>
     <Label>{label}</Label>
     <DateField.Group><LocalizedDateInput draftRef={draftRef} /></DateField.Group>
-    {invalid && <FieldError className="text-[11px] text-danger">{t("records.date.tooEarly")}</FieldError>}
+    {invalid && <div role="alert"><FieldError className="text-[11px] text-danger">{t("records.date.tooEarly")}</FieldError></div>}
   </DateField>;
 }
 
