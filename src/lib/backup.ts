@@ -18,6 +18,7 @@ import type { CashflowPlan } from "./types";
 import { MAX_LAUNCHES, validLaunch, type LaunchRun } from "./launches";
 import { validVoiceProfile, type VoiceProfile } from "./voice";
 import { MAX_AI_EXAMPLES, validAiExample, type AiExample } from "./ai/evals";
+import { MAX_ASSETS, validAsset, type Asset } from "./assets";
 import type { Job, Offer } from "./types";
 import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
 import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
@@ -25,9 +26,9 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 20;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, BACKUP_VERSION];
+export const BACKUP_VERSION = 21;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -70,6 +71,7 @@ export interface BackupSummary {
   launches: number;
   voice: number;
   aiExamples: number;
+  assets: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -130,6 +132,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     launches: data.launches?.length ?? 0,
     voice: data.voice?.length ?? 0,
     aiExamples: data.aiExamples?.length ?? 0,
+    assets: data.assets?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -350,6 +353,15 @@ export function parseBackup(text: string): Backup {
         return value as unknown as AiExample;
       });
     })(),
+    assets: raw.assets === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.assets) && raw.assets.length <= MAX_ASSETS, "assets");
+      const items = list(raw.assets, "assets", (value, at): Asset => {
+        expectField(validAsset(value), at);
+        return value as unknown as Asset;
+      });
+      expectField(new Set(items.map((a) => a.id)).size === items.length, "assets");
+      return items;
+    })(),
     settings: settings(raw.settings),
   };
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";
@@ -374,8 +386,10 @@ const transaction = (t: Obj, at: string): Transaction => {
   expectField(isDate(t.createdAt), `${at}.createdAt`);
   expectField(optional(t.categorizedAt, isDate), `${at}.categorizedAt`);
   expectField(optional(t.subscriptionId, isStr), `${at}.subscriptionId`);
-  const { id, date, amount, description, categoryId, createdAt, categorizedAt, subscriptionId } = t as unknown as Transaction;
-  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}), ...(subscriptionId ? { subscriptionId } : {}) };
+  expectField(optional(t.assetId, isStr), `${at}.assetId`);
+  expectField(optional(t.chargeId, isStr), `${at}.chargeId`);
+  const { id, date, amount, description, categoryId, createdAt, categorizedAt, subscriptionId, assetId, chargeId } = t as unknown as Transaction;
+  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}), ...(subscriptionId ? { subscriptionId } : {}), ...(assetId ? { assetId } : {}), ...(chargeId ? { chargeId } : {}) };
 };
 
 const CYCLES: BillingCycle[] = ["weekly", "monthly", "quarterly", "yearly"];

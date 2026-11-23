@@ -17,6 +17,7 @@ import { validCashflowPlan } from "./cashflow";
 import { MAX_PAPERWORK, validPaperwork, type PaperworkItem } from "./paperwork";
 import { validTaxYear } from "./taxes";
 import { validVoiceProfile } from "./voice";
+import { assetCharges, isAssetChargeBooked, assetTransaction, validAsset, type Asset } from "./assets";
 import { addAiExample, validAiExample, type AiExample } from "./ai/evals";
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
@@ -38,7 +39,8 @@ export const TAXES_KEY = "personal-os:taxYears:v1";
 export const PAPERWORK_KEY = "personal-os:paperwork:v1";
 export const VOICE_KEY = "personal-os:voice:v1";
 export const AI_EXAMPLES_KEY = "personal-os:aiExamples:v1";
-const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }] as const;
+export const ASSETS_KEY = "personal-os:assets:v1";
+const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
@@ -67,7 +69,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "settings"] as const;
 
 interface Actions {
   saveCashflowPlan: (plan: CashflowPlan) => void;
@@ -207,6 +209,13 @@ interface Actions {
   convertOffer: (id: ID) => Job | undefined;
   deleteOffer: (id: ID) => void;
   restoreOffer: (offer: Offer) => void;
+
+  /** Adds or replaces an asset (validated whole). */
+  saveAsset: (asset: Asset) => void;
+  deleteAsset: (id: ID) => void;
+  restoreAsset: (asset: Asset) => void;
+  /** Books one purchase or instalment as a budget transaction; returns undefined when already booked. */
+  bookAssetCharge: (id: ID, chargeId: string) => import("./types").Transaction | undefined;
 
   addLaunch: (input: { title: string; client: string; jobId?: string }) => LaunchRun | undefined;
   assessLaunch: (id: ID, checkId: ID, input: LaunchAssessment) => void;
@@ -614,6 +623,19 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   deleteOffer: (id) => set_((s) => ({ offers: s.offers.filter((q) => q.id !== id) })),
   restoreOffer: (offer) => { if (validOffer(offer)) set_((s) => ({ offers: s.offers.some((q) => q.id === offer.id) ? s.offers : [...s.offers, offer] })); },
+
+  saveAsset: (asset) => { if (validAsset(asset)) set_((s) => (s.assets.some((a) => a.id === asset.id) || s.assets.length < 500 ? { assets: [...s.assets.filter((a) => a.id !== asset.id), asset] } : {})); },
+  deleteAsset: (id) => set_((s) => ({ assets: s.assets.filter((a) => a.id !== id) })),
+  restoreAsset: (asset) => { if (validAsset(asset)) set_((s) => ({ assets: s.assets.some((a) => a.id === asset.id) || s.assets.length >= 500 ? s.assets : [...s.assets, asset] })); },
+  bookAssetCharge: (id, chargeId) => {
+    const state = get_();
+    const asset = state.assets.find((a) => a.id === id);
+    const charge = asset && assetCharges(asset).find((c) => c.id === chargeId);
+    if (!asset || !charge || asset.currency !== state.budget.currency || isAssetChargeBooked(asset, charge, state.budget.transactions)) return;
+    const transaction = { id: uid(), ...assetTransaction(asset, charge, new Date().toISOString()) };
+    set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions, transaction] } }));
+    return transaction;
+  },
   addLaunch: (input) => {
     const state = get_();
     if (state.launches.length >= MAX_LAUNCHES || (input.jobId && !state.jobs.some((j) => j.id === input.jobId))) return;
@@ -795,7 +817,7 @@ function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Of
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {
@@ -822,6 +844,7 @@ async function writeWorkspace(data: AppData) {
       objectStore.put(data.launches, LAUNCHES_KEY);
       objectStore.put(data.voice, VOICE_KEY);
       objectStore.put(data.aiExamples, AI_EXAMPLES_KEY);
+      objectStore.put(data.assets, ASSETS_KEY);
       return { ...data, stamp };
     }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;

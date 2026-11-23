@@ -135,6 +135,10 @@ export interface Transaction {
   categorizedAt?: string;
   /** The subscription this charge was booked from. */
   subscriptionId?: ID;
+  /** The asset this purchase or instalment was booked from. */
+  assetId?: ID;
+  /** Which charge of the asset the transaction settles; one charge books once. */
+  chargeId?: string;
 }
 
 export type BillingCycle = "weekly" | "monthly" | "quarterly" | "yearly";
@@ -469,5 +473,6 @@ export interface AppData {
   launches: LaunchRun[];
   voice: import("./voice").VoiceProfile[];
   aiExamples: import("./ai/evals").AiExample[];
+  assets: import("./assets").Asset[];
   settings: Settings;
 }

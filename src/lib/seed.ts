@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -303,5 +303,24 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     expenses: [{ id: "offer-expense-demo", title: t("Šablona a licence na rok", "Theme and yearly licence"), costMinor: 350000, priceMinor: 450000 }],
     contingencyPercent: 15, discountPercent: 0, costRateMinor: 65000, validUntil: addDays(today, 12), deliveryDays: 21, createdAt: iso(-2), updatedAt: iso(0),
   }];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], settings: { ...DEFAULT_SETTINGS, locale } };
+  const assets: AppData["assets"] = [
+    {
+      id: "asset-mac", name: t("MacBook Pro 14\"", "MacBook Pro 14\""), category: "computer", purchasedOn: addDays(today, -200), priceMinor: 6_500_000, currency: "CZK",
+      supplier: "Apple", serial: "C02X1234ABCD", warrantyUntil: addDays(today, 165), docIds: [],
+      depreciation: { method: "straight", group: 1, startYear: Number(addDays(today, -200).slice(0, 4)) },
+      jobShares: [{ jobId: "job-demo", percent: 80 }], createdAt: iso(-200), updatedAt: iso(-200),
+    },
+    {
+      id: "asset-camera", name: t("Sony A7 IV + objektivy", "Sony A7 IV + lenses"), category: "camera", purchasedOn: addDays(today, -200), priceMinor: 8_900_000, currency: "CZK",
+      supplier: "Megapixel", warrantyUntil: addDays(today, -30), insurance: { provider: "Pojišťovna VZP", policy: "89012345", until: addDays(today, 6) }, docIds: [],
+      financing: { type: "lease", instalmentMinor: 390_000, every: "monthly", firstOn: addDays(today, -150), count: 24, residualMinor: 900_000 },
+      depreciation: { method: "accelerated", group: 1, startYear: Number(addDays(today, -200).slice(0, 4)) },
+      jobShares: [{ jobId: "job-demo", percent: 20 }], createdAt: iso(-200), updatedAt: iso(-200),
+    },
+    {
+      id: "asset-desk", name: t("Stůl a židle do studia", "Studio desk and chair"), category: "furniture", purchasedOn: addDays(today, -90), priceMinor: 2_400_000, currency: "CZK",
+      supplier: "IKEA", warrantyUntil: addDays(today, 3500), docIds: [], jobShares: [], createdAt: iso(-90), updatedAt: iso(-90),
+    },
+  ];
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, settings: { ...DEFAULT_SETTINGS, locale } };
 }

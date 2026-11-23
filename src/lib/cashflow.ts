@@ -45,7 +45,7 @@ export function offerAcceptance(offer: Offer, offers: Offer[], today: string) {
   return { probability, samples: sample.length, clientSamples: own.length };
 }
 
-export interface CashEvent { date: string; amountMinor: number; source: "invoice" | "job" | "offer" | "budget" | "subscription" | "tax"; id: string }
+export interface CashEvent { date: string; amountMinor: number; source: "invoice" | "job" | "offer" | "budget" | "subscription" | "tax" | "asset"; id: string }
 export interface CashMonth { month: string; invoices: number; pipeline: number; expenses: number; net: number; balance: number }
 
 /** All amounts are integer hundredths. No FX, inferred income, or network requests. */
@@ -136,7 +136,7 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
     const month = addMonthsClamped(start, m).slice(0, 7);
     const rows = events.filter((e) => e.date.startsWith(month));
     const sum = (sources: CashEvent["source"][]) => rows.filter((e) => sources.includes(e.source)).reduce((n, e) => n + e.amountMinor, 0);
-    const invoices = sum(["invoice"]), pipeline = sum(["job", "offer"]), expenses = -sum(["budget", "subscription", "tax"]);
+    const invoices = sum(["invoice"]), pipeline = sum(["job", "offer"]), expenses = -sum(["budget", "subscription", "tax", "asset"]);
     const net = invoices + pipeline - expenses;
     closing += net;
     return { month, invoices, pipeline, expenses, net, balance: closing };

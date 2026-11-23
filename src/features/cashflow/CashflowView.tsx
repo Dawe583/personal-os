@@ -17,6 +17,7 @@ import { AXIS_TICK } from "@/components/ui/charts";
 import { AppleSegments, AppleSelect, JobFrame, Metric } from "@/features/jobs/ui";
 import { forecastCashflow, newCashflowPlan, validCashflowPlan } from "@/lib/cashflow";
 import { taxEvents } from "@/lib/taxes/calc";
+import { assetEvents } from "@/lib/assets";
 import { ruleFor } from "@/lib/taxes/rules";
 import { dayKey, diffDays } from "@/lib/dates";
 import { useLocale } from "@/lib/i18n";
@@ -78,7 +79,11 @@ export function CashflowView() {
   const plan = useMemo(() => saved ?? drafts[currency] ?? newCashflowPlan(currency, today), [saved, drafts, currency, today]);
   const data = useMemo(() => ({ invoices, jobs, offers, budget }), [invoices, jobs, offers, budget]);
   const taxYears = useStore((s) => s.taxYears);
-  const extra = useMemo(() => currency === "CZK" ? taxYears.flatMap((ty) => { const rules = ruleFor(ty.year); return rules ? taxEvents(rules, ty, today) : []; }) : [], [currency, taxYears, today]);
+  const assets = useStore((s) => s.assets);
+  const extra = useMemo(() => [
+    ...(currency === "CZK" ? taxYears.flatMap((ty) => { const rules = ruleFor(ty.year); return rules ? taxEvents(rules, ty, today) : []; }) : []),
+    ...assetEvents(assets.filter((a) => a.currency === currency), today),
+  ], [currency, taxYears, assets, today]);
   const base = useMemo(() => forecastCashflow(data, plan, false, extra), [data, plan, extra]);
   const scenario = useMemo(() => forecastCashflow(data, plan, true, extra), [data, plan, extra]);
   const result = tab === "scenarios" ? scenario : base;
