@@ -1883,6 +1883,7 @@ export const cs: Record<MessageKey, string> = {
   "records.packet.complete": "Balíček je kompletní",
   "records.packet.delete": "Smazat balíček",
   "records.packet.open": "Otevřít balíček",
+  "records.date.tooEarly": "Rok musí být 1900 nebo novější.",
   "records.packet.dateInvalid": "Doplň celé cílové datum, nebo ho smaž.",
   "records.item.done": "Hotovo",
   "records.item.undone": "Označit jako nevyřízené",

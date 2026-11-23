@@ -46,17 +46,20 @@ function LocalizedDateInput({ draftRef }: { draftRef?: Ref<DateDraft> }) {
   return <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>;
 }
 
-/** A locale-aware date field that commits a complete calendar date (clear all segments to unset). Holds its own draft so mid-edit values (e.g. a shortened year) render without persisting — shortened years never commit. */
+/** A locale-aware date field that commits a complete calendar date (clear all segments to unset). Holds its own draft so mid-edit values (e.g. a shortened year) render without persisting — shortened years never commit and are flagged as invalid. */
 function LocalizedDateField({ label, value, onChange, draftRef }: { label: string; value?: string; onChange: (v: string | undefined) => void; draftRef?: Ref<DateDraft> }) {
+  const t = useT();
   const [draft, setDraft] = useState<DateValue | null>(() => value ? parseDate(value) : null);
   const [saved, setSaved] = useState(value);
   if (saved !== value) {
     setSaved(value);
     setDraft(value ? parseDate(value) : null);
   }
-  return <DateField value={draft} onChange={(v) => { setDraft(v); if (v === null || v.year >= 1900) onChange(v ? v.toString() : undefined); }} granularity="day" isInvalid={draft !== null && draft.year < 1900}>
+  const invalid = draft !== null && draft.year < 1900;
+  return <DateField value={draft} onChange={(v) => { setDraft(v); if (v === null || v.year >= 1900) onChange(v ? v.toString() : undefined); }} granularity="day" isInvalid={invalid}>
     <Label>{label}</Label>
     <DateField.Group><LocalizedDateInput draftRef={draftRef} /></DateField.Group>
+    {invalid && <p className="text-[11px] text-danger" role="alert">{t("records.date.tooEarly")}</p>}
   </DateField>;
 }
 
@@ -117,6 +120,15 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
     save({ addresses: profile.addresses.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
   const setMember = (i: number, patch: Partial<PaperworkProfile["household"][number]>) =>
     save({ household: profile.household.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
+  // Members and addresses carry no id — keep stable row keys so edits don't remount fields and deletions don't leak drafts.
+  const [addressKeys, setAddressKeys] = useState<string[]>(() => profile.addresses.map(() => uid()));
+  const [memberKeys, setMemberKeys] = useState<string[]>(() => profile.household.map(() => uid()));
+  if (addressKeys.length !== profile.addresses.length) setAddressKeys(profile.addresses.map(() => uid()));
+  if (memberKeys.length !== profile.household.length) setMemberKeys(profile.household.map(() => uid()));
+  const removeAddress = (i: number) => { setAddressKeys((k) => k.filter((_, j) => j !== i)); save({ addresses: profile.addresses.filter((_, j) => j !== i) }); };
+  const addAddress = () => { setAddressKeys((k) => [...k, uid()]); save({ addresses: [...profile.addresses, { label: locale === "cs" ? "Domů" : "Home", street: "", city: "", zip: "" }] }); };
+  const removeMember = (i: number) => { setMemberKeys((k) => k.filter((_, j) => j !== i)); save({ household: profile.household.filter((_, j) => j !== i) }); };
+  const addMember = () => { setMemberKeys((k) => [...k, uid()]); save({ household: [...profile.household, { name: "", relation: "" }] }); };
 
   const insurerOptions = CZECH_INSURERS.map(([code, name]) => `${code} ${name}`);
   // A restored profile can hold a value the list does not know — keep it selectable.
@@ -145,30 +157,30 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
 
     <Card><CardHeader title={t("records.profile.addresses")} icon={<House />} />
       <div className="space-y-4">
-        {profile.addresses.map((a, i) => <div key={i} className="rounded-xl border border-hairline p-3">
+        {profile.addresses.map((a, i) => <div key={addressKeys[i]} className="rounded-xl border border-hairline p-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField label={t("records.profile.addressLabel")} value={a.label} onCommit={(v) => setAddress(i, { label: v })} placeholder={locale === "cs" ? "Domů" : "Home"} />
             <TextField label={t("records.profile.street")} value={a.street} onCommit={(v) => setAddress(i, { street: v })} placeholder={locale === "cs" ? "Václavské náměstí 1" : "1 Main St"} />
             <TextField label={t("records.profile.city")} value={a.city} onCommit={(v) => setAddress(i, { city: v })} placeholder={locale === "cs" ? "Praha" : "Prague"} />
             <div className="flex items-end gap-2">
               <TextField label={t("records.profile.zip")} value={a.zip} onCommit={(v) => setAddress(i, { zip: v })} placeholder="110 00" />
-              <Button size="sm" variant="glass" aria-label={t("records.remove")} onPress={() => save({ addresses: profile.addresses.filter((_, j) => j !== i) })}><Trash className="size-4" /></Button>
+              <Button size="sm" variant="glass" aria-label={t("records.remove")} onPress={() => removeAddress(i)}><Trash className="size-4" /></Button>
             </div>
           </div>
         </div>)}
-        <Button size="sm" variant="glass" onPress={() => save({ addresses: [...profile.addresses, { label: locale === "cs" ? "Domů" : "Home", street: "", city: "", zip: "" }] })}><Plus className="size-4" />{t("records.profile.addAddress")}</Button>
+        <Button size="sm" variant="glass" onPress={addAddress}><Plus className="size-4" />{t("records.profile.addAddress")}</Button>
       </div>
     </Card>
 
     <Card><CardHeader title={t("records.profile.household")} icon={<UsersThree />} />
       <div className="space-y-4">
-        {profile.household.map((m, i) => <div key={`${i}-${m.name}-${m.relation}`} className="grid gap-3 rounded-xl border border-hairline p-3 sm:grid-cols-4 sm:items-end">
+        {profile.household.map((m, i) => <div key={memberKeys[i]} className="grid gap-3 rounded-xl border border-hairline p-3 sm:grid-cols-4 sm:items-end">
           <TextField label={t("records.profile.memberName")} value={m.name} onCommit={(v) => setMember(i, { name: v })} />
           <TextField label={t("records.profile.memberRelation")} value={m.relation} onCommit={(v) => setMember(i, { relation: v })} />
           <LocalizedDateField label={t("records.profile.memberBorn")} value={m.born} onChange={(v) => setMember(i, { born: v })} />
-          <Button size="sm" variant="glass" aria-label={t("records.remove")} onPress={() => save({ household: profile.household.filter((_, j) => j !== i) })}><Trash className="size-4" /></Button>
+          <Button size="sm" variant="glass" aria-label={t("records.remove")} onPress={() => removeMember(i)}><Trash className="size-4" /></Button>
         </div>)}
-        <Button size="sm" variant="glass" onPress={() => save({ household: [...profile.household, { name: "", relation: "" }] })}><Plus className="size-4" />{t("records.profile.addMember")}</Button>
+        <Button size="sm" variant="glass" onPress={addMember}><Plus className="size-4" />{t("records.profile.addMember")}</Button>
       </div>
     </Card>
   </div>;
