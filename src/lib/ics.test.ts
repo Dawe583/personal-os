@@ -5,7 +5,7 @@ import type { AppData, Habit, Task } from "./types";
 const now = new Date("2026-01-31T12:34:56Z");
 const task: Task = { id: "one", title: "Plan", due: "2026-01-31", status: "todo", priority: 0, order: 0, createdAt: now.toISOString() };
 const habit: Habit = { id: "walk", name: "Walk", days: [1, 3, 5], log: [], emoji: "", color: "", createdAt: now.toISOString() };
-const empty: Pick<AppData, "tasks" | "projects" | "habits" | "goals"> = { tasks: [], projects: [], habits: [], goals: [] };
+const empty: Pick<AppData, "tasks" | "projects" | "habits" | "goals" | "meetings"> = { tasks: [], projects: [], habits: [], goals: [], meetings: [] };
 const build = (data: Partial<typeof empty> = {}, options = {}) => buildCalendar({ ...empty, ...data }, { now, ...options });
 const unfold = (value: string) => value.replace(/\r\n /g, "");
 

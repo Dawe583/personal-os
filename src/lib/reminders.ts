@@ -13,6 +13,7 @@ import type { Invoice, Doc, Contact, DayKey, Habit, Subscription, Task } from ".
 import { assetExpiries, type Asset } from "./assets";
 import { staleUnbilled, type RunningTimer, type TimeEntry } from "./time";
 import { contractDeadlines, obligationsDue, type Contract } from "./contracts";
+import { meetingsOn, type Meeting } from "./meetings";
 
 export interface ReminderPreferences {
   enabled: boolean;
@@ -28,7 +29,7 @@ export const validReminderTime = (time: string): boolean => isClockTime(time);
 /** Days ahead an unfiled tax deadline is announced. */
 export const TAX_NOTICE_DAYS = 14;
 
-export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, subscriptions: Subscription[] = [], people: Contact[] = [], documents: Doc[] = [], invoices: Invoice[] = [], taxYears: TaxYear[] = [], paperwork: PaperworkItem[] = [], assets: Asset[] = [], timeEntries: TimeEntry[] = [], runningTimer?: RunningTimer, contracts: Contract[] = []) {
+export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, subscriptions: Subscription[] = [], people: Contact[] = [], documents: Doc[] = [], invoices: Invoice[] = [], taxYears: TaxYear[] = [], paperwork: PaperworkItem[] = [], assets: Asset[] = [], timeEntries: TimeEntry[] = [], runningTimer?: RunningTimer, contracts: Contract[] = [], meetings: Meeting[] = []) {
   const due = tasks.filter((task) => task.status !== "done" && task.due && task.due <= today)
     .sort((a, b) => a.due!.localeCompare(b.due!) || a.order - b.order);
   const renewals = upcomingCharges(subscriptions, today, RENEWAL_NOTICE_DAYS);
@@ -82,8 +83,27 @@ export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, s
     timeTitles,
     contractCount: dueContracts.length + contractDeadlinesDue.length,
     contractTitles: [...dueContracts.map((e) => e.obligation.title), ...contractDeadlinesDue.map((d) => d.title)].slice(0, 3),
+    meetingCount: meetingsOn(meetings, today).length,
+    meetingTitles: meetingsOn(meetings, today).slice(0, 3).map((m) => m.title),
   };
 }
+
+/** Meetings starting within the next `ahead` minutes that were not announced yet — "call with Acme in 1 hour". */
+export function dueMeetingReminders(prefs: ReminderPreferences, meetings: Meeting[] | undefined, now: Date, ahead = 60): Meeting[] {
+  if (!prefs.enabled || !Number.isFinite(now.getTime())) return [];
+  const t = now.getTime();
+  return (meetings ?? [])
+    .filter((m) => {
+      if (m.status === "cancelled" || m.status === "done") return false;
+      const start = Date.parse(m.startsAt);
+      const inMinutes = (start - t) / 60_000;
+      return inMinutes >= 0 && inMinutes <= ahead && !prefs.notifiedTasks?.includes(meetingReminderKey(m));
+    })
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** Changes when the meeting moves, so a moved meeting is announced again. */
+export const meetingReminderKey = (meeting: Pick<Meeting, "id" | "startsAt">) => `meeting-${meeting.id}@${meeting.startsAt}`;
 
 /** Changes when the task is moved to another day or time, so a moved task is announced again. */
 export const taskReminderKey = (task: Pick<Task, "id" | "due" | "time">) => `${task.id}@${task.due}T${task.time}`;

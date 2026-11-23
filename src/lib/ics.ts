@@ -43,15 +43,15 @@ function fold(line: string): string {
 }
 
 /** A one-way calendar snapshot; no browser APIs or workspace mutations. */
-export function buildCalendar(data: Pick<AppData, "tasks" | "projects" | "habits" | "goals">, options: CalendarOptions = {}): string {
+export function buildCalendar(data: Pick<AppData, "tasks" | "projects" | "habits" | "goals" | "meetings">, options: CalendarOptions = {}): string {
   const now = options.now ?? new Date();
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const today = dayKey(now);
   const lines = ["BEGIN:VCALENDAR", "PRODID:-//Personal OS//Calendar Export//EN", "VERSION:2.0", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Personal OS"];
-  const event = (uid: string, title: string, due: DayKey, description?: string, rule?: string, time?: string) => {
-    // A timed task is a half-hour event in local (floating) time; others are all-day.
+  const event = (uid: string, title: string, due: DayKey, description?: string, rule?: string, time?: string, minutes = 30) => {
+    // A timed item is an event in local (floating) time; others are all-day.
     const when = isClockTime(time)
-      ? [`DTSTART:${due.replaceAll("-", "")}T${time.replace(":", "")}00`, "DURATION:PT30M"]
+      ? [`DTSTART:${due.replaceAll("-", "")}T${time.replace(":", "")}00`, `DURATION:PT${Math.max(1, Math.round(minutes))}M`]
       : [`DTSTART;VALUE=DATE:${due.replaceAll("-", "")}`, `DTEND;VALUE=DATE:${addDays(due, 1).replaceAll("-", "")}`];
     lines.push("BEGIN:VEVENT", `UID:${text(uid)}@personal-os`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${text(title)}`);
     if (description) lines.push(`DESCRIPTION:${text(description)}`);
@@ -78,6 +78,14 @@ export function buildCalendar(data: Pick<AppData, "tasks" | "projects" | "habits
     let due = start > today ? start : today;
     while (!days.includes(weekdayOf(due))) due = addDays(due, 1);
     event(`habit-${habit.id}`, habit.name, due, undefined, `FREQ=WEEKLY;BYDAY=${days.map((d) => DAYS[d]).join(",")}`);
+  }
+  for (const meeting of data.meetings ?? []) {
+    if (meeting.status === "cancelled") continue;
+    const start = new Date(meeting.startsAt);
+    if (!Number.isFinite(start.getTime())) continue;
+    const day = dayKey(start);
+    const time = `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`;
+    event(`meeting-${meeting.id}`, meeting.title, day, meeting.agenda, undefined, time, meeting.minutes);
   }
   if (options.includeGoals) for (const goal of data.goals) {
     if (validDay(goal.due)) event(`goal-${goal.id}`, goal.title, goal.due, goal.why);

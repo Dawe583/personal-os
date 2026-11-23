@@ -35,13 +35,13 @@ describe("reminderContent", () => {
 
   it("counts open due tasks, ordering overdue first and limiting titles", () => {
     const tasks = [task, { ...task, title: "Old", due: "2026-01-01" }, { ...task, title: "Older", due: "2025-12-31" }, { ...task, title: "Fourth" }, { ...task, status: "done" as const }, { ...task, due: undefined }, { ...task, due: "2026-02-03" }];
-    expect(reminderContent(tasks, [], today)).toEqual({ taskCount: 4, taskTitles: ["Older", "Old", "Today"], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [], reachOutCount: 0, reachOutTitles: [], birthdayCount: 0, birthdayTitles: [], docCount: 0, docTitles: [], invoiceCount: 0, invoiceTitles: [], taxCount: 0, taxTitles: [], recordCount: 0, recordTitles: [], assetCount: 0, assetTitles: [], timeCount: 0, timeTitles: [], contractCount: 0, contractTitles: [] });
+    expect(reminderContent(tasks, [], today)).toEqual({ taskCount: 4, taskTitles: ["Older", "Old", "Today"], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [], reachOutCount: 0, reachOutTitles: [], birthdayCount: 0, birthdayTitles: [], docCount: 0, docTitles: [], invoiceCount: 0, invoiceTitles: [], taxCount: 0, taxTitles: [], recordCount: 0, recordTitles: [], assetCount: 0, assetTitles: [], timeCount: 0, timeTitles: [], contractCount: 0, contractTitles: [], meetingCount: 0, meetingTitles: [] });
     expect(tasks[0].title).toBe("Today");
   });
 
   it("includes only active, scheduled, unlogged habits", () => {
     const habits = [habit, { ...habit, archived: true }, { ...habit, days: [2] }, { ...habit, days: [] }, { ...habit, log: [today] }, { ...habit, createdAt: "2026-03-01T12:00:00Z" }];
-    expect(reminderContent([], habits, today)).toEqual({ taskCount: 0, taskTitles: [], habitCount: 1, habitTitles: ["Walk"], renewalCount: 0, renewalTitles: [], reachOutCount: 0, reachOutTitles: [], birthdayCount: 0, birthdayTitles: [], docCount: 0, docTitles: [], invoiceCount: 0, invoiceTitles: [], taxCount: 0, taxTitles: [], recordCount: 0, recordTitles: [], assetCount: 0, assetTitles: [], timeCount: 0, timeTitles: [], contractCount: 0, contractTitles: [] });
+    expect(reminderContent([], habits, today)).toEqual({ taskCount: 0, taskTitles: [], habitCount: 1, habitTitles: ["Walk"], renewalCount: 0, renewalTitles: [], reachOutCount: 0, reachOutTitles: [], birthdayCount: 0, birthdayTitles: [], docCount: 0, docTitles: [], invoiceCount: 0, invoiceTitles: [], taxCount: 0, taxTitles: [], recordCount: 0, recordTitles: [], assetCount: 0, assetTitles: [], timeCount: 0, timeTitles: [], contractCount: 0, contractTitles: [], meetingCount: 0, meetingTitles: [] });
     expect(reminderContent([], Array.from({ length: 5 }, () => habit), today).habitTitles).toHaveLength(3);
   });
 
@@ -52,7 +52,7 @@ describe("reminderContent", () => {
   });
 
   it("handles an empty workspace", () => {
-    expect(reminderContent([], [], today)).toEqual({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [], reachOutCount: 0, reachOutTitles: [], birthdayCount: 0, birthdayTitles: [], docCount: 0, docTitles: [], invoiceCount: 0, invoiceTitles: [], taxCount: 0, taxTitles: [], recordCount: 0, recordTitles: [], assetCount: 0, assetTitles: [], timeCount: 0, timeTitles: [], contractCount: 0, contractTitles: [] });
+    expect(reminderContent([], [], today)).toEqual({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [], reachOutCount: 0, reachOutTitles: [], birthdayCount: 0, birthdayTitles: [], docCount: 0, docTitles: [], invoiceCount: 0, invoiceTitles: [], taxCount: 0, taxTitles: [], recordCount: 0, recordTitles: [], assetCount: 0, assetTitles: [], timeCount: 0, timeTitles: [], contractCount: 0, contractTitles: [], meetingCount: 0, meetingTitles: [] });
   });
 });
 
