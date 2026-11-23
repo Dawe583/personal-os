@@ -141,8 +141,15 @@ const cell = (v: string | number | undefined) => {
 };
 
 // ZIP/CSV receipt filename, unique per expense so same-named files don't
-// collide; capped so id + name stays under the 255-byte filename limit.
-export const receiptFileName = (e: Expense) => `${e.id}-${(e.receipt?.name ?? "").slice(-180)}`;
+// collide; byte-truncated so id + name stays under the 255-byte filename limit.
+export const receiptFileName = (e: Expense) => {
+  const prefix = `${e.id}-`;
+  let name = e.receipt?.name ?? "";
+  const encoder = new TextEncoder();
+  const budget = 255 - encoder.encode(prefix).length;
+  while (encoder.encode(name).length > budget) name = name.slice(0, -4);
+  return `${prefix}${name}`;
+};
 
 /** The accountant packet: one ordered row per expense of the quarter plus the receipts to zip. */
 export function quarterPacket(expenses: Expense[], q: Quarter): QuarterPacket {
