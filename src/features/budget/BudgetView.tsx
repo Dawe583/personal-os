@@ -196,7 +196,10 @@ function TransactionForm({ month, today }: { month: string; today: string }) {
       <Segmented label={t("budget.kind")} value={kind} onChange={setKind} options={[{ value: "expense", label: t("budget.expense") }, { value: "income", label: t("budget.incomeKind") }]} className="col-span-2 sm:col-span-1" />
       <Input placeholder={t("budget.description")} aria-label={t("budget.description")} value={description} onChange={(e) => setDescription(e.target.value)} className="col-span-2 sm:col-span-1" />
       <Input placeholder={t("budget.amount")} aria-label={t("budget.amount")} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      <DateInput aria-label={t("budget.date")} value={date} onChange={(v) => { setDate(v); setDateError(false); }} draftRef={dateDraft} className={cn("sm:col-span-1", dateError && "ring-1 ring-danger rounded-lg")} />
+      <div className="sm:col-span-1">
+        <DateInput aria-label={t("budget.date")} value={date} onChange={(v) => { setDate(v); setDateError(false); }} draftRef={dateDraft} className={cn(dateError && "ring-1 ring-danger rounded-lg")} />
+        {dateError && <p role="alert" className="mt-1 text-xs text-danger">{t("budget.dateInvalid")}</p>}
+      </div>
       <Select aria-label={t("budget.category")} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
         <option value="">{t("budget.uncategorized")}</option>
         {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

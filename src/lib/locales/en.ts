@@ -1092,6 +1092,7 @@ export const en = {
   "budget.description": "Description",
   "budget.amount": "Amount",
   "budget.date": "Date",
+  "budget.dateInvalid": "Finish the date or clear it completely.",
   "budget.name": "Name",
   "budget.incomeCategory": "Counts as income",
   "budget.monthlyLimit": "Monthly limit",

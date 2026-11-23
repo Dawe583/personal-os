@@ -1131,6 +1131,7 @@ export const cs: Record<MessageKey, string> = {
   "budget.description": "Popis",
   "budget.amount": "Částka",
   "budget.date": "Datum",
+  "budget.dateInvalid": "Datum je nedopsané — doplň ho nebo smaž celé.",
   "budget.name": "Název",
   "budget.incomeCategory": "Počítá se jako příjem",
   "budget.monthlyLimit": "Měsíční limit",
