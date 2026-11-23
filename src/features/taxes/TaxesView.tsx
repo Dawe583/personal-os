@@ -54,7 +54,9 @@ export function TaxesView() {
   const expenseRows = useStore((s) => s.expenses);
   // The Expenses module's deductible total, when the user books actual expenses there instead of Budget.
   const moduleExpenses = deductibleTotal(expenseRows, year).find((r) => r.currency === "CZK");
-  const results = rules ? compareRegimes(income.totalMinor, expenses.currency === "CZK" ? expenses.totalMinor : 0, rules, taxYear) : [];
+  // Deductible expenses already booked to Budget sit inside `expenses`; add only the unbooked rest.
+  const unbookedCzk = deductibleTotal(expenseRows.filter((e) => !e.transactionId), year).find((r) => r.currency === "CZK")?.totalMinor ?? 0;
+  const results = rules ? compareRegimes(income.totalMinor, (expenses.currency === "CZK" ? expenses.totalMinor : 0) + unbookedCzk, rules, taxYear) : [];
   const cheapest = results.filter((r) => r.eligible).sort((a, b) => a.totalMinor - b.totalMinor)[0];
   const selected = results.find((r) => r.regime === taxYear.regime);
   const dues = rules ? obligations(rules, taxYear, today) : [];

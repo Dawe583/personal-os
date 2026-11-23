@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, Input, Segmented } from "@/components/ui/primitives";
 import { CalendarExportButton } from "@/components/ui/CalendarExportButton";
 import { ACCENTS } from "@/lib/accents";
+import { clearAttachments } from "@/lib/attachments";
 import { BackupParseError, parseBackup, summarizeBackup, type Backup, type BackupSummary } from "@/lib/backup";
 import { decryptBackup, EncryptedBackupError, MIN_PASSWORD_LENGTH, readEncryptedBackup, type EncryptedBackup } from "@/lib/backup-crypto";
 import { downloadDeviceBackup, downloadEncryptedDeviceBackup, restoreDeviceBackup } from "@/lib/backup-device";
@@ -262,6 +263,7 @@ export function SettingsView() {
               const { settings } = useStore.getState();
               const data = confirm === "clear" ? emptyData(settings) : { ...seedData(settings.locale), settings };
               if (await replaceWorkspaceWithSyncReview(() => replaceSavedWorkspace(data))) {
+                if (confirm === "clear") void clearAttachments();
                 setConfirm(null);
                 toast.success(t("settings.done"));
               } else {

@@ -5,7 +5,7 @@ import { Label } from "@heroui/react/label";
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
 import { strToU8, zipSync } from "fflate";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ArrowDownToLine, DownloadSimple, FunnelX, PiggyBank, Plus, ReceiptText, Trash, Wallet } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
@@ -55,36 +55,48 @@ function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefi
   const [note, setNote] = useState(expense?.note ?? "");
   const [receipt, setReceipt] = useState<ExpenseReceipt | undefined>(expense?.receipt ?? prefill?.receipt);
   const [removedOld, setRemovedOld] = useState(false);
+  const [attaching, setAttaching] = useState(false);
+  // Blob staged in this dialog (from capture or attach); delete it if the dialog closes unsaved.
+  const stagedKey = useRef<string | undefined>(prefill?.receipt?.blobKey);
   const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if (stagedKey.current) void removeAttachment(stagedKey.current); }, []);
   const currencies = useMemo(() => [...new Set([budgetCurrency, "CZK", "EUR", "USD", ...expenses.map((e) => e.currency)])], [budgetCurrency, expenses]);
   const totalMinor = minor(total);
   const vatMinor = vat.trim() === "" ? undefined : minor(vat);
   const valid = !!date && totalMinor !== undefined && totalMinor > 0 && paidBy !== "";
   const attach = async (file: File | undefined) => {
     if (!file) return;
+    setAttaching(true);
     try {
-      setReceipt(await fileToReceipt(file));
-    } catch {
-      toast.error(t("exp.receipt.tooLarge"));
+      const next = await fileToReceipt(file);
+      stagedKey.current = next.blobKey;
+      setReceipt(next);
+    } catch (err) {
+      toast.error(t(err instanceof Error && err.message === "unsupported receipt type" ? "exp.receipt.unsupported" : "exp.receipt.tooLarge"));
+    } finally {
+      setAttaching(false);
     }
   };
+  const discard = () => { if (stagedKey.current) void removeAttachment(stagedKey.current); stagedKey.current = undefined; onClose(); };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!valid) return;
-    if (removedOld && expense?.receipt) void removeAttachment(expense.receipt.blobKey);
-    useStore.getState().saveExpense({
+    if (!valid || attaching) return;
+    const saved = useStore.getState().saveExpense({
       id: expense?.id,
       date, vendor: vendor.trim() || undefined, totalMinor: totalMinor!, currency,
       vatMinor, category, paidBy: paidBy as PaidBy,
       jobId: jobId || undefined, assetId: assetId || undefined,
       receipt, deductible, note: note.trim() || undefined,
     });
+    if (!saved) return;
+    stagedKey.current = undefined;
+    if (removedOld && expense?.receipt) void removeAttachment(expense.receipt.blobKey);
     onClose();
   };
   const jobOptions = [{ id: "", label: t("exp.jobPlaceholder") }, ...jobs.map((j) => ({ id: j.id, label: j.title }))];
   const assetOptions = [{ id: "", label: t("exp.assetPlaceholder") }, ...assets.map((a) => ({ id: a.id, label: a.name }))];
   return <Modal.Dialog><form onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4" data-testid="expense-dialog">
-    <Modal.CloseTrigger aria-label={t("common.close")} />
+    <Modal.CloseTrigger aria-label={t("common.close")} onPress={() => discard()} />
     <Modal.Header><Modal.Icon><PiggyBank /></Modal.Icon><Modal.Heading>{expense ? t("exp.edit") : t("exp.new")}</Modal.Heading></Modal.Header>
     <Modal.Body className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
@@ -116,7 +128,7 @@ function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefi
         </>}
       </div>
     </Modal.Body>
-    <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="glass" onPress={onClose}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!valid}>{t("exp.save")}</Button></Modal.Footer>
+    <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="glass" onPress={discard}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!valid || attaching}>{t("exp.save")}</Button></Modal.Footer>
   </form></Modal.Dialog>;
 }
 
@@ -171,6 +183,7 @@ export function ExpensesView() {
   const fmt = useJobFormat();
   const expenses = useStore((s) => s.expenses);
   const jobs = useStore((s) => s.jobs);
+  const budgetCurrency = useStore((s) => s.budget.currency);
   const [editing, setEditing] = useState<Expense | undefined>();
   const [adding, setAdding] = useState(false);
   const [prefill, setPrefill] = useState<Partial<Expense> | undefined>();
@@ -222,19 +235,19 @@ export function ExpensesView() {
           </div>
         </Card>
         {filtered.map((e) => (
-          <Card key={e.id} interactive onClick={() => setEditing(e)} className="cursor-pointer">
+          <Card key={e.id} interactive>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+              <button type="button" onClick={() => setEditing(e)} aria-label={t("exp.edit")} className="min-w-0 basis-full rounded-md text-left focus-visible:outline-2 focus-visible:outline-primary sm:flex-1 sm:basis-0">
                 <p className="truncate text-sm font-medium text-fg">{e.vendor ?? e.note ?? t(`exp.category.${e.category}`)}</p>
                 <p className="mt-0.5 truncate text-xs text-fg-muted">{formatDayMonth(locale, e.date)} · {t(`exp.paidBy.${e.paidBy}`)}{jobTitle(e.jobId) ? ` · ${jobTitle(e.jobId)}` : ""}{e.note && e.vendor ? ` · ${e.note}` : ""}</p>
-              </div>
+              </button>
               <Badge>{t(`exp.category.${e.category}`)}</Badge>
               {e.deductible && <Badge color="#3f9b6e">{t("exp.deductible")}</Badge>}
               {e.transactionId && <Badge color="#4f7ddc">{t("exp.booked")}</Badge>}
               <p className="shrink-0 text-sm font-semibold tabular text-fg">{fmt.money(e.totalMinor, e.currency)}</p>
-              <div className="flex shrink-0 gap-1 max-sm:ml-auto" onClick={(ev) => ev.stopPropagation()}>
+              <div className="flex shrink-0 gap-1 max-sm:ml-auto">
                 {e.receipt && <Button size="sm" variant="glass" aria-label={receiptName(e)} onPress={() => void openReceipt(e.receipt!)}><ReceiptText /></Button>}
-                {!e.transactionId && <Button size="sm" variant="glass" onPress={() => book(e.id)}>{t("exp.book")}</Button>}
+                {!e.transactionId && e.currency === budgetCurrency && <Button size="sm" variant="glass" onPress={() => book(e.id)}>{t("exp.book")}</Button>}
                 <Button size="sm" variant="glass" aria-label={t("exp.delete")} onPress={() => remove(e)}><Trash /></Button>
               </div>
             </div>

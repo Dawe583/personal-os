@@ -60,7 +60,7 @@ describe("quarterPacket", () => {
     expect(packet.rows[1][0]).toBe("2026-10-01");
     expect(packet.rows[2][0]).toBe("2026-11-05");
     expect(packet.rows[2][2]).toBe("100,00");
-    expect(packet.receipts).toEqual([{ blobKey: "k1", name: "b.webp" }]);
+    expect(packet.receipts).toEqual([{ blobKey: "k1", name: "a-b.webp" }]);
   });
   it("computes quarters and shifts across year ends", () => {
     expect(quarterOf("2026-01-15")).toEqual({ year: 2026, quarter: 1 });

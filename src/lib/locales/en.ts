@@ -2250,6 +2250,7 @@ export const en = {
   "exp.receipt.remove": "Remove",
   "exp.receipt.tooLarge": "Receipt is too large (max 5 MB)",
   "exp.captureFail": "Could not process the receipt",
+  "exp.receipt.unsupported": "This attachment type is not supported — images and PDFs only",
   "exp.quarter.title": "Accountant packet",
   "exp.quarter.pick": "Quarter",
   "exp.quarter.export": "Download ZIP",

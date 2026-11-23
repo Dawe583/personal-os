@@ -2251,6 +2251,7 @@ export const cs: Record<MessageKey, string> = {
   "exp.receipt.remove": "Odebrat",
   "exp.receipt.tooLarge": "Účtenka je moc velká (max 5 MB)",
   "exp.captureFail": "Účtenku se nepodařilo zpracovat",
+  "exp.receipt.unsupported": "Tuhle přílohu nejde použít – jen obrázky a PDF",
   "exp.quarter.title": "Podklady pro účetní",
   "exp.quarter.pick": "Čtvrtletí",
   "exp.quarter.export": "Stáhnout ZIP",

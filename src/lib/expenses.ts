@@ -133,7 +133,15 @@ export interface QuarterPacket {
   count: number;
 }
 
-const cell = (v: string | number | undefined) => String(v ?? "").replace(/[;\r\n]+/g, " ").trim();
+// Spreadsheet cells: strip separators and neutralize formula leading chars so a
+// hostile receipt name or note stays text when the CSV is opened in Excel/Sheets.
+const cell = (v: string | number | undefined) => {
+  const s = String(v ?? "").replace(/[;\r\n]+/g, " ").trim();
+  return /^[=+\-@\t]/.test(s) ? `'${s}` : s;
+};
+
+// ZIP/CSV receipt filename, unique per expense so same-named files don't collide.
+export const receiptFileName = (e: Expense) => `${e.id}-${e.receipt?.name ?? ""}`;
 
 /** The accountant packet: one ordered row per expense of the quarter plus the receipts to zip. */
 export function quarterPacket(expenses: Expense[], q: Quarter): QuarterPacket {
@@ -149,11 +157,11 @@ export function quarterPacket(expenses: Expense[], q: Quarter): QuarterPacket {
       e.category,
       e.paidBy,
       e.deductible ? "1" : "0",
-      e.receipt?.name ?? "",
+      e.receipt ? cell(receiptFileName(e)) : "",
       cell(e.note),
     ]),
   ];
-  return { rows, receipts: items.filter((e) => e.receipt).map((e) => ({ blobKey: e.receipt!.blobKey, name: e.receipt!.name })), count: items.length };
+  return { rows, receipts: items.filter((e) => e.receipt).map((e) => ({ blobKey: e.receipt!.blobKey, name: receiptFileName(e) })), count: items.length };
 }
 
 /** Per-currency sums of the user's deductible expenses in `taxYear` — Taxes' actual-expenses input. */

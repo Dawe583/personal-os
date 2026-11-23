@@ -424,8 +424,9 @@ const transaction = (t: Obj, at: string): Transaction => {
   expectField(optional(t.subscriptionId, isStr), `${at}.subscriptionId`);
   expectField(optional(t.assetId, isStr), `${at}.assetId`);
   expectField(optional(t.chargeId, isStr), `${at}.chargeId`);
-  const { id, date, amount, description, categoryId, createdAt, categorizedAt, subscriptionId, assetId, chargeId } = t as unknown as Transaction;
-  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}), ...(subscriptionId ? { subscriptionId } : {}), ...(assetId ? { assetId } : {}), ...(chargeId ? { chargeId } : {}) };
+  expectField(optional(t.expenseId, isStr), `${at}.expenseId`);
+  const { id, date, amount, description, categoryId, createdAt, categorizedAt, subscriptionId, assetId, chargeId, expenseId } = t as unknown as Transaction;
+  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}), ...(subscriptionId ? { subscriptionId } : {}), ...(assetId ? { assetId } : {}), ...(chargeId ? { chargeId } : {}), ...(expenseId ? { expenseId } : {}) };
 };
 
 const CYCLES: BillingCycle[] = ["weekly", "monthly", "quarterly", "yearly"];

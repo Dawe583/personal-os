@@ -741,14 +741,26 @@ export const useStore = create<Store>()((set_, get_) => ({
     const expense: Expense = { ...existing, ...body, id: wanted ?? uid(), createdAt: existing?.createdAt ?? stamp, updatedAt: stamp };
     if (!validExpense(expense)) return;
     if (!existing && get_().expenses.length >= MAX_EXPENSES) return;
-    set_((s) => ({ expenses: [...s.expenses.filter((e) => e.id !== expense.id), expense].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)) }));
+    set_((s) => {
+      const linked = expense.transactionId ? s.budget.transactions.find((t) => t.id === expense.transactionId) : undefined;
+      const next = { ...expense, transactionId: linked ? expense.transactionId : undefined };
+      return {
+        expenses: [...s.expenses.filter((e) => e.id !== next.id), next].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+        ...(linked ? { budget: { ...s.budget, transactions: s.budget.transactions.map((t) => t.id === linked.id ? { ...t, date: next.date, amount: -next.totalMinor / 100, description: next.vendor?.trim() || next.note?.trim() || "" } : t) } } : {}),
+      };
+    });
     return expense;
   },
   deleteExpense: (id) => set_((s) => ({ expenses: s.expenses.filter((e) => e.id !== id) })),
   restoreExpense: (expense) => { if (validExpense(expense)) set_((s) => ({ expenses: s.expenses.some((e) => e.id === expense.id) || s.expenses.length >= MAX_EXPENSES ? s.expenses : [...s.expenses, expense] })); },
   bookExpense: (id) => {
     const expense = get_().expenses.find((e) => e.id === id);
-    if (!expense || expense.transactionId) return;
+    // Budget transactions are in budget.currency; a foreign amount has no rate to convert with.
+    if (!expense || expense.currency !== get_().budget.currency) return;
+    if (expense.transactionId) {
+      if (get_().budget.transactions.some((t) => t.id === expense.transactionId)) return;
+      set_((s) => ({ expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: undefined, updatedAt: now() } : e) }));
+    }
     const [tx] = get_().addTransactions([{ date: expense.date, amount: -expense.totalMinor / 100, description: expense.vendor?.trim() || expense.note?.trim() || "", expenseId: expense.id, createdAt: now() }]);
     if (!tx) return;
     set_((s) => ({ expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: tx.id, updatedAt: now() } : e) }));

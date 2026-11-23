@@ -1,4 +1,4 @@
-import { createStore, del, get, keys, set } from "idb-keyval";
+import { clear, createStore, del, get, keys, set } from "idb-keyval";
 
 /**
  * Attachments object-store: binary payloads (receipt photos, PDFs) kept out of
@@ -27,6 +27,10 @@ export async function attachmentKeys(): Promise<string[]> {
   return (await keys(store)) as string[];
 }
 
+export async function clearAttachments(): Promise<void> {
+  await clear(store);
+}
+
 export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_EDGE = 1600;
 
@@ -37,14 +41,16 @@ const toBlob = (canvas: OffscreenCanvas, quality: number): Promise<Blob | null> 
   canvas.convertToBlob({ type: "image/webp", quality });
 
 /**
- * Compress a receipt image to WebP under MAX_RECEIPT_BYTES; non-image files
- * (PDFs) pass through unchanged. Throws when the result still exceeds the cap.
+ * Compress a receipt image to WebP under MAX_RECEIPT_BYTES; PDFs pass through
+ * unchanged. Anything else (HTML etc.) is refused — only images and PDFs are
+ * safe to preview from this origin. Throws when the result exceeds the cap.
  */
 export async function compressReceipt(file: File): Promise<{ blob: Blob; mime: string; name: string }> {
   const name = file.name || `receipt-${Date.now()}`;
   if (!file.type.startsWith("image/")) {
+    if (file.type !== "application/pdf") throw new Error("unsupported receipt type");
     if (file.size > MAX_RECEIPT_BYTES) throw new Error("receipt too large");
-    return { blob: file, mime: file.type || "application/octet-stream", name };
+    return { blob: file, mime: file.type, name };
   }
   const image = await loadImage(file);
   const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(image.width, image.height));
