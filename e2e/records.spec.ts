@@ -22,6 +22,55 @@ test("records module: profile, packet and submission persist and legacy writes c
   await page.getByLabel("Business ID (IČO)").blur();
   await expect.poll(async () => ((await readPaperwork(page)) as { businessId?: string }[])?.[0]?.businessId).toBe("12345678");
 
+  // A first household row persists what is typed into it.
+  await page.getByRole("button", { name: "Add member" }).click();
+  await page.getByLabel("Name").fill("Elena");
+  await page.getByLabel("Name").blur();
+  await page.getByLabel("Relation").fill("Spouse");
+  await page.getByLabel("Relation").blur();
+  await expect.poll(async () => ((await readPaperwork(page)) as { household?: { name: string; relation: string }[] }[])?.[0]?.household?.[0]).toEqual({ name: "Elena", relation: "Spouse" });
+
+  // At the 50-member limit a rejected addition writes nothing. The profile loads from the
+  // workspace record, so the fixture is written there (side-domain keys only merge into a
+  // workspace that lacks the field).
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("keyval-store");
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction("keyval", "readwrite");
+      const store = tx.objectStore("keyval");
+      const read = store.get("personal-os:v1");
+      read.onsuccess = () => {
+        const workspace = read.result as { paperwork?: { kind: string; household?: unknown[] }[] };
+        const profile = workspace.paperwork?.find((i) => i.kind === "profile");
+        if (profile) profile.household = Array.from({ length: 50 }, (_, i) => ({ name: `M${i}`, relation: "x" }));
+        store.put(workspace, "personal-os:v1");
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => reject(tx.error);
+    };
+  }));
+  const readWorkspace = (page: Page) => page.evaluate(() => new Promise<{ stamp?: string; members?: number }>((resolve) => {
+    const request = indexedDB.open("keyval-store");
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction("keyval", "readonly");
+      const read = tx.objectStore("keyval").get("personal-os:v1");
+      read.onsuccess = () => {
+        const workspace = read.result as { stamp?: string; paperwork?: { kind: string; household?: unknown[] }[] };
+        resolve({ stamp: workspace?.stamp, members: workspace?.paperwork?.find((i) => i.kind === "profile")?.household?.length });
+      };
+      tx.oncomplete = () => db.close();
+    };
+  }));
+  await page.reload();
+  const before = await readWorkspace(page);
+  expect(before.members).toBe(50);
+  await page.getByRole("button", { name: "Add member" }).click();
+  // The save debounce is 250ms — wait past it so a wrongly persisted 51st member could not hide.
+  await page.waitForTimeout(1_500);
+  expect(await readWorkspace(page)).toEqual(before);
+
   // Packet from a template.
   await page.getByRole("radiogroup", { name: "Official records" }).getByText("Packets", { exact: true }).click();
   await page.getByRole("button", { name: "New packet" }).click();
@@ -74,5 +123,15 @@ test("records page reloads offline and fits a phone", async ({ page, context }) 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Official records", exact: true })).toBeVisible();
   await page.getByRole("radiogroup", { name: "Official records" }).getByText("Submissions", { exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  // An expanded packet's proof actions must wrap, not overflow the phone.
+  await page.getByRole("radiogroup", { name: "Official records" }).getByText("Packets", { exact: true }).click();
+  await page.getByRole("button", { name: "New packet" }).click();
+  await page.getByLabel("Packet name").fill("Hypotéka");
+  await page.getByRole("button", { name: "Create packet" }).click();
+  await page.getByRole("button", { name: "Open packet" }).click();
+  await expect(page.getByRole("button", { name: "Create in Documents" }).first()).toBeVisible();
+  await page.locator("[data-sonner-toast]").first().waitFor({ state: "detached", timeout: 10_000 }).catch(() => {});
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

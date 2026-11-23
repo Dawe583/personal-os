@@ -31,7 +31,8 @@ export function JobStatus({ job }: { job: Job }) {
 
 export function JobFrame({ children }: { children: ReactNode }) {
   const locale = useLocale();
-  return <I18nProvider locale={locale}><div className={`${APPLE_THEME} jobs-theme`}>{children}</div></I18nProvider>;
+  // Bare "en" formats dates month-first; en-GB keeps day-first segment order.
+  return <I18nProvider locale={locale === "cs" ? "cs-CZ" : "en-GB"}><div className={`${APPLE_THEME} jobs-theme`}>{children}</div></I18nProvider>;
 }
 
 export function useJobFormat() {

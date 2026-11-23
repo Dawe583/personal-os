@@ -1,5 +1,4 @@
 import { strToU8, zipSync } from "fflate";
-import { encryptBackup } from "./backup-crypto";
 import { incomeConfirmation, packetOverviewHtml, packetStatus, type PaperworkPacket, type PaperworkProfile } from "./paperwork";
 import type { Doc, Invoice, Locale } from "./types";
 
@@ -20,13 +19,9 @@ export function packetZip(packet: PaperworkPacket, docs: Doc[], invoices: Invoic
   return zipSync(files);
 }
 
-const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
-
-/** The file a packet export becomes: a raw `.zip`, or one `.json` in the same AES-GCM envelope as encrypted backups. */
-export async function packetExportFile(packet: PaperworkPacket, docs: Doc[], invoices: Invoice[], profile: PaperworkProfile, locale: Locale, today: string, password?: string): Promise<{ name: string; blob: Blob }> {
+/** The file a packet export becomes: a `.zip` the recipient can open anywhere. */
+export async function packetExportFile(packet: PaperworkPacket, docs: Doc[], invoices: Invoice[], profile: PaperworkProfile, locale: Locale, today: string): Promise<{ name: string; blob: Blob }> {
   const slug = packet.title.trim().toLowerCase().replace(/[^a-z0-9á-ž]+/giu, "-").replace(/^-+|-+$/g, "") || "packet";
   const zip = packetZip(packet, docs, invoices, profile, locale, today);
-  if (!password) return { name: `${slug}.zip`, blob: new Blob([zip.buffer as ArrayBuffer], { type: "application/zip" }) };
-  const envelope = await encryptBackup(JSON.stringify({ format: "personal-os-packet", file: `${slug}.zip`, data: toBase64(zip) }), password);
-  return { name: `${slug}.encrypted.json`, blob: new Blob([JSON.stringify(envelope)], { type: "application/json" }) };
+  return { name: `${slug}.zip`, blob: new Blob([zip.buffer as ArrayBuffer], { type: "application/zip" }) };
 }

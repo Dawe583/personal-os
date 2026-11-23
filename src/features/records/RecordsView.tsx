@@ -1,7 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useContext, useImperativeHandle, useMemo, useRef, useState, type FormEvent, type Ref } from "react";
 import { Modal } from "@heroui/react/modal";
+import { DateField } from "@heroui/react/date-field";
+import { Label } from "@heroui/react/label";
+import { I18nProvider } from "react-aria-components/I18nProvider";
+import { DateFieldStateContext, type DateValue } from "react-aria-components/DateField";
+import { FieldError } from "react-aria-components/FieldError";
+import { parseDate } from "@internationalized/date";
 import { toast } from "sonner";
 import { DownloadSimple, FileText, House, IdCard, ListChecks, Plus, Trash, UsersThree, Warning } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
@@ -23,6 +29,40 @@ import { packetTemplate, templateItems } from "@/lib/paperwork-templates";
 import type { DayKey, Doc } from "@/lib/types";
 
 const PURPOSES: PacketPurpose[] = ["mortgage", "rental", "grant", "tender", "custom"];
+
+/** Lets a form ask whether the field's visible draft is safe to submit (not partial, not an implausible year). */
+type DateDraft = { isValid: () => boolean };
+
+function LocalizedDateInput({ draftRef }: { draftRef?: Ref<DateDraft> }) {
+  const state = useContext(DateFieldStateContext);
+  // React Aria retains the last complete value while individual segments are
+  // placeholders, so a nullable onChange value alone cannot validate this draft.
+  useImperativeHandle(draftRef, () => ({
+    isValid: () => {
+      const segments = state?.segments.filter((s) => s.isEditable) ?? [];
+      const partial = segments.some((s) => s.isPlaceholder) && segments.some((s) => !s.isPlaceholder);
+      return !partial && !(state?.value && state.value.year < 1900);
+    },
+  }), [state]);
+  return <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>;
+}
+
+/** A locale-aware date field that commits a complete calendar date (clear all segments to unset). Holds its own draft so mid-edit values (e.g. a shortened year) render without persisting — shortened years never commit and are flagged as invalid. */
+function LocalizedDateField({ label, value, onChange, draftRef }: { label: string; value?: string; onChange: (v: string | undefined) => void; draftRef?: Ref<DateDraft> }) {
+  const t = useT();
+  const [draft, setDraft] = useState<DateValue | null>(() => value ? parseDate(value) : null);
+  const [saved, setSaved] = useState(value);
+  if (saved !== value) {
+    setSaved(value);
+    setDraft(value ? parseDate(value) : null);
+  }
+  const invalid = draft !== null && draft.year < 1900;
+  return <DateField value={draft} onChange={(v) => { setDraft(v); if (v === null || v.year >= 1900) onChange(v ? v.toString() : undefined); }} granularity="day" isInvalid={invalid}>
+    <Label>{label}</Label>
+    <DateField.Group><LocalizedDateInput draftRef={draftRef} /></DateField.Group>
+    {invalid && <div role="alert"><FieldError className="text-[11px] text-danger">{t("records.date.tooEarly")}</FieldError></div>}
+  </DateField>;
+}
 
 /** A field that commits its draft on blur and follows external saves. */
 function TextField({ label, value, onCommit, placeholder, type = "text", warn }: { label: string; value: string; onCommit: (v: string) => void; placeholder?: string; type?: string; warn?: boolean }) {
@@ -57,7 +97,7 @@ export function RecordsView() {
   const submissions = submissionsOf(paperwork);
   const due = dueSubmissions(submissions, today).filter((s) => (submissionDue(s, today) ?? 1) <= 0);
 
-  return <JobFrame><Page title={t("records.title")} subtitle={t("records.subtitle")}>
+  return <I18nProvider locale={locale === "cs" ? "cs-CZ" : "en-GB"}><JobFrame><Page title={t("records.title")} subtitle={t("records.subtitle")}>
     <div className="space-y-5 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AppleSegments label={t("records.title")} value={tab} onChange={setTab} options={[{ value: "profile", label: t("records.tab.profile") }, { value: "packets", label: t("records.tab.packets") }, { value: "submissions", label: t("records.tab.submissions") }]} />
@@ -67,20 +107,36 @@ export function RecordsView() {
       {tab === "packets" && <PacketsSection today={today} locale={locale} packets={packets} paperwork={paperwork} />}
       {tab === "submissions" && <SubmissionsSection today={today} locale={locale} submissions={submissions} packets={packets} overdue={due} />}
     </div>
-  </Page></JobFrame>;
+  </Page></JobFrame></I18nProvider>;
 }
 
 function ProfileSection({ locale }: { locale: "cs" | "en" }) {
   const t = useT();
-  const profile = profileOf(useStore((s) => s.paperwork));
+  const paperwork = useStore((s) => s.paperwork);
+  const profile = useMemo(() => profileOf(paperwork), [paperwork]);
+  // Members and addresses carry no id — keep stable row keys so edits don't remount fields and deletions don't leak drafts. Only an external change (e.g. a restore from another tab) rekeys rows.
+  const [lastSaved, setLastSaved] = useState<PaperworkProfile | null>(null);
   const save = (patch: Partial<PaperworkProfile>) => {
     const next = { ...profile, ...patch, updatedAt: new Date().toISOString() };
-    if (validPaperwork(next)) useStore.getState().savePaperwork(next);
+    if (!validPaperwork(next)) return false;
+    setLastSaved(next);
+    useStore.getState().savePaperwork(next);
+    return true;
   };
   const setAddress = (i: number, patch: Partial<PaperworkProfile["addresses"][number]>) =>
     save({ addresses: profile.addresses.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
   const setMember = (i: number, patch: Partial<PaperworkProfile["household"][number]>) =>
     save({ household: profile.household.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
+  const [rowKeys, setRowKeys] = useState(() => ({ addresses: profile.addresses.map(() => uid()), household: profile.household.map(() => uid()) }));
+  const [keyed, setKeyed] = useState(() => ({ addresses: profile.addresses, household: profile.household }));
+  if (keyed.addresses !== profile.addresses || keyed.household !== profile.household) {
+    setKeyed({ addresses: profile.addresses, household: profile.household });
+    if (profile !== lastSaved) setRowKeys({ addresses: profile.addresses.map(() => uid()), household: profile.household.map(() => uid()) });
+  }
+  const removeAddress = (i: number) => { if (save({ addresses: profile.addresses.filter((_, j) => j !== i) })) setRowKeys((k) => ({ ...k, addresses: k.addresses.filter((_, j) => j !== i) })); };
+  const addAddress = () => { if (save({ addresses: [...profile.addresses, { label: locale === "cs" ? "Domů" : "Home", street: "", city: "", zip: "" }] })) setRowKeys((k) => ({ ...k, addresses: [...k.addresses, uid()] })); };
+  const removeMember = (i: number) => { if (save({ household: profile.household.filter((_, j) => j !== i) })) setRowKeys((k) => ({ ...k, household: k.household.filter((_, j) => j !== i) })); };
+  const addMember = () => { if (save({ household: [...profile.household, { name: "", relation: "" }] })) setRowKeys((k) => ({ ...k, household: [...k.household, uid()] })); };
 
   const insurerOptions = CZECH_INSURERS.map(([code, name]) => `${code} ${name}`);
   // A restored profile can hold a value the list does not know — keep it selectable.
@@ -109,30 +165,30 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
 
     <Card><CardHeader title={t("records.profile.addresses")} icon={<House />} />
       <div className="space-y-4">
-        {profile.addresses.map((a, i) => <div key={i} className="rounded-xl border border-hairline p-3">
+        {profile.addresses.map((a, i) => <div key={rowKeys.addresses[i]} className="rounded-xl border border-hairline p-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField label={t("records.profile.addressLabel")} value={a.label} onCommit={(v) => setAddress(i, { label: v })} placeholder={locale === "cs" ? "Domů" : "Home"} />
             <TextField label={t("records.profile.street")} value={a.street} onCommit={(v) => setAddress(i, { street: v })} placeholder={locale === "cs" ? "Václavské náměstí 1" : "1 Main St"} />
             <TextField label={t("records.profile.city")} value={a.city} onCommit={(v) => setAddress(i, { city: v })} placeholder={locale === "cs" ? "Praha" : "Prague"} />
             <div className="flex items-end gap-2">
               <TextField label={t("records.profile.zip")} value={a.zip} onCommit={(v) => setAddress(i, { zip: v })} placeholder="110 00" />
-              <Button size="sm" variant="glass" aria-label={t("records.remove")} onPress={() => save({ addresses: profile.addresses.filter((_, j) => j !== i) })}><Trash className="size-4" /></Button>
+              <Button size="sm" variant="glass" aria-label={t("records.remove")} onPress={() => removeAddress(i)}><Trash className="size-4" /></Button>
             </div>
           </div>
         </div>)}
-        <Button size="sm" variant="glass" onPress={() => save({ addresses: [...profile.addresses, { label: locale === "cs" ? "Domů" : "Home", street: "", city: "", zip: "" }] })}><Plus className="size-4" />{t("records.profile.addAddress")}</Button>
+        <Button size="sm" variant="glass" onPress={addAddress}><Plus className="size-4" />{t("records.profile.addAddress")}</Button>
       </div>
     </Card>
 
     <Card><CardHeader title={t("records.profile.household")} icon={<UsersThree />} />
       <div className="space-y-4">
-        {profile.household.map((m, i) => <div key={i} className="grid gap-3 rounded-xl border border-hairline p-3 sm:grid-cols-4 sm:items-end">
+        {profile.household.map((m, i) => <div key={rowKeys.household[i]} className="grid gap-3 rounded-xl border border-hairline p-3 sm:grid-cols-4 sm:items-end">
           <TextField label={t("records.profile.memberName")} value={m.name} onCommit={(v) => setMember(i, { name: v })} />
           <TextField label={t("records.profile.memberRelation")} value={m.relation} onCommit={(v) => setMember(i, { relation: v })} />
-          <Field label={t("records.profile.memberBorn")}><Input type="date" value={m.born ?? ""} onChange={(e) => setMember(i, { born: e.target.value || undefined })} /></Field>
-          <Button size="sm" variant="glass" aria-label={t("records.remove")} onPress={() => save({ household: profile.household.filter((_, j) => j !== i) })}><Trash className="size-4" /></Button>
+          <LocalizedDateField label={t("records.profile.memberBorn")} value={m.born} onChange={(v) => setMember(i, { born: v })} />
+          <Button size="sm" variant="glass" aria-label={t("records.remove")} onPress={() => removeMember(i)}><Trash className="size-4" /></Button>
         </div>)}
-        <Button size="sm" variant="glass" onPress={() => save({ household: [...profile.household, { name: "", relation: "" }] })}><Plus className="size-4" />{t("records.profile.addMember")}</Button>
+        <Button size="sm" variant="glass" onPress={addMember}><Plus className="size-4" />{t("records.profile.addMember")}</Button>
       </div>
     </Card>
   </div>;
@@ -143,8 +199,11 @@ function NewPacketDialog({ close, today, locale, initialPurpose }: { close: () =
   const [purpose, setPurpose] = useState<PacketPurpose>(initialPurpose ?? "mortgage");
   const [title, setTitle] = useState(() => (initialPurpose ? t(`records.packet.purpose.${initialPurpose}`) : ""));
   const [targetDate, setTargetDate] = useState("");
+  const targetDateDraft = useRef<DateDraft>(null);
+  const [dateError, setDateError] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (targetDateDraft.current && !targetDateDraft.current.isValid()) { setDateError(true); return; }
     const packet = newPacket(purpose, title, templateItems(purpose, today, locale), targetDate || undefined);
     useStore.getState().savePaperwork(packet);
     toast.success(t("records.packet.create"));
@@ -156,7 +215,8 @@ function NewPacketDialog({ close, today, locale, initialPurpose }: { close: () =
     <Modal.Body className="space-y-4">
       <Field label={t("records.packet.purpose")}><Select value={purpose} onChange={(e) => { const next = e.target.value as PacketPurpose; setPurpose(next); if (!title.trim() || title === t(`records.packet.purpose.${purpose}`)) setTitle(t(`records.packet.purpose.${next}`)); }}>{PURPOSES.map((p) => <option key={p} value={p}>{t(`records.packet.purpose.${p}`)}</option>)}</Select></Field>
       <Field label={t("records.packet.title")}><Input value={title} placeholder={t("records.packet.titleHint")} onChange={(e) => setTitle(e.target.value)} required maxLength={200} /></Field>
-      <Field label={t("records.packet.targetDate")}><Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} /></Field>
+      <LocalizedDateField label={t("records.packet.targetDate")} value={targetDate} onChange={(v) => { setTargetDate(v ?? ""); setDateError(false); }} draftRef={targetDateDraft} />
+      {dateError && <p className="text-[11px] text-danger" role="alert">{t("records.packet.dateInvalid")}</p>}
       <p className="text-xs text-fg-muted">{t("records.packet.templateItems", { count: packetTemplate(purpose).items.length })}</p>
     </Modal.Body>
     <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="ghost" onPress={close}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!title.trim()}>{t("records.packet.create")}</Button></Modal.Footer>
@@ -165,7 +225,6 @@ function NewPacketDialog({ close, today, locale, initialPurpose }: { close: () =
 
 function ExportDialog({ packet, today, locale, close }: { packet: PaperworkPacket; today: DayKey; locale: "cs" | "en"; close: () => void }) {
   const t = useT();
-  const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const docs = useStore((s) => s.documents);
   const invoices = useStore((s) => s.invoices);
@@ -175,7 +234,7 @@ function ExportDialog({ packet, today, locale, close }: { packet: PaperworkPacke
     e.preventDefault();
     setPending(true);
     try {
-      const file = await packetExportFile(packet, docs, invoices, profileOf(paperwork), locale, today, password || undefined);
+      const file = await packetExportFile(packet, docs, invoices, profileOf(paperwork), locale, today);
       download(file.blob, file.name);
       close();
     } catch {
@@ -189,9 +248,8 @@ function ExportDialog({ packet, today, locale, close }: { packet: PaperworkPacke
     <Modal.Header><Modal.Icon><DownloadSimple /></Modal.Icon><Modal.Heading>{t("records.export.title")}</Modal.Heading></Modal.Header>
     <Modal.Body className="space-y-4">
       <p className="text-sm text-fg-muted">{t("records.export.contains", { proofs })}</p>
-      <Field label={t("records.export.password")}><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={password ? 8 : 0} /></Field>
     </Modal.Body>
-    <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="ghost" onPress={close}>{t("common.cancel")}</Button><Button type="submit" isDisabled={pending || (!!password && password.length < 8)}>{t("records.export.download")}</Button></Modal.Footer>
+    <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="ghost" onPress={close}>{t("common.cancel")}</Button><Button type="submit" isDisabled={pending}>{t("records.export.download")}</Button></Modal.Footer>
   </form></Modal.Dialog>;
 }
 
@@ -231,6 +289,12 @@ function PacketItemRow({ packet, status, docs, locale }: { packet: PaperworkPack
     win.print();
     patchItem({ doneAt: new Date().toISOString() });
   };
+  const addDoc = useStore((s) => s.addDoc);
+  const createDoc = () => {
+    const created = addDoc({ title: item.label, kind: "other" });
+    toast.success(t("docs.added", { title: created.title }));
+    patchItem({ source: { type: "document", docId: created.id }, doneAt: item.doneAt ?? new Date().toISOString() });
+  };
   const taxYear = item.source.type === "tax_return" ? item.source.year : undefined;
   const taxFiled = taxYear === undefined ? undefined : taxYears.find((y) => y.year === taxYear)?.filedOn.find((f) => f.filingId === "return");
   const toggleTax = () => {
@@ -249,11 +313,12 @@ function PacketItemRow({ packet, status, docs, locale }: { packet: PaperworkPack
       </p>
     </div>
     <ItemStatePill status={status} targetDate={packet.targetDate} />
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-2">
       {item.source.type === "document" && <Select aria-label={t("records.item.pickDoc")} value={item.source.docId ?? ""} onChange={(e) => patchItem({ source: { type: "document", docId: e.target.value || undefined }, doneAt: e.target.value ? (item.doneAt ?? new Date().toISOString()) : undefined })} className="w-40">
         <option value="">{t("records.item.pickDoc")}</option>
         {docs.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
       </Select>}
+      {item.source.type === "document" && !doc && <Button size="sm" variant="glass" onPress={createDoc}><Plus className="size-4" />{t("records.item.newDoc")}</Button>}
       {item.source.type === "income_confirmation" && <Button size="sm" variant="glass" onPress={printIncome}><FileText className="size-4" />{t("records.item.printIncome")}</Button>}
       {item.source.type === "tax_return" && <Button size="sm" variant={done ? "glass" : "primary"} isDisabled={!taxFiled && !done} onPress={toggleTax}>{done ? t("records.item.undone") : t("records.item.done")}</Button>}
       {(item.source.type === "manual" || item.source.type === "document") && <Button size="sm" variant={done ? "glass" : "primary"} onPress={markDone}>{done ? t("records.item.undone") : t("records.item.done")}</Button>}
@@ -274,7 +339,7 @@ function PacketCard({ packet, today, locale }: { packet: PaperworkPacket; today:
   return <Card>
     <CardHeader title={packet.title} icon={<ListChecks />} action={<span className="tabular text-xs text-fg-subtle">{t("records.packet.progress", { done: doneCount, total: packet.items.length })}</span>} />
     <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-      <span>{t(`records.packet.purpose.${packet.purpose}`)}</span>
+      {t(`records.packet.purpose.${packet.purpose}`) !== packet.title && <span>{t(`records.packet.purpose.${packet.purpose}`)}</span>}
       {packet.targetDate && <span>· {t("records.packet.targetDate")}: {formatShortDay(locale, packet.targetDate)}</span>}
       {status.complete && <span className="rounded-full px-2 py-0.5 font-medium" style={{ color: "var(--success)", background: "color-mix(in oklab, var(--success) 14%, transparent)" }}>{t("records.packet.complete")}</span>}
       {status.expiring.length > 0 && <span className="inline-flex items-center gap-1 text-danger"><Warning className="size-3.5" />{status.expiring.length}</span>}
@@ -296,7 +361,7 @@ function PacketCard({ packet, today, locale }: { packet: PaperworkPacket; today:
         <Button size="sm" variant="glass" className="text-danger" onPress={deletePacket}><Trash className="size-4" />{t("records.packet.delete")}</Button>
       </div>
     </>}
-    {!open && <Button size="sm" variant="glass" onPress={() => setOpen(true)}>{t("records.tab.packets")}</Button>}
+    {!open && <Button size="sm" variant="glass" onPress={() => setOpen(true)}>{t("records.packet.open")}</Button>}
     <Modal isOpen={exporting} onOpenChange={setExporting}><Modal.Backdrop className={APPLE_THEME}><Modal.Container><ExportDialog packet={packet} today={today} locale={locale} close={() => setExporting(false)} /></Modal.Container></Modal.Backdrop></Modal>
   </Card>;
 }
@@ -386,8 +451,8 @@ function SubmissionCard({ submission, today, locale, packets }: { submission: Pa
     </div>
     {open && <div className="mt-4 space-y-4 border-t border-hairline pt-4" data-testid={`records-submission-${submission.id}`}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("records.submission.filedOn")}><Input type="date" value={submission.filedOn ?? ""} onChange={(e) => patch({ filedOn: e.target.value || undefined })} /></Field>
-        <Field label={t("records.submission.responseDue")}><Input type="date" value={submission.responseDue ?? ""} onChange={(e) => patch({ responseDue: e.target.value || undefined })} /></Field>
+        <LocalizedDateField label={t("records.submission.filedOn")} value={submission.filedOn} onChange={(v) => patch({ filedOn: v })} />
+        <LocalizedDateField label={t("records.submission.responseDue")} value={submission.responseDue} onChange={(v) => patch({ responseDue: v })} />
         <TextField label={t("records.submission.reference")} value={submission.reference ?? ""} onCommit={(v) => patch({ reference: v.trim() || undefined })} />
         <Field label={t("records.submission.contact")}><Select value={submission.contactId ?? ""} onChange={(e) => patch({ contactId: e.target.value || undefined })}><option value="">—</option>{people.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         <Field label={t("records.submission.packet")}><Select value={submission.packetId ?? ""} onChange={(e) => patch({ packetId: e.target.value || undefined })}><option value="">—</option>{packets.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</Select></Field>
