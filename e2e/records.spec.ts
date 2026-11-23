@@ -30,19 +30,21 @@ test("records module: profile, packet and submission persist and legacy writes c
   await page.getByLabel("Relation").blur();
   await expect.poll(async () => ((await readPaperwork(page)) as { household?: { name: string; relation: string }[] }[])?.[0]?.household?.[0]).toEqual({ name: "Elena", relation: "Spouse" });
 
-  // At the 50-member limit a rejected addition writes nothing.
+  // At the 50-member limit a rejected addition writes nothing. The profile loads from the
+  // workspace record, so the fixture is written there (side-domain keys only merge into a
+  // workspace that lacks the field).
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open("keyval-store");
     request.onsuccess = () => {
       const db = request.result;
       const tx = db.transaction("keyval", "readwrite");
       const store = tx.objectStore("keyval");
-      const read = store.get("personal-os:paperwork:v1");
+      const read = store.get("personal-os:v1");
       read.onsuccess = () => {
-        const items = read.result as { kind: string; household?: unknown[] }[];
-        const profile = items.find((i) => i.kind === "profile");
+        const workspace = read.result as { paperwork?: { kind: string; household?: unknown[] }[] };
+        const profile = workspace.paperwork?.find((i) => i.kind === "profile");
         if (profile) profile.household = Array.from({ length: 50 }, (_, i) => ({ name: `M${i}`, relation: "x" }));
-        store.put(items, "personal-os:paperwork:v1");
+        store.put(workspace, "personal-os:v1");
       };
       tx.oncomplete = () => { db.close(); resolve(); };
       tx.onabort = () => reject(tx.error);
@@ -52,7 +54,16 @@ test("records module: profile, packet and submission persist and legacy writes c
   await page.getByRole("button", { name: "Add member" }).click();
   // The save debounce is 250ms — wait past it so a wrongly persisted 51st member could not hide.
   await page.waitForTimeout(1_500);
-  expect(((await readPaperwork(page)) as { household?: unknown[] }[])?.[0]?.household?.length).toBe(50);
+  expect(await page.evaluate(() => new Promise<number>((resolve) => {
+    const request = indexedDB.open("keyval-store");
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction("keyval", "readonly");
+      const read = tx.objectStore("keyval").get("personal-os:v1");
+      read.onsuccess = () => resolve((read.result as { paperwork?: { kind: string; household?: unknown[] }[] })?.paperwork?.find((i) => i.kind === "profile")?.household?.length ?? -1);
+      tx.oncomplete = () => db.close();
+    };
+  }))).toBe(50);
 
   // Packet from a template.
   await page.getByRole("radiogroup", { name: "Official records" }).getByText("Packets", { exact: true }).click();
