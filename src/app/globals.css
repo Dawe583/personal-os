@@ -119,7 +119,7 @@
    the blur always has light and shade to bend; text stays on surfaces opaque
    enough to read. */
 [data-look="glass"] {
-  --bg: #e6e7ea;
+  --bg: #e7e7e7;
   --bg-elevated: rgb(253 253 255 / 0.82);
   --glass: rgb(255 255 255 / 0.4);
   --glass-soft: rgb(255 255 255 / 0.42);
@@ -140,6 +140,7 @@
   --blur-card: 18px;
   --blur-chrome: 30px;
   --glass-filter: blur(var(--blur-card)) saturate(190%) brightness(1.04);
+  --chrome-filter: blur(var(--blur-chrome)) saturate(190%) brightness(1.04);
   --radius-card: 24px;
   --page-light:
     radial-gradient(60% 55% at 12% -5%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 70%),
@@ -149,7 +150,7 @@
   --page-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 [data-theme="dark"][data-look="glass"] {
-  --bg: #0c0d10;
+  --bg: #0d0d0d;
   --bg-elevated: rgb(30 31 36 / 0.86);
   --glass: rgb(255 255 255 / 0.055);
   --glass-soft: rgb(255 255 255 / 0.06);
@@ -168,6 +169,7 @@
   --shadow-float: 0 2px 8px rgb(0 0 0 / 0.3), 0 30px 70px -14px rgb(0 0 0 / 0.75);
   --shadow-pill: 0 1px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.14);
   --glass-filter: blur(var(--blur-card)) saturate(160%) brightness(1.08);
+  --chrome-filter: blur(var(--blur-chrome)) saturate(160%) brightness(1.08);
   --page-light:
     radial-gradient(55% 50% at 12% -5%, rgb(86 86 86 / 0.5), rgb(86 86 86 / 0) 70%),
     radial-gradient(45% 50% at 92% 22%, rgb(54 54 54 / 0.55), rgb(54 54 54 / 0) 70%),
@@ -197,6 +199,8 @@
 [data-look="glass"] .glass-strong {
   background: var(--glass-sheen), var(--glass-strong);
   box-shadow: inset 1px 1px 0 var(--specular), inset -1px -1px 0 var(--specular-low), var(--shadow-float);
+  -webkit-backdrop-filter: var(--chrome-filter);
+  backdrop-filter: var(--chrome-filter);
 }
 /* The sidebar turns from an ink rail into a clear glass pane in the page's own palette. */
 [data-look="glass"] .workspace-sidebar {
@@ -220,8 +224,8 @@
   background: var(--glass-sheen), var(--glass-strong);
   border-color: var(--glass-border);
   box-shadow: inset -1px 0 0 var(--specular), var(--shadow-glass);
-  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(180%);
-  backdrop-filter: blur(var(--blur-chrome)) saturate(180%);
+  -webkit-backdrop-filter: var(--chrome-filter);
+  backdrop-filter: var(--chrome-filter);
 }
 [data-look="glass"] .workspace-frame::before { display: none; }
 /* The daily hero is the thickest pane of clear glass: neutral (light glass in
@@ -644,7 +648,8 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  [data-look="glass"] .daily-overview { background: var(--bg-elevated); }
+  [data-look="glass"] .daily-overview,
+  [data-theme="dark"][data-look="glass"] .daily-overview { background: var(--bg-elevated); }
 }
 
 @keyframes pop-in {
