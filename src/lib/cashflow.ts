@@ -1,6 +1,7 @@
 import { addDays, addMonthsClamped, dayKey, diffDays } from "./dates";
 import { jobBudget, realJobDay } from "./jobs";
 import { offerStage, offerTotals } from "./offers";
+import { contractCashEvents } from "./contracts";
 import { chargeAt, nextCharge, monthlyCost, isBooked } from "@/features/subscriptions/subscriptions";
 import type { AppData, CashflowPlan, Invoice, Offer, Subscription, Transaction } from "./types";
 
@@ -45,11 +46,11 @@ export function offerAcceptance(offer: Offer, offers: Offer[], today: string) {
   return { probability, samples: sample.length, clientSamples: own.length };
 }
 
-export interface CashEvent { date: string; amountMinor: number; source: "invoice" | "job" | "offer" | "budget" | "subscription" | "tax" | "asset"; id: string }
+export interface CashEvent { date: string; amountMinor: number; source: "invoice" | "job" | "offer" | "budget" | "subscription" | "tax" | "asset" | "contract"; id: string }
 export interface CashMonth { month: string; invoices: number; pipeline: number; expenses: number; net: number; balance: number }
 
 /** All amounts are integer hundredths. No FX, inferred income, or network requests. */
-export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offers" | "budget">, plan: CashflowPlan, scenario = false, extraEvents: CashEvent[] = []) {
+export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offers" | "budget" | "contracts">, plan: CashflowPlan, scenario = false, extraEvents: CashEvent[] = []) {
   const { asOf: today, currency } = plan;
   const start = monthStart(today);
   const end = addDays(addMonthsClamped(start, plan.months), -1);
@@ -118,6 +119,7 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
       push(date, -minor(sub.amount), "subscription", sub.id);
     }
   }
+  for (const e of contractCashEvents(data.contracts, currency, today, end)) push(e.date, e.amountMinor, "contract", e.id);
   // Net same-day events before checking thresholds; order must not invent a breach.
   const daily = new Map<string, number>();
   for (const e of events) daily.set(e.date, (daily.get(e.date) ?? 0) + e.amountMinor);

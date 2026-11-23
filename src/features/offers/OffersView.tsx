@@ -230,6 +230,12 @@ function OfferTab({ offer }: { offer: Offer }) {
     const a = Object.assign(document.createElement("a"), { href: url, download: `quote-${offer.id}.txt` });
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 0);
   };
+  const contracts = useStore((s) => s.contracts);
+  const linkedContract = contracts.find((c) => c.offerIds.includes(offer.id));
+  const draftContract = () => {
+    const c = useStore.getState().draftContractFromOffer(offer.id);
+    if (c) { toast.success(t("ofv.contract.done")); go("/contracts"); }
+  };
   const convert = () => {
     const job = useStore.getState().convertOffer(offer.id);
     if (job) { toast.success(t("offers.convertedToast")); go(`/jobs?job=${encodeURIComponent(job.id)}`); }
@@ -244,6 +250,7 @@ function OfferTab({ offer }: { offer: Offer }) {
       {(offer.status === "approved" || offer.status === "declined") && <Card data-testid="offer-outcome"><CardHeader title={t(`offers.stage.${offer.status}`)} /><p className="whitespace-pre-wrap break-words text-sm">{offer.decisionNote}</p><p className="mt-2 text-xs text-fg-subtle">{formatShortDay(locale, dayKey(new Date(offer.decidedAt!)))}</p>
         {offer.status === "approved" && (offer.jobId ? <div className="mt-4">{jobExists ? <Link href={`/jobs?job=${encodeURIComponent(offer.jobId)}`} className="text-sm text-accent-text underline">{t("offers.openJob")}</Link> : <p className="text-xs text-fg-muted">{t("offers.jobRemoved")}</p>}</div>
           : <div className="mt-4"><p className="mb-3 text-xs text-fg-muted">{t("offers.convertHint")}</p><Button isDisabled={!offerToJob(offer, dayKey())} onPress={convert}>{t("offers.convert")}</Button></div>)}
+        {offer.status === "approved" && <div className="mt-3">{linkedContract ? <Link href="/contracts" className="text-sm text-accent-text underline">{t("ofv.contract.open")}</Link> : <Button variant="tertiary" onPress={draftContract}>{t("ofv.contract.create")}</Button>}</div>}
       </Card>}
     </div>
   </div>;
