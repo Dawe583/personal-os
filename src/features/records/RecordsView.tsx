@@ -5,7 +5,7 @@ import { Modal } from "@heroui/react/modal";
 import { DateField } from "@heroui/react/date-field";
 import { Label } from "@heroui/react/label";
 import { I18nProvider } from "react-aria-components/I18nProvider";
-import { DateFieldStateContext } from "react-aria-components/DateField";
+import { DateFieldStateContext, type DateValue } from "react-aria-components/DateField";
 import { parseDate } from "@internationalized/date";
 import { toast } from "sonner";
 import { DownloadSimple, FileText, House, IdCard, ListChecks, Plus, Trash, UsersThree, Warning } from "@/components/icons";
@@ -46,9 +46,15 @@ function LocalizedDateInput({ draftRef }: { draftRef?: Ref<DateDraft> }) {
   return <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>;
 }
 
-/** A locale-aware date field that commits a complete calendar date (clear all segments to unset). Implausible years are rejected by the draft check, not mid-edit — a controlled onChange that swallows a value wipes the other segments. */
+/** A locale-aware date field that commits a complete calendar date (clear all segments to unset). Holds its own draft so mid-edit values (e.g. a shortened year) render without persisting — shortened years never commit. */
 function LocalizedDateField({ label, value, onChange, draftRef }: { label: string; value?: string; onChange: (v: string | undefined) => void; draftRef?: Ref<DateDraft> }) {
-  return <DateField value={value ? parseDate(value) : null} onChange={(v) => onChange(v ? v.toString() : undefined)} granularity="day">
+  const [draft, setDraft] = useState<DateValue | null>(() => value ? parseDate(value) : null);
+  const [saved, setSaved] = useState(value);
+  if (saved !== value) {
+    setSaved(value);
+    setDraft(value ? parseDate(value) : null);
+  }
+  return <DateField value={draft} onChange={(v) => { setDraft(v); if (v === null || v.year >= 1900) onChange(v ? v.toString() : undefined); }} granularity="day">
     <Label>{label}</Label>
     <DateField.Group><LocalizedDateInput draftRef={draftRef} /></DateField.Group>
   </DateField>;
