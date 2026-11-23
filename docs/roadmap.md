@@ -34,7 +34,7 @@ The portal is on main and does not depend on Web Push or workspace sync. `/porta
 
 ## Planned studio modules
 
-Architecture plans for six studio modules inspired by YC's Winter 2027 Requests for Startups (cashflow, taxes, official records, studio voice, own AI and assets) are in [plans](plans/README.md). Cashflow is in review; the others are not built yet.
+Architecture plans for six studio modules inspired by YC's Winter 2027 Requests for Startups (cashflow, taxes, official records, studio voice, own AI and assets) are in [plans](plans/README.md). Cashflow is in review; the others are not built yet. The [next round](plans/next-round.md) plans six more: time tracking, expenses, contracts, vehicle logbook, booking, and watch/band health import.
 
 ## Later
 
