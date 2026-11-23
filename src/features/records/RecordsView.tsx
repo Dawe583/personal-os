@@ -154,7 +154,7 @@ function NewPacketDialog({ close, today, locale, initialPurpose }: { close: () =
     <Modal.CloseTrigger aria-label={t("common.close")} />
     <Modal.Header><Modal.Icon><ListChecks /></Modal.Icon><Modal.Heading>{t("records.packet.new")}</Modal.Heading></Modal.Header>
     <Modal.Body className="space-y-4">
-      <Field label={t("records.packet.purpose")}><Select value={purpose} onChange={(e) => setPurpose(e.target.value as PacketPurpose)}>{PURPOSES.map((p) => <option key={p} value={p}>{t(`records.packet.purpose.${p}`)}</option>)}</Select></Field>
+      <Field label={t("records.packet.purpose")}><Select value={purpose} onChange={(e) => { const next = e.target.value as PacketPurpose; setPurpose(next); if (!title.trim() || title === t(`records.packet.purpose.${purpose}`)) setTitle(t(`records.packet.purpose.${next}`)); }}>{PURPOSES.map((p) => <option key={p} value={p}>{t(`records.packet.purpose.${p}`)}</option>)}</Select></Field>
       <Field label={t("records.packet.title")}><Input value={title} placeholder={t("records.packet.titleHint")} onChange={(e) => setTitle(e.target.value)} required maxLength={200} /></Field>
       <Field label={t("records.packet.targetDate")}><Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} /></Field>
       <p className="text-xs text-fg-muted">{t("records.packet.templateItems", { count: packetTemplate(purpose).items.length })}</p>

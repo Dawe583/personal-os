@@ -133,6 +133,8 @@ describe("Czech identifier validators", () => {
     expect(dicOk("CZ123")).toBe(false);
     expect(dicOk("CZ0013991234")).toBe(false); // birth number: month 13 impossible
     expect(dicOk("CZ805101123")).toBe(true);   // women's month +50
+    expect(dicOk("CZ8021011234")).toBe(true);  // post-2004 scheme +20
+    expect(dicOk("CZ8071011234")).toBe(true);  // post-2004 scheme +70
   });
 
   it("validates Czech bank accounts with mod-11", () => {
