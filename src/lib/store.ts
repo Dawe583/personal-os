@@ -807,7 +807,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     return trip;
   },
   deleteTrip: (id) => set_((s) => ({ trips: s.trips.filter((t) => t.id !== id) })),
-  restoreTrip: (trip) => { if (validTrip(trip)) set_((s) => ({ trips: s.trips.some((t) => t.id === trip.id) || s.trips.length >= MAX_TRIPS ? s.trips : [...s.trips, trip] })); },
+  restoreTrip: (trip) => { if (validTrip(trip) && get_().vehicles.some((v) => v.id === trip.vehicleId)) set_((s) => ({ trips: s.trips.some((t) => t.id === trip.id) || s.trips.length >= MAX_TRIPS ? s.trips : [...s.trips, trip] })); },
   draftContractFromOffer: (offerId) => {
     const offer = get_().offers.find((o) => o.id === offerId);
     if (!offer) return;

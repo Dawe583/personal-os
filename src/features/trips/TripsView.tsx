@@ -64,7 +64,7 @@ function VehicleDialog({ vehicle, hasTrips, onClose }: { vehicle?: Vehicle; hasT
   );
 }
 
-function TripDialog({ trip, onClose }: { trip?: Trip; onClose: () => void }) {
+function TripDialog({ trip, onClose, onSaved }: { trip?: Trip; onClose: () => void; onSaved?: (trip: Trip) => void }) {
   const t = useT();
   const locale = useLocale();
   const today = useToday();
@@ -105,6 +105,7 @@ function TripDialog({ trip, onClose }: { trip?: Trip; onClose: () => void }) {
     });
     if (!next) return;
     toast.success(t("trip.saved"));
+    onSaved?.(next);
     onClose();
   };
 
@@ -233,11 +234,11 @@ export function TripsView() {
             </div>
           ))}
           {mileage === undefined && stats.length > 0 && <p className="mt-2 text-xs text-fg-muted">{t("trip.noRules", { year })}</p>}
-          {totalDeduct !== undefined && stats.length > 0 && (
+          {stats.length > 0 && (
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Metric label={t("trip.totalKm")} value={`${formatNumber(locale, stats.reduce((a, s) => a + s.totalKm, 0))} km`} />
               <Metric label={t("trip.businessKm")} value={`${formatNumber(locale, stats.reduce((a, s) => a + s.businessKm, 0))} km`} />
-              <Metric label={t("trip.deduction")} value={fmt.money(totalDeduct, "CZK")} />
+              {totalDeduct !== undefined && <Metric label={t("trip.deduction")} value={fmt.money(totalDeduct, "CZK")} />}
             </div>
           )}
         </Card>
@@ -279,7 +280,7 @@ export function TripsView() {
         </Card>
       </Stagger>
       <Modal isOpen={tripDialog !== null} onOpenChange={(open) => { if (!open) setTripDialog(null); }}>
-        <Modal.Backdrop className={APPLE_THEME}><Modal.Container>{tripDialog && <TripDialog trip={tripDialog === "new" ? undefined : tripDialog} onClose={() => setTripDialog(null)} />}</Modal.Container></Modal.Backdrop>
+        <Modal.Backdrop className={APPLE_THEME}><Modal.Container>{tripDialog && <TripDialog trip={tripDialog === "new" ? undefined : tripDialog} onClose={() => setTripDialog(null)} onSaved={(tr) => setMonth(tr.date.slice(0, 7))} />}</Modal.Container></Modal.Backdrop>
       </Modal>
       <Modal isOpen={vehicleDialog !== null} onOpenChange={(open) => { if (!open) setVehicleDialog(null); }}>
         <Modal.Backdrop className={APPLE_THEME}><Modal.Container>{vehicleDialog && <VehicleDialog vehicle={vehicleDialog === "new" ? undefined : vehicleDialog} hasTrips={vehicleDialog !== "new" && trips.some((tr) => tr.vehicleId === vehicleDialog?.id)} onClose={() => setVehicleDialog(null)} />}</Modal.Container></Modal.Backdrop>
