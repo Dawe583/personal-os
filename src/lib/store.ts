@@ -587,7 +587,7 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   updateInvoice: (id, patch) => set_((s) => ({ invoices: s.invoices.map((i) => (i.id === id ? { ...cleanInvoice({ ...i, ...patch, number: patch.number?.trim() || i.number, client: patch.client?.trim() || i.client }), updatedAt: new Date().toISOString() } as Invoice : i)) })),
   setInvoicePaid: (id, on) => set_((s) => ({ invoices: s.invoices.map((i) => (i.id === id ? { ...cleanInvoice({ ...i, paidOn: on }), updatedAt: new Date().toISOString() } as Invoice : i)) })),
-  deleteInvoice: (id) => set_((s) => ({ invoices: s.invoices.filter((i) => i.id !== id) })),
+  deleteInvoice: (id) => set_((s) => ({ invoices: s.invoices.filter((i) => i.id !== id), timesheets: s.timesheets.map((t) => t.invoiceId === id ? { ...t, status: "sent", invoiceId: undefined, updatedAt: now() } : t) })),
   restoreInvoice: (invoice) => set_((s) => ({ invoices: [...s.invoices.filter((i) => i.id !== invoice.id), invoice] })),
 
   addJob: (input) => {
@@ -665,6 +665,8 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (!timer) return;
     const minutes = Math.max(1, Math.round((Date.now() - Date.parse(timer.startedAt)) / 60_000));
     const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, today, timer.jobId ? get_().jobs.find((j) => j.id === timer.jobId) : undefined));
+    // Keep the timer running when the entry is rejected, so the tracked time is not lost.
+    if (!entry) return;
     set_((s) => ({ settings: { ...s.settings, runningTimer: undefined } }));
     return entry;
   },
