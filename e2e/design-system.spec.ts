@@ -162,7 +162,7 @@ for (const width of [320, 390]) {
   });
 }
 
-test("Glass look turns the sidebar, page rows and canvas into visible frosted glass", async ({ page }) => {
+test("Glass look turns the sidebar, rows, hero and neutral canvas into clear Liquid Glass", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
@@ -178,10 +178,23 @@ test("Glass look turns the sidebar, page rows and canvas into visible frosted gl
   expect(glass.blur).toContain("blur");
   const body = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
   expect(body).toContain("url(");
-  expect(body).not.toContain("gradient");
+  const tints = [...body.matchAll(/rgba?\((\d+), (\d+), (\d+)/g)].map((m) => m.slice(1, 4).map(Number));
+  expect(tints.length).toBeGreaterThan(0);
+  for (const [r, g, b] of tints) expect(Math.max(r, g, b) - Math.min(r, g, b)).toBe(0);
+  const hero = page.locator(".daily-overview");
+  await expect(hero).toBeVisible();
+  const heroStyle = await hero.evaluate((el) => ({ bg: getComputedStyle(el).backgroundImage, blur: getComputedStyle(el).backdropFilter, color: getComputedStyle(el).color }));
+  expect(heroStyle.blur).toContain("blur");
+  expect(heroStyle.bg).not.toMatch(/oklch/);
+  expect(heroStyle.color).not.toBe("rgb(247, 248, 252)");
   const row = page.locator("main a.bg-bg-elevated").first();
   await expect(row).toBeVisible();
   expect(await row.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-look", "glass");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+  await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+  const solid = await hero.evaluate((el) => ({ bg: getComputedStyle(el).backgroundImage, blur: getComputedStyle(el).backdropFilter, fill: getComputedStyle(el).backgroundColor }));
+  expect(solid).toEqual({ bg: "none", blur: "none", fill: "rgb(27, 29, 36)" });
 });
