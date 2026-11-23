@@ -24,8 +24,8 @@ function SegmentGroup({ draftRef, onAbandonPartial }: { draftRef?: Ref<DateDraft
     },
   }), [state]);
   return (
-    // Leaving the field mid-edit abandons the partial draft instead of silently
-    // keeping the last complete value for the next submit.
+    // Leaving the field mid-edit reverts to the saved value instead of keeping
+    // a partial draft that would hide what is actually stored.
     <DateField.Group onBlur={(e: React.FocusEvent<HTMLElement>) => {
       if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
       const segs = state?.segments.filter((s) => s.isEditable) ?? [];
@@ -89,7 +89,7 @@ export function DateInput({ value, onChange, min, max, required, disabled, class
       maxValue={safeParse(max) ?? undefined}
       className={className}
     >
-      <SegmentGroup draftRef={draftRef} onAbandonPartial={() => { setDraft(null); onChange(""); }} />
+      <SegmentGroup draftRef={draftRef} onAbandonPartial={() => setDraft(safeParse(value))} />
     </DateField>
   </I18nProvider>;
 }
