@@ -215,7 +215,7 @@ interface Actions {
   deleteAsset: (id: ID) => void;
   restoreAsset: (asset: Asset) => void;
   /** Books one purchase or instalment as a budget transaction; returns undefined when already booked. */
-  bookAssetCharge: (id: ID, date: string) => import("./types").Transaction | undefined;
+  bookAssetCharge: (id: ID, chargeId: string) => import("./types").Transaction | undefined;
 
   addLaunch: (input: { title: string; client: string; jobId?: string }) => LaunchRun | undefined;
   assessLaunch: (id: ID, checkId: ID, input: LaunchAssessment) => void;
@@ -627,14 +627,12 @@ export const useStore = create<Store>()((set_, get_) => ({
   saveAsset: (asset) => { if (validAsset(asset)) set_((s) => (s.assets.some((a) => a.id === asset.id) || s.assets.length < 500 ? { assets: [...s.assets.filter((a) => a.id !== asset.id), asset] } : {})); },
   deleteAsset: (id) => set_((s) => ({ assets: s.assets.filter((a) => a.id !== id) })),
   restoreAsset: (asset) => { if (validAsset(asset)) set_((s) => ({ assets: s.assets.some((a) => a.id === asset.id) || s.assets.length >= 500 ? s.assets : [...s.assets, asset] })); },
-  bookAssetCharge: (id, date) => {
+  bookAssetCharge: (id, chargeId) => {
     const state = get_();
     const asset = state.assets.find((a) => a.id === id);
-    if (!asset || asset.currency !== state.budget.currency || isAssetChargeBooked(asset, date, state.budget.transactions)) return;
-    // Every charge due on `date` books in one transaction, so the date marker cannot strand one.
-    const amountMinor = assetCharges(asset).filter((c) => c.date === date).reduce((sum, c) => sum + c.amountMinor, 0);
-    if (!amountMinor) return;
-    const transaction = { id: uid(), ...assetTransaction(asset, { date, amountMinor }, new Date().toISOString()) };
+    const charge = asset && assetCharges(asset).find((c) => c.id === chargeId);
+    if (!asset || !charge || asset.currency !== state.budget.currency || isAssetChargeBooked(asset, chargeId, state.budget.transactions)) return;
+    const transaction = { id: uid(), ...assetTransaction(asset, charge, new Date().toISOString()) };
     set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions, transaction] } }));
     return transaction;
   },

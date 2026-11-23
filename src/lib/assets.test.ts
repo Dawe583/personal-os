@@ -87,7 +87,8 @@ describe("expiries and booking", () => {
     expect(assetExpiries([{ ...asset, disposedOn: "2026-03-01" }], "2026-03-10")).toHaveLength(0);
   });
   it("matches a booked charge by asset and date", () => {
-    expect(isAssetChargeBooked(base, "2026-01-10", [{ assetId: "a1", date: "2026-01-10" }])).toBe(true);
-    expect(isAssetChargeBooked(base, "2026-01-10", [{ assetId: "a2", date: "2026-01-10" }])).toBe(false);
+    expect(isAssetChargeBooked(base, "2026-01-10:purchase", [{ assetId: "a1", chargeId: "2026-01-10:purchase" }])).toBe(true);
+    expect(isAssetChargeBooked(base, "2026-01-10:purchase", [{ assetId: "a2", chargeId: "2026-01-10:purchase" }])).toBe(false);
+    expect(isAssetChargeBooked(base, "2026-01-10:purchase", [{ assetId: "a1", chargeId: "2026-01-10:residual" }])).toBe(false);
   });
 });

@@ -1670,6 +1670,7 @@ export const cs: Record<MessageKey, string> = {
   "assets.depreciationYear": "Odpis",
   "assets.belowThreshold": "Pod limitem pro hmotný majetek — zaúčtuje se přímo jako výdaj.",
   "assets.noRules": "Pro rok {year} nemám pravidla odpisů — harmonogram neukazuju.",
+  "assets.depreciationCzk": "Daňové odpisy počítám jen u majetku v Kč.",
   "assets.recovered": "Vyděláno zpět",
   "assets.returnPercent": "Návratnost",
   "assets.payback": "Návratnost kolem",

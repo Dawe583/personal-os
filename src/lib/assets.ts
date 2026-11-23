@@ -75,16 +75,16 @@ export function assetTotalCost(asset: Asset): number {
   return asset.priceMinor + asset.financing.instalmentMinor * asset.financing.count + (asset.financing.residualMinor ?? 0);
 }
 
-export interface AssetCharge { date: DayKey; amountMinor: number; kind: "purchase" | "instalment" | "residual"; index?: number }
+export interface AssetCharge { id: string; date: DayKey; amountMinor: number; kind: "purchase" | "instalment" | "residual"; index?: number }
 
 /** Every dated charge: the purchase itself, each instalment and the residual with the last one. */
 export function assetCharges(asset: Asset): AssetCharge[] {
-  const rows: AssetCharge[] = [{ date: asset.purchasedOn, amountMinor: asset.priceMinor, kind: "purchase" }];
+  const rows: AssetCharge[] = [{ id: `${asset.purchasedOn}:purchase`, date: asset.purchasedOn, amountMinor: asset.priceMinor, kind: "purchase" }];
   const f = asset.financing;
   if (f) {
     const step = f.every === "monthly" ? 1 : 3;
-    for (let i = 0; i < f.count; i++) rows.push({ date: addMonthsClamped(f.firstOn, i * step), amountMinor: f.instalmentMinor, kind: "instalment", index: i });
-    if (f.residualMinor) rows.push({ date: addMonthsClamped(f.firstOn, (f.count - 1) * step), amountMinor: f.residualMinor, kind: "residual" });
+    for (let i = 0; i < f.count; i++) { const date = addMonthsClamped(f.firstOn, i * step); rows.push({ id: `${date}:instalment:${i}`, date, amountMinor: f.instalmentMinor, kind: "instalment", index: i }); }
+    if (f.residualMinor) { const date = addMonthsClamped(f.firstOn, (f.count - 1) * step); rows.push({ id: `${date}:residual`, date, amountMinor: f.residualMinor, kind: "residual" }); }
   }
   return rows.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -106,7 +106,7 @@ export interface BookValueYear { year: number; depreciationMinor: number; bookVa
  */
 export function bookValue(asset: Asset, rules: TaxRules | undefined): { schedule: BookValueYear[]; belowThreshold: boolean } | undefined {
   const d = asset.depreciation;
-  if (!d || !rules?.depreciation) return undefined;
+  if (!d || !rules?.depreciation || asset.currency !== "CZK") return undefined;
   const group = rules.depreciation.groups.find((g) => g.group === d.group);
   if (!group) return undefined;
   if (asset.priceMinor <= rules.depreciation.thresholdMinor) return { schedule: [], belowThreshold: true };
@@ -192,10 +192,10 @@ export function assetExpiries(assets: Asset[], today: DayKey, days = ASSET_NOTIC
 }
 
 /** The budget transaction a charge books; `isAssetChargeBooked` finds it again so a charge is booked once. */
-export function assetTransaction(asset: Asset, charge: Pick<AssetCharge, "date" | "amountMinor">, createdAt: string) {
-  return { date: charge.date, amount: -charge.amountMinor / 100, description: asset.name, assetId: asset.id, createdAt };
+export function assetTransaction(asset: Asset, charge: Pick<AssetCharge, "id" | "date" | "amountMinor">, createdAt: string) {
+  return { date: charge.date, amount: -charge.amountMinor / 100, description: asset.name, assetId: asset.id, chargeId: charge.id, createdAt };
 }
 
-export function isAssetChargeBooked(asset: Asset, date: DayKey, transactions: { assetId?: ID; date: DayKey }[]): boolean {
-  return transactions.some((t) => t.assetId === asset.id && t.date === date);
+export function isAssetChargeBooked(asset: Asset, chargeId: string, transactions: { assetId?: ID; chargeId?: string }[]): boolean {
+  return transactions.some((t) => t.assetId === asset.id && t.chargeId === chargeId);
 }

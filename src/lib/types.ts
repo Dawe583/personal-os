@@ -137,6 +137,8 @@ export interface Transaction {
   subscriptionId?: ID;
   /** The asset this purchase or instalment was booked from. */
   assetId?: ID;
+  /** Which charge of the asset the transaction settles; one charge books once. */
+  chargeId?: string;
 }
 
 export type BillingCycle = "weekly" | "monthly" | "quarterly" | "yearly";

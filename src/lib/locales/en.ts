@@ -1668,6 +1668,7 @@ export const en = {
   "assets.depreciationYear": "Depreciation",
   "assets.belowThreshold": "Below the tangible-asset threshold — expensed directly.",
   "assets.noRules": "No depreciation rules for {year} — the schedule stays hidden.",
+  "assets.depreciationCzk": "Tax depreciation is computed for CZK-priced equipment only.",
   "assets.recovered": "Recovered",
   "assets.returnPercent": "Payback",
   "assets.payback": "Payback around",

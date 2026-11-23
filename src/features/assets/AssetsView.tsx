@@ -145,14 +145,14 @@ function ExpiryBadge({ asset, today }: { asset: Asset; today: DayKey }) {
   return <span className="text-xs text-fg-muted">{t(e.kind === "warranty" ? "assets.due.warranty" : "assets.due.insurance")} {t(days < 0 ? "assets.expired" : "assets.endsIn", { days: Math.abs(days) })}</span>;
 }
 
-function BookButton({ asset, date }: { asset: Asset; date: DayKey }) {
+function BookButton({ asset, charge }: { asset: Asset; charge: AssetCharge }) {
   const t = useT();
   const transactions = useStore((s) => s.budget.transactions);
   const currency = useStore((s) => s.budget.currency);
   if (asset.currency !== currency) return null;
-  const booked = isAssetChargeBooked(asset, date, transactions);
+  const booked = isAssetChargeBooked(asset, charge.id, transactions);
   if (booked) return <span className="text-xs text-fg-subtle">{t("assets.booked")}</span>;
-  return <Button variant="tertiary" onPress={() => useStore.getState().bookAssetCharge(asset.id, date)}><Wallet />{t("assets.book")}</Button>;
+  return <Button variant="tertiary" onPress={() => useStore.getState().bookAssetCharge(asset.id, charge.id)}><Wallet />{t("assets.book")}</Button>;
 }
 
 export function AssetsView() {
@@ -196,7 +196,7 @@ export function AssetsView() {
               <ExpiryBadge asset={asset} today={today} />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              {assetCharges(asset).filter((c: AssetCharge) => c.date <= today && !isAssetChargeBooked(asset, c.date, transactions)).slice(0, 2).map((c) => <BookButton key={c.date} asset={asset} date={c.date} />)}
+              {assetCharges(asset).filter((c: AssetCharge) => c.date <= today && !isAssetChargeBooked(asset, c.id, transactions)).slice(0, 2).map((c) => <BookButton key={c.id} asset={asset} charge={c} />)}
               <Button variant="tertiary" onPress={() => setEditing(asset)}>{t("assets.edit")}</Button>
               <Button variant="tertiary" onPress={() => { const keep = asset; useStore.getState().deleteAsset(asset.id); toast(t("jobs.removed"), { action: { label: t("common.undo"), onClick: () => useStore.getState().restoreAsset(keep) } }); }}><Trash />{t("assets.delete")}</Button>
             </div>
@@ -218,13 +218,14 @@ export function AssetsView() {
               <ul className="mt-2 divide-y divide-hairline text-sm">
                 {inst.charges.map((c) => <li key={`${c.kind}-${c.date}`} className="flex items-center justify-between gap-3 py-1.5">
                   <span>{dateFmt(c.date)}{c.kind === "residual" ? ` · ${t("assets.residual")}` : ""}</span>
-                  <span className="flex items-center gap-3"><span className="tabular">{fmt.money(c.amountMinor, asset.currency)}</span>{c.date <= today && <BookButton asset={asset} date={c.date} />}</span>
+                  <span className="flex items-center gap-3"><span className="tabular">{fmt.money(c.amountMinor, asset.currency)}</span>{c.date <= today && <BookButton asset={asset} charge={c} />}</span>
                 </li>)}
               </ul>
             </div>}
             {asset.depreciation && <div className="mt-4">
               {bv?.belowThreshold && <p className="text-sm text-fg-muted">{t("assets.belowThreshold")}</p>}
-              {noRules && <p className="text-sm text-fg-muted">{t("assets.noRules", { year: startYear! })}</p>}
+              {asset.depreciation && asset.currency !== "CZK" && <p className="text-sm text-fg-muted">{t("assets.depreciationCzk")}</p>}
+              {noRules && asset.currency === "CZK" && <p className="text-sm text-fg-muted">{t("assets.noRules", { year: startYear! })}</p>}
               {bv && bv.schedule.length > 0 && <table className="mt-1 w-full text-sm">
                 <thead><tr className="text-left text-xs text-fg-muted"><th className="py-1 font-medium">{t("assets.year")}</th><th className="py-1 font-medium">{t("assets.depreciationYear")}</th><th className="py-1 font-medium">{t("assets.bookValue")}</th></tr></thead>
                 <tbody>{bv.schedule.map((row) => <tr key={row.year} className="border-t border-hairline"><td className="py-1.5">{row.year}</td><td className="tabular">{fmt.money(row.depreciationMinor, asset.currency)}</td><td className="tabular">{fmt.money(row.bookValueMinor, asset.currency)}</td></tr>)}</tbody>

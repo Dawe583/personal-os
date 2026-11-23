@@ -43,7 +43,7 @@ test("assets module: seed, create, book a charge and depreciation persist", asyn
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill("Field monitor");
   await dialog.getByLabel("Purchase price", { exact: true }).fill("15000");
-  await dialog.getByLabel("Purchased", { exact: true }).fill(new Date().toISOString().slice(0, 10));
+  await dialog.getByLabel("Purchased", { exact: true }).fill(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));
   await dialog.getByLabel("Warranty until", { exact: true }).fill("2028-11-01");
   await dialog.getByRole("button", { name: "Add equipment" }).last().click();
 

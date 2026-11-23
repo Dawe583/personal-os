@@ -311,11 +311,11 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
       jobShares: [{ jobId: "job-demo", percent: 80 }], createdAt: iso(-200), updatedAt: iso(-200),
     },
     {
-      id: "asset-camera", name: t("Sony A7 IV + objektivy", "Sony A7 IV + lenses"), category: "camera", purchasedOn: addDays(today, -400), priceMinor: 8_900_000, currency: "CZK",
+      id: "asset-camera", name: t("Sony A7 IV + objektivy", "Sony A7 IV + lenses"), category: "camera", purchasedOn: addDays(today, -200), priceMinor: 8_900_000, currency: "CZK",
       supplier: "Megapixel", warrantyUntil: addDays(today, -30), insurance: { provider: "Pojišťovna VZP", policy: "89012345", until: addDays(today, 6) }, docIds: [],
-      financing: { type: "lease", instalmentMinor: 390_000, every: "monthly", firstOn: addDays(today, -300), count: 24, residualMinor: 900_000 },
-      depreciation: { method: "accelerated", group: 1, startYear: Number(addDays(today, -400).slice(0, 4)) },
-      jobShares: [{ jobId: "job-demo", percent: 20 }], createdAt: iso(-400), updatedAt: iso(-400),
+      financing: { type: "lease", instalmentMinor: 390_000, every: "monthly", firstOn: addDays(today, -150), count: 24, residualMinor: 900_000 },
+      depreciation: { method: "accelerated", group: 1, startYear: Number(addDays(today, -200).slice(0, 4)) },
+      jobShares: [{ jobId: "job-demo", percent: 20 }], createdAt: iso(-200), updatedAt: iso(-200),
     },
     {
       id: "asset-desk", name: t("Stůl a židle do studia", "Studio desk and chair"), category: "furniture", purchasedOn: addDays(today, -90), priceMinor: 2_400_000, currency: "CZK",
