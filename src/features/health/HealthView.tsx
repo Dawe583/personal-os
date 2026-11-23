@@ -9,7 +9,8 @@ import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { AnimatedNumber, Button, Card, CardHeader, Field, Input, ProgressBar, ProgressRing, Segmented, Stagger } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { formatDue, formatNumber, formatShortDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -137,7 +138,7 @@ function DayLog({ date, setDate, today }: { date: DayKey; setDate: (d: DayKey) =
 
   return (
     <Card data-testid="health-log">
-      <CardHeader title={`${t("health.log")} · ${formatDue(locale, date, today)}`} icon={<HeartPulse />} action={<DateInput aria-label={t("health.date")} value={date} max={today} onChange={(v) => v && setDate(v)} className="w-40" />} />
+      <CardHeader title={`${t("health.log")} · ${formatDue(locale, date, today)}`} icon={<HeartPulse />} action={<CalendarPicker aria-label={t("health.date")} value={date} max={today} onChange={(v) => v && setDate(v)} className="w-40" />} />
       <div className="space-y-6">
         <section>
           <div className="mb-2 flex items-baseline justify-between">

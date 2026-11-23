@@ -181,6 +181,8 @@ export interface Settings {
   tasksView: "list" | "board" | "calendar";
   /** The one running work timer, per device; never a backup domain. */
   runningTimer?: import("./time").RunningTimer;
+  /** IANA zone booking slots are interpreted in (recorded when a rule is saved). */
+  timeZone?: string;
 }
 
 export type Mood = 1 | 2 | 3 | 4 | 5;
@@ -484,5 +486,7 @@ export interface AppData {
   contracts: import("./contracts").Contract[];
   vehicles: import("./trips").Vehicle[];
   trips: import("./trips").Trip[];
+  meetings: import("./meetings").Meeting[];
+  bookingRules: import("./meetings").BookingRule[];
   settings: Settings;
 }

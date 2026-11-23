@@ -5,7 +5,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
 import { Button, Field, ProgressBar, Segmented, Select, Textarea } from "@/components/ui/primitives";
-import { DateInput, TimeInput } from "@/components/ui/date-fields";
+import { TimeInput } from "@/components/ui/date-fields";
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { addDays, nextDue } from "@/lib/dates";
 import { isRecurring, subtaskProgress } from "@/lib/domain";
 import { formatDue } from "@/lib/format";
@@ -62,7 +63,7 @@ export function TaskDialog() {
           />
           <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr]">
             <Field label={t("tasks.due")}>
-              <DateInput value={task.due ?? ""} onChange={(v) => updateTask(task.id, { due: v || undefined })} />
+              <CalendarPicker value={task.due ?? ""} onChange={(v) => updateTask(task.id, { due: v || undefined })} />
             </Field>
             <Field label={t("tasks.time")}>
               <TimeInput value={task.due ? (task.time ?? "") : ""} disabled={!task.due} onChange={(v) => updateTask(task.id, { time: v || undefined })} />

@@ -5,7 +5,8 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Button, Card, CardHeader, EmptyState, Field, Input, Stat, Textarea } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { MAX_DIARY_TEXT } from "@/lib/backup";
 import { formatDue, formatNumber } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -93,7 +94,7 @@ export function JournalView() {
           <CardHeader
             title={formatDue(locale, date, today)}
             icon={<BookOpen />}
-            action={<DateInput aria-label={t("journal.date")} value={date} max={today} onChange={(v) => v && setPicked(v)} className="w-40" />}
+            action={<CalendarPicker aria-label={t("journal.date")} value={date} max={today} onChange={(v) => v && setPicked(v)} className="w-40" />}
           />
           <PageEditor key={`${date}:${entry?.updatedAt ?? ""}`} date={date} entry={entry} today={today} />
         </Card>

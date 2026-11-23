@@ -7,7 +7,8 @@ import { Page } from "@/components/shell/Page";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressBar, ProgressRing, Stagger, Stat, Textarea } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { ColorPicker } from "@/features/tasks/TasksView";
 import { ACTIVITY_WEEKS, ActivityHeatmap } from "./ActivityHeatmap";
 import { HABIT_ICONS, HabitIcon } from "./HabitIcon";
@@ -151,7 +152,7 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
             <Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder={t("goals.unitPlaceholder")} />
           </Field>
           <Field label={t("goals.due")} className="col-span-2 sm:col-span-1">
-            <DateInput value={due} onChange={setDue} />
+            <CalendarPicker value={due} onChange={setDue} />
           </Field>
         </div>
         <ColorPicker value={color} onChange={setColor} label={t("common.color")} />

@@ -6,7 +6,7 @@ import { emptyData } from "./seed";
 import { newCashflowPlan } from "./cashflow";
 import { newProfile } from "./paperwork";
 import { defaultVoiceProfile } from "./voice";
-import { AI_EXAMPLES_KEY, ASSETS_KEY, CASHFLOW_KEY, EXPENSES_KEY, TIME_ENTRIES_KEY, TIMESHEETS_KEY, CONTRACTS_KEY, LAUNCHES_KEY, VEHICLES_KEY, TRIPS_KEY, PAPERWORK_KEY, TAXES_KEY, VOICE_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
+import { AI_EXAMPLES_KEY, ASSETS_KEY, BOOKING_RULES_KEY, CASHFLOW_KEY, EXPENSES_KEY, MEETINGS_KEY, TIME_ENTRIES_KEY, TIMESHEETS_KEY, CONTRACTS_KEY, LAUNCHES_KEY, VEHICLES_KEY, TRIPS_KEY, PAPERWORK_KEY, TAXES_KEY, VOICE_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
 const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, cashflow: undefined as unknown, launches: undefined as unknown, taxes: undefined as unknown, paperwork: undefined as unknown, voice: undefined as unknown, put: vi.fn() }));
 const { put } = db;
@@ -238,7 +238,7 @@ describe("persistence lifecycle", () => {
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs[0].id).toBe(job.id);
       expect(get).toHaveBeenCalledWith(JOBS_KEY);
-      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY, CASHFLOW_KEY, LAUNCHES_KEY, TAXES_KEY, PAPERWORK_KEY, VOICE_KEY, AI_EXAMPLES_KEY, ASSETS_KEY, TIME_ENTRIES_KEY, TIMESHEETS_KEY, EXPENSES_KEY, CONTRACTS_KEY, VEHICLES_KEY, TRIPS_KEY]);
+      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY, CASHFLOW_KEY, LAUNCHES_KEY, TAXES_KEY, PAPERWORK_KEY, VOICE_KEY, AI_EXAMPLES_KEY, ASSETS_KEY, TIME_ENTRIES_KEY, TIMESHEETS_KEY, EXPENSES_KEY, CONTRACTS_KEY, VEHICLES_KEY, TRIPS_KEY, MEETINGS_KEY, BOOKING_RULES_KEY]);
       useStore.getState().deleteJob(job.id);
       await saveWorkspace();
       expect(db.jobs).toEqual([]);

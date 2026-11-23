@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], vehicles: [], trips: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], vehicles: [], trips: [], meetings: [], bookingRules: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -371,5 +371,14 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     drive(11, "veh-demo-1", 41, "Brno", "Studio – dojíždění", 12, "commute"),
     drive(12, "veh-demo-1", 48, "Brno", "Pekárna U Mostu", 27, "business"),
   ];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, vehicles, trips, settings: { ...DEFAULT_SETTINGS, locale } };
+  const meetings: AppData["meetings"] = [
+    { id: "meet-demo-1", title: t("Hovor – Studio Nova", "Call – Studio Nova"), clientId: "p-4", jobId: "job-demo", startsAt: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10, 0).toISOString(), minutes: 30, kind: "call", status: "confirmed", agenda: t("Aktualizace briefu a milníky", "Brief update and milestones"), source: "manual", createdAt: iso(-3), updatedAt: iso(-3) },
+    { id: "meet-demo-2", title: t("Konzultace e-shopu – Kavárna Prager", "Shop consultation – Café Prager"), startsAt: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3, 14, 0).toISOString(), minutes: 60, kind: "consultation", status: "booked", source: "booking", createdAt: iso(-1), updatedAt: iso(-1) },
+    { id: "meet-demo-3", title: t("Podívaná po webu – Ing. Novák", "Site review – Mr. Novák"), startsAt: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 4, 15, 0).toISOString(), minutes: 45, kind: "onsite", status: "done", source: "manual", createdAt: iso(-10), updatedAt: iso(-4) },
+  ];
+  const bookingRules: AppData["bookingRules"] = [
+    { id: "rule-demo-1", slug: "konzultace", kind: "consultation", minutes: 60, weekdays: [{ dow: 1, from: "09:00", to: "12:00" }, { dow: 3, from: "13:00", to: "17:00" }], bufferMinutes: 15, horizonDays: 30, blackoutDays: [], active: true },
+    { id: "rule-demo-2", slug: "hovor", kind: "call", minutes: 30, weekdays: [{ dow: 2, from: "09:00", to: "16:00" }, { dow: 4, from: "09:00", to: "16:00" }], bufferMinutes: 0, horizonDays: 14, blackoutDays: [], active: true },
+  ];
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, vehicles, trips, meetings, bookingRules, settings: { ...DEFAULT_SETTINGS, locale } };
 }

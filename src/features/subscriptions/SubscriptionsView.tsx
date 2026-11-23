@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog } from "@/components/ui/overlays";
 import { Button, Card, CardHeader, EmptyState, Field, Input, Select, Stat } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { formatDue, formatNumber } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -155,7 +156,7 @@ function SubscriptionForm({ sub, today, onDone }: { sub?: Subscription; today: D
             {BILLING_CYCLES.map((c) => <option key={c} value={c}>{t(`subs.cycle.${c}`)}</option>)}
           </Select>
         </Field>
-        <Field label={t("subs.nextCharge")}><DateInput value={next} onChange={setNext} /></Field>
+        <Field label={t("subs.nextCharge")}><CalendarPicker value={next} onChange={setNext} /></Field>
       </div>
       <Field label={t("budget.category")}>
         <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>

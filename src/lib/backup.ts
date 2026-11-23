@@ -23,6 +23,7 @@ import { MAX_TIME_ENTRIES, MAX_TIMESHEETS, validTimeEntry, validTimesheet, type 
 import { MAX_EXPENSES, validExpense, type Expense } from "./expenses";
 import { MAX_CONTRACTS, validContract, type Contract } from "./contracts";
 import { MAX_TRIPS, MAX_VEHICLES, validTrip, validVehicle, type Trip, type Vehicle } from "./trips";
+import { MAX_BOOKING_RULES, MAX_MEETINGS, validBookingRule, validMeeting, type BookingRule, type Meeting } from "./meetings";
 import type { Job, Offer } from "./types";
 import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
 import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
@@ -30,9 +31,9 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 25;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, BACKUP_VERSION];
+export const BACKUP_VERSION = 26;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -82,6 +83,8 @@ export interface BackupSummary {
   contracts: number;
   vehicles: number;
   trips: number;
+  meetings: number;
+  bookingRules: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -149,6 +152,8 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     contracts: data.contracts?.length ?? 0,
     vehicles: data.vehicles?.length ?? 0,
     trips: data.trips?.length ?? 0,
+    meetings: data.meetings?.length ?? 0,
+    bookingRules: data.bookingRules?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -282,7 +287,10 @@ function settings(value: unknown): Settings {
   check("openTerminalUrl", isStr);
   check("sidebarCollapsed", (v) => typeof v === "boolean");
   check("tasksView", oneOf(["list", "board", "calendar"]));
-  const known = Object.fromEntries(Object.keys(DEFAULT_SETTINGS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
+  check("timeZone", isStr);
+  const known = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), "timeZone"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
+  // A zone this browser doesn't know would crash every Intl call on the booking pages; drop it.
+  try { if (typeof known.timeZone === "string") new Intl.DateTimeFormat("en-US", { timeZone: known.timeZone }); } catch { delete known.timeZone; }
   return { ...DEFAULT_SETTINGS, ...known };
 }
 
@@ -431,6 +439,24 @@ export function parseBackup(text: string): Backup {
         return value as unknown as Trip;
       });
       expectField(new Set(items.map((t) => t.id)).size === items.length, "trips");
+      return items;
+    })(),
+    meetings: raw.meetings === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.meetings) && raw.meetings.length <= MAX_MEETINGS, "meetings");
+      const items = list(raw.meetings, "meetings", (value, at): Meeting => {
+        expectField(validMeeting(value), at);
+        return value as unknown as Meeting;
+      });
+      expectField(new Set(items.map((m) => m.id)).size === items.length, "meetings");
+      return items;
+    })(),
+    bookingRules: raw.bookingRules === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.bookingRules) && raw.bookingRules.length <= MAX_BOOKING_RULES, "bookingRules");
+      const items = list(raw.bookingRules, "bookingRules", (value, at): BookingRule => {
+        expectField(validBookingRule(value), at);
+        return value as unknown as BookingRule;
+      });
+      expectField(new Set(items.map((r) => r.id)).size === items.length && new Set(items.map((r) => r.slug)).size === items.length, "bookingRules");
       return items;
     })(),
     settings: settings(raw.settings),

@@ -8,7 +8,8 @@ import Link from "next/link";
 import { Car, DownloadSimple, PencilSimple, Plus, Trash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, EmptyState, Field, Stagger } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, Metric, numeric, useJobFormat } from "@/features/jobs/ui";
 import { toCsv, downloadCsv } from "@/lib/csv";
 import { formatDayMonth, formatMonth, formatNumber } from "@/lib/format";
@@ -124,7 +125,7 @@ function TripDialog({ trip, onClose, onSaved }: { trip?: Trip; onClose: () => vo
         <Modal.Header><Modal.Icon><Car /></Modal.Icon><Modal.Heading>{trip ? t("trip.edit") : t("trip.add")}</Modal.Heading></Modal.Header>
         <Modal.Body className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <Field label={t("trip.date")}><DateInput value={date} onChange={setDate} /></Field>
+            <Field label={t("trip.date")}><CalendarPicker value={date} onChange={setDate} /></Field>
             <Field label={t("trip.vehicle")}><AppleSelect label={t("trip.vehicle")} hideLabel placeholder={t("trip.vehicle.ph")} value={vehicleId} onChange={setVehicleId} options={vehicles.map((v) => ({ id: v.id, label: v.name }))} /></Field>
           </div>
           <div className="grid grid-cols-2 gap-3">

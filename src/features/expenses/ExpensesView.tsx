@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { ArrowDownToLine, DownloadSimple, FunnelX, PiggyBank, Plus, ReceiptText, Trash, Wallet } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, EmptyState, Field } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
 import { compressReceipt, getAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
 import { formatDayMonth } from "@/lib/format";
@@ -100,7 +101,7 @@ function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefi
     <Modal.Header><Modal.Icon><PiggyBank /></Modal.Icon><Modal.Heading>{expense ? t("exp.edit") : t("exp.new")}</Modal.Heading></Modal.Header>
     <Modal.Body className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <Field label={t("exp.date")}><DateInput value={date} onChange={setDate} required /></Field>
+        <Field label={t("exp.date")}><CalendarPicker value={date} onChange={setDate} required /></Field>
         <Field label={t("exp.vendor")}><Input value={vendor} onChange={(e) => setVendor(e.target.value)} placeholder={t("exp.vendorPlaceholder")} maxLength={200} /></Field>
       </div>
       <div className="grid grid-cols-3 gap-3">

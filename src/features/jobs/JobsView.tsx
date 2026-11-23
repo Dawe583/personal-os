@@ -10,7 +10,8 @@ import { TextArea } from "@heroui/react/textarea";
 import { ArrowRight, Hourglass, Plus, Stack, WarningCircle } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, EmptyState, Field } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { matches } from "@/lib/domain";
 import { JOB_CURRENCIES, jobBudget } from "@/lib/jobs";
 import { useT } from "@/lib/i18n";
@@ -49,7 +50,7 @@ function CreateJob({ onCreated, close }: { onCreated: (id: string) => void; clos
       <p className="text-xs text-fg-muted">{t("jobs.rateHint")}</p>
       <NumberField label={`${t("jobs.baselineDirect")} (${currency})`} value={expenses} onChange={setExpenses} required />
       <Field label={t("jobs.scope")}><TextArea required rows={3} value={scope} maxLength={8000} onChange={(e) => setScope(e.target.value)} /></Field>
-      <Field label={t("jobs.due")}><DateInput value={due} onChange={setDue} /></Field>
+      <Field label={t("jobs.due")}><CalendarPicker value={due} onChange={setDue} /></Field>
       <p className="text-xs text-fg-muted">{t("jobs.baselineHint")}</p>
     </Modal.Body>
     <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="tertiary" onPress={close}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!title.trim() || !client.trim() || !scope.trim() || price === "" || !(Number(hours) > 0)}>{t("jobs.create")}</Button></Modal.Footer>
