@@ -268,7 +268,7 @@ function PacketCard({ packet, today, locale }: { packet: PaperworkPacket; today:
   const [exporting, setExporting] = useState(false);
   const [newItem, setNewItem] = useState("");
   const status = packetStatus(packet, docs, today);
-  const doneCount = status.items.filter((i) => i.state === "ready" || i.state === "expired").length;
+  const doneCount = status.items.filter((i) => i.state === "ready").length;
   const deletePacket = () => useStore.getState().deletePaperwork(packet.id);
 
   return <Card>
