@@ -30,6 +30,7 @@ export const NAV: NavItem[] = [
   { href: "/expenses", label: "nav.expenses", icon: PiggyBank, tone: "green" },
   { href: "/contracts", label: "nav.contracts", icon: FileSignature, tone: "blue" },
   { href: "/trips", label: "nav.trips", icon: Car, tone: "blue" },
+  { href: "/meet", label: "nav.meet", icon: CalendarClock, tone: "blue" },
   { href: "/assets", label: "nav.assets", icon: Desktop, tone: "slate" },
   { href: "/launches", label: "nav.launches", icon: Rocket, tone: "violet" },
   { href: "/assistant", label: "nav.assistant", icon: Sparkle, tone: "violet" },
