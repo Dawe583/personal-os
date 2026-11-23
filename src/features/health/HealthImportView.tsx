@@ -94,8 +94,9 @@ export function HealthImportView() {
     } catch { setError("file"); cancel(); }
   };
   const read = (file: File) => {
-    cancel(); setData(null); setResult(null); setError(null); setPending(null); setMapping({}); setParsedSignature(undefined); setName(file.name); setReplace(false);
-    if (file.size > 64 * 1024 * 1024) { setError("size"); return; }
+    cancel(); setData(null); setResult(null); setError(null); setPending(null); setMapping({}); setParsedSignature(undefined); setReplace(false);
+    if (file.size > 64 * 1024 * 1024) { setLastFile(null); setError("size"); return; }
+    setName(file.name);
     run(file);
   };
   const switchSource = (next: Source) => { if (next !== source) { cancel(); setSource(next); setData(null); setResult(null); setError(null); setPending(null); setMapping({}); setParsedSignature(undefined); setLastFile(null); setName(""); } };
