@@ -467,5 +467,6 @@ export interface AppData {
   taxYears: import("./taxes/types").TaxYear[];
   paperwork: import("./paperwork").PaperworkItem[];
   launches: LaunchRun[];
+  voice: import("./voice").VoiceProfile[];
   settings: Settings;
 }

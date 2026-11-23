@@ -10,6 +10,7 @@ import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Project } from "@/lib/types";
 import { publishPortalReport, type ReportDestination } from "./report-data";
+import { DraftPanel } from "@/features/voice/DraftPanel";
 
 type Candidate = { destination: ReportDestination; weekOf: string; draft: ReportDraft };
 
@@ -169,6 +170,7 @@ function ReviewReport({ db, candidate, onCancel, onPublish }: {
       <Field label={t("reports.body")}>
         <Textarea rows={8} value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} maxLength={REPORT_BODY_LIMIT} required disabled={busy} />
       </Field>
+      <DraftPanel kind="weekly_report" subject={draft.title} context={{ report: draft.body.slice(0, 4000), project: candidate.destination.project_title, week: candidate.weekOf }} />
       {error && <p className="text-sm text-danger" role="alert">{t(`reports.${error}`)}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" className="h-auto min-h-10 whitespace-normal py-2" variant="primary" disabled={busy || !draft.title.trim() || !draft.body.trim()}>

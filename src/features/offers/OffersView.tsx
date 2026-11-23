@@ -10,7 +10,7 @@ import { TextArea } from "@heroui/react/textarea";
 import { ArrowLeft, ArrowRight, CalendarClock, DownloadSimple, Plus, ReceiptText, Target, Trash, Tray } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, CardHeader, EmptyState, Field } from "@/components/ui/primitives";
-import { dayKey } from "@/lib/dates";
+import { addDays, dayKey } from "@/lib/dates";
 import { navigateOffline } from "@/lib/pwa";
 import { formatShortDay } from "@/lib/format";
 import { matches } from "@/lib/domain";
@@ -21,6 +21,7 @@ import { useStore } from "@/lib/store";
 import type { Offer } from "@/lib/types";
 import { toast } from "sonner";
 import { FOLLOW_UP_DAYS, needsFollowUp } from "./followUp";
+import { DraftPanel } from "@/features/voice/DraftPanel";
 import { APPLE_THEME, AppleSelect, AppleSegments, ClientPicker, JobFrame, Metric, NumberField, minor, numeric, useJobFormat, navigateJobOffline } from "@/features/jobs/ui";
 
 type Stage = ReturnType<typeof offerStage>;
@@ -118,7 +119,7 @@ function InquiryTab({ offer }: { offer: Offer }) {
     useStore.getState().updateOffer(offer.id, { title, client, source: source.trim() || undefined, inquiry });
     toast.success(t("offers.saved"));
   };
-  if (!editable) return <Card data-testid="offer-inquiry"><CardHeader title={t("offers.inquiry")} /><p className="mb-3 text-xs text-fg-muted">{t("offers.received")}: {formatShortDay(locale, offer.receivedOn)}{offer.source ? ` · ${offer.source}` : ""}</p><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{offer.inquiry || "—"}</p></Card>;
+  if (!editable) return <Card data-testid="offer-inquiry"><CardHeader title={t("offers.inquiry")} /><p className="mb-3 text-xs text-fg-muted">{t("offers.received")}: {formatShortDay(locale, offer.receivedOn)}{offer.source ? ` · ${offer.source}` : ""}</p><p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{offer.inquiry || "—"}</p><div className="mt-4"><DraftPanel kind="inquiry_reply" subject={offer.title} context={{ title: offer.title, client: offer.client, notes: offer.inquiry.slice(0, 1500), received: formatShortDay(locale, offer.receivedOn), replyBy: formatShortDay(locale, addDays(dayKey(), 3)) }} /></div></Card>;
   return <Card data-testid="offer-inquiry"><form onSubmit={save} className="space-y-4">
     <CardHeader title={t("offers.inquiry")} />
     <div className="grid gap-3 sm:grid-cols-2"><Field label={t("offers.title")}><Input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></Field><Field label={t("jobs.client")}><Input required maxLength={200} value={client} onChange={(e) => setClient(e.target.value)} /></Field></div>
@@ -126,6 +127,7 @@ function InquiryTab({ offer }: { offer: Offer }) {
     <Field label={t("offers.inquiry")}><TextArea rows={6} maxLength={8000} value={inquiry} onChange={(e) => setInquiry(e.target.value)} /></Field>
     <p className="text-xs text-fg-muted">{t("offers.inquiryPrivate")}</p>
     <Button type="submit" isDisabled={!title.trim() || !client.trim()}>{t("offers.save")}</Button>
+    <DraftPanel kind="inquiry_reply" subject={offer.title} context={{ title: offer.title, client: offer.client, notes: offer.inquiry.slice(0, 1500), received: formatShortDay(locale, offer.receivedOn), replyBy: formatShortDay(locale, addDays(dayKey(), 3)) }} />
   </form></Card>;
 }
 
@@ -237,6 +239,7 @@ function OfferTab({ offer }: { offer: Offer }) {
     <div className="space-y-4">
       {offer.status === "open" && <Card><CardHeader title={t("offers.send")} /><p className="mb-4 text-xs leading-relaxed text-fg-muted">{t(canSendOffer(offer) ? "offers.sendHint" : "offers.sendBlocked")}</p>{offer.validUntil && offer.validUntil < dayKey() && <p className="mb-4 text-xs leading-relaxed text-warning" data-testid="offer-send-expired">{t("offers.sendExpired")}</p>}<Button isDisabled={!canSendOffer(offer)} onPress={() => { useStore.getState().sendOffer(offer.id); toast.success(t("offers.sentToast")); }}>{t("offers.markSent")}</Button></Card>}
       {offer.status === "sent" && <Decision offer={offer} />}
+      {offer.status === "sent" && <Card><CardHeader title={t("voice.draft.quote_followup")} /><DraftPanel kind="quote_followup" subject={offer.title} context={{ title: offer.title, client: offer.client, quote: offerClientText(offer, locale).slice(0, 2000), sentAt: offer.sentAt ? formatShortDay(locale, dayKey(new Date(offer.sentAt))) : "", validUntil: offer.validUntil ? formatShortDay(locale, offer.validUntil) : "" }} /></Card>}
       {(offer.status === "approved" || offer.status === "declined") && <Card data-testid="offer-outcome"><CardHeader title={t(`offers.stage.${offer.status}`)} /><p className="whitespace-pre-wrap break-words text-sm">{offer.decisionNote}</p><p className="mt-2 text-xs text-fg-subtle">{formatShortDay(locale, dayKey(new Date(offer.decidedAt!)))}</p>
         {offer.status === "approved" && (offer.jobId ? <div className="mt-4">{jobExists ? <Link href={`/jobs?job=${encodeURIComponent(offer.jobId)}`} className="text-sm text-accent-text underline">{t("offers.openJob")}</Link> : <p className="text-xs text-fg-muted">{t("offers.jobRemoved")}</p>}</div>
           : <div className="mt-4"><p className="mb-3 text-xs text-fg-muted">{t("offers.convertHint")}</p><Button isDisabled={!offerToJob(offer, dayKey())} onPress={convert}>{t("offers.convert")}</Button></div>)}

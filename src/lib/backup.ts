@@ -16,6 +16,7 @@ import { validPaperwork, MAX_PAPERWORK, type PaperworkItem } from "./paperwork";
 import type { TaxYear } from "./taxes/types";
 import type { CashflowPlan } from "./types";
 import { MAX_LAUNCHES, validLaunch, type LaunchRun } from "./launches";
+import { validVoiceProfile, type VoiceProfile } from "./voice";
 import type { Job, Offer } from "./types";
 import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
 import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
@@ -23,9 +24,9 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 18;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, BACKUP_VERSION];
+export const BACKUP_VERSION = 19;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -66,6 +67,7 @@ export interface BackupSummary {
   taxYears: number;
   paperwork: number;
   launches: number;
+  voice: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -124,6 +126,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     taxYears: data.taxYears?.length ?? 0,
     paperwork: data.paperwork?.length ?? 0,
     launches: data.launches?.length ?? 0,
+    voice: data.voice?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -329,6 +332,13 @@ export function parseBackup(text: string): Backup {
       });
       expectField(new Set(runs.map((r) => r.id)).size === runs.length, "launches");
       return runs;
+    })(),
+    voice: raw.voice === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.voice) && raw.voice.length <= 1, "voice");
+      return list(raw.voice, "voice", (value, at): VoiceProfile => {
+        expectField(validVoiceProfile(value), at);
+        return value as unknown as VoiceProfile;
+      });
     })(),
     settings: settings(raw.settings),
   };
