@@ -110,7 +110,7 @@ export function HealthImportView() {
   const parseMapped = () => { if (pending && mappingReady) { setError(null); setData(null); run(pending.file, mapping); } };
 
   return (
-    <Page title={t("healthImport.title")} subtitle={t("healthImport.subtitle")} className="health-import-theme"
+    <Page title={<span className="break-normal">{t("healthImport.title")}</span>} subtitle={t("healthImport.subtitle")} className="health-import-theme"
       actions={<Link href="/health" className="inline-flex items-center gap-2 rounded-xl border border-hairline px-4 py-2.5 text-sm font-medium hover:bg-fill"><ArrowLeft className="size-4" />{t("nav.health")}</Link>}>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(260px,1fr)]">
         <div className="min-w-0 space-y-5">
