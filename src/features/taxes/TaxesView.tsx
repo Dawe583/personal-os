@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import "./taxes.css";
 import { Bank, CalendarCheck, ListChecks, PiggyBank, ShieldCheck, Warning, Check, X } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Button, Card, CardHeader, Field } from "@/components/ui/primitives";
@@ -53,6 +54,10 @@ export function TaxesView() {
   const cheapest = results.filter((r) => r.eligible).sort((a, b) => a.totalMinor - b.totalMinor)[0];
   const selected = results.find((r) => r.regime === taxYear.regime);
   const dues = rules ? obligations(rules, taxYear, today) : [];
+  const pastMonthly = dues.filter((o) => !o.filed && o.monthly && o.date < today);
+  const [showPast, setShowPast] = useState(false);
+  const visibleDues = dues.filter((o) => showPast || o.filed || o.date >= today);
+  const markPastFiled = () => patch({ filedOn: [...taxYear.filedOn, ...pastMonthly.filter((o) => !taxYear.filedOn.some((f) => f.filingId === o.filingId)).map((o) => ({ filingId: o.filingId, date: today }))] });
   const upcoming = dues.filter((o) => !o.filed).filter((o) => o.date >= today || o.monthly);
   const vat = rules ? vatWatch(invoices, rules, taxYear, today) : undefined;
   const share = reserveShare(selected ?? cheapest, income.totalMinor);
@@ -75,7 +80,7 @@ export function TaxesView() {
       </div>
 
       <Card><CardHeader title={t("tax.regime")} icon={<ShieldCheck />} />
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="tax-regime flex flex-wrap items-center gap-x-5 gap-y-3">
           <AppleSegments label={t("tax.regime")} value={taxYear.regime} onChange={(v) => patch({ regime: v })} options={[{ value: "flat_expenses" as const, label: t("tax.regime.flat_expenses") }, { value: "flat_tax" as const, label: t("tax.regime.flat_tax") }, { value: "actual_expenses" as const, label: t("tax.regime.actual_expenses") }]} />
           {taxYear.regime === "flat_expenses" && <AppleSegments label={t("tax.activity")} value={taxYear.flatExpenseActivity ?? "liberal"} onChange={(v) => patch({ flatExpenseActivity: v })} options={(["crafts", "trade", "liberal", "rental"] as const).map((a) => ({ value: a, label: t(`tax.activity.${a}`) }))} />}
           {taxYear.regime === "flat_tax" && <AppleSegments label={t("tax.band")} value={String(taxYear.flatTaxBand ?? 1)} onChange={(v) => patch({ flatTaxBand: Number(v) as 1 | 2 | 3 })} options={["1", "2", "3"].map((v) => ({ value: v, label: `${t("tax.band")} ${v}` }))} />}
@@ -84,10 +89,10 @@ export function TaxesView() {
       </Card>
 
       {tab === "year" && <>
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="tax-metrics">
+        <div className="tax-metrics grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="tax-metrics">
           <Metric label={t("tax.income")} value={money(income.totalMinor)} icon={<Bank />} />
-          <Metric label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} detail={expenses.currency !== "CZK" ? `${expenses.currency} —` : `${expenses.rows.length}×`} />
-          {selected && <Metric label={t("tax.annualCost")} value={money(selected.totalMinor)} detail={selected.eligible ? t(`tax.regime.${taxYear.regime}`) : selected.blockedReason?.[cs ? "cs" : "en"]} danger={!selected.eligible} />}
+          <Metric label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} detail={expenses.currency !== "CZK" ? `${expenses.currency} —` : t("tax.expense.rows", { count: expenses.rows.length })} />
+          {selected && <Metric label={t("tax.annualCost")} value={money(selected.totalMinor)} detail={<span className="block"><span>{selected.eligible ? t(`tax.regime.${taxYear.regime}`) : selected.blockedReason?.[cs ? "cs" : "en"]}</span>{selected.lines.some((l) => (l.key === "tax.social" || l.key === "tax.health") && l.formula.en.includes("(minimum advances)")) && <span className="mt-1 block">{t("tax.minimumsNote")}</span>}</span>} danger={!selected.eligible} />}
           {vat && <Metric label={t("tax.vat.watch")} value={money(vat.turnoverMinor)} detail={t("tax.vat.text", { amount: money(vat.turnoverMinor), threshold: money(vat.thresholdMinor), percent: formatNumber(locale, vat.fraction * 100, { maximumFractionDigits: 1 }) })} danger={vat.fraction >= 0.8} />}
         </div>
         {income.unconverted.length > 0 && <Card><CardHeader title={t("tax.unconverted", { count: income.unconverted.length, currency: missingRates.join(", ") })} icon={<Warning />} />
@@ -119,7 +124,11 @@ export function TaxesView() {
       {tab === "calendar" && <Card><CardHeader title={t("tax.tab.calendar")} icon={<CalendarCheck />} />
         {!rules && <p className="text-sm text-fg-muted">{t("tax.noRules", { year })}</p>}
         {rules && upcoming.length === 0 && <p className="text-sm text-fg-muted">{t("tax.nothing")}</p>}
-        <ul className="divide-y divide-hairline" data-testid="tax-obligations">{dues.map((o) => <li key={o.filingId} className="flex items-center justify-between gap-3 py-3">
+        {pastMonthly.length > 0 && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-fill px-3 py-2 text-xs text-fg-muted">
+          <span>{t("tax.pastMonths", { count: pastMonthly.length })}</span>
+          <span className="flex gap-2"><Button size="sm" variant="glass" onPress={() => setShowPast((v) => !v)}>{showPast ? t("tax.hidePast") : t("tax.showPast")}</Button><Button size="sm" onPress={markPastFiled}>{t("tax.markAllFiled")}</Button></span>
+        </div>}
+        <ul className="divide-y divide-hairline" data-testid="tax-obligations">{visibleDues.map((o) => <li key={o.filingId} className="flex items-center justify-between gap-3 py-3">
           <div className="min-w-0"><p className="truncate text-sm font-medium">{t(o.labelKey)}{o.monthly ? ` · ${o.date.slice(5, 7)}` : ""}</p>
             <p className={`text-xs ${o.filed ? "text-fg-subtle" : o.date < today ? "text-danger" : "text-fg-muted"}`}>{o.filed ? t("tax.filed", { date: o.filed }) : o.date < today ? t("tax.overdue") : t("tax.dueIn", { date: date(o.date) })}</p></div>
           <Button size="sm" variant={o.filed ? "glass" : "primary"} onPress={() => toggleFiled(o.filingId)}>{o.filed ? t("tax.unfile") : t("tax.markFiled")}</Button>
