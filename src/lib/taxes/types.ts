@@ -34,6 +34,21 @@ export interface TaxRules {
   social: { assessmentBasePercent: number; ratePercent: number; minMonthlyAdvanceMinor: number; julyAdvanceMinor?: number };
   health: { assessmentBasePercent: number; ratePercent: number; minMonthlyAdvanceMinor: number };
   vat: { registrationThresholdMinor: number };
+  /** Tangible-asset depreciation (§ 29–32 ZDP). Absent rules mean the schedule is not shown. */
+  depreciation?: {
+    /** Below this entry price the asset is expensed directly, not depreciated. */
+    thresholdMinor: number;
+    groups: {
+      group: number;
+      years: number;
+      /** § 31 straight-line: first-year rate %, then the same rate % every later year. */
+      straightFirstRate: number;
+      straightRate: number;
+      /** § 32 accelerated: first-year coefficient, subsequent-year coefficient. */
+      acceleratedFirstCoeff: number;
+      acceleratedNextCoeff: number;
+    }[];
+  };
   deadlines: {
     id: string;
     kind: "return" | "social_overview" | "health_overview" | "advance" | "flat_tax" | "flat_tax_entry";

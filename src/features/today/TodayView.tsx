@@ -36,6 +36,7 @@ import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
 import { ReserveWarning } from "@/features/cashflow/ReserveWarning";
 import { TaxDeadline } from "@/features/taxes/TaxDeadline";
 import { RecordsDue } from "@/features/records/RecordsDue";
+import { AssetsDue } from "@/features/assets/AssetsDue";
 
 function greetingKey(hour: number) {
   return hour < 5 ? "today.greeting.night" : hour < 11 ? "today.greeting.morning" : hour < 18 ? "today.greeting.afternoon" : "today.greeting.evening";
@@ -123,6 +124,7 @@ export function TodayView() {
       <ReserveWarning today={today} />
       <TaxDeadline today={today} />
       <RecordsDue today={today} />
+      <AssetsDue today={today} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-72 lg:p-7">
           <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />

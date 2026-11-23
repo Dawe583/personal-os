@@ -10,6 +10,7 @@ import type { TaxYear } from "./taxes/types";
 import { dueSubmissions, expiringProofs, submissionsOf, type PaperworkItem } from "./paperwork";
 import type { MessageKey } from "./locales/en";
 import type { Invoice, Doc, Contact, DayKey, Habit, Subscription, Task } from "./types";
+import { assetExpiries, type Asset } from "./assets";
 
 export interface ReminderPreferences {
   enabled: boolean;
@@ -25,7 +26,7 @@ export const validReminderTime = (time: string): boolean => isClockTime(time);
 /** Days ahead an unfiled tax deadline is announced. */
 export const TAX_NOTICE_DAYS = 14;
 
-export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, subscriptions: Subscription[] = [], people: Contact[] = [], documents: Doc[] = [], invoices: Invoice[] = [], taxYears: TaxYear[] = [], paperwork: PaperworkItem[] = []) {
+export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, subscriptions: Subscription[] = [], people: Contact[] = [], documents: Doc[] = [], invoices: Invoice[] = [], taxYears: TaxYear[] = [], paperwork: PaperworkItem[] = [], assets: Asset[] = []) {
   const due = tasks.filter((task) => task.status !== "done" && task.due && task.due <= today)
     .sort((a, b) => a.due!.localeCompare(b.due!) || a.order - b.order);
   const renewals = upcomingCharges(subscriptions, today, RENEWAL_NOTICE_DAYS);
@@ -62,6 +63,8 @@ export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, s
     taxTitles: dueTaxes.slice(0, 3),
     recordCount: dueRecords.length,
     recordTitles: dueRecords.slice(0, 3),
+    assetCount: assetExpiries(assets, today).length,
+    assetTitles: assetExpiries(assets, today).slice(0, 3).map((e) => e.asset.name),
   };
 }
 
@@ -90,5 +93,5 @@ export type ReminderContent = ReturnType<typeof reminderContent>;
 export function isDailyReminderDue(prefs: ReminderPreferences, today: DayKey, now: Date, content: ReminderContent): boolean {
   if (!prefs.enabled || prefs.lastNotified === today || !validReminderTime(prefs.time) || !Number.isFinite(now.getTime())) return false;
   const [hour, minute] = prefs.time.split(":").map(Number);
-  return now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute && content.taskCount + content.habitCount + content.renewalCount + content.reachOutCount + content.birthdayCount + content.docCount + content.invoiceCount + content.taxCount + content.recordCount > 0;
+  return now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute && content.taskCount + content.habitCount + content.renewalCount + content.reachOutCount + content.birthdayCount + content.docCount + content.invoiceCount + content.taxCount + content.recordCount + content.assetCount > 0;
 }

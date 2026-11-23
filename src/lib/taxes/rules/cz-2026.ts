@@ -14,6 +14,7 @@ export const cz2026: TaxRules = {
     { label: "Finanční správa — popis daňového systému", url: "https://financnisprava.gov.cz/cs/dane/danovy-system-cr/popis-systemu" },
     { label: "VZP — minimální výše záloh OSVČ", url: "https://www.vzp.cz/platci/informace/osvc/osvc-minimalni-vyse-zaloh" },
     { label: "Živnostenský list — minimální zálohy 2026", url: "https://zivnostenskylist.cz/pojisteni-osvc/minimalni-zalohy-2026" },
+    { label: "Finanční správa — Zákon o daních z příjmů § 26–32 (odpisové skupiny)", url: "https://financnisprava.gov.cz/cs/legislativa/legislativni-dokumenty/zakon-c-5861992-sb" },
   ],
   incomeTax: {
     rate: 0.15,
@@ -54,6 +55,19 @@ export const cz2026: TaxRules = {
     minMonthlyAdvanceMinor: 330_600,
   },
   vat: { registrationThresholdMinor: 200_000_000 },
+  depreciation: {
+    // § 26 odst. 3: drobný hmotný majetek do 80 000 Kč se odepisuje jako výdaj.
+    thresholdMinor: 8_000_000,
+    // § 30 (rovnoměrné) a § 32 (zrychlené) sazby a koeficienty pro skupiny 1–6.
+    groups: [
+      { group: 1, years: 3, straightFirstRate: 20, straightRate: 40, acceleratedFirstCoeff: 3, acceleratedNextCoeff: 4 },
+      { group: 2, years: 5, straightFirstRate: 11, straightRate: 22.25, acceleratedFirstCoeff: 5, acceleratedNextCoeff: 6 },
+      { group: 3, years: 10, straightFirstRate: 5.5, straightRate: 10.5, acceleratedFirstCoeff: 10, acceleratedNextCoeff: 11 },
+      { group: 4, years: 20, straightFirstRate: 2.15, straightRate: 5.15, acceleratedFirstCoeff: 20, acceleratedNextCoeff: 21 },
+      { group: 5, years: 30, straightFirstRate: 1.4, straightRate: 3.4, acceleratedFirstCoeff: 30, acceleratedNextCoeff: 31 },
+      { group: 6, years: 50, straightFirstRate: 1.02, straightRate: 2.02, acceleratedFirstCoeff: 50, acceleratedNextCoeff: 51 },
+    ],
+  },
   deadlines: [
     // Filed in year+1 for income of `year`. Dates use the electronic-filing
     // defaults; the paper return (1 April) and advisor deadline (1 July) are
