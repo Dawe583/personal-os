@@ -44,17 +44,17 @@ export function Page({
             <h1 className="text-[27px] leading-[1.2] font-semibold tracking-[-0.045em] wrap-anywhere text-fg lg:text-[32px]">{title}</h1>
             {subtitle && <p className="mt-1.5 text-[12px] font-medium text-fg-muted sm:text-[13px]">{subtitle}</p>}
           </div>
-        </div>
-        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
-          {actions}
           <button
             type="button"
             onClick={() => setPalette(true)}
             aria-label={t("shell.search")}
-            className="glass grid size-10 place-items-center rounded-xl text-fg-muted transition-transform active:scale-95 lg:hidden"
+            className="glass ml-auto grid size-10 shrink-0 place-items-center rounded-xl text-fg-muted transition-transform active:scale-95 lg:hidden"
           >
             <MagnifyingGlass weight="bold" className="size-[18px]" />
           </button>
+        </div>
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
+          {actions}
         </div>
       </motion.header>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring.gentle, delay: 0.04 }}>
