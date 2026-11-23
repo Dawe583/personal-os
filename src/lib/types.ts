@@ -6,6 +6,7 @@ export type DayKey = string;
 
 export type Locale = "cs" | "en";
 export type ThemeMode = "system" | "light" | "dark";
+export type LookMode = "ink" | "glass";
 export type AccentId = "blue" | "sage" | "lavender" | "amber" | "rose" | "graphite";
 
 export type TaskStatus = "todo" | "doing" | "done";
@@ -171,6 +172,8 @@ export interface Budget {
 
 export interface Settings {
   theme: ThemeMode;
+  /** Surface style: solid Ink & Paper or translucent Sklo (frosted glass). */
+  look: LookMode;
   accent: AccentId;
   locale: Locale;
   name: string;

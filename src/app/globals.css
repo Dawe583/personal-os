@@ -114,6 +114,62 @@
 
 }
 
+/* Sklo: frosted translucent surfaces over a softly tinted canvas. Text sits on
+   cards kept opaque enough to read; the colour lives in the page background. */
+[data-look="glass"] {
+  --bg: #dde3ef;
+  --bg-elevated: rgb(251 252 255 / 0.7);
+  --glass: rgb(255 255 255 / 0.52);
+  --glass-soft: rgb(255 255 255 / 0.34);
+  --glass-strong: rgb(250 251 253 / 0.7);
+  --glass-border: rgb(255 255 255 / 0.65);
+  --specular: rgb(255 255 255 / 0.65);
+  --fill: rgb(255 255 255 / 0.3);
+  --fill-strong: rgb(255 255 255 / 0.5);
+  --shadow-glass: 0 1px 2px rgb(30 40 70 / 0.05), 0 14px 36px -14px rgb(30 40 70 / 0.2);
+  --shadow-lift: 0 2px 6px rgb(30 40 70 / 0.06), 0 22px 48px -14px rgb(30 40 70 / 0.28);
+  --shadow-float: 0 2px 8px rgb(30 40 70 / 0.08), 0 28px 64px -14px rgb(30 40 70 / 0.34);
+  --shadow-pill: 0 1px 3px rgb(30 40 70 / 0.1), 0 0 0 0.5px rgb(255 255 255 / 0.4);
+  --blur-card: 22px;
+}
+[data-look="glass"] body {
+  background:
+    radial-gradient(110% 85% at -5% -10%, oklch(0.66 var(--accent-c) var(--accent-h) / 0.35), transparent 58%),
+    radial-gradient(85% 70% at 105% 5%, oklch(0.7 0.12 315 / 0.32), transparent 55%),
+    radial-gradient(120% 110% at 50% 115%, oklch(0.68 0.1 205 / 0.32), transparent 62%),
+    var(--bg);
+  background-attachment: fixed;
+}
+[data-theme="dark"][data-look="glass"] {
+  --bg: #0b0d14;
+  --bg-elevated: rgb(30 33 44 / 0.6);
+  --glass: rgb(38 42 55 / 0.45);
+  --glass-soft: rgb(38 42 55 / 0.3);
+  --glass-strong: rgb(26 29 40 / 0.66);
+  --glass-border: rgb(255 255 255 / 0.13);
+  --specular: rgb(255 255 255 / 0.09);
+  --fill: rgb(255 255 255 / 0.06);
+  --fill-strong: rgb(255 255 255 / 0.12);
+  --shadow-glass: 0 1px 2px rgb(0 0 0 / 0.15), 0 14px 36px -12px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.22), 0 22px 48px -12px rgb(0 0 0 / 0.6);
+  --shadow-float: 0 2px 8px rgb(0 0 0 / 0.28), 0 28px 64px -12px rgb(0 0 0 / 0.66);
+  --blur-card: 22px;
+}
+[data-theme="dark"][data-look="glass"] body {
+  background:
+    radial-gradient(110% 85% at -5% -10%, oklch(0.5 var(--accent-c) var(--accent-h) / 0.4), transparent 58%),
+    radial-gradient(85% 70% at 105% 5%, oklch(0.42 0.1 315 / 0.4), transparent 55%),
+    radial-gradient(120% 110% at 50% 115%, oklch(0.42 0.08 210 / 0.42), transparent 62%),
+    var(--bg);
+  background-attachment: fixed;
+}
+/* Only the Sklo look blurs cards, so ink surfaces never pay the cost of a
+   backdrop-filter containing block. */
+[data-look="glass"] .glass {
+  -webkit-backdrop-filter: blur(var(--blur-card)) saturate(160%);
+  backdrop-filter: blur(var(--blur-card)) saturate(160%);
+}
+
 /* HeroUI controls and portaled forms share the workspace's semantic palette.
    Keep this on the document so Radix and HeroUI portals inherit it too. */
 :root {

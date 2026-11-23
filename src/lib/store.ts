@@ -953,17 +953,19 @@ export function resolveTheme(mode: Settings["theme"]): "light" | "dark" {
   return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-export function applyAppearance(settings: Pick<Settings, "theme" | "accent" | "locale">) {
+export function applyAppearance(settings: Pick<Settings, "theme" | "look" | "accent" | "locale">) {
   const root = document.documentElement;
   const theme = resolveTheme(settings.theme);
   root.dataset.theme = theme;
+  root.dataset.look = settings.look ?? "ink";
   root.lang = settings.locale;
   const accent = ACCENTS[settings.accent] ?? ACCENTS.blue;
   root.style.setProperty("--accent-h", String(accent.h));
   root.style.setProperty("--accent-c", String(accent.c));
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0c0d10" : "#f5f5f7");
+  const themeColor = theme === "dark" ? (settings.look === "glass" ? "#0b0d14" : "#0c0d10") : settings.look === "glass" ? "#dde3ef" : "#f5f5f7";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
   try {
-    localStorage.setItem(THEME_KEY, JSON.stringify({ theme: settings.theme, accent: settings.accent, locale: settings.locale }));
+    localStorage.setItem(THEME_KEY, JSON.stringify({ theme: settings.theme, look: settings.look ?? "ink", accent: settings.accent, locale: settings.locale }));
   } catch {}
 }
 

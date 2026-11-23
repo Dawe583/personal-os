@@ -2,7 +2,7 @@
 import { readFinanceBackup } from "@/features/finance/portfolioState";
 import { readFocusHistory } from "@/features/focus/state";
 
-import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Export, HardDrives, Keyboard, Lock, Moon, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
+import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Drop, Export, HardDrives, Keyboard, Lock, Moon, Notebook, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -20,7 +20,7 @@ import { promptInstall, useInstallState } from "@/lib/pwa";
 import { emptyData, seedData } from "@/lib/seed";
 import { replaceSavedWorkspace, snapshot, useStore } from "@/lib/store";
 import { replaceWorkspaceWithSyncReview } from "@/lib/sync/extra-client";
-import type { AccentId, Locale, ThemeMode } from "@/lib/types";
+import type { AccentId, Locale, LookMode, ThemeMode } from "@/lib/types";
 import type { MessageKey } from "@/lib/locales/en";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -115,6 +115,17 @@ export function SettingsView() {
                 { value: "system", label: t("settings.theme.system"), icon: <Desktop /> },
                 { value: "light", label: t("settings.theme.light"), icon: <Sun /> },
                 { value: "dark", label: t("settings.theme.dark"), icon: <Moon /> },
+              ]}
+            />
+          </Row>
+          <Row label={t("settings.look")} hint={t("settings.lookHint")}>
+            <Segmented<LookMode>
+              label={t("settings.look")}
+              value={settings.look}
+              onChange={(look) => setSettings({ look })}
+              options={[
+                { value: "ink", label: t("settings.look.ink"), icon: <Notebook /> },
+                { value: "glass", label: t("settings.look.glass"), icon: <Drop /> },
               ]}
             />
           </Row>

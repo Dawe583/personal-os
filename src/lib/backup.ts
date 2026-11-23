@@ -280,6 +280,7 @@ function settings(value: unknown): Settings {
   const s = value;
   const check = (key: keyof Settings, ok: (v: unknown) => boolean) => expectField(s[key] === undefined || ok(s[key]), `settings.${key}`);
   check("theme", oneOf(["system", "light", "dark"]));
+  check("look", oneOf(["ink", "glass"]));
   check("accent", (v) => isStr(v) && v in ACCENTS);
   check("locale", oneOf(["cs", "en"]));
   check("name", isStr);
