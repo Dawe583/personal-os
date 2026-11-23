@@ -170,6 +170,22 @@ export interface Budget {
   subscriptions: Subscription[];
 }
 
+/** Column indices a watch/band CSV import is read with, remembered per header signature. */
+export interface ColumnMap {
+  /** Record date (`YYYY-MM-DD`, optionally with a time). Required. */
+  date?: number;
+  /** Sleep session start datetime. */
+  sleepStart?: number;
+  /** Sleep session end datetime. */
+  sleepEnd?: number;
+  /** Workout type text. */
+  workout?: number;
+  /** Workout duration in minutes. */
+  minutes?: number;
+  /** Body weight in kilograms. */
+  weight?: number;
+}
+
 export interface Settings {
   theme: ThemeMode;
   /** Surface style: solid Ink & Paper or translucent Sklo (frosted glass). */
@@ -186,6 +202,8 @@ export interface Settings {
   runningTimer?: import("./time").RunningTimer;
   /** IANA zone booking slots are interpreted in (recorded when a rule is saved). */
   timeZone?: string;
+  /** Saved watch/band CSV column mappings, keyed by header signature. */
+  healthImportMaps?: Record<string, ColumnMap>;
 }
 
 export type Mood = 1 | 2 | 3 | 4 | 5;
