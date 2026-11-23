@@ -79,3 +79,53 @@ test("follows the Health link to a never-visited import page and parses a ZIP of
   await page.getByRole("button", { name: "Import selected data" }).click();
   await expect(page.getByTestId("health-import-result")).toContainText("Days saved: 2");
 });
+
+const watchCsv = {
+  name: "watch.csv",
+  mimeType: "text/csv",
+  buffer: Buffer.from([
+    "Date,Sleep start,Sleep end,Activity,Minutes,Weight (kg)",
+    "2026-11-21,2026-11-20 23:10,2026-11-21 07:05,walk,42,80.2",
+    "2026-11-22,2026-11-21 23:30,2026-11-22 06:50,Run,30,79.5",
+    "2026-11-22,,,Cycling,55,",
+  ].join("\n")),
+};
+
+test("maps a watch CSV's columns once, previews, imports and remembers the mapping", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-11-22T18:00:00Z") });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start empty" }).click();
+  await page.goto("/health/import");
+  await page.getByRole("radio", { name: "Watch or band (Huawei, Garmin, CSV)" }).click();
+  await page.getByLabel("Choose health export", { exact: true }).setInputFiles(watchCsv);
+  const mapping = page.getByTestId("health-import-mapping");
+  await expect(mapping).toBeVisible();
+  await expect(mapping).toContainText("Sleep start");
+  await expect(page.getByRole("button", { name: "Read the file" })).toBeEnabled();
+  await page.getByRole("button", { name: "Read the file" }).click();
+  const preview = page.getByTestId("health-import-preview");
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText("Days to save: 2");
+  await page.getByRole("button", { name: "Import selected data" }).click();
+  await expect(page.getByTestId("health-import-result")).toContainText("Days saved: 2");
+  await page.getByRole("link", { name: "View health overview" }).click();
+  await expect(page.getByTestId("health-workouts").getByRole("listitem")).toHaveCount(2);
+  // The remembered header signature skips the mapping card on the next import.
+  await page.getByRole("link", { name: "Import health data" }).click();
+  await page.getByRole("radio", { name: "Watch or band (Huawei, Garmin, CSV)" }).click();
+  await page.getByLabel("Choose health export", { exact: true }).setInputFiles(watchCsv);
+  await expect(preview).toBeVisible();
+  await expect(mapping).not.toBeVisible();
+  await expect(preview).toContainText("Unchanged or skipped: 7");
+  await expect(page.getByRole("button", { name: "Import selected data" })).toBeDisabled();
+});
+
+test("rejects a non-CSV file on the watch tab without a preview", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start empty" }).click();
+  await page.goto("/health/import");
+  await page.getByRole("radio", { name: "Watch or band (Huawei, Garmin, CSV)" }).click();
+  await page.getByLabel("Choose health export", { exact: true }).setInputFiles({ name: "watch.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(page.getByRole("alert").filter({ hasText: "Nothing was imported" })).toBeVisible();
+  await expect(page.getByTestId("health-import-preview")).not.toBeVisible();
+});
