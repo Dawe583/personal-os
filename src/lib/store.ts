@@ -769,11 +769,12 @@ export const useStore = create<Store>()((set_, get_) => ({
     const orphan = get_().budget.transactions.find((t) => t.expenseId === expense.id);
     if (orphan) {
       const description = expense.vendor?.trim() || expense.note?.trim() || "";
+      const tx = { ...orphan, date: expense.date, amount: -expense.totalMinor / 100, description };
       set_((s) => ({
-        budget: { ...s.budget, transactions: s.budget.transactions.map((t) => t.id === orphan.id ? { ...t, date: expense.date, amount: -expense.totalMinor / 100, description } : t) },
+        budget: { ...s.budget, transactions: s.budget.transactions.map((t) => t.id === orphan.id ? tx : t) },
         expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: orphan.id, updatedAt: now() } : e),
       }));
-      return orphan;
+      return tx;
     }
     const [tx] = get_().addTransactions([{ date: expense.date, amount: -expense.totalMinor / 100, description: expense.vendor?.trim() || expense.note?.trim() || "", expenseId: expense.id, createdAt: now() }]);
     if (!tx) return;
