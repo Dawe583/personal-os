@@ -20,7 +20,7 @@ export {
   HardDrives, Kanban, Lock, Keyboard, LinkBreak, LinkSimple,
   ListBullets, ListChecks, MagnifyingGlass, MagnifyingGlassMinus,
   MagnifyingGlassPlus, Minus, Moon, NotePencil, Notebook, Palette,
-  Pause, PencilSimple, Play, Plugs, Plus, PlusCircle, Pulse, PushPin,
+  Pause, PencilSimple, Play, Plugs, Plus, PlusCircle, Printer, Pulse, PushPin,
   Repeat, Rocket, SidebarSimple, Sparkle, Stack, Star, Sun, SunHorizon,
   Target, TextB, TextH, TextItalic, Timer, Translate, Trash, Tray,
   TreeStructure, TrendDown, TrendUp, Trophy, UploadSimple, User,

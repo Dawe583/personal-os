@@ -11,6 +11,7 @@ import { dueSubmissions, expiringProofs, submissionsOf, type PaperworkItem } fro
 import type { MessageKey } from "./locales/en";
 import type { Invoice, Doc, Contact, DayKey, Habit, Subscription, Task } from "./types";
 import { assetExpiries, type Asset } from "./assets";
+import { staleUnbilled, type RunningTimer, type TimeEntry } from "./time";
 
 export interface ReminderPreferences {
   enabled: boolean;
@@ -26,7 +27,7 @@ export const validReminderTime = (time: string): boolean => isClockTime(time);
 /** Days ahead an unfiled tax deadline is announced. */
 export const TAX_NOTICE_DAYS = 14;
 
-export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, subscriptions: Subscription[] = [], people: Contact[] = [], documents: Doc[] = [], invoices: Invoice[] = [], taxYears: TaxYear[] = [], paperwork: PaperworkItem[] = [], assets: Asset[] = []) {
+export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, subscriptions: Subscription[] = [], people: Contact[] = [], documents: Doc[] = [], invoices: Invoice[] = [], taxYears: TaxYear[] = [], paperwork: PaperworkItem[] = [], assets: Asset[] = [], timeEntries: TimeEntry[] = [], runningTimer?: RunningTimer) {
   const due = tasks.filter((task) => task.status !== "done" && task.due && task.due <= today)
     .sort((a, b) => a.due!.localeCompare(b.due!) || a.order - b.order);
   const renewals = upcomingCharges(subscriptions, today, RENEWAL_NOTICE_DAYS);
@@ -43,6 +44,14 @@ export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, s
   const dueRecords = [
     ...dueSubmissions(submissionsOf(paperwork), today).filter((s) => !s.responseDue || s.responseDue <= horizon).map((s) => s.title),
     ...expiringProofs(paperwork, documents, today).map(({ status }) => status.item.label),
+  ];
+  const staleTime = staleUnbilled(timeEntries, today);
+  const staleTimer = !!runningTimer && runningTimer.startedAt.slice(0, 10) < today;
+  const byClient = new Map<string, number>();
+  for (const e of staleTime) byClient.set(e.clientId ?? "", (byClient.get(e.clientId ?? "") ?? 0) + e.minutes);
+  const timeTitles = [
+    ...(staleTimer ? ["Timer"] : []),
+    ...[...byClient.entries()].map(([client, minutes]) => `${client || "?"}: ${Math.round(minutes / 6) / 10} h`).slice(0, 3),
   ];
   return {
     taskCount: due.length,
@@ -65,6 +74,8 @@ export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, s
     recordTitles: dueRecords.slice(0, 3),
     assetCount: assetExpiries(assets, today).length,
     assetTitles: assetExpiries(assets, today).slice(0, 3).map((e) => e.asset.name),
+    timeCount: staleTime.length + (staleTimer ? 1 : 0),
+    timeTitles,
   };
 }
 
@@ -93,5 +104,5 @@ export type ReminderContent = ReturnType<typeof reminderContent>;
 export function isDailyReminderDue(prefs: ReminderPreferences, today: DayKey, now: Date, content: ReminderContent): boolean {
   if (!prefs.enabled || prefs.lastNotified === today || !validReminderTime(prefs.time) || !Number.isFinite(now.getTime())) return false;
   const [hour, minute] = prefs.time.split(":").map(Number);
-  return now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute && content.taskCount + content.habitCount + content.renewalCount + content.reachOutCount + content.birthdayCount + content.docCount + content.invoiceCount + content.taxCount + content.recordCount + content.assetCount > 0;
+  return now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute && content.taskCount + content.habitCount + content.renewalCount + content.reachOutCount + content.birthdayCount + content.docCount + content.invoiceCount + content.taxCount + content.recordCount + content.assetCount + content.timeCount > 0;
 }

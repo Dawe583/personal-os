@@ -16,6 +16,7 @@
 @import "@heroui/styles/components/input.css" layer(components);
 @import "@heroui/styles/components/number-field.css" layer(components);
 @import "@heroui/styles/components/date-field.css" layer(components);
+@import "@heroui/styles/components/time-field.css" layer(components);
 @import "@heroui/styles/components/date-input-group.css" layer(components);
 @import "@heroui/styles/components/select.css" layer(components);
 @import "@heroui/styles/components/textarea.css" layer(components);
