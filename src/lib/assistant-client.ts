@@ -72,7 +72,7 @@ export async function askVoiceDraft(input: VoiceDraftPayload, locale: Locale, ac
     mode: "draft",
     locale,
     kind: input.kind,
-    context: Object.fromEntries(Object.entries(input.context).slice(0, 20).map(([k, v]) => [k, v.slice(0, 2000)])),
+    context: Object.fromEntries(Object.entries(input.context).slice(0, 20).map(([k, v]) => [k, v.slice(0, 4000)])),
     ...(input.voice ? { voice: { ...input.voice, banned: input.voice.banned?.slice(0, 50).map((b) => b.slice(0, 120)), samples: input.voice.samples?.slice(0, 5).map((s) => s.slice(0, 2000)) } } : {}),
   }, access, signal) as { draft?: { text?: string } };
   if (typeof draft?.text !== "string" || !draft.text.trim() || draft.text.length > 8000) throw new Error("failed");

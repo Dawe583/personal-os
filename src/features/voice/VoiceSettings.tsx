@@ -25,6 +25,7 @@ export function VoiceCard() {
         <CardHeader title={t("voice.title")} icon={<FileSignature />} />
         <p className="text-sm leading-relaxed text-fg-muted">{t("voice.hint")}</p>
         <Button className="mt-4" variant="glass" onPress={() => useStore.getState().saveVoice(defaultVoiceProfile(appLocale))}>{t("voice.create")}</Button>
+        <CloudToken />
       </Card>
     );
   }
@@ -98,8 +99,8 @@ function VoiceEditor({ profile, appLocale, kind, setKind, sampleKind, setSampleK
           </Field>
         </div>
         <Field label={t("voice.banned")} className="mt-4">
-          <Textarea rows={2} maxLength={MAX_BANNED * MAX_BANNED_LEN} value={profile.banned.join("\n")} placeholder={t("voice.bannedHint")}
-            onChange={(e) => save({ banned: e.target.value.split("\n").map((b) => b.trim()).filter(Boolean).slice(0, MAX_BANNED) })} />
+          <Textarea rows={2} maxLength={MAX_BANNED * MAX_BANNED_LEN} key={profile.updatedAt} defaultValue={profile.banned.join("\n")} placeholder={t("voice.bannedHint")}
+            onBlur={(e) => save({ banned: e.target.value.split("\n").map((b) => b.trim()).filter(Boolean).slice(0, MAX_BANNED) })} />
         </Field>
         <CloudToken />
       </Card>

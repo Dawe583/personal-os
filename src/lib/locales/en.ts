@@ -1978,6 +1978,7 @@ export const en = {
   "voice.draft.weekly_report": "Rewrite in my style",
   "voice.draft.handover": "Draft handover e-mail",
   "voice.copy": "Copy",
+  "voice.revert": "Undo rewrite",
   "voice.panelTitle": "Draft",
   "voice.provider.template": "from your template",
   "voice.provider.cloud": "rewritten by the assistant",

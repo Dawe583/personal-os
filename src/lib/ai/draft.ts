@@ -1,5 +1,5 @@
 import type { Locale } from "../types";
-import { LENGTH_LIMITS, voiceFor, VOICE_KINDS, type VoiceKind, type VoiceProfile, type VoiceSample } from "../voice";
+import { LENGTH_LIMITS, defaultTemplates, voiceFor, VOICE_KINDS, type VoiceKind, type VoiceProfile, type VoiceSample } from "../voice";
 
 export interface DraftRequest {
   kind: VoiceKind;
@@ -65,7 +65,7 @@ export function styleLint(text: string, profile: VoiceProfile, kind: VoiceKind):
 export function templateDraft(request: DraftRequest): Draft {
   const profile = request.voice;
   const style = voiceFor(profile, request.kind);
-  const template = profile?.templates[request.kind]?.body ?? "";
+  const template = profile?.templates[request.kind]?.body || defaultTemplates(request.locale)[request.kind].body;
   const context = { ...request.context, greeting: style.greeting, signOff: style.signOff };
   let text = fillTemplate(template, context);
   // Keep exactly one greeting/sign-off even when the template lacks the placeholders.

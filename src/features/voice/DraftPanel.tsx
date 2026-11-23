@@ -25,6 +25,9 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [cloudHint, setCloudHint] = useState<"failed" | "access" | "limit" | "unavailable" | "noToken">();
+  const [prevText, setPrevText] = useState<string>();
+  /** Overwrites never silently drop manual edits: the replaced text stays one click away. */
+  const overwrite = (next: string) => { if (text && text !== next) setPrevText(text); setText(next); };
 
   const lint = () => (profile ? styleLint(text, profile, kind) : []);
   const warnings = lint();
@@ -50,11 +53,11 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
             samples: cloudSamples(profile, kind).map((s) => s.text),
           } : undefined,
         }, locale, access, AbortSignal.timeout(60_000));
-        setText(body);
+        overwrite(body);
         setDraft({ text: body, provider: "cloud", warnings: profile ? styleLint(body, profile, kind) : [] });
       } else {
         const next = templateDraft({ kind, locale, context, voice: profile });
-        setText(next.text);
+        overwrite(next.text);
         setDraft(next);
       }
     } catch (error) {
@@ -77,8 +80,9 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
   };
 
   const mailto = () => {
-    const q = new URLSearchParams({ ...(subject ? { subject } : {}), body: text });
-    window.open(`mailto:?${q.toString()}`, "_self");
+    // URLSearchParams encodes spaces as "+", which mail clients print literally — use percent encoding.
+    const q = [subject ? `subject=${encodeURIComponent(subject)}` : "", `body=${encodeURIComponent(text)}`].filter(Boolean).join("&");
+    window.open(`mailto:?${q}`, "_self");
   };
 
   if (!open) {
@@ -105,6 +109,7 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
         <Button variant="glass" size="sm" onPress={copy}>{t("voice.copy")}</Button>
         <Button variant="glass" size="sm" onPress={mailto}><ArrowSquareOut />{t("voice.openMail")}</Button>
         <Button variant="ghost" size="sm" isDisabled={!profile || !text.trim() || text === draft?.text} onPress={saveExample}><Check />{t("voice.saveExample")}</Button>
+        {prevText !== undefined && prevText !== text && <Button variant="ghost" size="sm" onPress={() => { const cur = text; setText(prevText); setPrevText(cur); }}>{t("voice.revert")}</Button>}
       </div>
       <div className="mt-4 border-t border-hairline pt-3">
         <Button variant="glass" size="sm" isDisabled={busy} onPress={() => void make(true)}><Sparkle />{t("voice.improve")}</Button>

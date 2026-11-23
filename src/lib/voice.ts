@@ -52,19 +52,19 @@ const T = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en
 export function defaultTemplates(locale: Locale): Record<VoiceKind, VoiceTemplate> {
   return {
     inquiry_reply: { body: T(locale,
-      "{{greeting}}\n\ndíky za zprávu k {{title}}. Mrknu na to a do {{replyBy}} ti pošlu návrh postupu s odhadem ceny.\n\n{{signOff}}",
+      "{{greeting}}\n\ndíky za zprávu k {{title}}. Mrknu na to a do {{replyBy}} pošlu návrh postupu s odhadem ceny.\n\n{{signOff}}",
       "{{greeting}}\n\nthanks for reaching out about {{title}}. I'll look it over and send you a proposal with a price estimate by {{replyBy}}.\n\n{{signOff}}") },
     quote_followup: { body: T(locale,
-      "{{greeting}}\n\njen se ozývám kvůli nabídce na {{title}}, kterou jsem ti poslal {{sentAt}}. Platí do {{validUntil}} – dej vědět, jestli máš dotazy nebo chceš něco upravit.\n\n{{signOff}}",
-      "{{greeting}}\n\nquick follow-up on the quote for {{title}} I sent on {{sentAt}}. It's valid until {{validUntil}} – let me know if you have questions or want anything adjusted.\n\n{{signOff}}") },
+      "{{greeting}}\n\njen se ozývám kvůli nabídce na {{title}} z {{sentAt}}. Platnost nabídky: {{validUntil}}. Kdyby bylo potřeba něco upravit, stačí odepsat.\n\n{{signOff}}",
+      "{{greeting}}\n\nquick follow-up on the quote for {{title}} I sent on {{sentAt}}. Quote validity: {{validUntil}}. Reply anytime if anything needs adjusting.\n\n{{signOff}}") },
     invoice_reminder: { body: T(locale,
-      "{{greeting}}\n\nfaktura {{number}} za {{amount}} měla splatnost {{due}}, takže je teď {{daysOverdue}} dní po termínu. Prosím o úhradu, případně mi dej vědět, kdy ji pošlete.\n\n{{signOff}}",
+      "{{greeting}}\n\nfaktura {{number}} za {{amount}} měla splatnost {{due}}, takže je teď {{daysOverdue}} dní po termínu. Prosím o co nejdřívější úhradu, případně o krátkou zprávu, kdy bude na cestě.\n\n{{signOff}}",
       "{{greeting}}\n\ninvoice {{number}} for {{amount}} was due on {{due}}, so it is now {{daysOverdue}} days overdue. Please arrange payment, or let me know when to expect it.\n\n{{signOff}}") },
     weekly_report: { body: T(locale,
       "{{greeting}}\n\n{{report}}\n\n{{signOff}}",
       "{{greeting}}\n\n{{report}}\n\n{{signOff}}") },
     handover: { body: T(locale,
-      "{{greeting}}\n\n{{title}} je předané. Přehled pro tebe připravuju níže – kdykoli se ozvi, kdybys potřeboval doplnit.\n\n{{summary}}\n\n{{signOff}}",
+      "{{greeting}}\n\n{{title}} je předané. Připravený přehled je níže – kdyby bylo potřeba něco doplnit, stačí odepsat.\n\n{{summary}}\n\n{{signOff}}",
       "{{greeting}}\n\n{{title}} is handed over. Your summary is below – reach out anytime if you need anything added.\n\n{{summary}}\n\n{{signOff}}") },
   };
 }

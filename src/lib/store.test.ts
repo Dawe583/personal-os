@@ -5,12 +5,13 @@ import { canSendOffer, offerClientText, offerJobScope, offerStage, offerToJob, o
 import { emptyData } from "./seed";
 import { newCashflowPlan } from "./cashflow";
 import { newProfile } from "./paperwork";
+import { defaultVoiceProfile } from "./voice";
 import { CASHFLOW_KEY, LAUNCHES_KEY, PAPERWORK_KEY, TAXES_KEY, VOICE_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
-const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, cashflow: undefined as unknown, launches: undefined as unknown, taxes: undefined as unknown, paperwork: undefined as unknown, put: vi.fn() }));
+const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, cashflow: undefined as unknown, launches: undefined as unknown, taxes: undefined as unknown, paperwork: undefined as unknown, voice: undefined as unknown, put: vi.fn() }));
 const { put } = db;
 vi.mock("idb-keyval", () => ({
-  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : key === "personal-os:cashflow:v1" ? db.cashflow : key === "personal-os:launches:v1" ? db.launches : key === "personal-os:taxYears:v1" ? db.taxes : key === "personal-os:paperwork:v1" ? db.paperwork : db.value),
+  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : key === "personal-os:cashflow:v1" ? db.cashflow : key === "personal-os:launches:v1" ? db.launches : key === "personal-os:taxYears:v1" ? db.taxes : key === "personal-os:paperwork:v1" ? db.paperwork : key === "personal-os:voice:v1" ? db.voice : db.value),
   getMany: vi.fn(async (keys: string[]) => Promise.all(keys.map((key) => get(key)))),
   createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown, key: string) => {
     if (key === "personal-os:jobs:v1") db.jobs = value;
@@ -19,6 +20,7 @@ vi.mock("idb-keyval", () => ({
     if (key === "personal-os:launches:v1") db.launches = value;
     if (key === "personal-os:taxYears:v1") db.taxes = value;
     if (key === "personal-os:paperwork:v1") db.paperwork = value;
+    if (key === "personal-os:voice:v1") db.voice = value;
   } }),
   update: vi.fn(async (key, updater) => {
     const next = updater(db.value);
@@ -36,6 +38,7 @@ beforeEach(() => {
   db.launches = undefined;
   db.taxes = undefined;
   db.paperwork = undefined;
+  db.voice = undefined;
   vi.clearAllMocks();
 });
 
@@ -260,6 +263,25 @@ describe("persistence lifecycle", () => {
       expect(db.cashflow).toEqual([]);
       useStore.getState().saveCashflowPlan({ ...plan, reserveMinor: -1 });
       expect(useStore.getState().cashflow).toEqual([]);
+    } finally { stop(); }
+  });
+
+  it("recovers the voice profile after an older client write and respects an explicit empty restore", async () => {
+    await browser();
+    const stop = startPersistence();
+    try {
+      const profile = defaultVoiceProfile("cs");
+      useStore.getState().saveVoice(profile);
+      expect(await saveWorkspace()).toBe(true);
+      expect(db.voice).toEqual([profile]);
+      const legacy = { ...(db.value as Record<string, unknown>), stamp: "legacy-voice" };
+      delete (legacy as Record<string, unknown>).voice;
+      db.value = legacy;
+      useStore.setState({ hydrated: false, voice: [] });
+      await useStore.getState().hydrate();
+      expect(useStore.getState().voice[0]?.id).toBe(profile.id);
+      expect(await replaceSavedWorkspace(emptyData())).toBe(true);
+      expect(db.voice).toEqual([]);
     } finally { stop(); }
   });
 
