@@ -54,7 +54,7 @@ test("assets module: seed, create, book a charge and depreciation persist", asyn
   // Book today's purchase into the budget: the button flips to "Booked"
   // and the transaction carries the new asset's id.
   const assetId = ((await readAssets(page)) as { id: string; name: string }[]).find((a) => a.name === "Field monitor")!.id;
-  await page.locator("section", { hasText: "Field monitor" }).getByRole("button", { name: "Book to budget" }).click();
+  await page.locator("section", { hasText: "Field monitor" }).getByRole("button", { name: /Book to budget/ }).click();
   await expect.poll(async () => {
     const workspace = (await readWorkspace(page)) as { budget?: { transactions?: { assetId?: string }[] } };
     return workspace.budget?.transactions?.some((t) => t.assetId === assetId);

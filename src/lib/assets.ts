@@ -83,7 +83,7 @@ export function assetCharges(asset: Asset): AssetCharge[] {
   const f = asset.financing;
   if (f) {
     const step = f.every === "monthly" ? 1 : 3;
-    for (let i = 0; i < f.count; i++) { const date = addMonthsClamped(f.firstOn, i * step); rows.push({ id: `${date}:instalment:${i}`, date, amountMinor: f.instalmentMinor, kind: "instalment", index: i }); }
+    for (let i = 0; i < f.count; i++) { const date = addMonthsClamped(f.firstOn, i * step); rows.push({ id: `${date}:instalment`, date, amountMinor: f.instalmentMinor, kind: "instalment", index: i }); }
     if (f.residualMinor) { const date = addMonthsClamped(f.firstOn, (f.count - 1) * step); rows.push({ id: `${date}:residual`, date, amountMinor: f.residualMinor, kind: "residual" }); }
   }
   return rows.sort((a, b) => a.date.localeCompare(b.date));
@@ -167,11 +167,11 @@ export function assetReturn(asset: Asset, jobs: Job[], today: DayKey = dayKey())
 }
 
 /** Cashflow outlook: every unpaid future instalment counts as an expense. */
-export function assetEvents(assets: Asset[], today: DayKey): CashEvent[] {
+export function assetEvents(assets: Asset[], today: DayKey, transactions: { assetId?: ID; chargeId?: string; date?: string; amount?: number }[] = []): CashEvent[] {
   const events: CashEvent[] = [];
   for (const asset of assets) {
     for (const charge of assetCharges(asset)) {
-      if (charge.date > today) events.push({ date: charge.date, amountMinor: -charge.amountMinor, source: "asset", id: `${asset.id}:${charge.date}` });
+      if (!isAssetChargeBooked(asset, charge, transactions)) events.push({ date: charge.date, amountMinor: -charge.amountMinor, source: "asset", id: `${asset.id}:${charge.date}` });
     }
   }
   return events;
@@ -196,6 +196,7 @@ export function assetTransaction(asset: Asset, charge: Pick<AssetCharge, "id" | 
   return { date: charge.date, amount: -charge.amountMinor / 100, description: asset.name, assetId: asset.id, chargeId: charge.id, createdAt };
 }
 
-export function isAssetChargeBooked(asset: Asset, chargeId: string, transactions: { assetId?: ID; chargeId?: string }[]): boolean {
-  return transactions.some((t) => t.assetId === asset.id && t.chargeId === chargeId);
+export function isAssetChargeBooked(asset: Asset, charge: Pick<AssetCharge, "id" | "date" | "amountMinor">, transactions: { assetId?: ID; chargeId?: string; date?: string; amount?: number }[]): boolean {
+  return transactions.some((t) => t.assetId === asset.id && (t.chargeId === charge.id
+    || (t.chargeId == null && t.date === charge.date && Math.round(-(t.amount ?? 0) * 100) === charge.amountMinor)));
 }

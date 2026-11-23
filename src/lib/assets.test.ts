@@ -43,10 +43,13 @@ describe("charges and instalments", () => {
     expect(inst.paidCount).toBe(1);
     expect(inst.remainingMinor).toBe(350_000);
   });
-  it("emits only future charges as cashflow events", () => {
+  it("emits unbooked charges as cashflow events", () => {
     const events = assetEvents([leased], "2026-03-01");
-    expect(events).toHaveLength(4);
+    expect(events).toHaveLength(6);
     expect(events.every((e) => e.amountMinor < 0 && e.source === "asset")).toBe(true);
+    const booked = assetEvents([leased], "2026-03-01", [{ assetId: "a1", chargeId: "2026-02-15:instalment" }, { assetId: "a1", chargeId: "2026-05-15:instalment" }]);
+    expect(booked).toHaveLength(4);
+    expect(booked.every((e) => !e.id.endsWith("2026-02-15") && !e.id.endsWith("2026-05-15"))).toBe(true);
   });
 });
 
@@ -86,9 +89,12 @@ describe("expiries and booking", () => {
     expect(assetExpiries([asset], "2026-03-10").map((e) => e.kind)).toEqual(["warranty", "insurance"]);
     expect(assetExpiries([{ ...asset, disposedOn: "2026-03-01" }], "2026-03-10")).toHaveLength(0);
   });
-  it("matches a booked charge by asset and date", () => {
-    expect(isAssetChargeBooked(base, "2026-01-10:purchase", [{ assetId: "a1", chargeId: "2026-01-10:purchase" }])).toBe(true);
-    expect(isAssetChargeBooked(base, "2026-01-10:purchase", [{ assetId: "a2", chargeId: "2026-01-10:purchase" }])).toBe(false);
-    expect(isAssetChargeBooked(base, "2026-01-10:purchase", [{ assetId: "a1", chargeId: "2026-01-10:residual" }])).toBe(false);
+  it("matches a booked charge by asset and chargeId or legacy date+amount", () => {
+    const charge = { id: "2026-01-10:purchase", date: "2026-01-10", amountMinor: 50_000 };
+    expect(isAssetChargeBooked(base, charge, [{ assetId: "a1", chargeId: "2026-01-10:purchase" }])).toBe(true);
+    expect(isAssetChargeBooked(base, charge, [{ assetId: "a2", chargeId: "2026-01-10:purchase" }])).toBe(false);
+    expect(isAssetChargeBooked(base, charge, [{ assetId: "a1", chargeId: "2026-01-10:residual" }])).toBe(false);
+    expect(isAssetChargeBooked(base, charge, [{ assetId: "a1", date: "2026-01-10", amount: -500 }])).toBe(true);
+    expect(isAssetChargeBooked(base, charge, [{ assetId: "a1", date: "2026-01-10", amount: -501 }])).toBe(false);
   });
 });

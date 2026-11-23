@@ -150,9 +150,9 @@ function BookButton({ asset, charge }: { asset: Asset; charge: AssetCharge }) {
   const transactions = useStore((s) => s.budget.transactions);
   const currency = useStore((s) => s.budget.currency);
   if (asset.currency !== currency) return null;
-  const booked = isAssetChargeBooked(asset, charge.id, transactions);
+  const booked = isAssetChargeBooked(asset, charge, transactions);
   if (booked) return <span className="text-xs text-fg-subtle">{t("assets.booked")}</span>;
-  return <Button variant="tertiary" onPress={() => useStore.getState().bookAssetCharge(asset.id, charge.id)}><Wallet />{t("assets.book")}</Button>;
+  return <Button variant="tertiary" onPress={() => useStore.getState().bookAssetCharge(asset.id, charge.id)}><Wallet />{t("assets.book")} · {charge.date.slice(5)}</Button>;
 }
 
 export function AssetsView() {
@@ -196,7 +196,7 @@ export function AssetsView() {
               <ExpiryBadge asset={asset} today={today} />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              {assetCharges(asset).filter((c: AssetCharge) => c.date <= today && !isAssetChargeBooked(asset, c.id, transactions)).slice(0, 2).map((c) => <BookButton key={c.id} asset={asset} charge={c} />)}
+              {assetCharges(asset).filter((c: AssetCharge) => c.date <= today && !isAssetChargeBooked(asset, c, transactions)).slice(0, 2).map((c) => <BookButton key={c.id} asset={asset} charge={c} />)}
               <Button variant="tertiary" onPress={() => setEditing(asset)}>{t("assets.edit")}</Button>
               <Button variant="tertiary" onPress={() => { const keep = asset; useStore.getState().deleteAsset(asset.id); toast(t("jobs.removed"), { action: { label: t("common.undo"), onClick: () => useStore.getState().restoreAsset(keep) } }); }}><Trash />{t("assets.delete")}</Button>
             </div>

@@ -631,7 +631,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     const state = get_();
     const asset = state.assets.find((a) => a.id === id);
     const charge = asset && assetCharges(asset).find((c) => c.id === chargeId);
-    if (!asset || !charge || asset.currency !== state.budget.currency || isAssetChargeBooked(asset, chargeId, state.budget.transactions)) return;
+    if (!asset || !charge || asset.currency !== state.budget.currency || isAssetChargeBooked(asset, charge, state.budget.transactions)) return;
     const transaction = { id: uid(), ...assetTransaction(asset, charge, new Date().toISOString()) };
     set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions, transaction] } }));
     return transaction;
