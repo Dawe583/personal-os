@@ -10,6 +10,7 @@ test("sets up a voice profile and drafts an inquiry reply from a template", asyn
   await page.getByLabel("Greeting", { exact: true }).fill("Hi Tom,");
   await page.getByLabel("Sign-off", { exact: true }).fill("Cheers, David");
   await page.getByLabel("Banned phrases", { exact: true }).fill("Best regards");
+  await page.getByLabel("Banned phrases", { exact: true }).blur();
 
   await page.goto("/offers");
   await page.getByRole("link", { name: /Pekárna U Mostu online shop/ }).click();
