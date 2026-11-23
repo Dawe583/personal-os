@@ -1,11 +1,21 @@
 import type { AiProvider, AiCompleteInput } from "./providers";
-import { isAssistantConfigured } from "../assistant-client";
+import { CLOUD_HISTORY_LIMIT, CLOUD_MESSAGE_LIMIT, isAssistantConfigured } from "../assistant-client";
 import { readVoiceCloudToken } from "@/features/voice/cloudToken";
 
 /**
  * The existing /api/assistant with its access token, quota and caps.
  * Reached only for areas the user allowed; the token stays on this device.
  */
+/** Splits a long prompt into non-empty chunks of at most CLOUD_MESSAGE_LIMIT. */
+function chunked(text: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < text.length && out.length < CLOUD_HISTORY_LIMIT; i += CLOUD_MESSAGE_LIMIT) {
+    const part = text.slice(i, i + CLOUD_MESSAGE_LIMIT).trim();
+    if (part) out.push(part);
+  }
+  return out.length ? out : [""];
+}
+
 export const cloudProvider: AiProvider = {
   id: "cloud",
   available: async (_settings, signal: AbortSignal) => {
@@ -22,7 +32,9 @@ export const cloudProvider: AiProvider = {
       headers: { "content-type": "application/json", authorization: `Bearer ${access}` },
       body: JSON.stringify({
         locale: input.locale ?? "cs",
-        messages: [{ role: "user", content: `${input.system.slice(0, 6000)}\n\n${input.user.slice(0, 14000)}` }],
+        // parseConversation caps each message at CLOUD_MESSAGE_LIMIT: send the
+        // prompt as consecutive user chunks rather than one oversized message.
+        messages: chunked(`${input.system.slice(0, 3000)}\n\n${input.user.slice(0, CLOUD_HISTORY_LIMIT * CLOUD_MESSAGE_LIMIT - 3200)}`).map((content) => ({ role: "user" as const, content })),
       }),
       signal: input.signal,
     });
