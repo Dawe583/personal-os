@@ -22,6 +22,36 @@ test("records module: profile, packet and submission persist and legacy writes c
   await page.getByLabel("Business ID (IČO)").blur();
   await expect.poll(async () => ((await readPaperwork(page)) as { businessId?: string }[])?.[0]?.businessId).toBe("12345678");
 
+  // A first household row persists what is typed into it.
+  await page.getByRole("button", { name: "Add member" }).click();
+  await page.getByLabel("Name").fill("Elena");
+  await page.getByLabel("Name").blur();
+  await page.getByLabel("Relation").fill("Spouse");
+  await page.getByLabel("Relation").blur();
+  await expect.poll(async () => ((await readPaperwork(page)) as { household?: { name: string; relation: string }[] }[])?.[0]?.household?.[0]).toEqual({ name: "Elena", relation: "Spouse" });
+
+  // At the 50-member limit a rejected addition writes nothing.
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("keyval-store");
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction("keyval", "readwrite");
+      const store = tx.objectStore("keyval");
+      const read = store.get("personal-os:paperwork:v1");
+      read.onsuccess = () => {
+        const items = read.result as { kind: string; household?: unknown[] }[];
+        const profile = items.find((i) => i.kind === "profile");
+        if (profile) profile.household = Array.from({ length: 50 }, (_, i) => ({ name: `M${i}`, relation: "x" }));
+        store.put(items, "personal-os:paperwork:v1");
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => reject(tx.error);
+    };
+  }));
+  await page.reload();
+  await page.getByRole("button", { name: "Add member" }).click();
+  await expect.poll(async () => ((await readPaperwork(page)) as { household?: unknown[] }[])?.[0]?.household?.length).toBe(50);
+
   // Packet from a template.
   await page.getByRole("radiogroup", { name: "Official records" }).getByText("Packets", { exact: true }).click();
   await page.getByRole("button", { name: "New packet" }).click();
