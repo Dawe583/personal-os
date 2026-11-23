@@ -17,7 +17,11 @@ export const lanProvider: AiProvider = {
     if (typeof navigator !== "undefined" && !navigator.onLine) return { ok: false, reason: "offline" };
     try {
       const res = await fetch(`${trimSlash(baseUrl)}/models`, { signal, cache: "no-store" });
-      return res.ok ? { ok: true, model: model.trim() } : { ok: false, reason: "unreachable" };
+      if (!res.ok) return { ok: false, reason: "unreachable" };
+      const data = await res.json().catch(() => null) as { data?: { id?: string }[] } | null;
+      const models = Array.isArray(data?.data) ? data.data.map((m) => m.id).filter(Boolean) : [];
+      if (models.length > 0 && !models.includes(model.trim())) return { ok: false, reason: "not_configured" };
+      return { ok: true, model: model.trim() };
     } catch {
       return { ok: false, reason: "unreachable" };
     }
