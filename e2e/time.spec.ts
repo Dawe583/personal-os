@@ -40,15 +40,21 @@ test("logs a manual entry, runs the timer and keeps both across an offline reloa
 });
 
 test("builds a timesheet from unbilled time and turns it into an invoice", async ({ page }) => {
-  await openSample(page, "/time?tab=invoice");
-  const card = page.locator("section").filter({ hasText: "Studio Nova s.r.o." }).first();
-  await expect(card.getByText(/unbilled/)).toBeVisible();
-  await card.getByRole("button", { name: "Create timesheet" }).click();
+  await openSample(page, "/time?tab=timesheets");
+  await page.getByRole("combobox", { name: "Client" }).fill("Studio Nova s.r.o.");
+  await page.getByRole("option", { name: "Studio Nova s.r.o.", exact: true }).click();
+  await page.getByRole("button", { name: "Month" }).click();
+  await page.getByRole("option").first().click();
+  await page.keyboard.press("Escape");
+  for (const note of ["Client feedback revisions", "Staging deploy", "Copy tweaks"]) {
+    await page.getByText(new RegExp(note)).first().click();
+  }
+  await page.getByRole("button", { name: "Create timesheet" }).click();
   await expect(page.getByText("Timesheet created")).toBeVisible();
-  await expect(page.getByRole("radio", { name: "Timesheets" })).toBeChecked();
   const period = page.locator("section").filter({ hasText: "Draft" }).first();
   await period.getByRole("button", { name: "Create invoice" }).click();
   await expect(page).toHaveURL(/\/invoices/);
+  await page.getByLabel("Search invoices").fill("Studio Nova website");
   await expect(page.getByText(/Studio Nova s\.r\.o\./).first()).toBeVisible();
   await page.goto("/time?tab=invoice");
   await expect(page.getByText("Nothing to invoice.")).toBeVisible();
