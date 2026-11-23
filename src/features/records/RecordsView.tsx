@@ -8,6 +8,7 @@ import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, Field, Input, Select } from "@/components/ui/primitives";
 import { APPLE_THEME, AppleSegments, JobFrame, Metric } from "@/features/jobs/ui";
 import { dayKey } from "@/lib/dates";
+import { uid } from "@/lib/utils";
 import { formatShortDay } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
@@ -82,6 +83,8 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
     save({ household: profile.household.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
 
   const insurerOptions = CZECH_INSURERS.map(([code, name]) => `${code} ${name}`);
+  // A restored profile can hold a value the list does not know — keep it selectable.
+  const insurerChoices = profile.healthInsurer && !insurerOptions.includes(profile.healthInsurer) ? [profile.healthInsurer, ...insurerOptions] : insurerOptions;
   const checks: [boolean, string][] = [
     [!!profile.businessId && icoOk(profile.businessId), "businessId"],
     [!!profile.vatId && dicOk(profile.vatId), "vatId"],
@@ -94,12 +97,12 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
   return <div className="space-y-5" data-testid="records-profile">
     <Card><CardHeader title={t("records.tab.profile")} icon={<IdCard />} action={<Badge color={doneCount === checks.length ? "var(--green)" : "var(--amber)"}>{t("records.profile.completeness", { done: doneCount, total: checks.length })}</Badge>} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label={t("records.profile.businessId")} value={profile.businessId ?? ""} onCommit={(v) => save({ businessId: v.trim() || undefined })} placeholder="12345678" warn={!!profile.businessId && !icoOk(profile.businessId)} />
-        <TextField label={t("records.profile.vatId")} value={profile.vatId ?? ""} onCommit={(v) => save({ vatId: v.trim() || undefined })} placeholder="CZ12345678" warn={!!profile.vatId && !dicOk(profile.vatId)} />
-        <TextField label={t("records.profile.bankAccount")} value={profile.bankAccount ?? ""} onCommit={(v) => save({ bankAccount: v.trim() || undefined })} placeholder="123456789/0800" warn={!!profile.bankAccount && !bankAccountOk(profile.bankAccount)} />
+        <TextField label={t("records.profile.businessId")} value={profile.businessId ?? ""} onCommit={(v) => save({ businessId: v.trim() || undefined })} placeholder="25596641" warn={!!profile.businessId && !icoOk(profile.businessId)} />
+        <TextField label={t("records.profile.vatId")} value={profile.vatId ?? ""} onCommit={(v) => save({ vatId: v.trim() || undefined })} placeholder="CZ25596641" warn={!!profile.vatId && !dicOk(profile.vatId)} />
+        <TextField label={t("records.profile.bankAccount")} value={profile.bankAccount ?? ""} onCommit={(v) => save({ bankAccount: v.trim() || undefined })} placeholder="19-2000145399/0800" warn={!!profile.bankAccount && !bankAccountOk(profile.bankAccount)} />
         <Field label={t("records.profile.healthInsurer")}><Select value={profile.healthInsurer ?? ""} onChange={(e) => save({ healthInsurer: e.target.value || undefined })}>
           <option value="">—</option>
-          {insurerOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+          {insurerChoices.map((o) => <option key={o} value={o}>{o}</option>)}
         </Select></Field>
       </div>
     </Card>
@@ -135,10 +138,10 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
   </div>;
 }
 
-function NewPacketDialog({ close, today, locale }: { close: () => void; today: DayKey; locale: "cs" | "en" }) {
+function NewPacketDialog({ close, today, locale, initialPurpose }: { close: () => void; today: DayKey; locale: "cs" | "en"; initialPurpose?: PacketPurpose }) {
   const t = useT();
-  const [purpose, setPurpose] = useState<PacketPurpose>("mortgage");
-  const [title, setTitle] = useState("");
+  const [purpose, setPurpose] = useState<PacketPurpose>(initialPurpose ?? "mortgage");
+  const [title, setTitle] = useState(() => (initialPurpose ? t(`records.packet.purpose.${initialPurpose}`) : ""));
   const [targetDate, setTargetDate] = useState("");
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -263,6 +266,7 @@ function PacketCard({ packet, today, locale }: { packet: PaperworkPacket; today:
   const docs = useStore((s) => s.documents);
   const [open, setOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [newItem, setNewItem] = useState("");
   const status = packetStatus(packet, docs, today);
   const doneCount = status.items.filter((i) => i.item.doneAt).length;
   const deletePacket = () => useStore.getState().deletePaperwork(packet.id);
@@ -277,6 +281,16 @@ function PacketCard({ packet, today, locale }: { packet: PaperworkPacket; today:
     </div>
     {open && <>
       <ul className="divide-y divide-hairline" data-testid={`records-packet-${packet.id}`}>{status.items.map((s) => <PacketItemRow key={s.item.id} packet={packet} status={s} docs={docs} locale={locale} />)}</ul>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => {
+        e.preventDefault();
+        const label = newItem.trim();
+        if (!label) return;
+        useStore.getState().savePaperwork({ ...packet, items: [...packet.items, { id: uid(), label, source: { type: "manual" } }], updatedAt: new Date().toISOString() });
+        setNewItem("");
+      }}>
+        <Input aria-label={t("records.item.addProof")} value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder={t("records.item.addProof")} maxLength={300} />
+        <Button type="submit" size="sm" variant="glass" isDisabled={!newItem.trim()}><Plus className="size-4" />{t("records.item.addProof")}</Button>
+      </form>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="glass" onPress={() => setExporting(true)}><DownloadSimple className="size-4" />{t("records.export.title")}</Button>
         <Button size="sm" variant="glass" className="text-danger" onPress={deletePacket}><Trash className="size-4" />{t("records.packet.delete")}</Button>
@@ -289,20 +303,16 @@ function PacketCard({ packet, today, locale }: { packet: PaperworkPacket; today:
 
 function PacketsSection({ today, locale, packets }: { today: DayKey; locale: "cs" | "en"; packets: PaperworkPacket[]; paperwork: PaperworkItem[] }) {
   const t = useT();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<PacketPurpose | null>(null);
   return <div className="space-y-5" data-testid="records-packets">
-    <div className="flex justify-end"><Button onPress={() => setAdding(true)}><Plus className="size-4" />{t("records.packet.new")}</Button></div>
+    <div className="flex justify-end"><Button onPress={() => setAdding("mortgage")}><Plus className="size-4" />{t("records.packet.new")}</Button></div>
     {packets.length === 0 && <div className="space-y-3">
       <p className="text-sm text-fg-muted">{t("records.packet.empty")}</p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {PURPOSES.map((p) => <button
           key={p}
           type="button"
-          onClick={() => {
-            const packet = newPacket(p, t(`records.packet.purpose.${p}`), templateItems(p, today, locale));
-            useStore.getState().savePaperwork(packet);
-            toast.success(t("records.packet.create"));
-          }}
+          onClick={() => setAdding(p)}
           className="lift workspace-card glass flex flex-col items-start gap-1.5 rounded-(--radius-card) p-4 text-left"
         >
           <span className="flex items-center gap-2 text-sm font-semibold text-fg"><ListChecks className="size-4 text-fg-muted" />{t(`records.packet.purpose.${p}`)}</span>
@@ -311,7 +321,7 @@ function PacketsSection({ today, locale, packets }: { today: DayKey; locale: "cs
       </div>
     </div>}
     {packets.map((p) => <PacketCard key={p.id} packet={p} today={today} locale={locale} />)}
-    <Modal isOpen={adding} onOpenChange={setAdding}><Modal.Backdrop className={APPLE_THEME}><Modal.Container><NewPacketDialog close={() => setAdding(false)} today={today} locale={locale} /></Modal.Container></Modal.Backdrop></Modal>
+    <Modal isOpen={adding !== null} onOpenChange={() => setAdding(null)}><Modal.Backdrop className={APPLE_THEME}><Modal.Container><NewPacketDialog close={() => setAdding(null)} today={today} locale={locale} initialPurpose={adding ?? undefined} /></Modal.Container></Modal.Backdrop></Modal>
   </div>;
 }
 

@@ -1889,6 +1889,7 @@ export const cs: Record<MessageKey, string> = {
   "records.item.expiring": "Vyprší {date}",
   "records.item.expiringBefore": "Vyprší před cílovým datem ({date})",
   "records.item.pickDoc": "Propojit dokument",
+  "records.item.addProof": "Přidat doklad",
   "records.item.noDoc": "Bez propojeného dokumentu",
   "records.item.newDoc": "Vytvořit v Dokumentech",
   "records.item.printIncome": "Vytisknout potvrzení o příjmech",

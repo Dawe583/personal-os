@@ -6,9 +6,11 @@ import type { Doc, Invoice, Locale } from "./types";
 /** One ZIP for a packet: overview.html (the checklist), generated proofs and packet.json. */
 export function packetZip(packet: PaperworkPacket, docs: Doc[], invoices: Invoice[], profile: PaperworkProfile, locale: Locale, today: string): Uint8Array {
   const statuses = packetStatus(packet, docs, today);
+  // Recipients cannot resolve local document ids: carry the title and number alongside.
+  const items = statuses.items.map(({ item, doc }) => ({ ...item, document: doc ? { title: doc.title, number: doc.number } : undefined }));
   const files: Record<string, Uint8Array> = {
     "overview.html": strToU8(packetOverviewHtml(packet, statuses, locale)),
-    "packet.json": strToU8(JSON.stringify({ format: "personal-os-packet", version: 1, exportedAt: new Date().toISOString(), packet }, null, 2)),
+    "packet.json": strToU8(JSON.stringify({ format: "personal-os-packet", version: 1, exportedAt: new Date().toISOString(), packet: { ...packet, items } }, null, 2)),
   };
   packet.items.forEach((item, index) => {
     if (item.source.type !== "income_confirmation") return;

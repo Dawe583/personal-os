@@ -1888,6 +1888,7 @@ export const en = {
   "records.item.expiring": "Expires {date}",
   "records.item.expiringBefore": "Expires before the target date ({date})",
   "records.item.pickDoc": "Link a document",
+  "records.item.addProof": "Add proof",
   "records.item.noDoc": "No document linked",
   "records.item.newDoc": "Create in Documents",
   "records.item.printIncome": "Print income confirmation",

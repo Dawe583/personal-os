@@ -178,13 +178,16 @@ export function dicOk(v: string): boolean {
   const s = v.trim().toUpperCase();
   if (!/^CZ\d{8,10}$/.test(s)) return false;
   const digits = s.slice(2);
-  return digits.length === 8 ? icoOk(digits) : /^\d{9,10}$/.test(digits);
+  if (digits.length === 8) return icoOk(digits);
+  // Birth number: YYMMDD — the month must be a real one (women add 50, post-2004 schemes add 20 or 70).
+  const mm = Number(digits.slice(2, 4));
+  return mm % 50 >= 1 && mm % 50 <= 12;
 }
 
 /** Czech account "prefix-number/bank": numeric parts pass mod-11 (weights 6,3,7,9,10,5,8,4,2,1, right-aligned). */
 export function bankAccountOk(v: string): boolean {
   const m = /^(?:(\d{1,6})-)?(\d{1,10})\/(\d{4})$/.exec(v.trim().replace(/\s+/g, ""));
-  if (!m) return false;
+  if (!m || /^0+$/.test(m[2]) || (m[1] !== undefined && /^0+$/.test(m[1]))) return false;
   const weights = [6, 3, 7, 9, 10, 5, 8, 4, 2, 1];
   const mod11 = (digits: string) => {
     const w = weights.slice(weights.length - digits.length);
@@ -251,7 +254,11 @@ function itemStatus(item: PacketItem, docs: Doc[]): { expires?: DayKey; doc?: Do
 
 export function packetItemStatus(item: PacketItem, docs: Doc[], today: DayKey): PacketItemStatus {
   const { expires, doc } = itemStatus(item, docs);
-  if (item.doneAt) return { item, state: expires && expires < today ? "expired" : "ready", expires, doc };
+  if (item.doneAt) {
+    // A proof linked to a document that was deleted since is back to missing.
+    if (item.source.type === "document" && item.source.docId && !doc) return { item, state: "missing", expires, doc };
+    return { item, state: expires && expires < today ? "expired" : "ready", expires, doc };
+  }
   if (expires && expires < today) return { item, state: "expired", expires, doc };
   if (doc && docStatus(doc, today) === "soon") return { item, state: "expiring", expires, doc };
   return { item, state: "missing", expires, doc };
@@ -343,8 +350,13 @@ export function packetOverviewHtml(packet: PaperworkPacket, statuses: PacketStat
   const cs = locale === "cs";
   const L = (a: string, b: string) => (cs ? a : b);
   const stateLabel = (s: PacketItemState) => ({ ready: L("Připraveno", "Ready"), expired: L("Prošlé", "Expired"), expiring: L("Brzy vyprší", "Expiring"), missing: L("Chybí", "Missing") })[s];
-  const rows = statuses.items.map(({ item, state, expires }) => {
-    const src = item.source.type === "document" ? L("Dokument", "Document") : item.source.type === "income_confirmation" ? L("Potvrzení o příjmech", "Income confirmation") : item.source.type === "tax_return" ? L("Daňové přiznání", "Tax return") : L("Ručně", "Manual");
+  const rows = statuses.items.map((s) => {
+    const { item, expires, doc } = s;
+    // Ready here still flags as expiring when the proof dies before the packet's target date.
+    const state = s.state === "ready" && statuses.expiring.includes(s) ? "expiring" as const : s.state;
+    const src = item.source.type === "document"
+      ? `${L("Dokument", "Document")}${doc ? `: ${doc.title}${doc.number ? ` (${doc.number})` : ""}` : ""}`
+      : item.source.type === "income_confirmation" ? L("Potvrzení o příjmech", "Income confirmation") : item.source.type === "tax_return" ? L("Daňové přiznání", "Tax return") : L("Ručně", "Manual");
     return `<tr><td>${escapeHtml(item.label)}</td><td>${escapeHtml(src)}</td><td>${escapeHtml(stateLabel(state))}</td><td>${escapeHtml(expires ?? "—")}</td></tr>`;
   }).join("");
   return `<!doctype html><html lang="${cs ? "cs" : "en"}"><head><meta charset="utf-8"><title>${escapeHtml(packet.title)}</title><style>body{font-family:-apple-system,'Segoe UI',sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#111}table{width:100%;border-collapse:collapse;margin:24px 0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #ddd;font-size:14px}</style></head><body><h1>${escapeHtml(packet.title)}</h1><p>${escapeHtml(L("Cílové datum", "Target date"))}: ${escapeHtml(packet.targetDate ?? "—")}</p><table><thead><tr><th>${escapeHtml(L("Doklad", "Proof"))}</th><th>${escapeHtml(L("Zdroj", "Source"))}</th><th>${escapeHtml(L("Stav", "State"))}</th><th>${escapeHtml(L("Platnost do", "Valid until"))}</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;

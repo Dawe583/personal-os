@@ -14,7 +14,7 @@ import { validJob, MAX_JOB_WORK } from "./jobs";
 import { assessLaunch, launchBlockers, LAUNCH_TEMPLATE_VERSION, MAX_LAUNCHES, validLaunch, websiteLaunchChecks, type LaunchAssessment, type LaunchRun } from "./launches";
 import { MAX_OFFER_ITEMS, canSendOffer, offerToJob, validOffer } from "./offers";
 import { validCashflowPlan } from "./cashflow";
-import { validPaperwork, type PaperworkItem } from "./paperwork";
+import { MAX_PAPERWORK, validPaperwork, type PaperworkItem } from "./paperwork";
 import { validTaxYear } from "./taxes";
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
@@ -237,7 +237,7 @@ const patchById = <T extends { id: ID }>(list: T[], id: ID, patch: Partial<T>) =
 export const useStore = create<Store>()((set_, get_) => ({
   saveCashflowPlan: (plan) => { if (validCashflowPlan(plan)) set_((s) => ({ cashflow: [...s.cashflow.filter((p) => p.id !== plan.id), plan] })); },
   saveTaxYear: (year) => { if (validTaxYear(year)) set_((s) => ({ taxYears: [...s.taxYears.filter((y) => y.id !== year.id), year] })); },
-  savePaperwork: (item) => { if (validPaperwork(item)) set_((s) => ({ paperwork: [...s.paperwork.filter((p) => !(p.id === item.id || (item.kind === "profile" && p.kind === "profile"))), item] })); },
+  savePaperwork: (item) => { if (!validPaperwork(item)) return; set_((s) => { const rest = s.paperwork.filter((p) => !(p.id === item.id || (item.kind === "profile" && p.kind === "profile"))); if (rest.length >= MAX_PAPERWORK) return {}; return { paperwork: [...rest, item] }; }); },
   deletePaperwork: (id) => set_((s) => ({ paperwork: s.paperwork.filter((p) => p.id !== id) })),
   ...emptyData(),
   hydrated: false,

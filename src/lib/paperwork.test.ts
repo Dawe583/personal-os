@@ -131,6 +131,8 @@ describe("Czech identifier validators", () => {
     expect(dicOk("CZ25596642")).toBe(false);  // bad IČO checksum
     expect(dicOk("25596641")).toBe(false);    // missing CZ prefix
     expect(dicOk("CZ123")).toBe(false);
+    expect(dicOk("CZ0013991234")).toBe(false); // birth number: month 13 impossible
+    expect(dicOk("CZ805101123")).toBe(true);   // women's month +50
   });
 
   it("validates Czech bank accounts with mod-11", () => {
@@ -140,5 +142,7 @@ describe("Czech identifier validators", () => {
     expect(bankAccountOk("20-2000145399/0800")).toBe(false); // bad prefix
     expect(bankAccountOk("CZ6508000000192000145399")).toBe(false); // IBAN rejected (not this field)
     expect(bankAccountOk("123/0800")).toBe(true); // short account is legal if mod-11 passes
+    expect(bankAccountOk("0000000000/0800")).toBe(false); // all-zero is not a real account
+    expect(bankAccountOk("00-2000145399/0800")).toBe(false); // all-zero prefix
   });
 });
