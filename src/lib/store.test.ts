@@ -4,7 +4,7 @@ import { createBackup, parseBackup } from "./backup";
 import { canSendOffer, offerClientText, offerJobScope, offerStage, offerToJob, offerTotals, validOffer } from "./offers";
 import { emptyData } from "./seed";
 import { newCashflowPlan } from "./cashflow";
-import { CASHFLOW_KEY, LAUNCHES_KEY, TAXES_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
+import { CASHFLOW_KEY, LAUNCHES_KEY, PAPERWORK_KEY, TAXES_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
 const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, cashflow: undefined as unknown, launches: undefined as unknown, taxes: undefined as unknown, put: vi.fn() }));
 const { put } = db;
@@ -232,7 +232,7 @@ describe("persistence lifecycle", () => {
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs[0].id).toBe(job.id);
       expect(get).toHaveBeenCalledWith(JOBS_KEY);
-      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY, CASHFLOW_KEY, LAUNCHES_KEY, TAXES_KEY]);
+      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY, CASHFLOW_KEY, LAUNCHES_KEY, TAXES_KEY, PAPERWORK_KEY]);
       useStore.getState().deleteJob(job.id);
       await saveWorkspace();
       expect(db.jobs).toEqual([]);

@@ -1,4 +1,4 @@
-import { Bank, BookOpen, Brain, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray } from "@/components/icons";
+import { Bank, BookOpen, Brain, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
 
 export interface NavItem {
@@ -23,6 +23,7 @@ export const NAV: NavItem[] = [
   { href: "/invoices", label: "nav.invoices", icon: ReceiptText, tone: "green" },
   { href: "/cashflow", label: "nav.cashflow", icon: ChartLineUp, tone: "green" },
   { href: "/taxes", label: "nav.taxes", icon: Bank, tone: "amber" },
+  { href: "/records", label: "nav.records", icon: IdCard, tone: "blue" },
   { href: "/offers", label: "nav.offers", icon: Tray, tone: "amber" },
   { href: "/jobs", label: "nav.jobs", icon: Stack, tone: "amber" },
   { href: "/launches", label: "nav.launches", icon: Rocket, tone: "violet" },
