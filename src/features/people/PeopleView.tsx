@@ -364,7 +364,7 @@ function Detail({ contact, today, onDeleted }: { contact: Contact; today: DayKey
           <Field label={t("people.cadence")}><CadenceSelect value={contact.every} label={t("people.cadence")} onChange={(every) => updateContact(contact.id, { every })} /></Field>
           <Field label={t("people.birthday")}>
             <div className="flex items-center gap-2">
-              <DateInput aria-label={t("people.birthday")} className="flex-1" value={birthdayInput} onChange={(v) => updateContact(contact.id, { birthday: v ? (noYear ? v.slice(5) : v) : undefined })} />
+              <DateInput key={String(noYear)} aria-label={t("people.birthday")} className="flex-1" value={birthdayInput} onChange={(v) => updateContact(contact.id, { birthday: v ? (noYear ? v.slice(5) : v) : undefined })} />
               <label className="flex shrink-0 items-center gap-1.5 text-xs text-fg-muted">
                 <input type="checkbox" className="size-4 accent-(--accent)" disabled={!contact.birthday} checked={noYear} onChange={(e) => updateContact(contact.id, { birthday: e.target.checked ? contact.birthday!.slice(5) : `2000-${contact.birthday}` })} />
                 {t("people.noYear")}

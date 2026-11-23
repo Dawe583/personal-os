@@ -12,7 +12,7 @@ import { useLocale } from "@/lib/i18n";
 /** Lets a form ask whether the field's visible draft is safe to submit (not partial, not an implausible year). */
 export type DateDraft = { isValid: () => boolean };
 
-function Segments({ draftRef }: { draftRef?: Ref<DateDraft> }) {
+function SegmentGroup({ draftRef, onAbandonPartial }: { draftRef?: Ref<DateDraft>; onAbandonPartial?: () => void }) {
   const state = useContext(DateFieldStateContext);
   // React Aria retains the last complete value while individual segments are
   // placeholders, so a nullable onChange value alone cannot validate this draft.
@@ -23,11 +23,27 @@ function Segments({ draftRef }: { draftRef?: Ref<DateDraft> }) {
       return !partial && !(state?.value && "year" in state.value && state.value.year < 1900);
     },
   }), [state]);
-  return <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>;
+  return (
+    // Leaving the field mid-edit abandons the partial draft instead of silently
+    // keeping the last complete value for the next submit.
+    <DateField.Group onBlur={(e: React.FocusEvent<HTMLElement>) => {
+      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+      const segs = state?.segments.filter((s) => s.isEditable) ?? [];
+      if (segs.some((s) => s.isPlaceholder) && segs.some((s) => !s.isPlaceholder)) onAbandonPartial?.();
+    }}>
+      <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
+    </DateField.Group>
+  );
 }
 
 function TimeSegments() {
   return <TimeField.Input>{(segment) => <TimeField.Segment segment={segment} />}</TimeField.Input>;
+}
+
+function safeParse(iso?: string): DateValue | null {
+  if (!iso) return null;
+  // parseDate throws on impossible days ("2026-02-30") that lenient validators accept.
+  try { return parseDate(iso); } catch { return null; }
 }
 
 function useI18n() {
@@ -54,11 +70,11 @@ export function DateInput({ value, onChange, min, max, required, disabled, class
   draftRef?: Ref<DateDraft>;
 }) {
   const locale = useI18n();
-  const [draft, setDraft] = useState<DateValue | null>(() => value ? parseDate(value) : null);
+  const [draft, setDraft] = useState<DateValue | null>(() => safeParse(value));
   const [saved, setSaved] = useState(value);
   if (saved !== value) {
     setSaved(value);
-    setDraft(value ? parseDate(value) : null);
+    setDraft(safeParse(value));
   }
   return <I18nProvider locale={locale}>
     <DateField
@@ -69,11 +85,11 @@ export function DateInput({ value, onChange, min, max, required, disabled, class
       isDisabled={disabled}
       aria-label={ariaLabel}
       id={id}
-      minValue={min ? parseDate(min) : undefined}
-      maxValue={max ? parseDate(max) : undefined}
+      minValue={safeParse(min) ?? undefined}
+      maxValue={safeParse(max) ?? undefined}
       className={className}
     >
-      <DateField.Group><Segments draftRef={draftRef} /></DateField.Group>
+      <SegmentGroup draftRef={draftRef} onAbandonPartial={() => { setDraft(null); onChange(""); }} />
     </DateField>
   </I18nProvider>;
 }
