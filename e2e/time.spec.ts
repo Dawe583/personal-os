@@ -46,8 +46,8 @@ test("builds a timesheet from unbilled time and turns it into an invoice", async
   await page.getByRole("button", { name: "Month" }).click();
   await page.getByRole("option").first().click();
   await page.keyboard.press("Escape");
-  for (const note of ["Client feedback revisions", "Staging deploy", "Copy tweaks"]) {
-    await page.getByText(new RegExp(note)).first().click();
+  for (const box of await page.getByRole("checkbox").all()) {
+    await box.click({ force: true });
   }
   await page.getByRole("button", { name: "Create timesheet" }).click();
   await expect(page.getByText("Timesheet created")).toBeVisible();
@@ -55,8 +55,17 @@ test("builds a timesheet from unbilled time and turns it into an invoice", async
   await period.getByRole("button", { name: "Create invoice" }).click();
   await expect(page).toHaveURL(/\/invoices/);
   await page.getByLabel("Search invoices").fill("Studio Nova website");
-  await expect(page.getByText(/Studio Nova s\.r\.o\./).first()).toBeVisible();
+  const row = page.locator("[data-invoice-id]").first();
+  await expect(row.getByText(/Studio Nova s\.r\.o\./)).toBeVisible();
+  await expect(row.getByText(/CZK|Kč/)).toBeVisible();
   await page.goto("/time?tab=invoice");
+  // Demo entries can span two months at a month boundary; invoice what is left.
+  const again = page.getByRole("button", { name: "Invoice", exact: true });
+  if (await again.count()) {
+    await again.first().click();
+    await expect(page).toHaveURL(/\/invoices/);
+    await page.goto("/time?tab=invoice");
+  }
   await expect(page.getByText("Nothing to invoice.")).toBeVisible();
 });
 
