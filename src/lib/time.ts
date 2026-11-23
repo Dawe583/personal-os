@@ -35,6 +35,7 @@ export interface TimesheetPeriod {
 export interface RunningTimer {
   startedAt: string;             // ISO instant
   logUntil?: string;             // day the split continues on when the log filled mid-split
+  pendingMinutes?: number;       // frozen remainder still unsaved after a partial split
   jobId?: ID;
   clientId?: ID;
   taskId?: ID;
@@ -84,6 +85,7 @@ export function sanitizeRunningTimer(v: unknown): RunningTimer | undefined {
     ...(id(v.taskId) ? { taskId: v.taskId } : {}),
     ...(typeof v.note === "string" && v.note.trim() ? { note: v.note.slice(0, 500) } : {}),
     ...(isDay(v.logUntil) ? { logUntil: v.logUntil } : {}),
+    ...(typeof v.pendingMinutes === "number" && Number.isSafeInteger(v.pendingMinutes) && v.pendingMinutes > 0 ? { pendingMinutes: v.pendingMinutes } : {}),
   };
 }
 

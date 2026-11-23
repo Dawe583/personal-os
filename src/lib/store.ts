@@ -665,26 +665,40 @@ export const useStore = create<Store>()((set_, get_) => ({
   stopTimer: (today = dayKey()) => {
     const timer = get_().settings.runningTimer;
     if (!timer) return;
-    let remaining = Math.max(1, Math.round((Date.now() - Date.parse(timer.startedAt)) / 60_000));
+    const elapsed = Math.max(1, Math.round((Date.now() - Date.parse(timer.startedAt)) / 60_000));
     const job = timer.jobId ? get_().jobs.find((j) => j.id === timer.jobId) : undefined;
-    // A day caps an entry at 24 h; longer timers split into one entry per day. After a
-    // partial save the split resumes on logUntil so a retry keeps the original dates.
-    const endDay = timer.logUntil ?? today;
+    // A day caps an entry at 24 h; longer timers split into one entry per day. A frozen
+    // remainder stays anchored on its original days; time tracked since belongs to today.
+    const chunks: { minutes: number; endDay: string }[] = [];
+    if (timer.pendingMinutes) chunks.push({ minutes: timer.pendingMinutes, endDay: timer.logUntil ?? today });
+    const tracked = elapsed - (timer.pendingMinutes ?? 0);
+    if (tracked > 0) chunks.push({ minutes: tracked, endDay: today });
     let last: TimeEntry | undefined;
-    let daysBack = 0;
-    while (remaining > 0) {
-      const minutes = Math.min(1440, remaining);
-      const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, daysBack ? addDays(endDay, -daysBack) : endDay, job));
-      if (!entry) break;
-      last = entry;
-      remaining -= minutes;
-      daysBack++;
+    let pendingMinutes = 0;
+    let logUntil: string | undefined;
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i];
+      let daysBack = 0;
+      while (chunk.minutes > 0) {
+        const minutes = Math.min(1440, chunk.minutes);
+        const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, daysBack ? addDays(chunk.endDay, -daysBack) : chunk.endDay, job));
+        if (!entry) break;
+        last = entry;
+        chunk.minutes -= minutes;
+        daysBack++;
+      }
+      if (chunk.minutes > 0) {
+        pendingMinutes = chunks.slice(i).reduce((sum, c) => sum + c.minutes, 0);
+        logUntil = addDays(chunk.endDay, -daysBack);
+        break;
+      }
     }
     // Keep the timer running when every entry is rejected, so the tracked time is not lost.
     if (!last) return;
-    // When the log is full mid-split, keep the timer running for the unsaved remainder,
-    // anchored on the next unsaved day so a later retry does not shift the dates.
-    set_((s) => ({ settings: { ...s.settings, runningTimer: remaining > 0 ? { ...timer, startedAt: new Date(Date.now() - remaining * 60_000).toISOString(), logUntil: addDays(endDay, -daysBack) } : undefined } }));
+    // When the log is full mid-split, keep the timer running for the unsaved remainder:
+    // frozen in pendingMinutes and anchored on the next unsaved day, so a later retry
+    // neither shifts the old dates nor bills the wait under them.
+    set_((s) => ({ settings: { ...s.settings, runningTimer: pendingMinutes > 0 ? { ...timer, startedAt: new Date(Date.now() - pendingMinutes * 60_000).toISOString(), pendingMinutes, logUntil } : undefined } }));
     return last;
   },
   discardTimer: () => set_((s) => ({ settings: { ...s.settings, runningTimer: undefined } })),
