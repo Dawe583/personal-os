@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { AnimatedNumber, Card, CardHeader, EmptyState, Field, ProgressRing, Stagger } from "@/components/ui/primitives";
 import { ClientPicker, INVOICE_THEME, InvoiceSegments as Segmented, InvoiceSelect } from "./controls";
+import { DraftPanel } from "@/features/voice/DraftPanel";
 import "./invoices.css";
 import { addDays, diffDays } from "@/lib/dates";
 import { DEFAULT_TERMS, FLAT_RATES, incomeByClient, incomeByMonth, invoiceStatus, invoiceYears, invoicesCsv, nextInvoiceNumber, outstanding, overdueInvoices, taxBase, type InvoiceStatus } from "@/lib/invoices";
@@ -335,6 +336,7 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
   const dueLabel = useDueLabel();
   const togglePaid = useTogglePaid();
   const status = invoiceStatus(invoice, today);
+  const locale = useLocale();
   const [number, setNumber] = useDraft(invoice.number);
   const [client, setClient] = useDraft(invoice.client);
   const [amount, setAmount] = useDraft(String(invoice.amount));
@@ -368,6 +370,7 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
           <Field label={t("inv.paidOn")}><Input type="date" value={invoice.paidOn ?? ""} onChange={(e) => setInvoicePaid(invoice.id, e.target.value || undefined)} /></Field>
         </div>
         <Field label={t("inv.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => description !== (invoice.description ?? "") && updateInvoice(invoice.id, { description })} rows={2} maxLength={2000} /></Field>
+        {status === "overdue" && <DraftPanel kind="invoice_reminder" subject={invoice.number} context={{ number: invoice.number, client: invoice.client, amount: money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0), currency: invoice.currency, due: formatShortDay(locale, invoice.due), daysOverdue: String(Math.max(0, -diffDays(invoice.due, today))) }} />}
         <div className="flex justify-end"><Button variant="ghost" className="text-danger" onPress={remove}><Trash />{t("inv.delete")}</Button></div>
       </motion.div>
     </Card>

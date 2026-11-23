@@ -25,6 +25,7 @@ import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { SyncCard } from "./SyncCard";
 import { RemindersCard } from "./RemindersCard";
+import { VoiceCard } from "@/features/voice/VoiceSettings";
 
 function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -192,6 +193,7 @@ export function SettingsView() {
 
         <SyncCard />
         <RemindersCard />
+        <VoiceCard />
 
         <Card>
           <CardHeader icon={<Database />} title={t("settings.data")} />
@@ -415,7 +417,7 @@ function PasswordDialog({
   );
 }
 
-const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "transactions", "subscriptions", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "launches", "focusDays", "focusSessions", "positions", "alerts", "customTickers", "taxYears", "paperwork"] as const satisfies readonly (keyof BackupSummary)[];
+const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "transactions", "subscriptions", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "launches", "focusDays", "focusSessions", "positions", "alerts", "customTickers", "taxYears", "paperwork", "voice"] as const satisfies readonly (keyof BackupSummary)[];
 
 function RestorePreview({
   file,

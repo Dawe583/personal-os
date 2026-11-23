@@ -16,6 +16,7 @@ import { MAX_OFFER_ITEMS, canSendOffer, offerToJob, validOffer } from "./offers"
 import { validCashflowPlan } from "./cashflow";
 import { MAX_PAPERWORK, validPaperwork, type PaperworkItem } from "./paperwork";
 import { validTaxYear } from "./taxes";
+import { validVoiceProfile } from "./voice";
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
 import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
@@ -34,7 +35,8 @@ export const LAUNCHES_KEY = "personal-os:launches:v1";
 export const CASHFLOW_KEY = "personal-os:cashflow:v1";
 export const TAXES_KEY = "personal-os:taxYears:v1";
 export const PAPERWORK_KEY = "personal-os:paperwork:v1";
-const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }] as const;
+export const VOICE_KEY = "personal-os:voice:v1";
+const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
@@ -63,11 +65,12 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "settings"] as const;
 
 interface Actions {
   saveCashflowPlan: (plan: CashflowPlan) => void;
   saveTaxYear: (year: import("./taxes/types").TaxYear) => void;
+  saveVoice: (profile: import("./voice").VoiceProfile) => void;
   savePaperwork: (item: PaperworkItem) => void;
   deletePaperwork: (id: ID) => void;
   hydrate: () => Promise<void>;
@@ -237,6 +240,7 @@ const patchById = <T extends { id: ID }>(list: T[], id: ID, patch: Partial<T>) =
 export const useStore = create<Store>()((set_, get_) => ({
   saveCashflowPlan: (plan) => { if (validCashflowPlan(plan)) set_((s) => ({ cashflow: [...s.cashflow.filter((p) => p.id !== plan.id), plan] })); },
   saveTaxYear: (year) => { if (validTaxYear(year)) set_((s) => ({ taxYears: [...s.taxYears.filter((y) => y.id !== year.id), year] })); },
+  saveVoice: (profile) => { if (validVoiceProfile(profile)) set_({ voice: [profile] }); },
   savePaperwork: (item) => { if (!validPaperwork(item)) return; set_((s) => { const rest = s.paperwork.filter((p) => !(p.id === item.id || (item.kind === "profile" && p.kind === "profile"))); if (rest.length >= MAX_PAPERWORK) return {}; return { paperwork: [...rest, item] }; }); },
   deletePaperwork: (id) => set_((s) => ({ paperwork: s.paperwork.filter((p) => p.id !== id) })),
   ...emptyData(),
@@ -786,7 +790,7 @@ function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Of
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings } };
 }
 
 function queueSave() {
@@ -811,6 +815,7 @@ async function writeWorkspace(data: AppData) {
       objectStore.put(data.taxYears, TAXES_KEY);
       objectStore.put(data.paperwork, PAPERWORK_KEY);
       objectStore.put(data.launches, LAUNCHES_KEY);
+      objectStore.put(data.voice, VOICE_KEY);
       return { ...data, stamp };
     }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;
