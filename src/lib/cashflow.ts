@@ -1,6 +1,7 @@
 import { addDays, addMonthsClamped, dayKey, diffDays } from "./dates";
 import { jobBudget, realJobDay } from "./jobs";
 import { offerStage, offerTotals } from "./offers";
+import { contractCashEvents } from "./contracts";
 import { chargeAt, nextCharge, monthlyCost, isBooked } from "@/features/subscriptions/subscriptions";
 import type { AppData, CashflowPlan, Invoice, Offer, Subscription, Transaction } from "./types";
 
@@ -45,11 +46,11 @@ export function offerAcceptance(offer: Offer, offers: Offer[], today: string) {
   return { probability, samples: sample.length, clientSamples: own.length };
 }
 
-export interface CashEvent { date: string; amountMinor: number; source: "invoice" | "job" | "offer" | "budget" | "subscription" | "tax" | "asset"; id: string }
+export interface CashEvent { date: string; amountMinor: number; source: "invoice" | "job" | "offer" | "budget" | "subscription" | "tax" | "asset" | "contract"; id: string }
 export interface CashMonth { month: string; invoices: number; pipeline: number; expenses: number; net: number; balance: number }
 
 /** All amounts are integer hundredths. No FX, inferred income, or network requests. */
-export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offers" | "budget">, plan: CashflowPlan, scenario = false, extraEvents: CashEvent[] = []) {
+export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offers" | "budget" | "contracts">, plan: CashflowPlan, scenario = false, extraEvents: CashEvent[] = []) {
   const { asOf: today, currency } = plan;
   const start = monthStart(today);
   const end = addDays(addMonthsClamped(start, plan.months), -1);
@@ -118,6 +119,7 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
       push(date, -minor(sub.amount), "subscription", sub.id);
     }
   }
+  for (const e of contractCashEvents(data.contracts, currency, today, end)) push(e.date, e.amountMinor, "contract", e.id);
   // Net same-day events before checking thresholds; order must not invent a breach.
   const daily = new Map<string, number>();
   for (const e of events) daily.set(e.date, (daily.get(e.date) ?? 0) + e.amountMinor);
@@ -136,7 +138,7 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
     const month = addMonthsClamped(start, m).slice(0, 7);
     const rows = events.filter((e) => e.date.startsWith(month));
     const sum = (sources: CashEvent["source"][]) => rows.filter((e) => sources.includes(e.source)).reduce((n, e) => n + e.amountMinor, 0);
-    const invoices = sum(["invoice"]), pipeline = sum(["job", "offer"]), expenses = -sum(["budget", "subscription", "tax", "asset"]);
+    const invoices = sum(["invoice"]), pipeline = sum(["job", "offer", "contract"]), expenses = -sum(["budget", "subscription", "tax", "asset"]);
     const net = invoices + pipeline - expenses;
     closing += net;
     return { month, invoices, pipeline, expenses, net, balance: closing };
@@ -152,7 +154,7 @@ export function upcomingReserveBreach(forecast: ReturnType<typeof forecastCashfl
   // Past projected receipts are not cash received. Today's expected receipts
   // remain in the future outlook, but cannot hide an existing shortfall.
   const unpaid = new Set(forecast.invoiceRisks.map(({ invoice }) => invoice.id));
-  const pending = forecast.events.filter((e) => e.date <= today && (e.source === "job" || e.source === "offer" || (e.source === "invoice" && unpaid.has(e.id))));
+  const pending = forecast.events.filter((e) => e.date <= today && (e.source === "job" || e.source === "offer" || e.source === "contract" || (e.source === "invoice" && unpaid.has(e.id))));
   const missed = pending.filter((e) => e.date < today).reduce((sum, e) => sum + e.amountMinor, 0);
   const dueToday = pending.filter((e) => e.date === today).reduce((sum, e) => sum + e.amountMinor, 0);
   const balance = (forecast.dailyBalances.filter((d) => d.date <= today).at(-1)?.balance ?? plan.balanceMinor) - missed - dueToday;

@@ -12,7 +12,7 @@ import { DEFAULT_NOTICE, MAX_DOC_TEXT, renewedExpiry } from "./documents";
 import { MAX_INVOICE_TEXT, nextInvoiceNumber } from "./invoices";
 import { validJob, MAX_JOB_WORK } from "./jobs";
 import { assessLaunch, launchBlockers, LAUNCH_TEMPLATE_VERSION, MAX_LAUNCHES, validLaunch, websiteLaunchChecks, type LaunchAssessment, type LaunchRun } from "./launches";
-import { MAX_OFFER_ITEMS, canSendOffer, offerToJob, validOffer } from "./offers";
+import { MAX_OFFER_ITEMS, canSendOffer, offerToJob, offerTotals, validOffer } from "./offers";
 import { validCashflowPlan } from "./cashflow";
 import { MAX_PAPERWORK, validPaperwork, type PaperworkItem } from "./paperwork";
 import { validTaxYear } from "./taxes";
@@ -21,6 +21,7 @@ import { assetCharges, isAssetChargeBooked, assetTransaction, validAsset, type A
 import { addAiExample, validAiExample, type AiExample } from "./ai/evals";
 import { entryFromTimer, MAX_TIME_ENTRIES, MAX_TIMESHEETS, sanitizeRunningTimer, validTimeEntry, validTimesheet, type RunningTimer, type TimeEntry, type TimesheetPeriod } from "./time";
 import { MAX_EXPENSES, validExpense, type Expense } from "./expenses";
+import { MAX_CONTRACT_OBLIGATIONS, MAX_CONTRACTS, validContract, type Contract } from "./contracts";
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
 import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
@@ -45,7 +46,8 @@ export const ASSETS_KEY = "personal-os:assets:v1";
 export const TIME_ENTRIES_KEY = "personal-os:timeEntries:v1";
 export const TIMESHEETS_KEY = "personal-os:timesheets:v1";
 export const EXPENSES_KEY = "personal-os:expenses:v1";
-const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }, { field: "timeEntries", key: TIME_ENTRIES_KEY, valid: validTimeEntry }, { field: "timesheets", key: TIMESHEETS_KEY, valid: validTimesheet }, { field: "expenses", key: EXPENSES_KEY, valid: validExpense }] as const;
+export const CONTRACTS_KEY = "personal-os:contracts:v1";
+const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }, { field: "timeEntries", key: TIME_ENTRIES_KEY, valid: validTimeEntry }, { field: "timesheets", key: TIMESHEETS_KEY, valid: validTimesheet }, { field: "expenses", key: EXPENSES_KEY, valid: validExpense }, { field: "contracts", key: CONTRACTS_KEY, valid: validContract }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
@@ -74,7 +76,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "settings"] as const;
 
 interface Actions {
   saveCashflowPlan: (plan: CashflowPlan) => void;
@@ -248,6 +250,10 @@ interface Actions {
   saveExpense: (input: Omit<Expense, "id" | "createdAt" | "updatedAt"> & { id?: ID }) => Expense | undefined;
   deleteExpense: (id: ID) => void;
   restoreExpense: (expense: Expense) => void;
+  saveContract: (input: Omit<Contract, "id" | "createdAt" | "updatedAt"> & { id?: ID }) => Contract | undefined;
+  deleteContract: (id: ID) => void;
+  restoreContract: (contract: Contract) => void;
+  draftContractFromOffer: (offerId: ID) => Contract | undefined;
   /** Books the expense as one negative budget transaction in the budget currency; no-op when booked already. */
   bookExpense: (id: ID) => Transaction | undefined;
   unbookExpense: (id: ID) => void;
@@ -647,7 +653,9 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (job.baselineCostRateMinor === undefined) delete job.baselineCostRateMinor;
     const linked = { ...offer, jobId: job.id, updatedAt: now };
     if (!validJob(job) || !validOffer(linked)) return;
-    set_((s) => ({ jobs: [...s.jobs, job], offers: s.offers.map((q) => q.id === id ? linked : q) }));
+    // Contracts drafted from this offer now cover the new job too.
+    set_((s) => ({ jobs: [...s.jobs, job], offers: s.offers.map((q) => q.id === id ? linked : q),
+      contracts: s.contracts.map((c) => c.offerIds.includes(id) && !c.jobIds.includes(job.id) ? { ...c, jobIds: [...c.jobIds, job.id], updatedAt: now } : c) }));
     return job;
   },
   deleteOffer: (id) => set_((s) => ({ offers: s.offers.filter((q) => q.id !== id) })),
@@ -757,6 +765,32 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   deleteExpense: (id) => set_((s) => ({ expenses: s.expenses.filter((e) => e.id !== id) })),
   restoreExpense: (expense) => { if (validExpense(expense)) set_((s) => ({ expenses: s.expenses.some((e) => e.id === expense.id) || s.expenses.length >= MAX_EXPENSES ? s.expenses : [...s.expenses, expense] })); },
+
+  saveContract: (input) => {
+    const { id: wanted, ...body } = input;
+    const stamp = now();
+    const existing = wanted ? get_().contracts.find((c) => c.id === wanted) : undefined;
+    const contract: Contract = { ...existing, ...body, id: wanted ?? uid(), createdAt: existing?.createdAt ?? stamp, updatedAt: stamp };
+    if (!validContract(contract)) return;
+    if (!existing && get_().contracts.length >= MAX_CONTRACTS) return;
+    set_((s) => ({ contracts: [...s.contracts.filter((c) => c.id !== contract.id), contract].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }));
+    return contract;
+  },
+  deleteContract: (id) => set_((s) => ({ contracts: s.contracts.filter((c) => c.id !== id) })),
+  restoreContract: (contract) => { if (validContract(contract)) set_((s) => ({ contracts: s.contracts.some((c) => c.id === contract.id) || s.contracts.length >= MAX_CONTRACTS ? s.contracts : [...s.contracts, contract] })); },
+  draftContractFromOffer: (offerId) => {
+    const offer = get_().offers.find((o) => o.id === offerId);
+    if (!offer) return;
+    return get_().saveContract({
+      clientId: get_().people.find((p) => p.name === offer.client)?.id,
+      client: offer.client,
+      title: offer.title,
+      kind: "work", status: "draft",
+      valueMinor: offerTotals(offer).priceMinor, currency: offer.currency, valueKind: "total",
+      obligations: offer.work.slice(0, MAX_CONTRACT_OBLIGATIONS).map((w) => ({ id: uid(), title: w.title, every: "once" })),
+      jobIds: offer.jobId ? [offer.jobId] : [], offerIds: [offer.id], docIds: [],
+    });
+  },
   bookExpense: (id) => {
     const expense = get_().expenses.find((e) => e.id === id);
     // Budget transactions are in budget.currency; a foreign amount has no rate to convert with.
@@ -981,7 +1015,7 @@ function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Of
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], expenses: data.expenses ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings, runningTimer: sanitizeRunningTimer(data.settings?.runningTimer) } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], expenses: data.expenses ?? [], contracts: data.contracts ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings, runningTimer: sanitizeRunningTimer(data.settings?.runningTimer) } };
 }
 
 function queueSave() {
@@ -1012,6 +1046,7 @@ async function writeWorkspace(data: AppData) {
       objectStore.put(data.timeEntries, TIME_ENTRIES_KEY);
       objectStore.put(data.timesheets, TIMESHEETS_KEY);
       objectStore.put(data.expenses, EXPENSES_KEY);
+      objectStore.put(data.contracts, CONTRACTS_KEY);
       return { ...data, stamp };
     }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;

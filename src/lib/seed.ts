@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -343,5 +343,14 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     { id: "exp-demo-7", date: addDays(today, -31), vendor: t("Tiskárna Rámc", "Print shop Frame"), totalMinor: 18_900, currency: "CZK", category: "marketing", paidBy: "business", deductible: true, note: t("Vizitky", "Business cards"), createdAt: iso(-31), updatedAt: iso(-31) },
     { id: "exp-demo-8", date: addDays(today, -40), vendor: "Google", totalMinor: 29_900, currency: "CZK", category: "software", paidBy: "personal", deductible: false, createdAt: iso(-40), updatedAt: iso(-40) },
   ];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, settings: { ...DEFAULT_SETTINGS, locale } };
+  const contracts: AppData["contracts"] = [
+    { id: "ctr-demo-1", client: "Studio Nova s.r.o.", title: t("Rámcová smlouva Studio Nova", "Studio Nova framework contract"), kind: "framework", status: "active", signedOn: addDays(today, -200), startsOn: addDays(today, -180), endsOn: addDays(today, 25), autoRenew: true, noticeDays: 30, valueMinor: 45_000_00, currency: "CZK", valueKind: "monthly",
+      obligations: [{ id: "obl-demo-1", title: t("Měsíční report práce", "Monthly work report"), every: "monthly" }, { id: "obl-demo-2", title: t("Předání zdrojových souborů", "Source files handover"), every: "once", dueOn: addDays(today, 12) }],
+      jobIds: ["job-demo"], offerIds: [], docIds: [], createdAt: iso(-200), updatedAt: iso(-60) },
+    { id: "ctr-demo-2", client: t("Kavárna Prager", "Café Prager"), title: t("Dílo – web a brand", "Work contract – web & brand"), kind: "work", status: "signed", signedOn: addDays(today, -14), startsOn: addDays(today, -10), endsOn: addDays(today, 80), valueMinor: 320_000_00, currency: "CZK", valueKind: "total",
+      obligations: [{ id: "obl-demo-3", title: t("Předání návrhu", "Design handover"), every: "once", dueOn: addDays(today, 6) }],
+      jobIds: [], offerIds: [], docIds: [], createdAt: iso(-14), updatedAt: iso(-14) },
+    { id: "ctr-demo-3", client: t("Ing. Novák", "Mr. Novák"), title: t("NDA – spolupráce", "NDA – cooperation"), kind: "nda", status: "sent", valueMinor: undefined, obligations: [], jobIds: [], offerIds: [], docIds: [], createdAt: iso(-4), updatedAt: iso(-4) },
+  ];
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, settings: { ...DEFAULT_SETTINGS, locale } };
 }

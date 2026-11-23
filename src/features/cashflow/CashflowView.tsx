@@ -77,7 +77,8 @@ export function CashflowView() {
   const today = dayKey();
   const saved = plans.find((p) => p.currency === currency);
   const plan = useMemo(() => saved ?? drafts[currency] ?? newCashflowPlan(currency, today), [saved, drafts, currency, today]);
-  const data = useMemo(() => ({ invoices, jobs, offers, budget }), [invoices, jobs, offers, budget]);
+  const contracts = useStore((s) => s.contracts);
+  const data = useMemo(() => ({ invoices, jobs, offers, budget, contracts }), [invoices, jobs, offers, budget, contracts]);
   const taxYears = useStore((s) => s.taxYears);
   const assets = useStore((s) => s.assets);
   const extra = useMemo(() => [

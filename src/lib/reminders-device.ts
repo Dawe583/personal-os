@@ -56,6 +56,7 @@ export function reminderBody(content: ReminderContent, locale: Locale): string {
   if (content.recordCount) parts.push(translate(locale, "reminders.records", { count: content.recordCount, titles: content.recordTitles.join(", ") }));
   if (content.assetCount) parts.push(translate(locale, "reminders.assets", { count: content.assetCount, titles: content.assetTitles.join(", ") }));
   if (content.timeCount) parts.push(translate(locale, "reminders.tracked", { count: content.timeCount, titles: content.timeTitles.join(", ") }));
+  if (content.contractCount) parts.push(translate(locale, "reminders.contracts", { count: content.contractCount, titles: content.contractTitles.join(", ") }));
   if (content.reachOutCount) parts.push(translate(locale, "reminders.reachOut", { count: content.reachOutCount, titles: content.reachOutTitles.join(", ") }));
   return parts.join("\n");
 }
@@ -82,7 +83,7 @@ export async function checkDailyReminder(): Promise<void> {
     if (!workspace.hydrated) return;
     const now = new Date();
     const today = dayKey(now);
-    const content = reminderContent(workspace.tasks, workspace.habits, today, workspace.budget.subscriptions, workspace.people, workspace.documents, workspace.invoices, workspace.taxYears, workspace.paperwork, workspace.assets, workspace.timeEntries, workspace.settings.runningTimer);
+    const content = reminderContent(workspace.tasks, workspace.habits, today, workspace.budget.subscriptions, workspace.people, workspace.documents, workspace.invoices, workspace.taxYears, workspace.paperwork, workspace.assets, workspace.timeEntries, workspace.settings.runningTimer, workspace.contracts);
     const canDeliverDaily = isDailyReminderDue(readPreferences(), today, now, content)
       && !(await pushOwnsDaily(now.getTime())) && !(await pushDeliveredToday(today));
     const prefs = readPreferences();
