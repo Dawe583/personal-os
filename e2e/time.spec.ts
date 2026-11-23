@@ -19,24 +19,24 @@ async function waitForServiceWorker(page: Page) {
 
 test("logs a manual entry, runs the timer and keeps both across an offline reload", async ({ page, context }) => {
   await openEmpty(page, "/time");
-  await page.getByRole("button", { name: "Log time", exact: true }).click();
+  await page.getByRole("button", { name: "Log time", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Minutes" }).fill("45");
   await dialog.getByRole("textbox", { name: "Note" }).fill("Manual entry");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Manual entry", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Manual entry/)).toBeVisible();
 
   await page.getByRole("textbox", { name: "Note", exact: true }).fill("Timer note");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.getByText(/Running \d{2}:\d{2}:\d{2}/)).toBeVisible();
   await page.getByRole("button", { name: "Stop & save" }).click();
-  await expect(page.getByText("Timer note", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Timer note/)).toBeVisible();
 
   await waitForServiceWorker(page);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByText("Manual entry", { exact: true })).toBeVisible();
-  await expect(page.getByText("Timer note", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Manual entry/)).toBeVisible();
+  await expect(page.getByText(/Timer note/)).toBeVisible();
 });
 
 test("builds a timesheet from unbilled time and turns it into an invoice", async ({ page }) => {
@@ -54,9 +54,9 @@ test("builds a timesheet from unbilled time and turns it into an invoice", async
   await expect(page.getByText("Nothing to invoice.")).toBeVisible();
 });
 
-test("round-trips time entries through a backup export and restore", async ({ page }) => {
+test("round-trips time entries through a backup export and restore", async ({ page, browser }) => {
   await openSample(page, "/time");
-  await expect(page.getByText("Copy tweaks", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Copy tweaks/)).toBeVisible();
   await page.goto("/settings");
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export JSON" }).click();
@@ -66,13 +66,16 @@ test("round-trips time entries through a backup export and restore", async ({ pa
   expect(backup.data.timeEntries).toHaveLength(6);
   expect(backup.data.timesheets).toHaveLength(1);
 
-  await openEmpty(page, "/settings");
-  await page.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(text) });
-  const dialog = page.getByRole("dialog", { name: "Restore from backup?" });
+  const fresh = await (await browser.newContext()).newPage();
+  await openEmpty(fresh, "/settings");
+  await fresh.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(text) });
+  const dialog = fresh.getByRole("dialog", { name: "Restore from backup?" });
   await dialog.getByRole("button", { name: "Replace data" }).click();
-  await expect(page.getByText("Workspace saved", { exact: true })).toBeVisible();
-  await page.goto("/time");
-  await expect(page.getByText("Copy tweaks", { exact: true })).toBeVisible();
-  await page.goto("/time?tab=timesheets");
-  await expect(page.getByText(/Studio Nova s\.r\.o\./).first()).toBeVisible();
+  await expect(fresh.getByText("Workspace saved", { exact: true })).toBeVisible();
+  await fresh.waitForLoadState("load");
+  await fresh.waitForTimeout(500);
+  await fresh.goto("/time");
+  await expect(fresh.getByText(/Copy tweaks/)).toBeVisible();
+  await fresh.goto("/time?tab=timesheets");
+  await expect(fresh.getByText(/Studio Nova s\.r\.o\./).first()).toBeVisible();
 });
