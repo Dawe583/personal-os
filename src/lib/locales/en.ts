@@ -789,7 +789,7 @@ export const en = {
   "settings.theme.light": "Light",
   "settings.theme.dark": "Dark",
   "settings.look": "Style",
-  "settings.lookHint": "Glass turns cards and panels into frosted translucent glass over a softly coloured background.",
+  "settings.lookHint": "Glass turns cards and panels into frosted translucent glass over a calm, matte background.",
   "settings.look.ink": "Ink & Paper",
   "settings.look.glass": "Glass",
   "settings.accent": "Accent colour",
