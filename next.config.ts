@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_SW_BUILD: randomUUID() },
+  // The dev-tools badge overlapped the mobile dock and page headers; this app does not use it.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

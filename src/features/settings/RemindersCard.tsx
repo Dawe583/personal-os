@@ -4,7 +4,8 @@ import { Bell } from "@/components/icons";
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button, Card, CardHeader, Input } from "@/components/ui/primitives";
+import { Button, Card, CardHeader } from "@/components/ui/primitives";
+import { TimeInput } from "@/components/ui/date-fields";
 import { useT } from "@/lib/i18n";
 import { remindersSupported, saveReminderPreferences, showReminder, useReminders } from "@/lib/reminders-device";
 import { useStore } from "@/lib/store";
@@ -57,8 +58,8 @@ export function RemindersCard() {
         </label>
         <label className="flex items-center gap-2 text-sm">
           {t("reminders.time")}
-          <Input type="time" value={prefs.time} className="w-32" onChange={(event) => {
-            try { saveReminderPreferences({ time: event.target.value }); } catch { toast.error(t("reminders.failed")); }
+          <TimeInput aria-label={t("reminders.time")} value={prefs.time} className="w-32" onChange={(v) => {
+            try { saveReminderPreferences({ time: v }); } catch { toast.error(t("reminders.failed")); }
           }} />
         </label>
         <Button disabled={pending || permission !== "granted"} onClick={() => void test()}>{t("reminders.test")}</Button>

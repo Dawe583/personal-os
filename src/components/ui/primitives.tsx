@@ -6,7 +6,7 @@ import { Input as HeroInput } from "@heroui/react/input";
 import { TextArea as HeroTextarea } from "@heroui/react/textarea";
 import { Tooltip as HeroTooltip } from "@heroui/react/tooltip";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type HTMLMotionProps } from "motion/react";
-import { useEffect, useId, type ComponentProps, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useEffect, useId, type ComponentProps, type ReactNode } from "react";
 import { rise, spring, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -114,10 +114,20 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
 }
 
 export function Field({ label, children, className }: { label: ReactNode; children: ReactNode; className?: string }) {
+  // A wrapping <label> only names native inputs; composite controls
+  // (DateField groups, selects) get the same text as an aria-label instead.
+  let injected = false;
+  const named = typeof label === "string"
+    ? Children.map(children, (child) => {
+        if (injected || !isValidElement<{ "aria-label"?: string }>(child) || child.props["aria-label"] !== undefined) return child;
+        injected = true;
+        return cloneElement(child, { "aria-label": label });
+      })
+    : children;
   return (
     <label className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <span className="text-xs font-medium text-fg-muted">{label}</span>
-      {children}
+      {named}
     </label>
   );
 }

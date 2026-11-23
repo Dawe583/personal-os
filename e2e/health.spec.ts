@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dateValue, fillDate } from "./date";
 
 test("logs a night's sleep, a weight and a workout, undoes a delete and keeps it after reload", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-11-24T18:00:00Z") });
@@ -37,14 +38,15 @@ test("logs a night's sleep, a weight and a workout, undoes a delete and keeps it
 
   // Changing the day from the keyboard keeps focus in the date field so further keys keep editing it.
   const dateField = log.getByLabel("Day");
-  await dateField.focus();
-  await dateField.press("ArrowDown");
-  await expect(dateField).toBeFocused();
-  const first = await dateField.inputValue();
-  expect(first).not.toBe("2026-11-24");
-  await dateField.press("ArrowDown");
-  await expect(dateField).not.toHaveValue(first);
-  await dateField.fill("2026-11-24");
+  const daySegment = dateField.getByRole("spinbutton").first();
+  await daySegment.focus();
+  await daySegment.press("ArrowDown");
+  await expect(daySegment).toBeFocused();
+  const first = await dateValue(dateField).textContent();
+  expect(first).not.toContain("24/11/2026");
+  await daySegment.press("ArrowDown");
+  await expect(dateValue(dateField)).not.toHaveText(first ?? "");
+  await fillDate(dateField, "2026-11-24");
 
   await page.reload();
   await expect(page.getByTestId("health-workouts")).toContainText("45 min");

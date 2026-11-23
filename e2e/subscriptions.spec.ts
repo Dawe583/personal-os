@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { fillDate } from "./date";
 
 test("adds a subscription, shows its yearly cost and books its charge in the budget once", async ({ page, context }) => {
   await page.clock.install({ time: new Date("2026-11-21T12:00:00") });
@@ -11,7 +12,7 @@ test("adds a subscription, shows its yearly cost and books its charge in the bud
   const dialog = page.getByRole("dialog", { name: "New subscription" });
   await dialog.getByLabel("Name").fill("Music");
   await dialog.getByLabel("Amount per charge").fill("199");
-  await dialog.getByLabel("Next charge").fill("2026-11-05");
+  await fillDate(dialog.getByLabel("Next charge"), "2026-11-05");
   await dialog.getByRole("button", { name: "Save" }).click();
 
   await expect(page.getByTestId("subs-totals")).toContainText("2,388");

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { fillDate } from "./date";
 
 async function empty(page: Page) {
   await page.goto("/jobs");
@@ -17,7 +18,7 @@ async function create(page: Page, title = "Website delivery", withRate = true) {
   await dialog.getByLabel("Planned hours", { exact: true }).fill("50");
   if (withRate) await dialog.getByLabel("Internal hourly cost", { exact: true }).fill("650");
   await dialog.getByLabel("Included scope and revisions", { exact: true }).fill("Five pages, two rounds of revisions");
-  await dialog.getByLabel("Baseline deadline", { exact: true }).fill("2026-12-01");
+  await fillDate(dialog.getByLabel("Baseline deadline", { exact: true }), "2026-12-01");
   await dialog.getByRole("button", { name: "Create job", exact: true }).click();
   await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
 }
@@ -37,7 +38,7 @@ test("forecasts fixed-price margin, records only evidenced approvals and exports
   await page.getByRole("button", { name: "Save forecast" }).click();
   await tab(page, "Work log");
   for (const date of ["2026-11-01", "2026-11-02", "2026-11-03"]) {
-    await page.getByLabel("Date", { exact: true }).fill(date);
+    await fillDate(page.getByLabel("Date", { exact: true }), date);
     await page.getByLabel("Minutes", { exact: true }).fill("840");
     await page.getByLabel("Work description (internal)", { exact: true }).fill("PRIVATE work notes");
     await page.getByRole("button", { name: "Log work", exact: true }).click();

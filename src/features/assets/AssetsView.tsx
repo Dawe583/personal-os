@@ -8,6 +8,7 @@ import { Button } from "@heroui/react/button";
 import { Desktop, Plus, Trash, Wallet, WarningCircle } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, CardHeader, EmptyState, Field } from "@/components/ui/primitives";
+import { DateInput } from "@/components/ui/date-fields";
 import { APPLE_THEME, AppleSegments, AppleSelect, JobFrame, Metric, NumberField, minor, numeric, useJobFormat } from "@/features/jobs/ui";
 import { ASSET_CATEGORIES, assetCharges, assetExpiries, assetReturn, assetTotalCost, bookValue, instalments, isAssetChargeBooked, validAsset, type Asset, type AssetCharge } from "@/lib/assets";
 import { dayKey, diffDays } from "@/lib/dates";
@@ -83,20 +84,20 @@ function AssetForm({ asset, close }: { asset: Asset | undefined; close: () => vo
       <Field label={t("assets.name")}><Input autoFocus required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <AppleSelect label={t("assets.category")} value={t(`assets.category.${category}`)} onChange={(v) => setCategory(ASSET_CATEGORIES[ASSET_CATEGORIES.map((c) => t(`assets.category.${c}`)).indexOf(v)] ?? "other")} options={ASSET_CATEGORIES.map((c) => t(`assets.category.${c}`))} />
-        <Field label={t("assets.purchasedOn")}><Input type="date" required value={purchasedOn} onChange={(e) => setPurchasedOn(e.target.value)} /></Field>
+        <Field label={t("assets.purchasedOn")}><DateInput required value={purchasedOn} onChange={setPurchasedOn} /></Field>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3"><NumberField label={t("assets.price")} value={price} onChange={setPrice} required /><AppleSelect label={t("jobs.currency")} value={currency} onChange={setCurrency} options={JOB_CURRENCIES} /></div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("assets.supplier")}><Input maxLength={200} value={supplier} onChange={(e) => setSupplier(e.target.value)} /></Field>
         <Field label={t("assets.serial")}><Input maxLength={100} value={serial} onChange={(e) => setSerial(e.target.value)} /></Field>
       </div>
-      <Field label={t("assets.warrantyUntil")}><Input type="date" value={warrantyUntil} onChange={(e) => setWarrantyUntil(e.target.value)} /></Field>
+      <Field label={t("assets.warrantyUntil")}><DateInput value={warrantyUntil} onChange={setWarrantyUntil} /></Field>
       <p className="text-xs font-medium text-fg-muted">{t("assets.insurance")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("assets.insurance.provider")}><Input maxLength={200} value={insurer} onChange={(e) => setInsurer(e.target.value)} /></Field>
         <Field label={t("assets.insurance.policy")}><Input maxLength={100} value={policy} onChange={(e) => setPolicy(e.target.value)} /></Field>
       </div>
-      <Field label={t("assets.insurance.until")}><Input type="date" value={insuranceUntil} onChange={(e) => setInsuranceUntil(e.target.value)} /></Field>
+      <Field label={t("assets.insurance.until")}><DateInput value={insuranceUntil} onChange={setInsuranceUntil} /></Field>
       <AppleSelect label={t("assets.financing")} value={t(`assets.financing.${financing}`)} onChange={(v) => setFinancing(FINANCING_KINDS[FINANCING_KINDS.map((f) => t(`assets.financing.${f}`)).indexOf(v)] ?? "none")} options={FINANCING_KINDS.map((f) => t(`assets.financing.${f}`))} />
       {financing !== "none" && <>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -105,7 +106,7 @@ function AssetForm({ asset, close }: { asset: Asset | undefined; close: () => vo
           <NumberField label={t("assets.count")} value={count} onChange={setCount} step="1" required />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t("assets.firstOn")}><Input type="date" required value={firstOn} onChange={(e) => setFirstOn(e.target.value)} /></Field>
+          <Field label={t("assets.firstOn")}><DateInput required value={firstOn} onChange={setFirstOn} /></Field>
           <NumberField label={t("assets.residual")} value={residual} onChange={setResidual} />
         </div>
       </>}
@@ -128,7 +129,7 @@ function AssetForm({ asset, close }: { asset: Asset | undefined; close: () => vo
         {shareableJobs.length > 0 && shares.length < 50 && <Button type="button" variant="tertiary" onPress={() => setShares([...shares, { jobId: shareableJobs[0].id, percent: "100" }])}><Plus />{t("assets.jobShares.add")}</Button>}
       </>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("assets.disposedOn")}><Input type="date" value={disposedOn} onChange={(e) => setDisposedOn(e.target.value)} /></Field>
+        <Field label={t("assets.disposedOn")}><DateInput value={disposedOn} onChange={setDisposedOn} /></Field>
         {disposedOn && <NumberField label={t("assets.disposalMinor")} value={disposal} onChange={setDisposal} />}
       </div>
     </Modal.Body>

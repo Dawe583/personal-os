@@ -6,6 +6,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, ProgressRing, Select, Stagger, Textarea } from "@/components/ui/primitives";
+import { DateInput } from "@/components/ui/date-fields";
 import { addMonthsClamped, diffDays } from "@/lib/dates";
 import { daysLeft, docStatus, expiryMonths, needsAttention, NOTICES, renewedExpiry, RENEW_MONTHS, yearlyCost, type DocStatus } from "@/lib/documents";
 import { formatDayMonth, formatMonthShort, formatNumber, formatShortDay } from "@/lib/format";
@@ -267,7 +268,7 @@ function AddDoc({ onAdded }: { onAdded: (id: ID) => void }) {
         <Field label={t("docs.kind")}>
           <Select value={kind} onChange={(e) => setKind(e.target.value as DocKind)}>{DOC_KINDS.map((k) => <option key={k} value={k}>{t(`docs.kind.${k}`)}</option>)}</Select>
         </Field>
-        <Field label={t("docs.expires")}><Input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></Field>
+        <Field label={t("docs.expires")}><DateInput value={expires} onChange={setExpires} /></Field>
         <Field label={t("docs.every")}>
           <Select value={every ?? ""} onChange={(e) => setEvery(e.target.value ? Number(e.target.value) : undefined)}>
             <option value="">{everyLabel()}</option>
@@ -408,7 +409,7 @@ function Detail({ doc, today, onDeleted }: { doc: Doc; today: DayKey; onDeleted:
           <Field label={t("docs.kind")}>
             <Select value={doc.kind} onChange={(e) => updateDoc(doc.id, { kind: e.target.value as DocKind })}>{DOC_KINDS.map((k) => <option key={k} value={k}>{t(`docs.kind.${k}`)}</option>)}</Select>
           </Field>
-          <Field label={t("docs.expires")}><Input type="date" value={doc.expires ?? ""} onChange={(e) => updateDoc(doc.id, { expires: e.target.value || undefined })} /></Field>
+          <Field label={t("docs.expires")}><DateInput value={doc.expires ?? ""} onChange={(v) => updateDoc(doc.id, { expires: v || undefined })} /></Field>
           <Field label={t("docs.every")}>
             <Select value={doc.every ?? ""} onChange={(e) => updateDoc(doc.id, { every: e.target.value ? Number(e.target.value) : undefined })}>
               <option value="">{everyLabel()}</option>

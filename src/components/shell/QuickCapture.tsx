@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
-import { Button, Field, Input, Segmented, Select, Textarea } from "@/components/ui/primitives";
+import { Button, Field, Segmented, Select, Textarea } from "@/components/ui/primitives";
+import { DateInput, TimeInput } from "@/components/ui/date-fields";
 import { parseCapture, resolveCapture } from "@/lib/capture";
 import { addDays } from "@/lib/dates";
 import { parseTags } from "@/lib/domain";
@@ -122,17 +123,16 @@ function CaptureForm() {
       {kind === "task" && (
         <div className="flex flex-wrap items-end gap-2">
           <Field label={t("tasks.due")}>
-            <Input type="date" value={effective.due} aria-label={t("tasks.due")} onChange={(e) => pickDue(e.target.value)} className="h-9 w-auto" />
+            <DateInput value={effective.due} aria-label={t("tasks.due")} onChange={pickDue} className="h-9 w-auto" />
           </Field>
           <Field label={t("tasks.time")}>
-            <Input
-              type="time"
+            <TimeInput
               value={effective.due ? effective.time : ""}
               disabled={!effective.due}
               aria-label={t("tasks.time")}
-              onChange={(e) => {
+              onChange={(v) => {
                 touch("time");
-                setTime(e.target.value);
+                setTime(v);
               }}
               className="h-9 w-auto"
             />

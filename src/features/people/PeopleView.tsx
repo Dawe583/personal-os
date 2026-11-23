@@ -6,6 +6,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, ProgressRing, Segmented, Select, Stagger, Textarea } from "@/components/ui/primitives";
+import { DateInput } from "@/components/ui/date-fields";
 import { formatDayMonth, formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -363,7 +364,7 @@ function Detail({ contact, today, onDeleted }: { contact: Contact; today: DayKey
           <Field label={t("people.cadence")}><CadenceSelect value={contact.every} label={t("people.cadence")} onChange={(every) => updateContact(contact.id, { every })} /></Field>
           <Field label={t("people.birthday")}>
             <div className="flex items-center gap-2">
-              <Input type="date" aria-label={t("people.birthday")} className="flex-1" value={birthdayInput} onChange={(e) => updateContact(contact.id, { birthday: e.target.value ? (noYear ? e.target.value.slice(5) : e.target.value) : undefined })} />
+              <DateInput aria-label={t("people.birthday")} className="flex-1" value={birthdayInput} onChange={(v) => updateContact(contact.id, { birthday: v ? (noYear ? v.slice(5) : v) : undefined })} />
               <label className="flex shrink-0 items-center gap-1.5 text-xs text-fg-muted">
                 <input type="checkbox" className="size-4 accent-(--accent)" disabled={!contact.birthday} checked={noYear} onChange={(e) => updateContact(contact.id, { birthday: e.target.checked ? contact.birthday!.slice(5) : `2000-${contact.birthday}` })} />
                 {t("people.noYear")}
@@ -379,7 +380,7 @@ function Detail({ contact, today, onDeleted }: { contact: Contact; today: DayKey
           <p className="text-xs font-medium text-fg-muted">{t("people.logTouch")}</p>
           <Segmented label={t("people.kind")} value={kind} onChange={setKind} className="w-full" options={TOUCH_KINDS.map((k) => ({ value: k, label: t(`people.kind.${k}`), icon: KIND_ICON[k] }))} />
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-            <Input type="date" aria-label={t("people.when")} value={on} max={today} min={addDays(today, -3650)} onChange={(e) => setOn(e.target.value)} />
+            <DateInput aria-label={t("people.when")} value={on} max={today} min={addDays(today, -3650)} onChange={setOn} />
             <Input className="col-span-2 row-start-2" placeholder={t("people.note")} aria-label={t("people.note")} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
             <Button type="submit" variant="primary" disabled={!on || on > today}>{t("people.log")}</Button>
           </div>

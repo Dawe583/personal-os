@@ -1,6 +1,7 @@
 import { expect, test as base, type Page, type Route } from "@playwright/test";
 import { createBackup } from "../src/lib/backup";
 import { DEFAULT_SETTINGS, emptyData } from "../src/lib/seed";
+import { fillDate } from "./date";
 
 const test = base.extend<{ newPortalPage: (handler: (route: Route) => Promise<void>) => Promise<Page> }>({
   newPortalPage: async ({ browser, baseURL }, runTest) => {
@@ -124,7 +125,7 @@ test("generates only from chosen sources, then publishes the edited report to on
   await expect(page.getByRole("checkbox", { name: "Book proofs" })).toHaveCount(0);
   await expect(page.getByRole("option", { name: /Test Publisher/ })).toHaveCount(0);
   await page.getByLabel("Client portal").selectOption(studio.id);
-  await page.getByLabel("Week starting Monday").fill(week);
+  await fillDate(page.getByLabel("Week starting Monday"), week);
   await page.getByRole("checkbox", { name: "Complete prototype" }).check();
   await page.getByRole("checkbox", { name: "Design feedback" }).check();
   await page.getByLabel("Cloud access token").fill("report-fixture-token");

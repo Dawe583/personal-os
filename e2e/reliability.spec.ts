@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createBackup, type FinanceBackup } from "../src/lib/backup";
 import { encryptBackup } from "../src/lib/backup-crypto";
 import { DEFAULT_SETTINGS, emptyData } from "../src/lib/seed";
+import { dateValue } from "./date";
 
 // Block external quote feeds during tests; workspace state and the PWA use the real production server.
 test.beforeEach(async ({ context }) => {
@@ -284,7 +285,7 @@ test("fills Quick capture fields from a natural-language task", async ({ page })
   const capture = page.getByRole("dialog", { name: "Quick capture" });
   const draft = capture.getByRole("textbox", { name: "What needs to be done?" });
   await draft.fill("Pay rent every month 1.12. !!");
-  await expect(capture.getByLabel("Due date")).toHaveValue("2026-12-01");
+  await expect(dateValue(capture.getByLabel("Due date"))).toContainText("01/12/2026");
   await expect(capture.getByLabel("Repeat")).toHaveValue("monthly");
   // Confirm an already-suggested priority, then remove its shorthand. The
   // explicit choice must survive re-parsing instead of reverting to none.
@@ -299,6 +300,6 @@ test("fills Quick capture fields from a natural-language task", async ({ page })
   const task = page.getByRole("button", { name: /^Pay rent/ });
   await expect(task).toBeVisible();
   await task.click();
-  await expect(page.getByRole("dialog").getByLabel("Due date")).toHaveValue("2026-12-01");
+  await expect(dateValue(page.getByRole("dialog").getByLabel("Due date"))).toContainText("01/12/2026");
   await expect(page.getByRole("dialog").getByRole("radio", { name: "Medium", exact: true })).toBeChecked();
 });
