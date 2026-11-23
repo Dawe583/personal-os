@@ -28,7 +28,7 @@ export {
   WarningCircle, WifiSlash, X, ArrowsDownUp, CurrencyDollar,
   TerminalWindow, Stop, ShieldCheck, Car, IdentificationCard as IdCard,
   Signature as FileSignature, CalendarCheck as CalendarClock,
-  Receipt as ReceiptText, Hourglass,
+  Receipt as ReceiptText, Hourglass, PiggyBank, Percent,
   Drop, FlowerLotus, ForkKnife, Headphones, Broom, Pill, Plant, House, Globe, Cloud,
   PersonSimpleRun, Barbell, Leaf, SmileySad, SmileyMeh, Smiley, SmileyWink,
   SmileyXEyes,

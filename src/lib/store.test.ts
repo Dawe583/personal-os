@@ -4,18 +4,19 @@ import { createBackup, parseBackup } from "./backup";
 import { canSendOffer, offerClientText, offerJobScope, offerStage, offerToJob, offerTotals, validOffer } from "./offers";
 import { emptyData } from "./seed";
 import { newCashflowPlan } from "./cashflow";
-import { CASHFLOW_KEY, LAUNCHES_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
+import { CASHFLOW_KEY, LAUNCHES_KEY, TAXES_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
 
-const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, cashflow: undefined as unknown, launches: undefined as unknown, put: vi.fn() }));
+const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, cashflow: undefined as unknown, launches: undefined as unknown, taxes: undefined as unknown, put: vi.fn() }));
 const { put } = db;
 vi.mock("idb-keyval", () => ({
-  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : key === "personal-os:cashflow:v1" ? db.cashflow : key === "personal-os:launches:v1" ? db.launches : db.value),
+  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : key === "personal-os:cashflow:v1" ? db.cashflow : key === "personal-os:launches:v1" ? db.launches : key === "personal-os:taxYears:v1" ? db.taxes : db.value),
   getMany: vi.fn(async (keys: string[]) => Promise.all(keys.map((key) => get(key)))),
   createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown, key: string) => {
     if (key === "personal-os:jobs:v1") db.jobs = value;
     if (key === "personal-os:offers:v1") db.offers = value;
     if (key === "personal-os:cashflow:v1") db.cashflow = value;
     if (key === "personal-os:launches:v1") db.launches = value;
+    if (key === "personal-os:taxYears:v1") db.taxes = value;
   } }),
   update: vi.fn(async (key, updater) => {
     const next = updater(db.value);
@@ -31,6 +32,7 @@ beforeEach(() => {
   db.offers = undefined;
   db.cashflow = undefined;
   db.launches = undefined;
+  db.taxes = undefined;
   vi.clearAllMocks();
 });
 
@@ -230,7 +232,7 @@ describe("persistence lifecycle", () => {
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs[0].id).toBe(job.id);
       expect(get).toHaveBeenCalledWith(JOBS_KEY);
-      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY, CASHFLOW_KEY, LAUNCHES_KEY]);
+      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY, CASHFLOW_KEY, LAUNCHES_KEY, TAXES_KEY]);
       useStore.getState().deleteJob(job.id);
       await saveWorkspace();
       expect(db.jobs).toEqual([]);
