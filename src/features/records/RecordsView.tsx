@@ -113,23 +113,26 @@ export function RecordsView() {
 function ProfileSection({ locale }: { locale: "cs" | "en" }) {
   const t = useT();
   const profile = profileOf(useStore((s) => s.paperwork));
+  // Members and addresses carry no id — keep stable row keys so edits don't remount fields and deletions don't leak drafts. Only an external change (e.g. a restore from another tab) rekeys rows.
+  const [lastSaved, setLastSaved] = useState<PaperworkProfile | null>(null);
   const save = (patch: Partial<PaperworkProfile>) => {
     const next = { ...profile, ...patch, updatedAt: new Date().toISOString() };
-    if (validPaperwork(next)) useStore.getState().savePaperwork(next);
+    if (validPaperwork(next)) { setLastSaved(next); useStore.getState().savePaperwork(next); }
   };
   const setAddress = (i: number, patch: Partial<PaperworkProfile["addresses"][number]>) =>
     save({ addresses: profile.addresses.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
   const setMember = (i: number, patch: Partial<PaperworkProfile["household"][number]>) =>
     save({ household: profile.household.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
-  // Members and addresses carry no id — keep stable row keys so edits don't remount fields and deletions don't leak drafts.
-  const [addressKeys, setAddressKeys] = useState<string[]>(() => profile.addresses.map(() => uid()));
-  const [memberKeys, setMemberKeys] = useState<string[]>(() => profile.household.map(() => uid()));
-  if (addressKeys.length !== profile.addresses.length) setAddressKeys(profile.addresses.map(() => uid()));
-  if (memberKeys.length !== profile.household.length) setMemberKeys(profile.household.map(() => uid()));
-  const removeAddress = (i: number) => { setAddressKeys((k) => k.filter((_, j) => j !== i)); save({ addresses: profile.addresses.filter((_, j) => j !== i) }); };
-  const addAddress = () => { setAddressKeys((k) => [...k, uid()]); save({ addresses: [...profile.addresses, { label: locale === "cs" ? "Domů" : "Home", street: "", city: "", zip: "" }] }); };
-  const removeMember = (i: number) => { setMemberKeys((k) => k.filter((_, j) => j !== i)); save({ household: profile.household.filter((_, j) => j !== i) }); };
-  const addMember = () => { setMemberKeys((k) => [...k, uid()]); save({ household: [...profile.household, { name: "", relation: "" }] }); };
+  const [rowKeys, setRowKeys] = useState(() => ({ addresses: profile.addresses.map(() => uid()), household: profile.household.map(() => uid()) }));
+  const [keyed, setKeyed] = useState(() => ({ addresses: profile.addresses, household: profile.household }));
+  if (keyed.addresses !== profile.addresses || keyed.household !== profile.household) {
+    setKeyed({ addresses: profile.addresses, household: profile.household });
+    if (profile !== lastSaved) setRowKeys({ addresses: profile.addresses.map(() => uid()), household: profile.household.map(() => uid()) });
+  }
+  const removeAddress = (i: number) => { setRowKeys((k) => ({ ...k, addresses: k.addresses.filter((_, j) => j !== i) })); save({ addresses: profile.addresses.filter((_, j) => j !== i) }); };
+  const addAddress = () => { setRowKeys((k) => ({ ...k, addresses: [...k.addresses, uid()] })); save({ addresses: [...profile.addresses, { label: locale === "cs" ? "Domů" : "Home", street: "", city: "", zip: "" }] }); };
+  const removeMember = (i: number) => { setRowKeys((k) => ({ ...k, household: k.household.filter((_, j) => j !== i) })); save({ household: profile.household.filter((_, j) => j !== i) }); };
+  const addMember = () => { setRowKeys((k) => ({ ...k, household: [...k.household, uid()] })); save({ household: [...profile.household, { name: "", relation: "" }] }); };
 
   const insurerOptions = CZECH_INSURERS.map(([code, name]) => `${code} ${name}`);
   // A restored profile can hold a value the list does not know — keep it selectable.
@@ -158,7 +161,7 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
 
     <Card><CardHeader title={t("records.profile.addresses")} icon={<House />} />
       <div className="space-y-4">
-        {profile.addresses.map((a, i) => <div key={addressKeys[i]} className="rounded-xl border border-hairline p-3">
+        {profile.addresses.map((a, i) => <div key={rowKeys.addresses[i]} className="rounded-xl border border-hairline p-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField label={t("records.profile.addressLabel")} value={a.label} onCommit={(v) => setAddress(i, { label: v })} placeholder={locale === "cs" ? "Domů" : "Home"} />
             <TextField label={t("records.profile.street")} value={a.street} onCommit={(v) => setAddress(i, { street: v })} placeholder={locale === "cs" ? "Václavské náměstí 1" : "1 Main St"} />
@@ -175,7 +178,7 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
 
     <Card><CardHeader title={t("records.profile.household")} icon={<UsersThree />} />
       <div className="space-y-4">
-        {profile.household.map((m, i) => <div key={memberKeys[i]} className="grid gap-3 rounded-xl border border-hairline p-3 sm:grid-cols-4 sm:items-end">
+        {profile.household.map((m, i) => <div key={rowKeys.household[i]} className="grid gap-3 rounded-xl border border-hairline p-3 sm:grid-cols-4 sm:items-end">
           <TextField label={t("records.profile.memberName")} value={m.name} onCommit={(v) => setMember(i, { name: v })} />
           <TextField label={t("records.profile.memberRelation")} value={m.relation} onCommit={(v) => setMember(i, { relation: v })} />
           <LocalizedDateField label={t("records.profile.memberBorn")} value={m.born} onChange={(v) => setMember(i, { born: v })} />
