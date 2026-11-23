@@ -8,6 +8,7 @@ import { Button, Card, CardHeader, Field } from "@/components/ui/primitives";
 import { Input } from "@heroui/react/input";
 import { AppleSegments, AppleSelect, JobFrame, Metric } from "@/features/jobs/ui";
 import { compareRegimes, obligations, reserveShare, vatWatch, yearExpenses, yearIncome } from "@/lib/taxes/calc";
+import { deductibleTotal } from "@/lib/expenses";
 import { newTaxYear, validTaxYear } from "@/lib/taxes";
 import { ruleFor } from "@/lib/taxes/rules";
 import type { TaxYear } from "@/lib/taxes/types";
@@ -50,6 +51,9 @@ export function TaxesView() {
 
   const income = yearIncome(invoices, taxYear);
   const expenses = yearExpenses(budget, taxYear);
+  const expenseRows = useStore((s) => s.expenses);
+  // The Expenses module's deductible total, when the user books actual expenses there instead of Budget.
+  const moduleExpenses = deductibleTotal(expenseRows, year).find((r) => r.currency === "CZK");
   const results = rules ? compareRegimes(income.totalMinor, expenses.currency === "CZK" ? expenses.totalMinor : 0, rules, taxYear) : [];
   const cheapest = results.filter((r) => r.eligible).sort((a, b) => a.totalMinor - b.totalMinor)[0];
   const selected = results.find((r) => r.regime === taxYear.regime);
@@ -91,7 +95,7 @@ export function TaxesView() {
       {tab === "year" && <>
         <div className="tax-metrics grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="tax-metrics">
           <Metric label={t("tax.income")} value={money(income.totalMinor)} icon={<Bank />} />
-          <Metric label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} detail={expenses.currency !== "CZK" ? `${expenses.currency} —` : t("tax.expense.rows", { count: expenses.rows.length })} />
+          <Metric label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} detail={<>{expenses.currency !== "CZK" ? `${expenses.currency} —` : t("tax.expense.rows", { count: expenses.rows.length })}{moduleExpenses ? <span className="block">{t("tax.expenses.module", { total: money(moduleExpenses.totalMinor) })}</span> : null}</>} />
           {selected && <Metric label={t("tax.annualCost")} value={money(selected.totalMinor)} detail={<span className="block"><span>{selected.eligible ? t(`tax.regime.${taxYear.regime}`) : selected.blockedReason?.[cs ? "cs" : "en"]}</span>{selected.lines.some((l) => (l.key === "tax.social" || l.key === "tax.health") && l.minimumFloor) && <span className="mt-1 block">{t("tax.minimumsNote")}</span>}</span>} danger={!selected.eligible} />}
           {vat && <Metric label={t("tax.vat.watch")} value={money(vat.turnoverMinor)} detail={t("tax.vat.text", { amount: money(vat.turnoverMinor), threshold: money(vat.thresholdMinor), percent: formatNumber(locale, vat.fraction * 100, { maximumFractionDigits: 1 }) })} danger={vat.fraction >= 0.8} />}
         </div>

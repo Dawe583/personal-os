@@ -26,6 +26,7 @@ import { formatLongDate, formatRelativeTime, formatWeekday } from "@/lib/format"
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { unbilled } from "@/lib/time";
+import { quarterOf, reimbursable, uncategorized } from "@/lib/expenses";
 import { navigateOffline } from "@/lib/pwa";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
@@ -95,6 +96,18 @@ export function TodayView() {
   const doneToday = useMemo(() => tasks.filter((x) => x.completedAt && dayKey(new Date(x.completedAt)) === today), [tasks, today]);
   const { hours } = useJobFormat();
   const unbilledMinutes = useMemo(() => unbilled(timeEntries).reduce((sum, e) => sum + e.minutes, 0), [timeEntries]);
+  const expenses = useStore((s) => s.expenses);
+  const expSignal = useMemo(() => {
+    const sort = uncategorized(expenses).length;
+    if (sort > 0) return t("exp.today.uncategorized", { n: sort });
+    const back = reimbursable(expenses).length;
+    if (back > 0) return t("exp.today.reimbursable", { n: back });
+    const prev = quarterOf(today, -1);
+    // Remind to export the packet during the first two weeks of a new quarter.
+    const inQuarterStart = Number(today.slice(5, 7)) % 3 === 1 && Number(today.slice(8, 10)) <= 14;
+    if (inQuarterStart && expenses.some((e) => { const q = quarterOf(e.date); return q.year === prev.year && q.quarter === prev.quarter; })) return t("exp.today.quarter", { quarter: `Q${prev.quarter} ${prev.year}` });
+    return undefined;
+  }, [expenses, today, t]);
   const todaysHabits = useMemo(() => habits.filter((h) => !h.archived && isScheduled(h, today)), [habits, today]);
   const habitsDone = todaysHabits.filter((h) => h.log.includes(today)).length;
 
@@ -126,6 +139,7 @@ export function TodayView() {
     >
       {followUp && <Link href={`/offers?offer=${encodeURIComponent(followUp.id)}`} onNavigate={(e) => { if (navigateOffline(`/offers?offer=${encodeURIComponent(followUp.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("offers.todayFollowUp", { title: followUp.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {unbilledMinutes > 0 && <Link href="/time?tab=invoice" onNavigate={(e) => { if (navigateOffline("/time?tab=invoice")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("time.todayUnbilled", { hours: hours(unbilledMinutes) })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
+      {expSignal && <Link href="/expenses" onNavigate={(e) => { if (navigateOffline("/expenses")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{expSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {riskJob && <Link href={`/jobs?job=${encodeURIComponent(riskJob.id)}`} onNavigate={(e) => { if (navigateOffline(`/jobs?job=${encodeURIComponent(riskJob.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("jobs.todayRisk", { title: riskJob.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-danger" /></Link>}
       <ReserveWarning today={today} />
       <TaxDeadline today={today} />

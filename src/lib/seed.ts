@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -333,5 +333,15 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
   const timesheets: AppData["timesheets"] = [
     { id: "timesheet-demo", clientId: "Studio Nova s.r.o.", month: today.slice(0, 7), entryIds: ["time-demo-1", "time-demo-2"], status: "sent", createdAt: iso(-6), updatedAt: iso(-5) },
   ];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, settings: { ...DEFAULT_SETTINGS, locale } };
+  const expenses: AppData["expenses"] = [
+    { id: "exp-demo-1", date: addDays(today, -2), vendor: "Adobe", totalMinor: 64_900, currency: "CZK", vatMinor: 11_265, category: "software", paidBy: "card", deductible: true, note: t("Creative Cloud – měsíční plán", "Creative Cloud monthly plan"), createdAt: iso(-2), updatedAt: iso(-2) },
+    { id: "exp-demo-2", date: addDays(today, -5), vendor: "Vodafone", totalMinor: 74_900, currency: "CZK", vatMinor: 12_991, category: "phone", paidBy: "business", deductible: true, note: t("Tarif pro firmu", "Business plan"), createdAt: iso(-5), updatedAt: iso(-5) },
+    { id: "exp-demo-3", date: addDays(today, -9), vendor: "IKEA", totalMinor: 240_000, currency: "CZK", category: "equipment", paidBy: "card", deductible: true, jobId: "job-demo", note: t("Police do studia", "Studio shelves"), createdAt: iso(-9), updatedAt: iso(-9) },
+    { id: "exp-demo-4", date: addDays(today, -12), vendor: "RegioJet", totalMinor: 52_800, currency: "CZK", category: "travel", paidBy: "personal", deductible: true, jobId: "job-demo", note: t("Jízdenka za klientem", "Train to the client"), createdAt: iso(-12), updatedAt: iso(-12) },
+    { id: "exp-demo-5", date: addDays(today, -16), vendor: t("Papírnictví Brno", "Stationery Brno"), totalMinor: 43_500, currency: "CZK", vatMinor: 7_545, category: "office", paidBy: "cash", deductible: false, createdAt: iso(-16), updatedAt: iso(-16) },
+    { id: "exp-demo-6", date: addDays(today, -25), vendor: "Figma", totalMinor: 15_00, currency: "USD", category: "software", paidBy: "card", deductible: true, createdAt: iso(-25), updatedAt: iso(-25) },
+    { id: "exp-demo-7", date: addDays(today, -31), vendor: t("Tiskárna Rámc", "Print shop Frame"), totalMinor: 18_900, currency: "CZK", category: "marketing", paidBy: "business", deductible: true, note: t("Vizitky", "Business cards"), createdAt: iso(-31), updatedAt: iso(-31) },
+    { id: "exp-demo-8", date: addDays(today, -40), vendor: "Google", totalMinor: 29_900, currency: "CZK", category: "software", paidBy: "personal", deductible: false, createdAt: iso(-40), updatedAt: iso(-40) },
+  ];
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, settings: { ...DEFAULT_SETTINGS, locale } };
 }
