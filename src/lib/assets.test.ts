@@ -43,13 +43,11 @@ describe("charges and instalments", () => {
     expect(inst.paidCount).toBe(1);
     expect(inst.remainingMinor).toBe(350_000);
   });
-  it("emits unbooked charges as cashflow events", () => {
+  it("emits charges of the current month onward only", () => {
     const events = assetEvents([leased], "2026-03-01");
-    expect(events).toHaveLength(6);
-    expect(events.every((e) => e.amountMinor < 0 && e.source === "asset")).toBe(true);
-    const booked = assetEvents([leased], "2026-03-01", [{ assetId: "a1", chargeId: "2026-02-15:instalment" }, { assetId: "a1", chargeId: "2026-05-15:instalment" }]);
-    expect(booked).toHaveLength(4);
-    expect(booked.every((e) => !e.id.endsWith("2026-02-15") && !e.id.endsWith("2026-05-15"))).toBe(true);
+    expect(events).toHaveLength(4);
+    expect(events.every((e) => e.amountMinor < 0 && e.source === "asset" && e.date >= "2026-03-01")).toBe(true);
+    expect(assetEvents([leased], "2026-03-01").every((e) => !e.id.endsWith("2026-02-15"))).toBe(true);
   });
 });
 

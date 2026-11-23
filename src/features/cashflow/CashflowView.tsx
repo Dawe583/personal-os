@@ -82,8 +82,8 @@ export function CashflowView() {
   const assets = useStore((s) => s.assets);
   const extra = useMemo(() => [
     ...(currency === "CZK" ? taxYears.flatMap((ty) => { const rules = ruleFor(ty.year); return rules ? taxEvents(rules, ty, today) : []; }) : []),
-    ...assetEvents(assets.filter((a) => a.currency === currency), today, budget.transactions),
-  ], [currency, taxYears, assets, today, budget]);
+    ...assetEvents(assets.filter((a) => a.currency === currency), today),
+  ], [currency, taxYears, assets, today]);
   const base = useMemo(() => forecastCashflow(data, plan, false, extra), [data, plan, extra]);
   const scenario = useMemo(() => forecastCashflow(data, plan, true, extra), [data, plan, extra]);
   const result = tab === "scenarios" ? scenario : base;

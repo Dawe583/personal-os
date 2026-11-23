@@ -152,7 +152,7 @@ function BookButton({ asset, charge }: { asset: Asset; charge: AssetCharge }) {
   if (asset.currency !== currency) return null;
   const booked = isAssetChargeBooked(asset, charge, transactions);
   if (booked) return <span className="text-xs text-fg-subtle">{t("assets.booked")}</span>;
-  return <Button variant="tertiary" onPress={() => useStore.getState().bookAssetCharge(asset.id, charge.id)}><Wallet />{t("assets.book")} · {charge.date.slice(5)}</Button>;
+  return <Button variant="tertiary" onPress={() => useStore.getState().bookAssetCharge(asset.id, charge.id)}><Wallet />{t("assets.book")} · {charge.date.slice(5)}{charge.kind === "residual" ? ` (${t("assets.residual")})` : ""}</Button>;
 }
 
 export function AssetsView() {

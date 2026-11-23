@@ -167,11 +167,15 @@ export function assetReturn(asset: Asset, jobs: Job[], today: DayKey = dayKey())
 }
 
 /** Cashflow outlook: every unpaid future instalment counts as an expense. */
-export function assetEvents(assets: Asset[], today: DayKey, transactions: { assetId?: ID; chargeId?: string; date?: string; amount?: number }[] = []): CashEvent[] {
+export function assetEvents(assets: Asset[], today: DayKey): CashEvent[] {
+  // Only charges of the current month onward: older ones are sunk cost inside the
+  // opening balance, and a booked charge's transaction never reaches the baseline
+  // (forecast uses prior months only), so every scheduled charge counts exactly once.
+  const start = `${today.slice(0, 7)}-01`;
   const events: CashEvent[] = [];
   for (const asset of assets) {
     for (const charge of assetCharges(asset)) {
-      if (!isAssetChargeBooked(asset, charge, transactions)) events.push({ date: charge.date, amountMinor: -charge.amountMinor, source: "asset", id: `${asset.id}:${charge.date}` });
+      if (charge.date >= start) events.push({ date: charge.date, amountMinor: -charge.amountMinor, source: "asset", id: `${asset.id}:${charge.date}` });
     }
   }
   return events;
