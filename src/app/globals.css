@@ -693,6 +693,9 @@
 .graph-node:focus-visible .graph-node-label { text-decoration: underline; }
 
 /* CalendarPicker: popover day-grid beside the shared segmented DateInput. */
+/* The trigger overlays the field's end, so the segments get matching inline-end
+   padding instead of sliding under the icon (Czech dates are wide). */
+.calendar-picker .date-input-group__input { padding-inline-end: 42px; }
 .picker-trigger {
   position: absolute;
   inset-inline-end: 6px;

@@ -47,7 +47,7 @@ export function CalendarPicker({ value, onChange, min, max, required, disabled, 
     { key: "picker.nextWeek" as const, offset: 7 },
   ];
   return (
-    <span className={`relative block ${className ?? ""}`}>
+    <span className={`calendar-picker relative block ${className ?? ""}`}>
       <DateInput value={value} onChange={onChange} min={min} max={max} required={required} disabled={disabled} aria-label={ariaLabel} id={id} draftRef={draftRef} />
       <Popover isOpen={open} onOpenChange={setOpen}>
         <TriggerButton aria-label={t("picker.open")} isDisabled={disabled} className="picker-trigger">
