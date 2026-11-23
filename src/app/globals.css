@@ -523,6 +523,31 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   :root { --glass: var(--bg-elevated); --glass-strong: var(--bg-elevated); --glass-soft: var(--bg-elevated); --glass-sheen: none; --blur-card: 0px; --blur-chrome: 0px; }
+  /* Sklo makes --bg-elevated translucent itself, so it needs explicit solid values. */
+  [data-look="glass"] {
+    --bg-elevated: #ffffff;
+    --glass: #ffffff;
+    --glass-soft: #f7f8fa;
+    --glass-strong: rgb(255 255 255 / 0.94);
+    --glass-border: rgb(20 20 25 / 0.09);
+    --specular: rgb(255 255 255 / 0.9);
+    --fill: rgb(30 30 40 / 0.05);
+    --fill-strong: rgb(30 30 40 / 0.09);
+  }
+  [data-theme="dark"][data-look="glass"] {
+    --bg-elevated: #1b1d24;
+    --glass: #1b1d24;
+    --glass-soft: #1e2026;
+    --glass-strong: rgb(28 30 35 / 0.95);
+    --glass-border: rgb(255 255 255 / 0.07);
+    --specular: rgb(255 255 255 / 0.045);
+    --fill: rgb(255 255 255 / 0.055);
+    --fill-strong: rgb(255 255 255 / 0.1);
+  }
+  [data-look="glass"] .glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 @keyframes pop-in {
