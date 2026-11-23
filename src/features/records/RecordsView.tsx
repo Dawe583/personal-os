@@ -219,7 +219,7 @@ function PacketItemRow({ packet, status, docs, locale }: { packet: PaperworkPack
     const next = { ...packet, items: packet.items.map((i) => (i.id === item.id ? { ...i, ...patch } : i)), updatedAt: new Date().toISOString() };
     if (validPaperwork(next)) useStore.getState().savePaperwork(next);
   };
-  const done = !!item.doneAt;
+  const done = !!item.doneAt && status.state !== "missing";
   const markDone = () => patchItem({ doneAt: done ? undefined : new Date().toISOString(), ...(item.source.type === "document" && item.source.docId && !doc ? { source: { type: "document" } } : {}) });
   const printIncome = () => {
     if (item.source.type !== "income_confirmation") return;
@@ -268,7 +268,7 @@ function PacketCard({ packet, today, locale }: { packet: PaperworkPacket; today:
   const [exporting, setExporting] = useState(false);
   const [newItem, setNewItem] = useState("");
   const status = packetStatus(packet, docs, today);
-  const doneCount = status.items.filter((i) => i.item.doneAt).length;
+  const doneCount = status.items.filter((i) => i.state === "ready" || i.state === "expired").length;
   const deletePacket = () => useStore.getState().deletePaperwork(packet.id);
 
   return <Card>
