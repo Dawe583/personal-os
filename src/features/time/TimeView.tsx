@@ -180,18 +180,20 @@ function DayLog({ onLog, onEdit }: { onLog: () => void; onEdit: (entry: TimeEntr
           const job = entry.jobId ? jobs.find((j) => j.id === entry.jobId) : undefined;
           const locked = !!entry.lockedBy;
           return (
-            <li key={entry.id} className="flex items-center gap-3 py-2.5 text-sm">
-              <span className="w-24 shrink-0 text-xs tabular text-fg-muted">{entry.startedAt ? `${hhmm(entry.startedAt)}–${hhmm(new Date(Date.parse(entry.startedAt) + entry.minutes * 60_000).toISOString())}` : "—"}</span>
-              <div className="min-w-0 flex-1">
+            <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5 text-sm">
+              <span className="w-20 shrink-0 text-xs tabular text-fg-muted">{entry.startedAt ? `${hhmm(entry.startedAt)}–${hhmm(new Date(Date.parse(entry.startedAt) + entry.minutes * 60_000).toISOString())}` : "—"}</span>
+              <div className="min-w-0 flex-1 basis-32">
                 <p className="truncate font-medium text-fg">{job?.title ?? entry.note ?? t("time.timer.none")}</p>
                 <p className="truncate text-xs text-fg-muted">{[job?.client ?? entry.clientId, entry.billable ? `${hours(entry.minutes)}` : `${hours(entry.minutes)} · ${t("time.timer.none")}`, entry.billable && entry.rateMinorPerHour === undefined ? t("time.entry.unpriced") : null, entry.note && job ? entry.note : null].filter(Boolean).join(" · ")}</p>
               </div>
-              {entry.billable && <Badge color="var(--accent)">{t("time.entry.billable")}</Badge>}
-              {locked && <span title={t("time.entry.locked")}><Lock className="size-4 text-fg-subtle" aria-label={t("time.entry.locked")} /></span>}
-              {!locked && <>
-                <Button variant="glass" size="sm" onPress={() => onEdit(entry)}>{t("common.edit")}</Button>
-                <Button variant="glass" size="sm" onPress={() => remove(entry)} aria-label={t("time.entry.delete")}>{t("common.delete")}</Button>
-              </>}
+              <div className="ml-auto flex items-center gap-2">
+                {entry.billable && <Badge color="var(--accent)">{t("time.entry.billable")}</Badge>}
+                {locked && <span title={t("time.entry.locked")}><Lock className="size-4 text-fg-subtle" aria-label={t("time.entry.locked")} /></span>}
+                {!locked && <>
+                  <Button variant="glass" size="sm" onPress={() => onEdit(entry)}>{t("common.edit")}</Button>
+                  <Button variant="glass" size="sm" onPress={() => remove(entry)} aria-label={t("time.entry.delete")}>{t("common.delete")}</Button>
+                </>}
+              </div>
             </li>
           );
         })}
@@ -300,8 +302,8 @@ function NewTimesheet({ onCreated }: { onCreated: () => void }) {
     <Card>
       <CardHeader icon={<Plus />} title={t("time.sheets.new")} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("time.sheets.client")}><ClientPicker label={t("time.sheets.client")} value={client} onChange={(c) => { setClient(c); setMonth(""); setPicked(new Set()); }} clients={allClients} /></Field>
-        <Field label={t("time.sheets.month")}><AppleSelect label={t("time.sheets.month")} hideLabel value={month} onChange={setMonth} options={months} /></Field>
+        <ClientPicker label={t("time.sheets.client")} value={client} onChange={(c) => { setClient(c); setMonth(""); setPicked(new Set()); }} clients={allClients} />
+        <AppleSelect label={t("time.sheets.month")} value={month} onChange={setMonth} options={months} />
       </div>
       {eligible.length > 0 && (
         <div className="mt-3">
