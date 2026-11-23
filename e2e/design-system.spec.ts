@@ -177,7 +177,8 @@ test("Glass look turns the sidebar, page rows and canvas into visible frosted gl
   expect(glass.bg).not.toBe(ink.bg);
   expect(glass.blur).toContain("blur");
   const body = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
-  expect(body).toContain("radial-gradient");
+  expect(body).toContain("url(");
+  expect(body).not.toContain("gradient");
   const row = page.locator("main a.bg-bg-elevated").first();
   await expect(row).toBeVisible();
   expect(await row.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");

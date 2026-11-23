@@ -828,7 +828,7 @@ export const cs: Record<MessageKey, string> = {
   "settings.theme.light": "Světlý",
   "settings.theme.dark": "Tmavý",
   "settings.look": "Styl",
-  "settings.lookHint": "Sklo přepne karty a panely do matného průhledného skla nad jemně barevným pozadím.",
+  "settings.lookHint": "Sklo přepne karty a panely do matného průhledného skla nad klidným matným pozadím.",
   "settings.look.ink": "Ink & Paper",
   "settings.look.glass": "Sklo",
   "settings.accent": "Barva akcentu",
