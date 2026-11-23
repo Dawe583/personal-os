@@ -26,6 +26,13 @@ export const COMPARE_EXAMPLE_LIMIT = 20;
 export const AI_OUTCOMES = ["approved", "edited", "rejected"] as const;
 
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Prompts end with the task's source facts; an overlong input keeps its head AND tail so a rerun still has context. */
+function truncateMiddle(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const half = Math.floor((max - 12) / 2);
+  return `${text.slice(0, half)}\n\n[…]\n\n${text.slice(-half)}`;
+}
 const str = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max && !v.includes("\0");
 const iso = (v: unknown): v is string => str(v, 40) && Number.isFinite(Date.parse(v));
 
@@ -43,7 +50,7 @@ export function validAiExample(v: unknown): v is AiExample {
 export function addAiExample(list: AiExample[], input: Omit<AiExample, "id" | "createdAt">, now: string = new Date().toISOString()): AiExample[] {
   const example: AiExample = {
     ...input,
-    input: input.input.slice(0, MAX_EXAMPLE_INPUT),
+    input: truncateMiddle(input.input, MAX_EXAMPLE_INPUT),
     output: input.output.slice(0, MAX_EXAMPLE_TEXT),
     ...(input.final !== undefined ? { final: input.final.slice(0, MAX_EXAMPLE_TEXT) } : {}),
     id: uid(),
