@@ -289,7 +289,8 @@ function settings(value: unknown): Settings {
   check("sidebarCollapsed", (v) => typeof v === "boolean");
   check("tasksView", oneOf(["list", "board", "calendar"]));
   check("timeZone", isStr);
-  const known = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), "timeZone"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
+  check("healthImportMaps", (v) => isObj(v) && Object.values(v as Obj).every((m) => isObj(m)));
+  const known = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), "timeZone", "healthImportMaps"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
   // A zone this browser doesn't know would crash every Intl call on the booking pages; drop it.
   try { if (typeof known.timeZone === "string") new Intl.DateTimeFormat("en-US", { timeZone: known.timeZone }); } catch { delete known.timeZone; }
   return { ...DEFAULT_SETTINGS, ...known };

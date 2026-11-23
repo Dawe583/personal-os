@@ -1535,6 +1535,7 @@ export const en = {
   "healthImport.map.sample": "First rows of the file",
   "healthImport.map.required": "Choose the date column and at least one measurement. Sleep needs both its start and end columns.",
   "healthImport.map.confirm": "Read the file",
+  "healthImport.map.again": "Re-assign columns",
   "healthImport.watchGuide": "From your watch or band",
   "healthImport.watchStep1": "In Huawei Health open Me → Privacy center → Request your data, or in Garmin Connect export activities or stats as CSV.",
   "healthImport.watchStep2": "Save the exported CSV file to this device.",

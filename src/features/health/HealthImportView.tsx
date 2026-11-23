@@ -57,22 +57,26 @@ export function HealthImportView() {
   const [result, setResult] = useState<ImportSummary | null>(null);
   const [pending, setPending] = useState<{ file: File; mapping: NeedsMapping } | null>(null);
   const [mapping, setMapping] = useState<ColumnMap>({});
+  const [parsedSignature, setParsedSignature] = useState<string | undefined>();
   const worker = useRef<Worker | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
+  const lastFile = useRef<File | null>(null);
   useEffect(() => () => worker.current?.terminate(), []);
 
   const cancel = () => { worker.current?.terminate(); worker.current = null; setProgress(null); };
-  const run = (file: File, map?: ColumnMap) => {
+  const run = (file: File, map?: ColumnMap, savedOverride?: Record<string, ColumnMap>) => {
     setProgress(0);
+    lastFile.current = file;
     try {
       const active = new Worker(new URL("./import.worker.ts", import.meta.url));
       worker.current = active;
-      active.onmessage = ({ data: message }: MessageEvent<{ progress?: number; result?: HealthImport; needsMapping?: NeedsMapping; error?: HealthImportErrorCode }>) => {
+      active.onmessage = ({ data: message }: MessageEvent<{ progress?: number; result?: HealthImport; signature?: string; needsMapping?: NeedsMapping; error?: HealthImportErrorCode }>) => {
         if (worker.current !== active) return;
         if (message.progress !== undefined) setProgress(message.progress);
         if (message.result) {
           setData(message.result);
           setFrom(message.result.days[0].date); setTo(message.result.days.at(-1)!.date);
+          setParsedSignature(message.signature);
           if (pending && map) setSettings({ healthImportMaps: { ...savedMaps, [pending.mapping.signature]: map } });
           setPending(null);
           cancel();
@@ -86,11 +90,11 @@ export function HealthImportView() {
         if (message.error) { setError(message.error); cancel(); }
       };
       active.onerror = () => { if (worker.current === active) { setError(source === "apple" ? "xml" : "format"); cancel(); } };
-      active.postMessage({ file, today, source, mapping: map, saved: savedMaps });
+      active.postMessage({ file, today, source, mapping: map, saved: savedOverride ?? savedMaps });
     } catch { setError("file"); cancel(); }
   };
   const read = (file: File) => {
-    cancel(); setData(null); setResult(null); setError(null); setPending(null); setMapping({}); setName(file.name); setReplace(false);
+    cancel(); setData(null); setResult(null); setError(null); setPending(null); setMapping({}); setParsedSignature(undefined); setName(file.name); setReplace(false);
     if (file.size > 64 * 1024 * 1024) { setError("size"); return; }
     run(file);
   };
@@ -106,8 +110,19 @@ export function HealthImportView() {
   };
 
   const sleepHalf = (mapping.sleepStart === undefined) !== (mapping.sleepEnd === undefined);
-  const mappingReady = mapping.date !== undefined && !sleepHalf && MAPPING_FIELDS.some((f) => f !== "date" && mapping[f] !== undefined);
+  const workoutHalf = (mapping.workout === undefined) !== (mapping.minutes === undefined);
+  const mappingReady = mapping.date !== undefined && !sleepHalf && !workoutHalf
+    && (mapping.sleepStart !== undefined || mapping.workout !== undefined || mapping.weight !== undefined);
   const parseMapped = () => { if (pending && mappingReady) { setError(null); setData(null); run(pending.file, mapping); } };
+  // A saved layout can hide a wrong assignment behind the skipped mapping card: offer a redo.
+  const remap = () => {
+    if (!lastFile.current || parsedSignature === undefined || !savedMaps[parsedSignature]) return;
+    const maps = { ...savedMaps };
+    delete maps[parsedSignature];
+    setSettings({ healthImportMaps: maps });
+    setData(null); setResult(null); setParsedSignature(undefined); setError(null);
+    run(lastFile.current, undefined, maps);
+  };
 
   return (
     <Page title={<span className="break-normal">{t("healthImport.title")}</span>} subtitle={t("healthImport.subtitle")} className="health-import-theme"
@@ -201,7 +216,7 @@ export function HealthImportView() {
             <div className="mt-5 border-t border-hairline pt-4">
               <p className="text-sm" aria-live="polite">{preview ? t("healthImport.summary", { ...preview.summary }) : t("healthImport.rangeError")}</p>
               {preview && !preview.summary.days && <p className="mt-2 text-sm text-fg-muted">{t("healthImport.noChanges")}</p>}
-              <div className="mt-4 flex flex-wrap gap-2"><Button variant="primary" onPress={commit} isDisabled={!preview?.summary.days}>{t("healthImport.confirm")}</Button><Button variant="tertiary" onPress={() => setData(null)}>{t("common.cancel")}</Button></div>
+              <div className="mt-4 flex flex-wrap gap-2"><Button variant="primary" onPress={commit} isDisabled={!preview?.summary.days}>{t("healthImport.confirm")}</Button><Button variant="tertiary" onPress={() => setData(null)}>{t("common.cancel")}</Button>{parsedSignature !== undefined && savedMaps[parsedSignature] && <Button variant="tertiary" onPress={remap}>{t("healthImport.map.again")}</Button>}</div>
             </div>
           </Card>}
         </div>

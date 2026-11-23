@@ -19,7 +19,7 @@ export function workoutKind(value: string): WorkoutKind {
   const text = value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
   if (/run|beh|jogging/.test(text)) return "run";
   if (/walk|chuz|pes|hik|tur/.test(text)) return "walk";
-  if (/cycl|bike|kol[oa]|jizd/.test(text)) return "ride";
+  if (/cycl|bik|kol[oa]|jizd|\brid/.test(text)) return "ride";
   if (/swim|plav/.test(text)) return "swim";
   if (/strength|sil|posil|gym|fitness|crossfit/.test(text)) return "strength";
   if (/yoga|\bjoga?\b/.test(text)) return "yoga";
@@ -29,6 +29,15 @@ export function workoutKind(value: string): WorkoutKind {
 const number = (value: string | undefined) => {
   const n = Number(value?.trim().replace(/\s/g, "").replace(",", "."));
   return Number.isFinite(n) ? n : null;
+};
+
+/** Minutes column: a plain number, or a watch-style duration `H:MM:SS` / `M:SS`. */
+const durationMinutes = (value: string | undefined) => {
+  const plain = number(value);
+  if (plain !== null) return plain;
+  const m = /^(\d{1,3}):([0-5]?\d)(?::([0-5]?\d))?$/.exec(value?.trim() ?? "");
+  if (!m) return null;
+  return m[3] === undefined ? +m[1] + +m[2] / 60 : +m[1] * 60 + +m[2] + +m[3] / 60;
 };
 
 /** Splits decoded CSV text into rows as chunks arrive; quoted fields may hold line breaks. */
@@ -62,7 +71,7 @@ export function createRowReader(delimiter: string) {
 }
 
 export interface NeedsMapping { headers: string[]; signature: string; sample: string[][] }
-export type CsvReadResult = { result: HealthImport } | { needsMapping: NeedsMapping };
+export type CsvReadResult = { result: HealthImport; signature: string } | { needsMapping: NeedsMapping };
 
 /**
  * Streams a watch/band CSV line-wise under the same caps as the Apple import.
@@ -103,14 +112,22 @@ export async function readCsvHealthFile(
     const workoutCell = at(mapping!.workout);
     if (workoutCell) {
       used = true;
-      const minutes = number(at(mapping!.minutes));
+      const minutes = durationMinutes(at(mapping!.minutes));
       if (minutes === null || minutes <= 0 || minutes > 1440) invalid++;
       else {
         const kind = workoutKind(workoutCell);
         // CSV rows rarely carry an instant: identity is kind + day + minutes, so a
         // re-import dedupes but the same session imported from Apple stays separate.
-        const id = stableWorkoutId("csv-health", `${kind}|${day}|${minutes}`);
-        if (pushWorkout(get(day), { id, kind, minutes: Math.max(1, Math.round(minutes)) }) === "full") invalid++;
+        // A repeated identical row inside one file is kept as a further session (#2…);
+        // a byte-identical re-import produces the same ordinals and still dedupes.
+        const base = `${kind}|${day}|${minutes}`;
+        let id = stableWorkoutId("csv-health", base), occurrence = 1;
+        for (;;) {
+          const outcome = pushWorkout(get(day), { id, kind, minutes: Math.max(1, Math.round(minutes)) });
+          if (outcome === "added") break;
+          if (outcome === "full") { invalid++; break; }
+          id = stableWorkoutId("csv-health", `${base}#${++occurrence}`);
+        }
       }
     }
     if (!used) ignored++;
@@ -135,7 +152,7 @@ export async function readCsvHealthFile(
           header = false; headers = cells;
           signature = headerSignature(headers, delimiter);
           mapping ??= options.saved?.[signature];
-          if (mapping && (mapping.date === undefined || (mapping.sleepStart === undefined && mapping.sleepEnd === undefined && mapping.workout === undefined && mapping.weight === undefined))) throw new HealthImportError("mapping");
+          if (mapping && !validMapping(mapping)) throw new HealthImportError("mapping");
           continue;
         }
         if (!mapping) {
@@ -152,6 +169,13 @@ export async function readCsvHealthFile(
     assignSleep(sleep, today, get, () => invalid++);
     const result = sorted();
     if (!result.length) throw new HealthImportError("empty");
-    return { result: { days: result, sources: ["CSV"], ignored, invalid } };
+    return { result: { days: result, sources: ["CSV"], ignored, invalid }, signature };
   } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+}
+
+/** A usable mapping: a date column, paired sleep/workout columns, and at least one measurement. */
+export function validMapping(mapping: ColumnMap): boolean {
+  const halfPair = (a?: number, b?: number) => (a === undefined) !== (b === undefined);
+  if (mapping.date === undefined || halfPair(mapping.sleepStart, mapping.sleepEnd) || halfPair(mapping.workout, mapping.minutes)) return false;
+  return mapping.sleepStart !== undefined || mapping.workout !== undefined || mapping.weight !== undefined;
 }

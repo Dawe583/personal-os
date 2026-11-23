@@ -63,7 +63,28 @@ describe("watch/band CSV import", () => {
     expect(workoutKind("Swimming")).toBe("swim");
     expect(workoutKind("Silový trénink")).toBe("strength");
     expect(workoutKind("Jóga")).toBe("yoga");
+    expect(workoutKind("Road Biking")).toBe("ride");
+    expect(workoutKind("Mountain Biking")).toBe("ride");
+    expect(workoutKind("Ride")).toBe("ride");
     expect(workoutKind("Veslování")).toBe("other");
+  });
+  it("keeps two identical sessions in one file and still dedupes the re-import", async () => {
+    const rows = ["2026-11-21,,,walk,42,", "2026-11-21,,,walk,42,"];
+    const first = await parse(rows);
+    expect(first.days[0].workouts).toHaveLength(2);
+    expect(first.days[0].workouts[0].id).not.toBe(first.days[0].workouts[1].id);
+    const again = await parse(rows);
+    const merged = mergeHealthImport(
+      first.days.map((d) => ({ ...d, updatedAt: "2026-11-22T00:00:00.000Z" })),
+      again.days, { from: "2026-01-01", to: TODAY, replace: true }, "");
+    expect(merged.summary.workouts).toBe(0);
+  });
+  it("accepts watch durations like 0:42:30 and 42:30 as minutes", async () => {
+    const result = await parse(["2026-11-21,,,run,0:42:30,", "2026-11-21,,,walk,10:30,"]);
+    expect(result.days[0].workouts).toEqual([
+      { id: expect.any(String), kind: "run", minutes: 43 },
+      { id: expect.any(String), kind: "walk", minutes: 11 },
+    ]);
   });
   it("creates deterministic IDs so a re-import dedupes workouts", async () => {
     const first = await parse();
@@ -105,6 +126,8 @@ describe("watch/band CSV import", () => {
     await expect(readCsvHealthFile(new File([""], "watch.csv"), TODAY, {})).rejects.toMatchObject({ code: "format" });
     await expect(readCsvHealthFile(file(dayRows), TODAY, { mapping: { workout: 3 } })).rejects.toMatchObject({ code: "mapping" });
     await expect(readCsvHealthFile(file(["2026-11-21,,,,,"]), TODAY, { mapping: { date: 0 } })).rejects.toMatchObject({ code: "mapping" });
+    await expect(readCsvHealthFile(file(dayRows), TODAY, { mapping: { date: 0, workout: 3 } })).rejects.toMatchObject({ code: "mapping" });
+    await expect(readCsvHealthFile(file(dayRows), TODAY, { mapping: { date: 0, sleepEnd: 2, weight: 5 } })).rejects.toMatchObject({ code: "mapping" });
     await expect(readCsvHealthFile(file(["not-a-date,,,,,"]), TODAY, { mapping: MAP })).rejects.toMatchObject({ code: "empty" });
   });
   it("survives a backup roundtrip as imported health days", async () => {
@@ -112,5 +135,10 @@ describe("watch/band CSV import", () => {
     const data = emptyData();
     data.health.days = result.days.map((d) => ({ ...d, updatedAt: "2026-11-22T00:00:00.000Z" }));
     expect(parseBackup(JSON.stringify(createBackup(data))).data.health.days).toEqual(data.health.days);
+  });
+  it("keeps saved column mappings in a backup roundtrip", async () => {
+    const data = emptyData();
+    data.settings.healthImportMaps = { ";date|weight": { date: 0, weight: 5 } };
+    expect(parseBackup(JSON.stringify(createBackup(data))).data.settings.healthImportMaps).toEqual(data.settings.healthImportMaps);
   });
 });

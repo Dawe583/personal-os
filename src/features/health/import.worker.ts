@@ -12,7 +12,7 @@ self.onmessage = async ({ data }: MessageEvent<{ file: File; today: string; sour
         progress: (progress) => self.postMessage({ progress }),
       });
       if ("needsMapping" in outcome) self.postMessage({ needsMapping: outcome.needsMapping });
-      else self.postMessage({ result: outcome.result });
+      else self.postMessage({ result: outcome.result, signature: outcome.signature });
       return;
     }
     const result = await readAppleHealthFile(data.file, data.today, (progress) => self.postMessage({ progress }));

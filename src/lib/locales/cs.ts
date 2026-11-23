@@ -59,6 +59,7 @@ export const cs: Record<MessageKey, string> = {
   "healthImport.map.sample": "První řádky souboru",
   "healthImport.map.required": "Vyber sloupec s datum a aspoň jedno měření. Spánek potřebuje sloupec začátku i konce.",
   "healthImport.map.confirm": "Načíst soubor",
+  "healthImport.map.again": "Přiřadit sloupce znovu",
   "healthImport.watchGuide": "Z tvých hodinek nebo náramku",
   "healthImport.watchStep1": "V Huawei Zdraví otevři Já → Centrum soukromí → Vyžádat si data, nebo v Garmin Connectu exportuj aktivity či statistiky jako CSV.",
   "healthImport.watchStep2": "Exportovaný CSV soubor ulož do tohoto zařízení.",
