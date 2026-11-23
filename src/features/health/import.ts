@@ -32,12 +32,13 @@ export function stableWorkoutId(source: string, key: string) {
   return `${source}-${(a >>> 0).toString(16)}${(b >>> 0).toString(16)}`;
 }
 
-/** `YYYY-MM-DD` strict. Returns the day or null on calendar rollover. */
+/** `YYYY-MM-DD` or European `D.M.YYYY`, strict. Returns the day or null on calendar rollover. */
 export function parseExportDay(value: string | undefined): DayKey | null {
   if (!value) return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
-  if (!match) return null;
-  const day = match[0];
+  const european = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value.trim());
+  if (!match && !european) return null;
+  const day = match ? match[0] : `${european![3]}-${european![2].padStart(2, "0")}-${european![1].padStart(2, "0")}`;
   const calendar = new Date(`${day}T00:00:00Z`);
   if (Number.isNaN(+calendar) || !calendar.toISOString().startsWith(day) || day < "1900-01-01") return null;
   return day;

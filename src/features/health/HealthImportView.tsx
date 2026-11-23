@@ -36,7 +36,7 @@ function guessMapping(headers: string[]): ColumnMap {
     sleepStart: find(/sleep.*(start|begin|from)|zacatek.*spank|spanek.*(zacatek|od)|usnuti/),
     sleepEnd: find(/sleep.*(end|to)|konec.*spank|spanek.*(konec|do)|probuzeni|wake/),
     weight: find(/weight|vaha|hmotnost|kg/),
-    workout: find(/workout|activ|sport|typ|trenink|exercise|type/),
+    workout: find(/workout|activ|aktiv|sport|typ|trenink|cvik|exercise|type|kind|druh/),
     minutes: find(/min|duration|trvani|delka|time/),
   };
 }
