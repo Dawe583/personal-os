@@ -57,7 +57,7 @@ export const cs: Record<MessageKey, string> = {
   "healthImport.map.placeholder": "Vybrat sloupec",
   "healthImport.map.none": "Není v souboru",
   "healthImport.map.sample": "První řádky souboru",
-  "healthImport.map.required": "Vyber sloupec s datum a aspoň jedno měření. Spánek potřebuje sloupec začátku i konce.",
+  "healthImport.map.required": "Vyber sloupec s datum a aspoň jedno měření. Spánek potřebuje sloupec začátku i konce, cvičení typ i minuty.",
   "healthImport.map.confirm": "Načíst soubor",
   "healthImport.map.again": "Přiřadit sloupce znovu",
   "healthImport.watchGuide": "Z tvých hodinek nebo náramku",

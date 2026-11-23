@@ -79,6 +79,17 @@ describe("watch/band CSV import", () => {
       again.days, { from: "2026-01-01", to: TODAY, replace: true }, "");
     expect(merged.summary.workouts).toBe(0);
   });
+  it("keeps timed same-duration sessions across files, day-only rows still dedupe", async () => {
+    const morning = await parse(["2026-11-21 07:00,,,run,30,"]);
+    const evening = await parse(["2026-11-21 17:00,,,run,30,"]);
+    const stamped = (days: typeof morning.days) => days.map((d) => ({ ...d, updatedAt: "2026-11-22T00:00:00.000Z" }));
+    const merged = mergeHealthImport(stamped(morning.days), evening.days, { from: "2026-01-01", to: TODAY, replace: true }, "");
+    expect(merged.summary.workouts).toBe(1);
+    const once = await parse(["2026-11-21,,,run,30,"]);
+    const twice = await parse(["2026-11-21,,,run,30,"]);
+    const remerged = mergeHealthImport(stamped(once.days), twice.days, { from: "2026-01-01", to: TODAY, replace: true }, "");
+    expect(remerged.summary.workouts).toBe(0);
+  });
   it("accepts watch durations like 0:42:30 and 42:30 as minutes", async () => {
     const result = await parse(["2026-11-21,,,run,0:42:30,", "2026-11-21,,,walk,10:30,"]);
     expect(result.days[0].workouts).toEqual([

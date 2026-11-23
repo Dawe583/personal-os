@@ -58,15 +58,15 @@ export function HealthImportView() {
   const [pending, setPending] = useState<{ file: File; mapping: NeedsMapping } | null>(null);
   const [mapping, setMapping] = useState<ColumnMap>({});
   const [parsedSignature, setParsedSignature] = useState<string | undefined>();
+  const [lastFile, setLastFile] = useState<File | null>(null);
   const worker = useRef<Worker | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
-  const lastFile = useRef<File | null>(null);
   useEffect(() => () => worker.current?.terminate(), []);
 
   const cancel = () => { worker.current?.terminate(); worker.current = null; setProgress(null); };
   const run = (file: File, map?: ColumnMap, savedOverride?: Record<string, ColumnMap>) => {
     setProgress(0);
-    lastFile.current = file;
+    setLastFile(file);
     try {
       const active = new Worker(new URL("./import.worker.ts", import.meta.url));
       worker.current = active;
@@ -98,7 +98,7 @@ export function HealthImportView() {
     if (file.size > 64 * 1024 * 1024) { setError("size"); return; }
     run(file);
   };
-  const switchSource = (next: Source) => { if (next !== source) { cancel(); setSource(next); setData(null); setResult(null); setError(null); setPending(null); setMapping({}); setName(""); } };
+  const switchSource = (next: Source) => { if (next !== source) { cancel(); setSource(next); setData(null); setResult(null); setError(null); setPending(null); setMapping({}); setParsedSignature(undefined); setLastFile(null); setName(""); } };
   const options = { from, to, replace };
   const validRange = !!from && !!to && from <= to && to <= today;
   const preview = data && validRange ? mergeHealthImport(existing, data.days, options, "") : null;
@@ -114,14 +114,15 @@ export function HealthImportView() {
   const mappingReady = mapping.date !== undefined && !sleepHalf && !workoutHalf
     && (mapping.sleepStart !== undefined || mapping.workout !== undefined || mapping.weight !== undefined);
   const parseMapped = () => { if (pending && mappingReady) { setError(null); setData(null); run(pending.file, mapping); } };
-  // A saved layout can hide a wrong assignment behind the skipped mapping card: offer a redo.
+  // A saved layout can hide a wrong assignment behind the skipped mapping card: offer a
+  // redo. The saved map stays until a new one parses successfully, so canceling loses
+  // nothing; a confirmed mapping overwrites it under the same signature.
+  const canRemap = lastFile !== null && source === "csv"
+    && ((parsedSignature !== undefined && !!savedMaps[parsedSignature]) || (!!error && Object.keys(savedMaps).length > 0));
   const remap = () => {
-    if (!lastFile.current || parsedSignature === undefined || !savedMaps[parsedSignature]) return;
-    const maps = { ...savedMaps };
-    delete maps[parsedSignature];
-    setSettings({ healthImportMaps: maps });
-    setData(null); setResult(null); setParsedSignature(undefined); setError(null);
-    run(lastFile.current, undefined, maps);
+    if (!canRemap || !lastFile) return;
+    setData(null); setResult(null); setParsedSignature(undefined); setError(null); setReplace(false);
+    run(lastFile, undefined, {});
   };
 
   return (
@@ -150,7 +151,7 @@ export function HealthImportView() {
               <progress className="w-full accent-[var(--accent)]" aria-label={t("healthImport.processing")} value={progress} max={100} />
               <Button variant="tertiary" size="sm" onPress={cancel}>{t("common.cancel")}</Button>
             </div>}
-            {error && <p role="alert" className="mt-4 rounded-xl bg-danger/10 p-3 text-sm text-danger">{t(`healthImport.error.${error === "file" && source === "csv" ? "csvFile" : error}`)}</p>}
+            {error && <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-danger/10 p-3 text-sm text-danger"><span>{t(`healthImport.error.${error === "file" && source === "csv" ? "csvFile" : error}`)}</span>{canRemap && <Button variant="tertiary" size="sm" onPress={remap}>{t("healthImport.map.again")}</Button>}</div>}
           </Card>
 
           {pending && <Card data-testid="health-import-mapping">
@@ -216,7 +217,7 @@ export function HealthImportView() {
             <div className="mt-5 border-t border-hairline pt-4">
               <p className="text-sm" aria-live="polite">{preview ? t("healthImport.summary", { ...preview.summary }) : t("healthImport.rangeError")}</p>
               {preview && !preview.summary.days && <p className="mt-2 text-sm text-fg-muted">{t("healthImport.noChanges")}</p>}
-              <div className="mt-4 flex flex-wrap gap-2"><Button variant="primary" onPress={commit} isDisabled={!preview?.summary.days}>{t("healthImport.confirm")}</Button><Button variant="tertiary" onPress={() => setData(null)}>{t("common.cancel")}</Button>{parsedSignature !== undefined && savedMaps[parsedSignature] && <Button variant="tertiary" onPress={remap}>{t("healthImport.map.again")}</Button>}</div>
+              <div className="mt-4 flex flex-wrap gap-2"><Button variant="primary" onPress={commit} isDisabled={!preview?.summary.days}>{t("healthImport.confirm")}</Button><Button variant="tertiary" onPress={() => setData(null)}>{t("common.cancel")}</Button>{canRemap && <Button variant="tertiary" onPress={remap}>{t("healthImport.map.again")}</Button>}</div>
             </div>
           </Card>}
         </div>

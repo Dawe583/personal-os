@@ -92,7 +92,8 @@ export async function readCsvHealthFile(
 
   const apply = (cells: string[]) => {
     const at = (i?: number) => (i === undefined ? undefined : cells[i]?.trim());
-    const day = parseExportInstant(at(mapping!.date))?.day ?? parseExportDay(at(mapping!.date));
+    const instant = parseExportInstant(at(mapping!.date));
+    const day = instant?.day ?? parseExportDay(at(mapping!.date));
     if (!day || day > today) { invalid++; return; }
     let used = false;
     const sleepStart = at(mapping!.sleepStart), sleepEnd = at(mapping!.sleepEnd);
@@ -116,11 +117,12 @@ export async function readCsvHealthFile(
       if (minutes === null || minutes <= 0 || minutes > 1440) invalid++;
       else {
         const kind = workoutKind(workoutCell);
-        // CSV rows rarely carry an instant: identity is kind + day + minutes, so a
-        // re-import dedupes but the same session imported from Apple stays separate.
-        // A repeated identical row inside one file is kept as a further session (#2…);
-        // a byte-identical re-import produces the same ordinals and still dedupes.
-        const base = `${kind}|${day}|${minutes}`;
+        // Identity: kind + minutes + the date cell's instant when it has one, else the
+        // day. Timed exports keep distinct same-duration sessions even across files;
+        // day-only rows dedupe on re-import, and an Apple copy of the same session
+        // stays separate. A repeated identical row inside one file is kept as a
+        // further session (#2…); a byte-identical re-import reproduces the ordinals.
+        const base = `${kind}|${instant ? instant.ms : day}|${minutes}`;
         let id = stableWorkoutId("csv-health", base), occurrence = 1;
         for (;;) {
           const outcome = pushWorkout(get(day), { id, kind, minutes: Math.max(1, Math.round(minutes)) });

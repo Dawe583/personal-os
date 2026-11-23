@@ -1533,7 +1533,7 @@ export const en = {
   "healthImport.map.placeholder": "Choose a column",
   "healthImport.map.none": "Not in the file",
   "healthImport.map.sample": "First rows of the file",
-  "healthImport.map.required": "Choose the date column and at least one measurement. Sleep needs both its start and end columns.",
+  "healthImport.map.required": "Choose the date column and at least one measurement. Sleep needs both its start and end columns; a workout needs its type and minutes.",
   "healthImport.map.confirm": "Read the file",
   "healthImport.map.again": "Re-assign columns",
   "healthImport.watchGuide": "From your watch or band",
