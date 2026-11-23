@@ -75,4 +75,14 @@ test("records page reloads offline and fits a phone", async ({ page, context }) 
   await expect(page.getByRole("heading", { name: "Official records", exact: true })).toBeVisible();
   await page.getByRole("radiogroup", { name: "Official records" }).getByText("Submissions", { exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  // An expanded packet's proof actions must wrap, not overflow the phone.
+  await page.getByRole("radiogroup", { name: "Official records" }).getByText("Packets", { exact: true }).click();
+  await page.getByRole("button", { name: "New packet" }).click();
+  await page.getByLabel("Packet name").fill("Hypotéka");
+  await page.getByRole("button", { name: "Create packet" }).click();
+  await page.getByRole("button", { name: "Open packet" }).click();
+  await expect(page.getByRole("button", { name: "Create in Documents" }).first()).toBeVisible();
+  await page.locator("[data-sonner-toast]").first().waitFor({ state: "detached", timeout: 10_000 }).catch(() => {});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

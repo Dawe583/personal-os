@@ -27,7 +27,7 @@ Pure rules: `packetStatus(packet, docs, today)` returns missing, expiring and re
 ## Export
 
 - **Income confirmation (potvrzení o příjmech).** `incomeConfirmation(invoices, profile, from, to, locale)` builds a printable page from paid invoices in the period, totals per currency (CZK conversion only with a stated rate), with the profile's identity. It is printed or saved as PDF through the browser's print dialog; no PDF library is added.
-- **Packet export.** One ZIP built with the existing `fflate` dependency: `overview.html` (the checklist with sources and validity), generated proofs, and `packet.json`. With a password, the ZIP is wrapped in the same AES-GCM envelope as encrypted backups (`backup-crypto.ts`), so the user sends one file and shares the password separately.
+- **Packet export.** One ZIP built with the existing `fflate` dependency: `overview.html` (the checklist with sources and validity), generated proofs, and `packet.json`. Password encryption is deferred: the backup envelope cannot be decrypted back into a ZIP anywhere, so exports stay plain until a packet unlock flow exists.
 - Documents store metadata, not files. v1 packets reference documents by title, number and validity; attaching the scans themselves (a local blob store with size caps, excluded from JSON backups) is a later slice with its own plan.
 
 ## Integrations

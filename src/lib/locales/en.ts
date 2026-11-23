@@ -1882,6 +1882,7 @@ export const en = {
   "records.packet.complete": "Packet complete",
   "records.packet.delete": "Delete packet",
   "records.packet.open": "Open packet",
+  "records.packet.dateInvalid": "Finish the target date or clear it.",
   "records.item.done": "Done",
   "records.item.undone": "Mark as not done",
   "records.item.missing": "Missing",

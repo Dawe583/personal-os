@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useContext, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from "react";
 import { Modal } from "@heroui/react/modal";
 import { DateField } from "@heroui/react/date-field";
 import { Label } from "@heroui/react/label";
 import { I18nProvider } from "react-aria-components/I18nProvider";
+import { DateFieldStateContext } from "react-aria-components/DateField";
 import { parseDate } from "@internationalized/date";
 import { toast } from "sonner";
 import { DownloadSimple, FileText, House, IdCard, ListChecks, Plus, Trash, UsersThree, Warning } from "@/components/icons";
@@ -28,11 +29,28 @@ import type { DayKey, Doc } from "@/lib/types";
 
 const PURPOSES: PacketPurpose[] = ["mortgage", "rental", "grant", "tender", "custom"];
 
-/** A locale-aware date field that commits a complete calendar date (clear all segments to unset). */
-function LocalizedDateField({ label, value, onChange }: { label: string; value?: string; onChange: (v: string | undefined) => void }) {
-  return <DateField value={value ? parseDate(value) : null} onChange={(v) => onChange(v ? v.toString() : undefined)} granularity="day">
+/** Lets a form ask whether the field's visible draft is safe to submit (not partial, not an implausible year). */
+type DateDraft = { isValid: () => boolean };
+
+function LocalizedDateInput({ draftRef }: { draftRef?: Ref<DateDraft> }) {
+  const state = useContext(DateFieldStateContext);
+  // React Aria retains the last complete value while individual segments are
+  // placeholders, so a nullable onChange value alone cannot validate this draft.
+  useImperativeHandle(draftRef, () => ({
+    isValid: () => {
+      const segments = state?.segments.filter((s) => s.isEditable) ?? [];
+      const partial = segments.some((s) => s.isPlaceholder) && segments.some((s) => !s.isPlaceholder);
+      return !partial && !(state?.value && state.value.year < 1900);
+    },
+  }), [state]);
+  return <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>;
+}
+
+/** A locale-aware date field that commits a complete calendar date (clear all segments to unset). Shortened years never commit. */
+function LocalizedDateField({ label, value, onChange, draftRef }: { label: string; value?: string; onChange: (v: string | undefined) => void; draftRef?: Ref<DateDraft> }) {
+  return <DateField value={value ? parseDate(value) : null} onChange={(v) => { if (!v) onChange(undefined); else if (v.year >= 1900) onChange(v.toString()); }} granularity="day">
     <Label>{label}</Label>
-    <DateField.Group><DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input></DateField.Group>
+    <DateField.Group><LocalizedDateInput draftRef={draftRef} /></DateField.Group>
   </DateField>;
 }
 
@@ -155,8 +173,11 @@ function NewPacketDialog({ close, today, locale, initialPurpose }: { close: () =
   const [purpose, setPurpose] = useState<PacketPurpose>(initialPurpose ?? "mortgage");
   const [title, setTitle] = useState(() => (initialPurpose ? t(`records.packet.purpose.${initialPurpose}`) : ""));
   const [targetDate, setTargetDate] = useState("");
+  const targetDateDraft = useRef<DateDraft>(null);
+  const [dateError, setDateError] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (targetDateDraft.current && !targetDateDraft.current.isValid()) { setDateError(true); return; }
     const packet = newPacket(purpose, title, templateItems(purpose, today, locale), targetDate || undefined);
     useStore.getState().savePaperwork(packet);
     toast.success(t("records.packet.create"));
@@ -168,7 +189,8 @@ function NewPacketDialog({ close, today, locale, initialPurpose }: { close: () =
     <Modal.Body className="space-y-4">
       <Field label={t("records.packet.purpose")}><Select value={purpose} onChange={(e) => { const next = e.target.value as PacketPurpose; setPurpose(next); if (!title.trim() || title === t(`records.packet.purpose.${purpose}`)) setTitle(t(`records.packet.purpose.${next}`)); }}>{PURPOSES.map((p) => <option key={p} value={p}>{t(`records.packet.purpose.${p}`)}</option>)}</Select></Field>
       <Field label={t("records.packet.title")}><Input value={title} placeholder={t("records.packet.titleHint")} onChange={(e) => setTitle(e.target.value)} required maxLength={200} /></Field>
-      <LocalizedDateField label={t("records.packet.targetDate")} value={targetDate} onChange={(v) => setTargetDate(v ?? "")} />
+      <LocalizedDateField label={t("records.packet.targetDate")} value={targetDate} onChange={(v) => { setTargetDate(v ?? ""); setDateError(false); }} draftRef={targetDateDraft} />
+      {dateError && <p className="text-[11px] text-danger" role="alert">{t("records.packet.dateInvalid")}</p>}
       <p className="text-xs text-fg-muted">{t("records.packet.templateItems", { count: packetTemplate(purpose).items.length })}</p>
     </Modal.Body>
     <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="ghost" onPress={close}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!title.trim()}>{t("records.packet.create")}</Button></Modal.Footer>
@@ -265,7 +287,7 @@ function PacketItemRow({ packet, status, docs, locale }: { packet: PaperworkPack
       </p>
     </div>
     <ItemStatePill status={status} targetDate={packet.targetDate} />
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-2">
       {item.source.type === "document" && <Select aria-label={t("records.item.pickDoc")} value={item.source.docId ?? ""} onChange={(e) => patchItem({ source: { type: "document", docId: e.target.value || undefined }, doneAt: e.target.value ? (item.doneAt ?? new Date().toISOString()) : undefined })} className="w-40">
         <option value="">{t("records.item.pickDoc")}</option>
         {docs.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
