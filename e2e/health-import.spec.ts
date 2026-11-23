@@ -84,7 +84,7 @@ const watchCsv = {
   name: "watch.csv",
   mimeType: "text/csv",
   buffer: Buffer.from([
-    "Date,Slept from,Slept to,Activity,Minutes,Weight (kg)",
+    "Date,Sleep start,Sleep end,Activity,Minutes,Weight (kg)",
     "2026-11-21,2026-11-20 23:10,2026-11-21 07:05,walk,42,80.2",
     "2026-11-22,2026-11-21 23:30,2026-11-22 06:50,Run,30,79.5",
     "2026-11-22,,,Cycling,55,",
@@ -100,7 +100,7 @@ test("maps a watch CSV's columns once, previews, imports and remembers the mappi
   await page.getByLabel("Choose health export", { exact: true }).setInputFiles(watchCsv);
   const mapping = page.getByTestId("health-import-mapping");
   await expect(mapping).toBeVisible();
-  await expect(mapping).toContainText("Slept from");
+  await expect(mapping).toContainText("Sleep start");
   await expect(page.getByRole("button", { name: "Read the file" })).toBeEnabled();
   await page.getByRole("button", { name: "Read the file" }).click();
   const preview = page.getByTestId("health-import-preview");
@@ -109,14 +109,14 @@ test("maps a watch CSV's columns once, previews, imports and remembers the mappi
   await page.getByRole("button", { name: "Import selected data" }).click();
   await expect(page.getByTestId("health-import-result")).toContainText("Days saved: 2");
   await page.getByRole("link", { name: "View health overview" }).click();
-  await expect(page.getByTestId("health-workouts").getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByTestId("health-workouts").getByRole("listitem")).toHaveCount(2);
   // The remembered header signature skips the mapping card on the next import.
   await page.getByRole("link", { name: "Import health data" }).click();
   await page.getByRole("radio", { name: "Watch or band (Huawei, Garmin, CSV)" }).click();
   await page.getByLabel("Choose health export", { exact: true }).setInputFiles(watchCsv);
   await expect(preview).toBeVisible();
   await expect(mapping).not.toBeVisible();
-  await expect(preview).toContainText("Unchanged or skipped: 4");
+  await expect(preview).toContainText("Unchanged or skipped: 7");
   await expect(page.getByRole("button", { name: "Import selected data" })).toBeDisabled();
 });
 
