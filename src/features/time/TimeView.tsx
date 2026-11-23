@@ -350,14 +350,22 @@ function InvoiceTab({ onTimesheet }: { onTimesheet: () => void }) {
     const list = open.filter((e) => ids.includes(e.id));
     const months = [...new Set(list.map((e) => e.date.slice(0, 7)))].sort();
     const state = useStore.getState();
-    const created: { period: TimesheetPeriod; list: TimeEntry[] }[] = [];
-    for (const m of months) {
-      const monthIds = list.filter((e) => e.date.startsWith(m)).map((e) => e.id);
-      const period = state.saveTimesheet({ clientId: client, month: m, entryIds: monthIds });
-      if (!period) return;
-      created.push({ period, list: list.filter((e) => e.date.startsWith(m)) });
+    const sheets = months.map((m) => {
+      const monthList = list.filter((e) => e.date.startsWith(m));
+      const entryIds = monthList.map((e) => e.id);
+      const lines = invoiceLines({ entryIds } as TimesheetPeriod, monthList, state.jobs);
+      return { month: m, list: monthList, entryIds, lines };
+    });
+    // Check every month is fully priced in one currency before any timesheet locks its entries.
+    if (sheets.some((s) => invoiceTotal(s.lines).amountMinor === undefined)) {
+      toast.error(t("time.invoice.blocked"));
+      return;
     }
-    for (const sheet of created) makeInvoice(sheet.period, sheet.list);
+    for (const sheet of sheets) {
+      const period = state.saveTimesheet({ clientId: client, month: sheet.month, entryIds: sheet.entryIds });
+      if (!period) return;
+      makeInvoice(period, sheet.list);
+    }
   };
   if (open.length === 0) return <Card><EmptyState icon={<Hourglass />} title={t("time.invoice.empty")} /></Card>;
   return (
