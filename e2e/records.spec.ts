@@ -65,6 +65,7 @@ test("records module: profile, packet and submission persist and legacy writes c
   }));
   await page.reload();
   const before = await readWorkspace(page);
+  expect(before.members).toBe(50);
   await page.getByRole("button", { name: "Add member" }).click();
   // The save debounce is 250ms — wait past it so a wrongly persisted 51st member could not hide.
   await page.waitForTimeout(1_500);
