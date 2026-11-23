@@ -669,19 +669,21 @@ export const useStore = create<Store>()((set_, get_) => ({
     const job = timer.jobId ? get_().jobs.find((j) => j.id === timer.jobId) : undefined;
     // A day caps an entry at 24 h; longer timers split into one entry per day. A frozen
     // remainder stays anchored on its original days; time tracked since belongs to today.
-    const chunks: { minutes: number; endDay: string }[] = [];
-    if (timer.pendingMinutes) chunks.push({ minutes: timer.pendingMinutes, endDay: timer.logUntil ?? today });
+    const chunks: { minutes: number; endDay: string; endMs: number }[] = [];
+    if (timer.pendingMinutes) chunks.push({ minutes: timer.pendingMinutes, endDay: timer.logUntil ?? today, endMs: Date.parse(timer.startedAt) + timer.pendingMinutes * 60_000 });
     const tracked = elapsed - (timer.pendingMinutes ?? 0);
-    if (tracked > 0) chunks.push({ minutes: tracked, endDay: today });
+    if (tracked > 0) chunks.push({ minutes: tracked, endDay: today, endMs: Date.now() });
     let last: TimeEntry | undefined;
     let pendingMinutes = 0;
     let logUntil: string | undefined;
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i];
+      let cursor = chunk.endMs;
       let daysBack = 0;
       while (chunk.minutes > 0) {
         const minutes = Math.min(1440, chunk.minutes);
-        const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, daysBack ? addDays(chunk.endDay, -daysBack) : chunk.endDay, job));
+        cursor -= minutes * 60_000;
+        const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, daysBack ? addDays(chunk.endDay, -daysBack) : chunk.endDay, job, undefined, new Date(cursor).toISOString()));
         if (!entry) break;
         last = entry;
         chunk.minutes -= minutes;

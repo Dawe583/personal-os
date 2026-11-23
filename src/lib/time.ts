@@ -102,13 +102,13 @@ export function jobRateMinorPerHour(job: Job): number | undefined {
 }
 
 /** A fresh entry from a stopped timer: the job's client and hourly rate are copied in. */
-export function entryFromTimer(timer: RunningTimer, minutes: number, date: DayKey, job?: Job, now: string = new Date().toISOString()): Omit<TimeEntry, "id"> {
+export function entryFromTimer(timer: RunningTimer, minutes: number, date: DayKey, job?: Job, now: string = new Date().toISOString(), startedAt: string = timer.startedAt): Omit<TimeEntry, "id"> {
   return {
     jobId: timer.jobId,
     clientId: timer.clientId ?? job?.client,
     taskId: timer.taskId,
     date,
-    startedAt: timer.startedAt,
+    startedAt,
     minutes,
     billable: !!timer.jobId,
     rateMinorPerHour: job ? jobRateMinorPerHour(job) : undefined,
