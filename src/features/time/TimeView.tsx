@@ -16,7 +16,7 @@ import { addDays, dayKey } from "@/lib/dates";
 import { formatDayMonth, formatMonth } from "@/lib/format";
 import { DEFAULT_TERMS } from "@/lib/invoices";
 import { dayGaps, eligibleEntries, entryAmount, invoiceDescription, invoiceLines, invoiceTotal, jobRateMinorPerHour, staleUnbilled, timesheetTotals, unbilled, unbilledMonths, type TimeEntry, type TimesheetPeriod } from "@/lib/time";
-import { useLocale, useT } from "@/lib/i18n";
+import { plural, useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import { useFocus } from "@/features/focus/state";
@@ -137,6 +137,7 @@ const FOCUS_DISMISS_KEY = "personal-os:time:focus-dismissed:v1";
 
 function FocusSuggestion({ onLog }: { onLog: (prefill: Partial<TimeEntry>) => void }) {
   const t = useT();
+  const locale = useLocale();
   const today = useToday();
   const day = useFocus((s) => s.log[today]);
   const { hours } = useJobFormat();
@@ -145,7 +146,7 @@ function FocusSuggestion({ onLog }: { onLog: (prefill: Partial<TimeEntry>) => vo
   if (!day || !day.minutes || dismissed === signature) return null;
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3 text-sm"><Hourglass className="size-4 text-fg-muted" /><span>{t("time.focus.hint", { n: day.sessions, hours: hours(day.minutes) })}</span></div>
+      <div className="flex items-center gap-3 text-sm"><Hourglass className="size-4 text-fg-muted" /><span>{plural(locale, day.sessions, [t("time.focus.hint.one", { n: day.sessions, hours: hours(day.minutes) }), t("time.focus.hint.few", { n: day.sessions, hours: hours(day.minutes) }), t("time.focus.hint.many", { n: day.sessions, hours: hours(day.minutes) })])}</span></div>
       <div className="flex gap-2">
         <Button variant="glass" onPress={() => { try { localStorage.setItem(FOCUS_DISMISS_KEY, signature); } catch {} setDismissed(signature); }}>{t("time.focus.dismiss")}</Button>
         <Button onPress={() => onLog({ date: today, minutes: day.minutes, billable: true, note: "Focus" })}>{t("time.focus.log")}</Button>
@@ -263,7 +264,7 @@ function TimesheetCard({ period }: { period: TimesheetPeriod }) {
       <div className="mb-3 flex flex-wrap gap-x-4 text-sm text-fg-muted">
         <span className="tabular">{hours(minutes)}</span>
         {amount !== undefined && <span className="tabular">{money(amount, periodEntries.find((e) => e.currency)?.currency ?? "CZK")}</span>}
-        {unpriced > 0 && <span className="text-danger">{t("time.sheets.unpriced", { n: unpriced })}</span>}
+        {unpriced > 0 && <span className="text-danger">{plural(locale, unpriced, [t("time.sheets.unpriced.one", { n: unpriced }), t("time.sheets.unpriced.few", { n: unpriced }), t("time.sheets.unpriced.many", { n: unpriced })])}</span>}
       </div>
       <table className="w-full text-sm">
         <tbody>

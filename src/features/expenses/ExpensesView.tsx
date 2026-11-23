@@ -15,7 +15,7 @@ import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/u
 import { compressReceipt, getAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
 import { formatDayMonth } from "@/lib/format";
 import { EXPENSE_CATEGORIES, expenseMonths, expenseTotals, PAID_BY, quarterOf, quarterPacket, reimbursable, type Expense, type ExpenseCategory, type ExpenseReceipt, type PaidBy, type Quarter } from "@/lib/expenses";
-import { useLocale, useT } from "@/lib/i18n";
+import { plural, useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import type { ID } from "@/lib/types";
@@ -134,6 +134,7 @@ function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefi
 
 function QuarterCard() {
   const t = useT();
+  const locale = useLocale();
   const expenses = useStore((s) => s.expenses);
   const today = useToday();
   const quarters = useMemo(() => {
@@ -160,7 +161,7 @@ function QuarterCard() {
       a.download = `expenses-${pick.replace(" ", "-")}.zip`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 0);
-      toast.success(t("exp.quarter.done", { count: packet.count }));
+      toast.success(plural(locale, packet.count, [t("exp.quarter.done.one", { n: packet.count }), t("exp.quarter.done.few", { n: packet.count }), t("exp.quarter.done.many", { n: packet.count })]));
     } finally {
       setBusy(false);
     }
@@ -229,9 +230,9 @@ export function ExpensesView() {
             {(month || category) && <Button size="sm" variant="glass" onPress={() => { setMonth(""); setCategory(""); }}><FunnelX />{t("exp.filters.clear")}</Button>}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            {totals.map((row) => <Badge key={row.currency}>{fmt.money(row.totalMinor, row.currency)}{row.vatMinor !== undefined ? ` · ${t("exp.vat", { currency: row.currency })} ${fmt.money(row.vatMinor, row.currency)}` : ""} · {t("exp.totalCount", { count: row.count })}</Badge>)}
-            {totals.length === 0 && <Badge>{t("exp.totalCount", { count: 0 })}</Badge>}
-            {toReimburse > 0 && <Badge color="#e8a33d"><Wallet />{t("exp.today.reimbursable", { n: toReimburse })}</Badge>}
+            {totals.map((row) => <Badge key={row.currency}>{fmt.money(row.totalMinor, row.currency)}{row.vatMinor !== undefined ? ` · ${t("exp.vat", { currency: row.currency })} ${fmt.money(row.vatMinor, row.currency)}` : ""} · {row.count} {plural(locale, row.count, [t("exp.count.one"), t("exp.count.few"), t("exp.count.many")])}</Badge>)}
+            {totals.length === 0 && <Badge>0 {plural(locale, 0, [t("exp.count.one"), t("exp.count.few"), t("exp.count.many")])}</Badge>}
+            {toReimburse > 0 && <Badge color="#e8a33d"><Wallet />{plural(locale, toReimburse, [t("exp.today.reimbursable.one", { n: toReimburse }), t("exp.today.reimbursable.few", { n: toReimburse }), t("exp.today.reimbursable.many", { n: toReimburse })])}</Badge>}
           </div>
         </Card>
         {filtered.map((e) => (

@@ -24,7 +24,7 @@ import { completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastN
 import { completedPerDay, focusTasks, MAX_FOCUS, suggestNext, unfinishedToday } from "@/lib/domain";
 import { formatLongDate, formatRelativeTime, formatWeekday } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
-import { useLocale, useT } from "@/lib/i18n";
+import { plural, useLocale, useT } from "@/lib/i18n";
 import { unbilled } from "@/lib/time";
 import { quarterOf, reimbursable, uncategorized } from "@/lib/expenses";
 import { navigateOffline } from "@/lib/pwa";
@@ -99,15 +99,15 @@ export function TodayView() {
   const expenses = useStore((s) => s.expenses);
   const expSignal = useMemo(() => {
     const sort = uncategorized(expenses).length;
-    if (sort > 0) return t("exp.today.uncategorized", { n: sort });
+    if (sort > 0) return plural(locale, sort, [t("exp.today.uncategorized.one", { n: sort }), t("exp.today.uncategorized.few", { n: sort }), t("exp.today.uncategorized.many", { n: sort })]);
     const back = reimbursable(expenses).length;
-    if (back > 0) return t("exp.today.reimbursable", { n: back });
+    if (back > 0) return plural(locale, back, [t("exp.today.reimbursable.one", { n: back }), t("exp.today.reimbursable.few", { n: back }), t("exp.today.reimbursable.many", { n: back })]);
     const prev = quarterOf(today, -1);
     // Remind to export the packet during the first two weeks of a new quarter.
     const inQuarterStart = Number(today.slice(5, 7)) % 3 === 1 && Number(today.slice(8, 10)) <= 14;
     if (inQuarterStart && expenses.some((e) => { const q = quarterOf(e.date); return q.year === prev.year && q.quarter === prev.quarter; })) return t("exp.today.quarter", { quarter: `Q${prev.quarter} ${prev.year}` });
     return undefined;
-  }, [expenses, today, t]);
+  }, [expenses, today, t, locale]);
   const todaysHabits = useMemo(() => habits.filter((h) => !h.archived && isScheduled(h, today)), [habits, today]);
   const habitsDone = todaysHabits.filter((h) => h.log.includes(today)).length;
 
