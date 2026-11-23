@@ -630,9 +630,11 @@ export const useStore = create<Store>()((set_, get_) => ({
   bookAssetCharge: (id, date) => {
     const state = get_();
     const asset = state.assets.find((a) => a.id === id);
-    const charge = asset && assetCharges(asset).find((c) => c.date === date);
-    if (!asset || !charge || isAssetChargeBooked(asset, date, state.budget.transactions)) return;
-    const transaction = { id: uid(), ...assetTransaction(asset, charge, new Date().toISOString()) };
+    if (!asset || asset.currency !== state.budget.currency || isAssetChargeBooked(asset, date, state.budget.transactions)) return;
+    // Every charge due on `date` books in one transaction, so the date marker cannot strand one.
+    const amountMinor = assetCharges(asset).filter((c) => c.date === date).reduce((sum, c) => sum + c.amountMinor, 0);
+    if (!amountMinor) return;
+    const transaction = { id: uid(), ...assetTransaction(asset, { date, amountMinor }, new Date().toISOString()) };
     set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions, transaction] } }));
     return transaction;
   },

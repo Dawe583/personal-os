@@ -112,7 +112,7 @@ export function bookValue(asset: Asset, rules: TaxRules | undefined): { schedule
   if (asset.priceMinor <= rules.depreciation.thresholdMinor) return { schedule: [], belowThreshold: true };
   const schedule: BookValueYear[] = [];
   let residual = asset.priceMinor;
-  for (let i = 0; residual > 0 && (d.method === "straight" ? i < group.years : group.acceleratedNextCoeff - (i - 1) > 0); i++) {
+  for (let i = 0; residual > 0 && (d.method === "straight" ? i < group.years : i < group.acceleratedNextCoeff); i++) {
     let amount: number;
     if (d.method === "straight") {
       amount = Math.round(asset.priceMinor * (i === 0 ? group.straightFirstRate : group.straightRate) / 100);
@@ -120,7 +120,7 @@ export function bookValue(asset: Asset, rules: TaxRules | undefined): { schedule
       amount = Math.round(asset.priceMinor / group.acceleratedFirstCoeff);
     } else {
       // 2 × zůstatková cena / (koeficient pro další roky − počet již odepsaných let)
-      amount = Math.round(2 * residual / (group.acceleratedNextCoeff - (i - 1)));
+      amount = Math.round(2 * residual / (group.acceleratedNextCoeff - i));
     }
     amount = Math.min(amount, residual);
     residual -= amount;
@@ -147,7 +147,7 @@ export function assetReturn(asset: Asset, jobs: Job[], today: DayKey = dayKey())
   let oldestStart: DayKey | undefined;
   for (const share of asset.jobShares) {
     const job = jobs.find((j) => j.id === share.jobId);
-    if (!job) { unknownShares.push(share); continue; }
+    if (!job || job.currency !== asset.currency) { unknownShares.push(share); continue; }
     const margin = jobBudget(job).marginMinor;
     if (margin === undefined) { unknownShares.push(share); continue; }
     recovered += Math.round(margin * share.percent / 100);
@@ -160,7 +160,8 @@ export function assetReturn(asset: Asset, jobs: Job[], today: DayKey = dayKey())
   if (missing > 0 && unknownShares.length === 0 && oldestStart && recovered > 0) {
     const months = Math.max(1, diffDays(today, oldestStart) / 30.44);
     const monthly = recovered / months;
-    paybackOn = `${addMonthsClamped(today, Math.ceil(missing / monthly)).slice(0, 7)}-01`;
+    const needed = Math.ceil(missing / monthly);
+    if (needed <= 1200) paybackOn = `${addMonthsClamped(today, needed).slice(0, 7)}-01`;
   }
   return { costMinor, recoveredMinor: recovered, percent, unknownShares, paybackOn };
 }
@@ -191,7 +192,7 @@ export function assetExpiries(assets: Asset[], today: DayKey, days = ASSET_NOTIC
 }
 
 /** The budget transaction a charge books; `isAssetChargeBooked` finds it again so a charge is booked once. */
-export function assetTransaction(asset: Asset, charge: AssetCharge, createdAt: string) {
+export function assetTransaction(asset: Asset, charge: Pick<AssetCharge, "date" | "amountMinor">, createdAt: string) {
   return { date: charge.date, amount: -charge.amountMinor / 100, description: asset.name, assetId: asset.id, createdAt };
 }
 

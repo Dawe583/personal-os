@@ -12,7 +12,7 @@ import { useStore } from "@/lib/store";
 export function AssetsDue({ today }: { today: string }) {
   const t = useT();
   const assets = useStore((s) => s.assets);
-  const next = useMemo(() => assetExpiries(assets, today)[0], [assets, today]);
+  const next = useMemo(() => { const ends = assetExpiries(assets, today); return ends.find((e) => e.until >= today) ?? ends.at(-1); }, [assets, today]);
   if (!next) return null;
   const days = diffDays(next.until, today);
   const kind = t(next.kind === "warranty" ? "assets.due.warranty" : "assets.due.insurance");

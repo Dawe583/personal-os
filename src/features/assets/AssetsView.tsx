@@ -55,6 +55,7 @@ function AssetForm({ asset, close }: { asset: Asset | undefined; close: () => vo
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!insurer.trim() && (policy.trim() || insuranceUntil)) { toast(t("jobs.unknown")); return; }
     const now = new Date().toISOString();
     const next: Asset = {
       id: asset?.id ?? uid(), name: name.trim(), category: category as Asset["category"], purchasedOn: purchasedOn as DayKey,
@@ -147,6 +148,8 @@ function ExpiryBadge({ asset, today }: { asset: Asset; today: DayKey }) {
 function BookButton({ asset, date }: { asset: Asset; date: DayKey }) {
   const t = useT();
   const transactions = useStore((s) => s.budget.transactions);
+  const currency = useStore((s) => s.budget.currency);
+  if (asset.currency !== currency) return null;
   const booked = isAssetChargeBooked(asset, date, transactions);
   if (booked) return <span className="text-xs text-fg-subtle">{t("assets.booked")}</span>;
   return <Button variant="tertiary" onPress={() => useStore.getState().bookAssetCharge(asset.id, date)}><Wallet />{t("assets.book")}</Button>;
@@ -164,8 +167,11 @@ export function AssetsView() {
   const [editing, setEditing] = useState<Asset | undefined>();
   const [adding, setAdding] = useState(false);
   const today = dayKey();
-  const rules = useMemo(() => ruleFor(Number(today.slice(0, 4))), [today]);
-  const totalTco = useMemo(() => assets.reduce((sum, a) => sum + assetTotalCost(a), 0), [assets]);
+  const totalTco = useMemo(() => {
+    const byCurrency = new Map<string, number>();
+    for (const asset of assets) byCurrency.set(asset.currency, (byCurrency.get(asset.currency) ?? 0) + assetTotalCost(asset));
+    return [...byCurrency.entries()].map(([currency, sum]) => fmt.money(sum, currency)).join(" + ");
+  }, [assets, fmt]);
   const ending = useMemo(() => assetExpiries(assets, today).length, [assets, today]);
   const byId = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets]);
 
@@ -177,7 +183,7 @@ export function AssetsView() {
       {tab === "list" && <>
         <div className="mb-5 grid gap-3 sm:grid-cols-3">
           <Metric label={t("nav.assets")} value={assets.length} icon={<Desktop />} />
-          <Metric label={t("assets.tco")} value={fmt.money(totalTco, assets[0]?.currency ?? "CZK")} icon={<Wallet />} />
+          <Metric label={t("assets.tco")} value={totalTco} icon={<Wallet />} />
           <Metric label={t("assets.due.title")} value={ending} icon={<WarningCircle />} danger={ending > 0} />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
@@ -201,6 +207,7 @@ export function AssetsView() {
       {tab === "depreciation" && <div className="grid gap-4">
         {assets.map((asset) => {
           const inst = instalments(asset, today);
+          const rules = asset.depreciation ? ruleFor(asset.depreciation.startYear) : undefined;
           const bv = bookValue(asset, rules);
           const startYear = asset.depreciation?.startYear;
           const noRules = asset.depreciation && (!rules?.depreciation || (rules.depreciation && !rules.depreciation.groups.some((g) => g.group === asset.depreciation!.group)));

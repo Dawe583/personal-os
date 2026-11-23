@@ -43,7 +43,7 @@ test("assets module: seed, create, book a charge and depreciation persist", asyn
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill("Field monitor");
   await dialog.getByLabel("Purchase price", { exact: true }).fill("15000");
-  await dialog.getByLabel("Purchased", { exact: true }).fill("2026-11-01");
+  await dialog.getByLabel("Purchased", { exact: true }).fill(new Date().toISOString().slice(0, 10));
   await dialog.getByLabel("Warranty until", { exact: true }).fill("2028-11-01");
   await dialog.getByRole("button", { name: "Add equipment" }).last().click();
 
@@ -51,11 +51,12 @@ test("assets module: seed, create, book a charge and depreciation persist", asyn
   await expect(page.getByText("Field monitor")).toBeVisible();
   await expect.poll(async () => ((await readAssets(page)) as { name: string }[]).map((a) => a.name)).toContain("Field monitor");
 
-  // Book the 2026-11-01 purchase into the budget: the button flips to "Booked"
-  // and the transaction carries the assetId.
-  await page.getByRole("button", { name: "Book to budget" }).last().click();
+  // Book today's purchase into the budget: the button flips to "Booked"
+  // and the transaction carries the new asset's id.
+  const assetId = ((await readAssets(page)) as { id: string; name: string }[]).find((a) => a.name === "Field monitor")!.id;
+  await page.locator("section", { hasText: "Field monitor" }).getByRole("button", { name: "Book to budget" }).click();
   await expect.poll(async () => {
     const workspace = (await readWorkspace(page)) as { budget?: { transactions?: { assetId?: string }[] } };
-    return workspace.budget?.transactions?.some((t) => t.assetId);
+    return workspace.budget?.transactions?.some((t) => t.assetId === assetId);
   }).toBe(true);
 });

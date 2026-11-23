@@ -59,7 +59,7 @@ describe("bookValue", () => {
   });
   it("computes accelerated group 1", () => {
     const result = bookValue({ ...depreciable, depreciation: { method: "accelerated", group: 1, startYear: 2026 } }, cz2026)!;
-    expect(result.schedule[0].depreciationMinor).toBe(3_000_000);
+    expect(result.schedule.map((r) => r.depreciationMinor)).toEqual([3_000_000, 4_000_000, 2_000_000]);
     expect(result.schedule.at(-1)!.bookValueMinor).toBe(0);
   });
   it("hides the schedule without rules and flags below-threshold assets", () => {

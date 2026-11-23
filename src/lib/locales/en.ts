@@ -2007,6 +2007,7 @@ export const en = {
   "settings.restore.paperwork": "Official records",
   "settings.restore.voice": "My style",
   "settings.restore.aiExamples": "AI examples",
+  "settings.restore.assets": "Equipment",
 
   "voice.title": "My style",
   "voice.hint": "How your drafted client messages sound: tone, greeting, sign-off, length and phrases you never use. Templates and samples stay on this device.",
