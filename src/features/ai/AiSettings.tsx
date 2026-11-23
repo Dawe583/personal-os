@@ -5,7 +5,7 @@ import { Button, Card, CardHeader, Field, Input, ProgressBar, Segmented, Select 
 import { Brain, Check, Cpu, Plugs, ShieldCheck, Sparkle, WarningCircle } from "@/components/icons";
 import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import { AI_AREAS, AI_MODEL_PROVIDERS, AI_PROVIDER_IDS, readAiSettings, saveAiSettings, useAiSettings, validLanUrl, type AiArea, type AiAvailability, type AiModelProviderId, type AiProviderId } from "@/lib/ai/policy";
+import { AI_AREAS, AI_MODEL_PROVIDERS, AI_PROVIDER_IDS, readAiSettings, refreshAiSettings, saveAiSettings, useAiSettings, validLanUrl, type AiArea, type AiAvailability, type AiModelProviderId, type AiProviderId } from "@/lib/ai/policy";
 import { checkAiProviders } from "@/lib/ai/providers";
 import { compareCandidates, exampleScores, shuffled, type AiExample } from "@/lib/ai/evals";
 import { rerunExample } from "@/lib/ai/run";
@@ -35,6 +35,7 @@ export function AiCard() {
     }
   };
   useEffect(() => {
+    refreshAiSettings();
     let live = true;
     void checkAiProviders(readAiSettings()).then((s) => { if (live) setStatus(s); });
     return () => { live = false; };
@@ -165,9 +166,11 @@ function AiEvals({ examples }: { examples: AiExample[] }) {
       const picked = candidates.slice(0, 5);
       const out: typeof pairs = [];
       for (const example of picked) {
+        // Never send a saved prompt to a provider its data area doesn't allow.
+        const allowed = settings.areas[example.area] ?? [];
         const [ta, tb] = await Promise.all([
-          rerunExample(example.input, a, settings, signal).catch(() => ""),
-          rerunExample(example.input, b, settings, signal).catch(() => ""),
+          allowed.includes(a) ? rerunExample(example.input, a, settings, signal).catch(() => "") : Promise.resolve(""),
+          allowed.includes(b) ? rerunExample(example.input, b, settings, signal).catch(() => "") : Promise.resolve(""),
         ]);
         if (!ta || !tb) continue;
         const sides = shuffled([{ provider: a, text: ta }, { provider: b, text: tb }]);
