@@ -3,6 +3,7 @@
 import { PORTFOLIO_KEY, readFinanceBackup, usePortfolio } from "@/features/finance/portfolioState";
 import { FINANCE_KEY, financePreferences, useFinance } from "@/features/finance/state";
 import { FOCUS_KEY, holdFocusCompletion, readFocusHistory, timerOf, useFocus } from "@/features/focus/state";
+import { readAiSettings } from "./ai/policy";
 import { backupFileName, createBackup, type Backup } from "./backup";
 import { encryptBackup } from "./backup-crypto";
 import { replaceSavedWorkspace, snapshot, useStore } from "./store";
@@ -16,7 +17,12 @@ function saveFile(text: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 0);
 }
 
-const deviceBackup = (data: AppData, now: Date) => createBackup(data, now, readFinanceBackup(), readFocusHistory());
+/** AI eval examples may hold client text, so they travel in backups only with the opt-in from Settings → AI. */
+const deviceBackup = (data: AppData, now: Date) => {
+  const shareExamples = readAiSettings().backupExamples;
+  const stripped = shareExamples ? data : { ...data, aiExamples: [] };
+  return createBackup(stripped, now, readFinanceBackup(), readFocusHistory());
+};
 
 export function downloadDeviceBackup(data: AppData = snapshot(useStore.getState())) {
   const now = new Date();

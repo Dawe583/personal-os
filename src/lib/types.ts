@@ -468,5 +468,6 @@ export interface AppData {
   paperwork: import("./paperwork").PaperworkItem[];
   launches: LaunchRun[];
   voice: import("./voice").VoiceProfile[];
+  aiExamples: import("./ai/evals").AiExample[];
   settings: Settings;
 }
