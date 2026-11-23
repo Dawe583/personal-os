@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dateValue, fillDate } from "./date";
 
 test("adds a deadline, flags it before it expires, renews it and keeps it after reload", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-11-24T18:00:00Z") });
@@ -12,7 +13,7 @@ test("adds a deadline, flags it before it expires, renews it and keeps it after 
   await list.getByRole("button", { name: "Add document" }).click();
   await list.getByLabel("Title").fill("Car inspection");
   await list.getByRole("combobox", { name: "Type" }).selectOption({ label: "Vehicle" });
-  await list.getByLabel("Expires").fill("2026-12-10");
+  await fillDate(list.getByLabel("Expires"), "2026-12-10");
   await list.getByRole("combobox", { name: "Renews" }).selectOption({ label: "Every 2 years" });
   await list.getByRole("button", { name: "Add document" }).last().click();
 
@@ -37,6 +38,6 @@ test("adds a deadline, flags it before it expires, renews it and keeps it after 
   await expect(list).toContainText("Nothing matches");
 
   await page.reload();
-  await expect(page.getByTestId("docs-detail").getByLabel("Expires")).toHaveValue("2028-12-10");
+  await expect(dateValue(page.getByTestId("docs-detail").getByLabel("Expires"))).toContainText("10/12/2028");
   await expect(page.getByTestId("docs-detail").getByLabel("Provider")).toHaveValue("STK Praha");
 });

@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@heroui/react/button";
 import { Checkbox } from "@heroui/react/checkbox";
-import { Input } from "@heroui/react/input";
 import { Label } from "@heroui/react/label";
 import { ArrowLeft, BedIcon, CheckCircle, HeartPulse, ScaleIcon, ShieldCheck, UploadSimple } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, CardHeader } from "@/components/ui/primitives";
+import { DateInput } from "@/components/ui/date-fields";
 import { formatNumber, formatShortDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -103,8 +103,8 @@ export function HealthImportView() {
                 <div key={label} className="rounded-2xl bg-fill p-3"><Icon className="mb-2 size-5 text-accent-text" /><p className="tabular text-2xl font-semibold">{formatNumber(locale, count)}</p><p className="mt-1 text-xs text-fg-muted">{label}</p></div>)}
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div><Label htmlFor="health-import-from">{t("healthImport.from")}</Label><Input id="health-import-from" type="date" value={from} max={to || today} onChange={(e) => setFrom(e.target.value)} /></div>
-              <div><Label htmlFor="health-import-to">{t("healthImport.to")}</Label><Input id="health-import-to" type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} /></div>
+              <div><Label id="health-import-from-label">{t("healthImport.from")}</Label><DateInput aria-label={t("healthImport.from")} value={from} max={to || today} onChange={setFrom} /></div>
+              <div><Label id="health-import-to-label">{t("healthImport.to")}</Label><DateInput aria-label={t("healthImport.to")} value={to} min={from} max={today} onChange={setTo} /></div>
             </div>
             {!validRange && <p role="alert" className="mt-2 text-sm text-danger">{t("healthImport.rangeError")}</p>}
             <div className="my-4 rounded-xl bg-fill p-3">

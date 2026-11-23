@@ -3,11 +3,15 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_SW_BUILD: randomUUID() },
+  // The dev-tools badge overlapped the mobile dock and page headers; this app does not use it.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
     // Phosphor ships ~1500 icons from one entry point; load only the ones imported.
     optimizePackageImports: ["@phosphor-icons/react"],
+    // Instant-navigation warnings show as a persistent "1 Insight" badge on every page.
+    instantInsights: { validationLevel: "manual-warning" },
   },
   async headers() {
     return [

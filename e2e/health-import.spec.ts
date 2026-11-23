@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
+import { fillDate } from "./date";
 
 const xml = `<HealthData locale="en_US">
 <Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" value="80" sourceName="Watch" startDate="2026-11-22 08:00:00 +0000" endDate="2026-11-22 08:00:00 +0000"/>
@@ -28,7 +29,7 @@ test("previews a ZIP, protects manual data, filters dates, persists and prevents
   const controlSize = await control.boundingBox();
   expect(controlSize?.width).toBeLessThanOrEqual(28);
   expect(controlSize?.height).toBeLessThanOrEqual(28);
-  await page.getByLabel("From", { exact: true }).fill("2026-11-22");
+  await fillDate(page.getByLabel("From", { exact: true }), "2026-11-22");
   await expect(preview).toContainText("Days to save: 1");
   await expect(preview).toContainText("Unchanged or skipped: 1");
   await page.getByRole("button", { name: "Import selected data" }).click();
@@ -42,7 +43,7 @@ test("previews a ZIP, protects manual data, filters dates, persists and prevents
   await page.getByRole("link", { name: "Import health data" }).click();
   await page.getByLabel("Choose health export", { exact: true }).setInputFiles(exported);
   await expect(preview).toBeVisible();
-  await page.getByLabel("From", { exact: true }).fill("2026-11-22");
+  await fillDate(page.getByLabel("From", { exact: true }), "2026-11-22");
   await expect(page.getByRole("button", { name: "Import selected data" })).toBeDisabled();
   await page.getByText("Replace existing sleep and weight", { exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "Replace existing sleep and weight" })).toBeChecked();

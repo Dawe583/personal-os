@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { fillDate } from "./date";
 
 test("adds a contact, reminds when it's time to reach out, logs touches and keeps them after reload", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-11-24T18:00:00Z") });
@@ -16,10 +17,10 @@ test("adds a contact, reminds when it's time to reach out, logs touches and keep
 
   const detail = page.getByTestId("people-detail");
   await expect(detail.getByRole("heading", { name: "Eva Dvorak" })).toBeVisible();
-  await detail.getByLabel("Birthday").fill("1994-11-24");
+  await fillDate(detail.getByLabel("Birthday"), "1994-11-24");
   await expect(page.getByTestId("people-birthdays")).toContainText("turns 32");
   // A call ten days ago makes her three days overdue on a weekly cadence.
-  await detail.getByLabel("When").fill("2026-11-14");
+  await fillDate(detail.getByLabel("When"), "2026-11-14");
   await detail.getByLabel("Note (optional)").fill("Talked about the trip");
   await detail.getByRole("button", { name: "Log", exact: true }).click();
   await expect(reach).toContainText("3 days overdue");

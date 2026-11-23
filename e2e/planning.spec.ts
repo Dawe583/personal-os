@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { addDays, dayKey } from "../src/lib/dates";
 import { nextMonday } from "../src/features/today/reflection";
+import { dateValue, fillDate , fmtDate } from "./date";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -34,14 +35,14 @@ test("plans from capture, starts linked Focus and writes an offline weekly revie
   await day.selectOption(planned);
   await agenda.getByRole("button", { name: "Task", exact: true }).click();
   const capture = page.getByRole("dialog", { name: "Quick capture" });
-  await expect(capture.getByLabel("Due date")).toHaveValue(planned);
+  await expect(dateValue(capture.getByLabel("Due date"))).toContainText(fmtDate(planned));
   const draft = capture.getByRole("textbox", { name: "What needs to be done?" });
   await draft.fill("Review field notes");
   await draft.press("Enter");
   const plannedTask = agenda.getByRole("button", { name: /^Review field notes/ });
   await plannedTask.click();
   const task = page.getByRole("dialog");
-  await task.getByLabel("Due date").fill(today);
+  await fillDate(task.getByLabel("Due date"), today);
   await page.keyboard.press("Escape");
   await expect(plannedTask).toHaveCount(0);
   await day.selectOption(today);
@@ -59,7 +60,7 @@ test("plans from capture, starts linked Focus and writes an offline weekly revie
   await expect(review).toHaveValue(/Review field notes/);
   await expect(review).toHaveValue(/Focus sessions: 1 · 25 min/);
   await page.getByRole("button", { name: "Add an action for next week" }).click();
-  await expect(capture.getByLabel("Due date")).toHaveValue(nextMonday(today));
+  await expect(dateValue(capture.getByLabel("Due date"))).toContainText(fmtDate(nextMonday(today)));
   await draft.fill("File research takeaways");
   await draft.press("Enter");
   await page.goto("/");

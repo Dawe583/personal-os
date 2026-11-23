@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Button, Input } from "@/components/ui/primitives";
+import { Button } from "@/components/ui/primitives";
+import { TimeInput } from "@/components/ui/date-fields";
 import { useT } from "@/lib/i18n";
 import { useReminders } from "@/lib/reminders-device";
 import { useSync } from "@/lib/sync/client";
@@ -81,7 +82,7 @@ export function WebPushSettings({ onPermissionChange }: { onPermissionChange: (p
         : <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm">
             {t("reminders.pushTime")}
-            <Input type="time" value={timeValue} className="w-32" onChange={(event) => setTime(event.target.value)} />
+            <TimeInput aria-label={t("reminders.pushTime")} value={timeValue} className="w-32" onChange={setTime} />
           </label>
           <Button type="button" disabled={!registration || busy || !timeValue || saved?.status === "stopping"} onClick={enable}>
             {t(saved ? "reminders.pushSave" : "reminders.pushEnable")}

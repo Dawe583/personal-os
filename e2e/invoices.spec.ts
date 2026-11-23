@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { dateValue, fillDate } from "./date";
 
 async function expectVisibleTotals(page: Page) {
   const amounts = page.getByTestId("inv-overview").locator(".overview-amount");
@@ -66,7 +67,7 @@ test("issues an invoice, flags it overdue, marks it paid and counts it as income
   await expect(dialog).toContainText("2026001");
   await dialog.getByRole("combobox", { name: "Client", exact: true }).fill("Studio Nova");
   await dialog.getByLabel("Amount").fill("25000");
-  await dialog.getByLabel("Issued").fill("2026-11-01");
+  await fillDate(dialog.getByLabel("Issued"), "2026-11-01");
   await dialog.getByLabel("What for").fill("Website redesign");
   await dialog.getByRole("button", { name: "Create invoice" }).click();
   await expect(dialog).not.toBeVisible();
@@ -94,7 +95,7 @@ test("issues an invoice, flags it overdue, marks it paid and counts it as income
 
   await page.reload();
   await expect(page.getByTestId("inv-detail")).toContainText("Studio Nova");
-  await expect(page.getByTestId("inv-detail").getByLabel("Paid on")).toHaveValue("2026-11-24");
+  await expect(dateValue(page.getByTestId("inv-detail").getByLabel("Paid on"))).toContainText("24/11/2026");
 });
 
 test("keeps reporting currencies separate and does not call open invoices paid", async ({ page }) => {
@@ -122,7 +123,7 @@ test("keeps reporting currencies separate and does not call open invoices paid",
   await dialog.getByRole("button", { name: /Currency$/ }).click();
   await page.getByRole("option", { name: "EUR", exact: true }).click();
   await dialog.getByLabel("Amount").fill("1700");
-  await dialog.getByLabel("Issued").fill("2026-11-01");
+  await fillDate(dialog.getByLabel("Issued"), "2026-11-01");
   await dialog.getByRole("button", { name: "Create invoice" }).click();
 
   const currency = page.getByRole("button", { name: /Reporting currency$/ });
@@ -154,7 +155,7 @@ test("filters clients by keyboard, traps dialog focus, and restores its trigger"
   await client.press("Enter");
   await expect(client).toHaveValue("Kavárna Lípa");
   await dialog.getByLabel("Amount").fill("900");
-  await dialog.getByLabel("Due", { exact: true }).fill("2000-01-01");
+  await fillDate(dialog.getByLabel("Due", { exact: true }), "2000-01-01");
   await expect(dialog.getByRole("button", { name: "Create invoice" })).toBeDisabled();
   for (let index = 0; index < 14; index++) {
     await page.keyboard.press("Tab");
