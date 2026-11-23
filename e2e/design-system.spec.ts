@@ -161,3 +161,26 @@ for (const width of [320, 390]) {
     }
   });
 }
+
+test("Glass look turns the sidebar, page rows and canvas into visible frosted glass", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const sidebar = page.locator(".workspace-sidebar");
+  const surface = () => sidebar.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, blur: getComputedStyle(el).backdropFilter }));
+  const ink = await surface();
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Glass", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "glass");
+  await page.goto("/");
+  const glass = await surface();
+  expect(glass.bg).not.toBe(ink.bg);
+  expect(glass.blur).toContain("blur");
+  const body = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+  expect(body).toContain("radial-gradient");
+  const row = page.locator("main a.bg-bg-elevated").first();
+  await expect(row).toBeVisible();
+  expect(await row.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "glass");
+});
