@@ -649,7 +649,8 @@ export const useStore = create<Store>()((set_, get_) => ({
     const entry: TimeEntry = { ...input, clientId: input.clientId?.trim() || (input.jobId ? get_().jobs.find((j) => j.id === input.jobId)?.client : undefined), note: input.note?.trim() || undefined, id: uid(), createdAt: stamp, updatedAt: stamp };
     if (entry.clientId === undefined) delete entry.clientId;
     if (!validTimeEntry(entry)) return;
-    set_((s) => s.timeEntries.length >= MAX_TIME_ENTRIES ? {} : { timeEntries: [...s.timeEntries, entry] });
+    if (get_().timeEntries.length >= MAX_TIME_ENTRIES) return;
+    set_((s) => ({ timeEntries: [...s.timeEntries, entry] }));
     return entry;
   },
   updateTimeEntry: (id, patch) => set_((s) => ({ timeEntries: s.timeEntries.map((e) => {
@@ -679,7 +680,8 @@ export const useStore = create<Store>()((set_, get_) => ({
     }
     // Keep the timer running when every entry is rejected, so the tracked time is not lost.
     if (!last) return;
-    set_((s) => ({ settings: { ...s.settings, runningTimer: undefined } }));
+    // When the log is full mid-split, keep the timer running for the unsaved remainder.
+    set_((s) => ({ settings: { ...s.settings, runningTimer: remaining > 0 ? { ...timer, startedAt: new Date(Date.now() - remaining * 60_000).toISOString() } : undefined } }));
     return last;
   },
   discardTimer: () => set_((s) => ({ settings: { ...s.settings, runningTimer: undefined } })),
