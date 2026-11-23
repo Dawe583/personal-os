@@ -45,15 +45,15 @@ export function offerAcceptance(offer: Offer, offers: Offer[], today: string) {
   return { probability, samples: sample.length, clientSamples: own.length };
 }
 
-export interface CashEvent { date: string; amountMinor: number; source: "invoice" | "job" | "offer" | "budget" | "subscription"; id: string }
+export interface CashEvent { date: string; amountMinor: number; source: "invoice" | "job" | "offer" | "budget" | "subscription" | "tax"; id: string }
 export interface CashMonth { month: string; invoices: number; pipeline: number; expenses: number; net: number; balance: number }
 
 /** All amounts are integer hundredths. No FX, inferred income, or network requests. */
-export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offers" | "budget">, plan: CashflowPlan, scenario = false) {
+export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offers" | "budget">, plan: CashflowPlan, scenario = false, extraEvents: CashEvent[] = []) {
   const { asOf: today, currency } = plan;
   const start = monthStart(today);
   const end = addDays(addMonthsClamped(start, plan.months), -1);
-  const events: CashEvent[] = [];
+  const events: CashEvent[] = [...extraEvents];
   const push = (date: string, amountMinor: number, source: CashEvent["source"], id: string) => {
     const at = date < today ? today : date;
     if (at <= end && amountMinor) events.push({ date: at, amountMinor: Math.round(amountMinor), source, id });
@@ -136,7 +136,7 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
     const month = addMonthsClamped(start, m).slice(0, 7);
     const rows = events.filter((e) => e.date.startsWith(month));
     const sum = (sources: CashEvent["source"][]) => rows.filter((e) => sources.includes(e.source)).reduce((n, e) => n + e.amountMinor, 0);
-    const invoices = sum(["invoice"]), pipeline = sum(["job", "offer"]), expenses = -sum(["budget", "subscription"]);
+    const invoices = sum(["invoice"]), pipeline = sum(["job", "offer"]), expenses = -sum(["budget", "subscription", "tax"]);
     const net = invoices + pipeline - expenses;
     closing += net;
     return { month, invoices, pipeline, expenses, net, balance: closing };
