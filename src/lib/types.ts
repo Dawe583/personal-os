@@ -465,6 +465,7 @@ export interface AppData {
   offers: Offer[];
   cashflow: CashflowPlan[];
   taxYears: import("./taxes/types").TaxYear[];
+  paperwork: import("./paperwork").PaperworkItem[];
   launches: LaunchRun[];
   settings: Settings;
 }

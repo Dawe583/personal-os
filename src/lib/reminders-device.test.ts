@@ -97,13 +97,13 @@ describe("device reminders", () => {
     expect(showNotification).not.toHaveBeenCalled();
   });
 
-  const NO_PEOPLE = { reachOutCount: 0, reachOutTitles: [], birthdayCount: 0, birthdayTitles: [], docCount: 0, docTitles: [], invoiceCount: 0, invoiceTitles: [] };
+  const NO_PEOPLE = { reachOutCount: 0, reachOutTitles: [], birthdayCount: 0, birthdayTitles: [], docCount: 0, docTitles: [], invoiceCount: 0, invoiceTitles: [], recordCount: 0, recordTitles: [] };
 
   it("localizes task and habit content and leaves empty content empty", () => {
     expect(reminderBody({ taskCount: 1, taskTitles: ["Plan"], habitCount: 2, habitTitles: ["Walk", "Read"], renewalCount: 0, renewalTitles: [], taxCount: 0, taxTitles: [], ...NO_PEOPLE }, "cs")).toBe("Úkoly s dnešním nebo prošlým termínem: 1 — Plan\nNávyky ke splnění: 2 — Walk, Read");
     expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 1, renewalTitles: ["Music"], taxCount: 0, taxTitles: [], ...NO_PEOPLE }, "en")).toBe("Subscriptions renewing soon: 1 — Music");
     expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [], taxCount: 0, taxTitles: [], ...NO_PEOPLE }, "en")).toBe("");
-    expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [], taxCount: 0, taxTitles: [], reachOutCount: 2, reachOutTitles: ["Mum", "Tom"], birthdayCount: 1, birthdayTitles: ["Eva"], docCount: 0, docTitles: [], invoiceCount: 0, invoiceTitles: [] }, "en")).toBe("Birthdays today: 1 — Eva\nTime to reach out: 2 — Mum, Tom");
+    expect(reminderBody({ taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [], taxCount: 0, taxTitles: [], reachOutCount: 2, reachOutTitles: ["Mum", "Tom"], birthdayCount: 1, birthdayTitles: ["Eva"], docCount: 0, docTitles: [], invoiceCount: 0, invoiceTitles: [], recordCount: 0, recordTitles: [] }, "en")).toBe("Birthdays today: 1 — Eva\nTime to reach out: 2 — Mum, Tom");
     expect(reminderBody({ ...NO_PEOPLE, taskCount: 0, taskTitles: [], habitCount: 0, habitTitles: [], renewalCount: 0, renewalTitles: [], taxCount: 0, taxTitles: [], docCount: 1, docTitles: ["STK"] }, "cs")).toBe("Termíny: 1 — STK");
   });
 
