@@ -20,7 +20,9 @@ export const lanProvider: AiProvider = {
       if (!res.ok) return { ok: false, reason: "unreachable" };
       const data = await res.json().catch(() => null) as { data?: { id?: string }[] } | null;
       const models = Array.isArray(data?.data) ? data.data.map((m) => m.id).filter(Boolean) : [];
-      if (models.length > 0 && !models.includes(model.trim())) return { ok: false, reason: "not_configured" };
+      const wanted = model.trim();
+      // Ollama serves an untagged name as :latest; either form counts as installed.
+      if (models.length > 0 && !models.some((m) => m === wanted || m === `${wanted}:latest`)) return { ok: false, reason: "not_configured" };
       return { ok: true, model: model.trim() };
     } catch {
       return { ok: false, reason: "unreachable" };

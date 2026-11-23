@@ -6,11 +6,18 @@ import { readVoiceCloudToken } from "@/features/voice/cloudToken";
  * The existing /api/assistant with its access token, quota and caps.
  * Reached only for areas the user allowed; the token stays on this device.
  */
-/** Splits a long prompt into non-empty chunks of at most CLOUD_MESSAGE_LIMIT. */
+/** Splits a long prompt into non-empty chunks of at most CLOUD_MESSAGE_LIMIT, breaking on whitespace. */
 function chunked(text: string): string[] {
   const out: string[] = [];
-  for (let i = 0; i < text.length && out.length < CLOUD_HISTORY_LIMIT; i += CLOUD_MESSAGE_LIMIT) {
-    const part = text.slice(i, i + CLOUD_MESSAGE_LIMIT).trim();
+  let rest = text;
+  while (rest.length && out.length < CLOUD_HISTORY_LIMIT) {
+    let end = Math.min(rest.length, CLOUD_MESSAGE_LIMIT);
+    if (end < rest.length) {
+      const boundary = Math.max(rest.lastIndexOf("\n", end), rest.lastIndexOf(" ", end));
+      if (boundary > 0) end = boundary + 1;
+    }
+    const part = rest.slice(0, end).trim();
+    rest = rest.slice(end);
     if (part) out.push(part);
   }
   return out.length ? out : [""];

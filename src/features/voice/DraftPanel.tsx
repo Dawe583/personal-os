@@ -85,7 +85,7 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
   const recordKept = () => {
     if (!draft) return;
     const isTemplate = draft.provider !== "template" && text === templateDraft({ kind, locale, context, voice: profile }).text;
-    record(text === draft.text ? "approved" : "edited", isTemplate ? "template" : undefined);
+    record(isTemplate || text === draft.text ? "approved" : "edited", isTemplate ? "template" : undefined);
   };
 
   const copy = async () => {

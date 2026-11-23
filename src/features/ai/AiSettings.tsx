@@ -166,8 +166,9 @@ function AiEvals({ examples }: { examples: AiExample[] }) {
       const picked = candidates.slice(0, 5);
       const out: typeof pairs = [];
       for (const example of picked) {
-        // Never send a saved prompt to a provider its data area doesn't allow.
+        // Never send a saved prompt to a provider its data area doesn't allow; a one-sided pair is no comparison.
         const allowed = settings.areas[example.area] ?? [];
+        if (!allowed.includes(a) || !allowed.includes(b)) continue;
         const [ta, tb] = await Promise.all([
           allowed.includes(a) ? rerunExample(example.input, a, settings, signal).catch(() => "") : Promise.resolve(""),
           allowed.includes(b) ? rerunExample(example.input, b, settings, signal).catch(() => "") : Promise.resolve(""),
