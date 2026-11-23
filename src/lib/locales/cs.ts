@@ -1653,7 +1653,7 @@ export const cs: Record<MessageKey, string> = {
   "offers.price": "Cena",
   "offers.tab.inquiry": "Poptávka",
   "offers.tab.calculation": "Kalkulace",
-  "offers.tab.offer": "Předání práce",
+  "offers.tab.offer": "Nabídka",
   "offers.addWork": "Přidat práci",
   "offers.addExpense": "Přidat náklad",
   "offers.item": "Položka",
