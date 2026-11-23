@@ -12,7 +12,7 @@ import type { MessageKey } from "./locales/en";
 import type { Invoice, Doc, Contact, DayKey, Habit, Subscription, Task } from "./types";
 import { assetExpiries, type Asset } from "./assets";
 import { staleUnbilled, type RunningTimer, type TimeEntry } from "./time";
-import { obligationsDue, type Contract } from "./contracts";
+import { contractDeadlines, obligationsDue, type Contract } from "./contracts";
 
 export interface ReminderPreferences {
   enabled: boolean;
@@ -43,6 +43,8 @@ export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, s
     return rules ? obligations(rules, y, today).filter((o) => !o.filed && o.date >= today && o.date <= horizon && !o.monthly).map((o) => o.labelKey) : [];
   });
   const dueContracts = obligationsDue({ contracts, people }, today);
+  // Renewal notices and term ends matter as much as obligation dates.
+  const contractDeadlinesDue = contracts.flatMap((c) => contractDeadlines(c, today).filter((d) => d.kind !== "obligation"));
   const dueRecords = [
     ...dueSubmissions(submissionsOf(paperwork), today).filter((s) => !s.responseDue || s.responseDue <= horizon).map((s) => s.title),
     ...expiringProofs(paperwork, documents, today).map(({ status }) => status.item.label),
@@ -78,8 +80,8 @@ export function reminderContent(tasks: Task[], habits: Habit[], today: DayKey, s
     assetTitles: assetExpiries(assets, today).slice(0, 3).map((e) => e.asset.name),
     timeCount: staleTime.length + (staleTimer ? 1 : 0),
     timeTitles,
-    contractCount: dueContracts.length,
-    contractTitles: dueContracts.slice(0, 3).map((e) => e.obligation.title),
+    contractCount: dueContracts.length + contractDeadlinesDue.length,
+    contractTitles: [...dueContracts.map((e) => e.obligation.title), ...contractDeadlinesDue.map((d) => d.title)].slice(0, 3),
   };
 }
 

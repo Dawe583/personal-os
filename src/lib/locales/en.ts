@@ -2012,6 +2012,8 @@ export const en = {
   "settings.restore.assets": "Equipment",
   "settings.restore.timeEntries": "Time entries",
   "settings.restore.timesheets": "Timesheets",
+  "settings.restore.expenses": "Expenses",
+  "settings.restore.contracts": "Contracts",
 
   "voice.title": "My style",
   "voice.hint": "How your drafted client messages sound: tone, greeting, sign-off, length and phrases you never use. Templates and samples stay on this device.",

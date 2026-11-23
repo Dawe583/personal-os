@@ -138,7 +138,7 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
     const month = addMonthsClamped(start, m).slice(0, 7);
     const rows = events.filter((e) => e.date.startsWith(month));
     const sum = (sources: CashEvent["source"][]) => rows.filter((e) => sources.includes(e.source)).reduce((n, e) => n + e.amountMinor, 0);
-    const invoices = sum(["invoice"]), pipeline = sum(["job", "offer"]), expenses = -sum(["budget", "subscription", "tax", "asset"]);
+    const invoices = sum(["invoice"]), pipeline = sum(["job", "offer", "contract"]), expenses = -sum(["budget", "subscription", "tax", "asset"]);
     const net = invoices + pipeline - expenses;
     closing += net;
     return { month, invoices, pipeline, expenses, net, balance: closing };
@@ -154,7 +154,7 @@ export function upcomingReserveBreach(forecast: ReturnType<typeof forecastCashfl
   // Past projected receipts are not cash received. Today's expected receipts
   // remain in the future outlook, but cannot hide an existing shortfall.
   const unpaid = new Set(forecast.invoiceRisks.map(({ invoice }) => invoice.id));
-  const pending = forecast.events.filter((e) => e.date <= today && (e.source === "job" || e.source === "offer" || (e.source === "invoice" && unpaid.has(e.id))));
+  const pending = forecast.events.filter((e) => e.date <= today && (e.source === "job" || e.source === "offer" || e.source === "contract" || (e.source === "invoice" && unpaid.has(e.id))));
   const missed = pending.filter((e) => e.date < today).reduce((sum, e) => sum + e.amountMinor, 0);
   const dueToday = pending.filter((e) => e.date === today).reduce((sum, e) => sum + e.amountMinor, 0);
   const balance = (forecast.dailyBalances.filter((d) => d.date <= today).at(-1)?.balance ?? plan.balanceMinor) - missed - dueToday;

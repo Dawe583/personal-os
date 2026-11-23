@@ -653,7 +653,9 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (job.baselineCostRateMinor === undefined) delete job.baselineCostRateMinor;
     const linked = { ...offer, jobId: job.id, updatedAt: now };
     if (!validJob(job) || !validOffer(linked)) return;
-    set_((s) => ({ jobs: [...s.jobs, job], offers: s.offers.map((q) => q.id === id ? linked : q) }));
+    // Contracts drafted from this offer now cover the new job too.
+    set_((s) => ({ jobs: [...s.jobs, job], offers: s.offers.map((q) => q.id === id ? linked : q),
+      contracts: s.contracts.map((c) => c.offerIds.includes(id) && !c.jobIds.includes(job.id) ? { ...c, jobIds: [...c.jobIds, job.id], updatedAt: now } : c) }));
     return job;
   },
   deleteOffer: (id) => set_((s) => ({ offers: s.offers.filter((q) => q.id !== id) })),

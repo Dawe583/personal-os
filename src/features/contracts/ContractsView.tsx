@@ -14,17 +14,26 @@ import { DateInput } from "@/components/ui/date-fields";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
 import { getAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
 import { formatDayMonth } from "@/lib/format";
-import { CONTRACT_KINDS, CONTRACT_STATUSES, contractDeadlines, contractValue, OBLIGATION_EVERY, obligationsDue, type Contract, type ContractFile, type ContractKind, type ContractObligation, type ContractStatus, type ObligationEvery } from "@/lib/contracts";
+import { CONTRACT_KINDS, CONTRACT_STATUSES, contractDeadlines, contractValue, OBLIGATION_EVERY, obligationDone, obligationsDue, type Contract, type ContractFile, type ContractKind, type ContractObligation, type ContractStatus, type ObligationEvery } from "@/lib/contracts";
 import { useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/utils";
 
+// Only images and PDFs open inline: an HTML or script-bearing file would run under
+// the app's origin and could read the workspace. Anything else is downloaded.
 async function openContractFile(file: ContractFile) {
   const blob = await getAttachment(file.blobKey);
   if (!blob) return;
   const url = URL.createObjectURL(new Blob([blob], { type: file.mime }));
-  window.open(url, "_blank", "noopener");
+  if (file.mime.startsWith("image/") || file.mime === "application/pdf") {
+    window.open(url, "_blank", "noopener");
+  } else {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.click();
+  }
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
@@ -68,6 +77,7 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
       jobIds: contract?.jobIds ?? [], offerIds: contract?.offerIds ?? [], docIds: contract?.docIds ?? [],
     });
     if (!next) return;
+    staged.current = staged.current.filter((key) => key !== file?.blobKey);
     if (contract?.file && contract.file.blobKey !== file?.blobKey) void removeAttachment(contract.file.blobKey);
     toast.success(t("ctr.saved"));
     onClose();
@@ -156,9 +166,10 @@ export function ContractsView() {
     toast.success(t("ctr.deleted"), { action: { label: t("ctr.undo"), onClick: () => restoreContract(c) } });
   };
 
-  const toggleObligation = (c: Contract, o: ContractObligation) => {
-    const done = !!o.doneOn?.length;
-    saveContract({ ...c, obligations: c.obligations.map((x) => x.id === o.id ? { ...x, doneOn: done ? undefined : [today] } : x) });
+  const toggleObligation = (c: Contract, o: ContractObligation, done: boolean) => {
+    // Unchecking removes only the latest completion, so past periods keep their history.
+    const doneOn = done ? (o.doneOn ?? []).slice(0, -1) : [...(o.doneOn ?? []), today];
+    saveContract({ ...c, obligations: c.obligations.map((x) => x.id === o.id ? { ...x, doneOn: doneOn.length ? doneOn : undefined } : x) });
   };
 
   return (
@@ -207,11 +218,11 @@ export function ContractsView() {
               {c.obligations.length > 0 && (
                 <div className="mt-2 flex flex-col gap-1">
                   {c.obligations.map((o) => {
-                    const open = due.some((r) => r.obligation.id === o.id && r.contract.id === c.id);
+                    const done = obligationDone(o, today);
                     return (
-                      <button key={o.id} type="button" onClick={() => toggleObligation(c, o)} className="flex items-center gap-2 text-left text-sm">
-                        <CheckCircleMark checked={!open} color="var(--green)" size={18} />
-                        <span className={open ? "" : "text-fg-muted line-through"}>{o.title}</span>
+                      <button key={o.id} type="button" onClick={() => toggleObligation(c, o, done)} className="flex items-center gap-2 text-left text-sm">
+                        <CheckCircleMark checked={done} color="var(--green)" size={18} />
+                        <span className={done ? "text-fg-muted line-through" : ""}>{o.title}</span>
                         {o.every && o.every !== "once" && <Badge>{t(`ctr.obligation.${o.every}`)}</Badge>}
                       </button>
                     );

@@ -2013,6 +2013,8 @@ export const cs: Record<MessageKey, string> = {
   "settings.restore.assets": "Majetek",
   "settings.restore.timeEntries": "Záznamy času",
   "settings.restore.timesheets": "Výkazy",
+  "settings.restore.expenses": "Výdaje",
+  "settings.restore.contracts": "Smlouvy",
 
   "voice.title": "Můj styl",
   "voice.hint": "Jak znějí tvoje zprávy klientům: oslovení, pozdrav, podpis, délka a fráze, které nikdy nepoužíváš. Šablony a vzory zůstávají jen v tomto zařízení; jen přepsání asistentem posílá návrh, kontext a vzory do cloudu.",

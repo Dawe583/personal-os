@@ -111,11 +111,16 @@ export function contractValue(contract: Contract): number | undefined {
   return Math.round(contract.valueMinor / months);
 }
 
-/** Next period a recurring obligation is due on: month or quarter start. */
+/** This period's due date: a dated recurring obligation repeats every month or quarter, so its first occurrence on or before today wins — otherwise the next one. Undated means the period start. */
 function nextRecurringDate(obligation: ContractObligation, today: DayKey): DayKey | undefined {
-  if (obligation.every === "monthly") return obligation.dueOn ?? `${today.slice(0, 7)}-01`;
-  if (obligation.every === "quarterly") {
-    if (obligation.dueOn) return obligation.dueOn;
+  if (obligation.every === "monthly" || obligation.every === "quarterly") {
+    const step = obligation.every === "monthly" ? 1 : 3;
+    if (obligation.dueOn) {
+      let date = obligation.dueOn;
+      while (addMonthsClamped(date, step) <= today) date = addMonthsClamped(date, step);
+      return date;
+    }
+    if (obligation.every === "monthly") return `${today.slice(0, 7)}-01`;
     const month = Number(today.slice(5, 7));
     const quarterMonth = String(Math.floor((month - 1) / 3) * 3 + 1).padStart(2, "0");
     return `${today.slice(0, 4)}-${quarterMonth}-01`;
@@ -123,8 +128,13 @@ function nextRecurringDate(obligation: ContractObligation, today: DayKey): DayKe
   return obligation.dueOn;
 }
 
-const obligationDone = (obligation: ContractObligation, dueOn: DayKey): boolean =>
+const obligationDoneAt = (obligation: ContractObligation, dueOn: DayKey): boolean =>
   !!obligation.doneOn?.length && obligation.doneOn.some((d) => (obligation.every && obligation.every !== "once") ? d >= dueOn : true);
+
+/** Whether the current period of an obligation is marked done — card checkbox state. */
+export function obligationDone(obligation: ContractObligation, today: DayKey): boolean {
+  return obligationDoneAt(obligation, nextRecurringDate(obligation, today) ?? today);
+}
 
 /** Obligations whose due date passed or approaches, still open — the "what do I owe" answer. */
 export function obligationsDue(data: Pick<AppData, "contracts" | "people">, today: DayKey, horizon = CONTRACT_NOTICE_HORIZON): { contract: Contract; obligation: ContractObligation; dueOn: DayKey }[] {
@@ -134,7 +144,7 @@ export function obligationsDue(data: Pick<AppData, "contracts" | "people">, toda
     if (contract.status === "ended" || contract.status === "terminated") continue;
     for (const obligation of contract.obligations) {
       const dueOn = nextRecurringDate(obligation, today);
-      if (!dueOn || dueOn > end || obligationDone(obligation, dueOn)) continue;
+      if (!dueOn || dueOn > end || obligationDoneAt(obligation, dueOn)) continue;
       rows.push({ contract, obligation, dueOn });
     }
   }
@@ -174,8 +184,9 @@ export function contractCashEvents(contracts: Contract[], currency: string, toda
   const events: { date: DayKey; amountMinor: number; id: ID }[] = [];
   for (const contract of contracts) {
     if ((contract.status !== "active" && contract.status !== "signed") || contract.valueKind !== "monthly" || !contract.valueMinor || contract.currency !== currency) continue;
-    for (let date = contract.startsOn && contract.startsOn > today ? monthStart(contract.startsOn) : monthStart(today); date <= end; date = addMonthsClamped(date, 1)) {
-      if (contract.endsOn && date > contract.endsOn) break;
+    if (contract.endsOn && contract.endsOn < today && !contract.autoRenew) continue;
+    for (let date = contract.startsOn && contract.startsOn > today ? contract.startsOn : monthStart(today); date <= end; date = addMonthsClamped(date, 1)) {
+      if (contract.endsOn && !contract.autoRenew && date > contract.endsOn) break;
       events.push({ date, amountMinor: contract.valueMinor, id: contract.id });
     }
   }
