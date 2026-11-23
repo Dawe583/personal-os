@@ -192,4 +192,9 @@ test("Glass look turns the sidebar, rows, hero and neutral canvas into clear Liq
   expect(await row.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-look", "glass");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+  await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+  const solid = await hero.evaluate((el) => ({ bg: getComputedStyle(el).backgroundImage, blur: getComputedStyle(el).backdropFilter }));
+  expect(solid).toEqual({ bg: "none", blur: "none" });
 });
