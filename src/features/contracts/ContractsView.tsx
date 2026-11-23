@@ -10,7 +10,8 @@ import Link from "next/link";
 import { FileSignature, FileText, Plus, Trash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, CheckCircleMark, EmptyState, Field, Stagger } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
 import { getAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
 import { formatDayMonth } from "@/lib/format";
@@ -103,9 +104,9 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
             <Field label={t("ctr.status")}><AppleSelect label={t("ctr.status")} hideLabel placeholder={t("ctr.status.ph")} value={status} onChange={(v) => setStatus(v as ContractStatus)} options={CONTRACT_STATUSES.map((s) => ({ id: s, label: t(`ctr.status.${s}`) }))} /></Field>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Field label={t("ctr.signedOn")}><DateInput value={signedOn} onChange={setSignedOn} /></Field>
-            <Field label={t("ctr.startsOn")}><DateInput value={startsOn} onChange={setStartsOn} /></Field>
-            <Field label={t("ctr.endsOn")}><DateInput value={endsOn} onChange={setEndsOn} /></Field>
+            <Field label={t("ctr.signedOn")}><CalendarPicker value={signedOn} onChange={setSignedOn} /></Field>
+            <Field label={t("ctr.startsOn")}><CalendarPicker value={startsOn} onChange={setStartsOn} /></Field>
+            <Field label={t("ctr.endsOn")}><CalendarPicker value={endsOn} onChange={setEndsOn} /></Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("ctr.value")}><Input value={value} onChange={(e) => setValue(e.target.value)} inputMode="decimal" /></Field>
@@ -129,7 +130,7 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
                 <div key={o.id} className="flex flex-wrap items-center gap-2">
                   <div className="min-w-40 flex-1"><Input value={o.title} placeholder={t("ctr.obligation.ph")} onChange={(e) => setObligations(obligations.map((x, j) => j === i ? { ...x, title: e.target.value } : x))} /></div>
                   <div className="w-32"><AppleSelect label={t("ctr.obligation.every")} hideLabel placeholder={t("ctr.obligation.every")} value={o.every ?? "once"} onChange={(v) => setObligations(obligations.map((x, j) => j === i ? { ...x, every: v as ObligationEvery } : x))} options={OBLIGATION_EVERY.map((ev) => ({ id: ev, label: t(`ctr.obligation.${ev}`) }))} /></div>
-                  <div className="w-32"><DateInput value={o.dueOn ?? ""} onChange={(d) => setObligations(obligations.map((x, j) => j === i ? { ...x, dueOn: d || undefined } : x))} /></div>
+                  <div className="w-32"><CalendarPicker value={o.dueOn ?? ""} onChange={(d) => setObligations(obligations.map((x, j) => j === i ? { ...x, dueOn: d || undefined } : x))} /></div>
                   <Button type="button" size="sm" variant="glass" onPress={() => setObligations(obligations.filter((_, j) => j !== i))} aria-label={t("ctr.delete")}><Trash /></Button>
                 </div>
               ))}

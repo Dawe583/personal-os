@@ -10,7 +10,8 @@ import { TextArea } from "@heroui/react/textarea";
 import { ArrowLeft, ArrowRight, CalendarClock, DownloadSimple, Plus, ReceiptText, Target, Trash, Tray } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, CardHeader, EmptyState, Field } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { addDays, dayKey } from "@/lib/dates";
 import { navigateOffline } from "@/lib/pwa";
 import { formatShortDay } from "@/lib/format";
@@ -59,7 +60,7 @@ function CreateOffer({ onCreated, close }: { onCreated: (id: string) => void; cl
       <Field label={t("offers.title")}><Input autoFocus required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
       <ClientPicker label={t("jobs.client")} value={client} onChange={setClient} clients={clients ? clients.split("\n") : []} />
       <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3"><Field label={t("offers.source")}><Input maxLength={200} placeholder={t("offers.sourceHint")} value={source} onChange={(e) => setSource(e.target.value)} /></Field><AppleSelect label={t("jobs.currency")} value={currency} onChange={setCurrency} options={JOB_CURRENCIES} /></div>
-      <Field label={t("offers.received")}><DateInput required value={receivedOn} onChange={setReceivedOn} /></Field>
+      <Field label={t("offers.received")}><CalendarPicker required value={receivedOn} onChange={setReceivedOn} /></Field>
       <Field label={t("offers.inquiry")}><TextArea rows={4} maxLength={8000} placeholder={t("offers.inquiryHint")} value={inquiry} onChange={(e) => setInquiry(e.target.value)} /></Field>
     </Modal.Body>
     <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="tertiary" onPress={close}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!title.trim() || !client.trim() || !receivedOn}>{t("offers.create")}</Button></Modal.Footer>
@@ -181,7 +182,7 @@ function TermsForm({ offer }: { offer: Offer }) {
     <Field label={t("jobs.scope")}><TextArea rows={4} maxLength={8000} value={scope} placeholder={t("offers.scopeHint")} onChange={(e) => setScope(e.target.value)} /></Field>
     <div className="grid gap-3 sm:grid-cols-3"><NumberField label={t("offers.buffer")} value={buffer} onChange={setBuffer} step="1" max={100} /><NumberField label={t("offers.discount")} value={discount} onChange={setDiscount} step="1" max={100} /><NumberField label={`${t("jobs.rate")} (${offer.currency})`} value={costRate} onChange={setCostRate} max={1000000} /></div>
     <p className="text-xs text-fg-muted">{t("offers.bufferHint")}</p>
-    <div className="grid gap-3 sm:grid-cols-2"><NumberField label={t("offers.delivery")} value={delivery} onChange={setDelivery} step="1" max={3650} /><Field label={t("offers.validUntil")}><DateInput value={validUntil} onChange={setValidUntil} /></Field></div>
+    <div className="grid gap-3 sm:grid-cols-2"><NumberField label={t("offers.delivery")} value={delivery} onChange={setDelivery} step="1" max={3650} /><Field label={t("offers.validUntil")}><CalendarPicker value={validUntil} onChange={setValidUntil} /></Field></div>
     <Button type="submit">{t("offers.save")}</Button>
   </form></Card>;
 }

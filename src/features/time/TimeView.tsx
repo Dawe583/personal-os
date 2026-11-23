@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { ArrowRight, Hourglass, Lock, Play, Plus, Printer, ReceiptText, Stop, Timer, WarningCircle, X } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, EmptyState, Field, Segmented } from "@/components/ui/primitives";
-import { DateInput, TimeInput } from "@/components/ui/date-fields";
+import { TimeInput } from "@/components/ui/date-fields";
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, ClientPicker, minor, useJobFormat } from "@/features/jobs/ui";
 import { addDays, dayKey } from "@/lib/dates";
 import { formatDayMonth, formatMonth } from "@/lib/format";
@@ -80,7 +81,7 @@ function EntryDialog({ entry, prefill, onClose }: { entry?: TimeEntry; prefill?:
     <Modal.Body className="space-y-4">
       <Field label={t("time.timer.job")}><AppleSelect label={t("time.timer.job")} hideLabel value={job?.title ?? NO_JOB_KEY} onChange={pickJob} options={jobOptions} /></Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label={t("time.entry.date")}><DateInput value={date} onChange={setDate} required /></Field>
+        <Field label={t("time.entry.date")}><CalendarPicker value={date} onChange={setDate} required /></Field>
         <Field label={t("time.entry.minutes")}><Input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} required /></Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -173,7 +174,7 @@ function DayLog({ onLog, onEdit }: { onLog: () => void; onEdit: (entry: TimeEntr
   };
   return (
     <Card>
-      <CardHeader icon={<Hourglass />} title={formatDayMonth(locale, date)} action={<div className="w-40"><DateInput aria-label={t("time.day.pick")} value={date} onChange={setDate} /></div>} />
+      <CardHeader icon={<Hourglass />} title={formatDayMonth(locale, date)} action={<div className="w-40"><CalendarPicker aria-label={t("time.day.pick")} value={date} onChange={setDate} /></div>} />
       <div className="mb-3 flex flex-wrap gap-x-4 text-xs text-fg-muted">
         <span>{t("time.day.total", { hours: hours(total) })}</span>
         <span>{t("time.day.billable", { hours: hours(billable) })}</span>

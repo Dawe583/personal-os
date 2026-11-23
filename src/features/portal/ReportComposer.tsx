@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Button, Card, Field, Input, Select, Textarea } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { askClientReport, CLOUD_NOTE_LIMIT } from "@/lib/assistant-client";
 import { isReportWeek, reportWeek, REPORT_BODY_LIMIT, REPORT_TASK_LIMIT, REPORT_TITLE_LIMIT, type ReportDraft } from "@/lib/client-reports";
 import { useLocale, useT } from "@/lib/i18n";
@@ -113,7 +114,7 @@ function ReportSources({ project, destinations, onDraft }: { project: Project; d
           </Select>
         </Field>
         <Field label={t("reports.week")}>
-          <DateInput required min="1900-01-01" max="9999-12-31" value={weekOf} disabled={busy} onChange={setWeekOf} />
+          <CalendarPicker required min="1900-01-01" max="9999-12-31" value={weekOf} disabled={busy} onChange={setWeekOf} />
         </Field>
       </div>
       <p className="text-sm text-fg-muted">{t("reports.shareHint")}</p>

@@ -6,7 +6,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
 import { Button, Field, Segmented, Select, Textarea } from "@/components/ui/primitives";
-import { DateInput, TimeInput } from "@/components/ui/date-fields";
+import { TimeInput } from "@/components/ui/date-fields";
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { parseCapture, resolveCapture } from "@/lib/capture";
 import { addDays } from "@/lib/dates";
 import { parseTags } from "@/lib/domain";
@@ -123,7 +124,7 @@ function CaptureForm() {
       {kind === "task" && (
         <div className="flex flex-wrap items-end gap-2">
           <Field label={t("tasks.due")}>
-            <DateInput value={effective.due} aria-label={t("tasks.due")} onChange={pickDue} className="h-9 w-auto" />
+            <CalendarPicker value={effective.due} aria-label={t("tasks.due")} onChange={pickDue} className="h-9 w-auto" />
           </Field>
           <Field label={t("tasks.time")}>
             <TimeInput

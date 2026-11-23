@@ -12,7 +12,8 @@ import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { AnimatedNumber, Card, CardHeader, EmptyState, Field, ProgressRing, Stagger } from "@/components/ui/primitives";
-import { DateInput } from "@/components/ui/date-fields";
+
+import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { ClientPicker, INVOICE_THEME, InvoiceSegments as Segmented, InvoiceSelect } from "./controls";
 import { DraftPanel } from "@/features/voice/DraftPanel";
 import "./invoices.css";
@@ -224,8 +225,8 @@ function NewInvoice({ today, currency, onAdded, onCancel }: { today: DayKey; cur
           </div>
           {/* Keep platform-native date pickers in the PWA, styled with HeroUI. */}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={t("inv.issued")}><DateInput value={issued} onChange={(v) => { setIssued(v); if (v) setDue(addDays(v, DEFAULT_TERMS)); }} /></Field>
-            <Field label={t("inv.due")}><DateInput value={due} min={issued} onChange={setDue} /></Field>
+            <Field label={t("inv.issued")}><CalendarPicker value={issued} onChange={(v) => { setIssued(v); if (v) setDue(addDays(v, DEFAULT_TERMS)); }} /></Field>
+            <Field label={t("inv.due")}><CalendarPicker value={due} min={issued} onChange={setDue} /></Field>
           </div>
           <Field label={t("inv.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={2000} /></Field>
         </Modal.Body>
@@ -366,9 +367,9 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
           <Field label={t("inv.client")}><Input value={client} onChange={(e) => setClient(e.target.value)} onBlur={() => client !== invoice.client && updateInvoice(invoice.id, { client })} onKeyDown={blur} maxLength={200} /></Field>
           <Field label={t("inv.amount")}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => { const n = Number(amount.replace(",", ".")); if (n > 0) updateInvoice(invoice.id, { amount: n }); else setAmount(String(invoice.amount)); }} onKeyDown={blur} /></Field>
           <InvoiceSelect label={t("inv.currency")} value={invoice.currency} onChange={(currency) => updateInvoice(invoice.id, { currency })} options={[...new Set([...CURRENCIES, invoice.currency])]} />
-          <Field label={t("inv.issued")}><DateInput value={invoice.issued} onChange={(v) => v && updateInvoice(invoice.id, { issued: v })} /></Field>
-          <Field label={t("inv.due")}><DateInput value={invoice.due} min={invoice.issued} onChange={(v) => v && updateInvoice(invoice.id, { due: v })} /></Field>
-          <Field label={t("inv.paidOn")}><DateInput value={invoice.paidOn ?? ""} onChange={(v) => setInvoicePaid(invoice.id, v || undefined)} /></Field>
+          <Field label={t("inv.issued")}><CalendarPicker value={invoice.issued} onChange={(v) => v && updateInvoice(invoice.id, { issued: v })} /></Field>
+          <Field label={t("inv.due")}><CalendarPicker value={invoice.due} min={invoice.issued} onChange={(v) => v && updateInvoice(invoice.id, { due: v })} /></Field>
+          <Field label={t("inv.paidOn")}><CalendarPicker value={invoice.paidOn ?? ""} onChange={(v) => setInvoicePaid(invoice.id, v || undefined)} /></Field>
         </div>
         <Field label={t("inv.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => description !== (invoice.description ?? "") && updateInvoice(invoice.id, { description })} rows={2} maxLength={2000} /></Field>
         {status === "overdue" && <DraftPanel kind="invoice_reminder" subject={invoice.number} context={{ number: invoice.number, client: invoice.client, amount: money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0), currency: invoice.currency, due: formatShortDay(locale, invoice.due), daysOverdue: String(Math.max(0, -diffDays(invoice.due, today))) }} />}

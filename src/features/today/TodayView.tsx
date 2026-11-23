@@ -28,6 +28,7 @@ import { plural, useLocale, useT } from "@/lib/i18n";
 import { unbilled } from "@/lib/time";
 import { quarterOf, reimbursable, uncategorized } from "@/lib/expenses";
 import { contractDeadlines, obligationsDue, uncontractedJobs } from "@/lib/contracts";
+import { isUnconfirmed, meetingsOn } from "@/lib/meetings";
 import { unloggedOdometer, vehicleReminders } from "@/lib/trips";
 import { navigateOffline } from "@/lib/pwa";
 import { useStore } from "@/lib/store";
@@ -127,6 +128,18 @@ export function TodayView() {
   const documents = useStore((s) => s.documents);
   const vehicles = useStore((s) => s.vehicles);
   const trips = useStore((s) => s.trips);
+  const meetings = useStore((s) => s.meetings);
+  const meetSignal = useMemo(() => {
+    const todays = meetingsOn(meetings, today).filter((m) => m.status !== "cancelled");
+    if (todays.length === 0) return undefined;
+    const titles = todays.slice(0, 2).map((m) => {
+      const d = new Date(m.startsAt);
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")} ${m.title}`;
+    }).join(", ");
+    return plural(locale, todays.length, [t("meet.today.one", { n: todays.length }), t("meet.today.few", { n: todays.length }), t("meet.today.many", { n: todays.length })]) + ` — ${titles}`;
+  }, [meetings, today, t, locale]);
+  const unconfirmed = meetings.filter(isUnconfirmed).length;
+  const unconfirmedSignal = unconfirmed > 0 ? plural(locale, unconfirmed, [t("meet.unconfirmed.one", { n: unconfirmed }), t("meet.unconfirmed.few", { n: unconfirmed }), t("meet.unconfirmed.many", { n: unconfirmed })]) : undefined;
   const tripSignal = useMemo(() => {
     const docs = vehicleReminders(documents, vehicles, today);
     if (docs.length === 1) return t("trip.today.doc.one", { title: docs[0].doc.title, date: docs[0].doc.expires! });
@@ -167,6 +180,8 @@ export function TodayView() {
       {followUp && <Link href={`/offers?offer=${encodeURIComponent(followUp.id)}`} onNavigate={(e) => { if (navigateOffline(`/offers?offer=${encodeURIComponent(followUp.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("offers.todayFollowUp", { title: followUp.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {unbilledMinutes > 0 && <Link href="/time?tab=invoice" onNavigate={(e) => { if (navigateOffline("/time?tab=invoice")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("time.todayUnbilled", { hours: hours(unbilledMinutes) })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {ctrSignal && <Link href="/contracts" onNavigate={(e) => { if (navigateOffline("/contracts")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{ctrSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
+      {meetSignal && <Link href="/meet" onNavigate={(e) => { if (navigateOffline("/meet")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{meetSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
+      {unconfirmedSignal && <Link href="/meet" onNavigate={(e) => { if (navigateOffline("/meet")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{unconfirmedSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {tripSignal && <Link href="/trips" onNavigate={(e) => { if (navigateOffline("/trips")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{tripSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {expSignal && <Link href="/expenses" onNavigate={(e) => { if (navigateOffline("/expenses")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{expSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {riskJob && <Link href={`/jobs?job=${encodeURIComponent(riskJob.id)}`} onNavigate={(e) => { if (navigateOffline(`/jobs?job=${encodeURIComponent(riskJob.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("jobs.todayRisk", { title: riskJob.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-danger" /></Link>}
