@@ -9,7 +9,7 @@ export const cz2026: TaxRules = {
   year: 2026,
   verifiedOn: "2026-11-23",
   sources: [
-    { label: "Finanční správa — paušální daň 2026", url: "https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/pausalni-dan/informace-k-institutu-pausalni-dane-pro-rok-2025" },
+    { label: "Finanční správa — Paušální daň 2026: Novinky, termíny a doporučení pro OSVČ", url: "https://financnisprava.gov.cz/cs/financni-sprava/media-a-verejnost/tiskove-zpravy-gfr/tiskove-zpravy-2025/pausalni-dan-2026-novinky-terminy" },
     { label: "ČSSZ — OSVČ v paušálním režimu", url: "https://www.cssz.gov.cz/osvc-v-pausalnim-rezimu" },
     { label: "Finanční správa — popis daňového systému", url: "https://financnisprava.gov.cz/cs/dane/danovy-system-cr/popis-systemu" },
     { label: "VZP — minimální výše záloh OSVČ", url: "https://www.vzp.cz/platci/informace/osvc/osvc-minimalni-vyse-zaloh" },
@@ -30,10 +30,11 @@ export const cz2026: TaxRules = {
     rental: { percent: 0.3, capMinor: 60_000_000 },
   },
   flatTax: {
-    // Monthly flat advance per band for 2026 (ČSSZ). Band eligibility also
-    // depends on the 75 % expense share — the calculator reports eligibility.
+    // Monthly flat advance per band for 2026 (Finanční správa press release
+    // 16 Dec 2025). Band eligibility also depends on the 75 % expense share —
+    // the calculator reports eligibility.
     bands: [
-      { band: 1, incomeLimitMinor: 100_000_000, monthlyMinor: 916_200 },
+      { band: 1, incomeLimitMinor: 100_000_000, monthlyMinor: 998_400 },
       { band: 2, incomeLimitMinor: 150_000_000, monthlyMinor: 1_674_500 },
       { band: 3, incomeLimitMinor: 200_000_000, monthlyMinor: 2_713_900 },
     ],

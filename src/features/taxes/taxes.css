@@ -1,5 +1,7 @@
-.invoice-theme .tax-regime .invoice-segments { flex-wrap: wrap; overflow-x: visible; }
-.invoice-theme .tax-regime .invoice-segments .radio { flex: 0 1 auto; }
+.invoice-theme .tax-regime .invoice-segments,
+.invoice-theme .tax-tabs .invoice-segments { flex-wrap: wrap; overflow-x: visible; }
+.invoice-theme .tax-regime .invoice-segments .radio,
+.invoice-theme .tax-tabs .invoice-segments .radio { flex: 0 1 auto; }
 .tax-metrics p.tabular { white-space: nowrap; }
 @media (max-width: 640px) {
   .tax-metrics p.tabular { font-size: 1.2rem; }

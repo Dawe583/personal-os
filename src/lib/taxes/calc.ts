@@ -139,6 +139,31 @@ export function compareRegimes(incomeMinor: number, expensesMinor: number, rules
 
 export interface Obligation { filingId: string; kind: TaxRules["deadlines"][number]["kind"]; date: DayKey; labelKey: TaxRules["deadlines"][number]["label"]; filed?: DayKey; monthly?: boolean }
 
+/** Czech public holidays for `year` as DayKeys (Easter via the anonymous Gregorian computus). */
+export function czHolidays(year: number): Set<string> {
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  const iso = (n: number) => new Date(Date.UTC(year, month - 1, day + n)).toISOString().slice(0, 10);
+  return new Set([`${year}-01-01`, iso(-2), iso(1), `${year}-05-01`, `${year}-05-08`, `${year}-07-05`, `${year}-07-06`, `${year}-09-28`, `${year}-10-28`, `${year}-11-17`, `${year}-12-24`, `${year}-12-25`, `${year}-12-26`]);
+}
+
+const holidayCache = new Map<number, Set<string>>();
+
+/** § 33 správního řádu: a deadline on a Saturday, Sunday or public holiday moves to the next working day. */
+export function nextWorkingDay(date: DayKey): DayKey {
+  let d = date;
+  for (;;) {
+    const year = Number(d.slice(0, 4));
+    if (!holidayCache.has(year)) holidayCache.set(year, czHolidays(year));
+    const dow = new Date(`${d}T12:00:00Z`).getUTCDay();
+    if (dow !== 0 && dow !== 6 && !holidayCache.get(year)!.has(d)) return d;
+    d = addDays(d, 1);
+  }
+}
+
 /** Dated obligations for the tax year: filings (due in year+1) and monthly advances (due inside the year). */
 export function obligations(rules: TaxRules, taxYear: TaxYear, today: DayKey = dayKey()): Obligation[] {
   const out: Obligation[] = [];
@@ -153,14 +178,14 @@ export function obligations(rules: TaxRules, taxYear: TaxYear, today: DayKey = d
         const month = `${taxYear.id}-${String(m + 1).padStart(2, "0")}`;
         if (month > horizon) break;
         const last = addDays(addMonthsClamped(`${month}-01`, 1), -1);
-        const date = `${month}-${String(Math.min(d.dayOfMonth ?? 31, Number(last.slice(8)))).padStart(2, "0")}`;
+        const date = nextWorkingDay(`${month}-${String(Math.min(d.dayOfMonth ?? 31, Number(last.slice(8)))).padStart(2, "0")}`);
         if (date > `${taxYear.id}-12-31`) continue;
         const filingId = `${d.id}:${month}`;
         out.push({ filingId, kind: d.kind, date, labelKey: d.label, filed: filed.get(filingId), monthly: true });
       }
     } else {
       const filingId = d.id;
-      out.push({ filingId, kind: d.kind, date: d.date as DayKey, labelKey: d.label, filed: filed.get(filingId) });
+      out.push({ filingId, kind: d.kind, date: nextWorkingDay(d.date as DayKey), labelKey: d.label, filed: filed.get(filingId) });
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
@@ -205,7 +230,7 @@ export function taxEvents(rules: TaxRules, taxYear: TaxYear, today: DayKey = day
       const first = addMonthsClamped(`${today.slice(0, 7)}-01`, m);
       const month = first.slice(0, 7);
       const last = addDays(addMonthsClamped(first, 1), -1);
-      const date = `${month}-${String(Math.min(d.dayOfMonth ?? 31, Number(last.slice(8)))).padStart(2, "0")}`;
+      const date = nextWorkingDay(`${month}-${String(Math.min(d.dayOfMonth ?? 31, Number(last.slice(8)))).padStart(2, "0")}`);
       if (date < today) continue;
       events.push({ date, amountMinor: -monthlyMinor, source: "tax", id: `tax-${d.id}-${month}` });
     }

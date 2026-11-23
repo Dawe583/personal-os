@@ -75,7 +75,7 @@ export function TaxesView() {
   return <JobFrame><Page title={t("tax.title")} subtitle={t("tax.subtitle")}>
     <div className="space-y-5 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <AppleSegments label={t("tax.title")} value={tab} onChange={setTab} options={[{ value: "year", label: t("tax.tab.year") }, { value: "calendar", label: t("tax.tab.calendar") }, { value: "guide", label: t("tax.tab.guide") }, { value: "reserve", label: t("tax.tab.reserve") }]} />
+        <div className="tax-tabs"><AppleSegments label={t("tax.title")} value={tab} onChange={setTab} options={[{ value: "year", label: t("tax.tab.year") }, { value: "calendar", label: t("tax.tab.calendar") }, { value: "guide", label: t("tax.tab.guide") }, { value: "reserve", label: t("tax.tab.reserve") }]} /></div>
         <div className="w-32 shrink-0"><AppleSelect label={t("tax.year")} value={String(year)} onChange={(v) => setSelection(Number(v))} options={yearOptions} hideLabel /></div>
       </div>
 

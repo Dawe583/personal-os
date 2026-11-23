@@ -84,7 +84,7 @@ describe("obligations", () => {
     const year = newTaxYear(2026, "flat_expenses");
     const got = obligations(cz2026, year, "2026-06-15");
     expect(got.filter((o) => o.kind === "flat_tax")).toHaveLength(0);
-    expect(got.some((o) => o.kind === "return" && o.date === "2027-05-02")).toBe(true);
+    expect(got.some((o) => o.kind === "return" && o.date === "2027-05-03")).toBe(true);
     expect(got.some((o) => o.kind === "advance" && o.date === "2026-06-30")).toBe(true); // social, end of month
     expect(got.some((o) => o.kind === "advance" && o.date === "2026-06-08")).toBe(true); // health, 8th
   });
@@ -105,7 +105,7 @@ describe("reserveShare and vatWatch", () => {
     const year = newTaxYear(2026, "flat_tax");
     const results = compareRegimes(50_000_000, 0, cz2026, year);
     const { percent, toSetAsideMinor } = reserveShare(results.find((r) => r.regime === "flat_tax"), 50_000_000);
-    expect(percent).toBeCloseTo(0.22, 2);
+    expect(percent).toBeCloseTo(0.24, 2);
     expect(toSetAsideMinor).toBe(Math.round(50_000_000 * percent));
   });
 
@@ -124,6 +124,23 @@ describe("taxEvents and ruleFor", () => {
     expect(flat.every((e) => e.amountMinor < 0)).toBe(true);
     const standard = taxEvents(cz2026, newTaxYear(2026, "flat_expenses"), "2026-11-23");
     expect(standard.some((e) => e.id.startsWith("tax-flat_tax"))).toBe(false);
+  });
+
+  it("moves deadlines off weekends and holidays to the next working day", () => {
+    const dues = obligations(cz2026, newTaxYear(2026), "2026-11-01");
+    // 2 May 2027 is a Sunday -> Monday 3 May 2027.
+    expect(dues.find((o) => o.filingId === "return")?.date).toBe("2027-05-03");
+    // 8 Feb 2026 is a Sunday -> Monday 9 Feb 2026.
+    expect(dues.find((o) => o.filingId === "advance_health:2026-02")?.date).toBe("2026-02-09");
+    // 31 Jan 2026 is a Saturday -> Monday 2 Feb 2026 (crosses month end).
+    expect(dues.find((o) => o.filingId === "advance_social:2026-01")?.date).toBe("2026-02-02");
+  });
+
+  it("shifts cashflow tax events off non-working days", () => {
+    const evs = taxEvents(cz2026, newTaxYear(2026), "2026-09-01");
+    const sep = evs.find((e) => e.id === "tax-advance_health-2026-09");
+    // 8 Sep 2026 is a Tuesday -> unchanged.
+    expect(sep?.date).toBe("2026-09-08");
   });
 
   it("returns undefined for a year without verified rules", () => {
