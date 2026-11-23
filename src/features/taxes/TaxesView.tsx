@@ -11,6 +11,7 @@ import { compareRegimes, obligations, reserveShare, vatWatch, yearExpenses, year
 import { deductibleTotal } from "@/lib/expenses";
 import { newTaxYear, validTaxYear } from "@/lib/taxes";
 import { ruleFor } from "@/lib/taxes/rules";
+import { deductionAmount, vehicleExpenseMinor, vehiclePrivateMinor } from "@/lib/trips";
 import type { TaxYear } from "@/lib/taxes/types";
 import { dayKey } from "@/lib/dates";
 import { formatNumber } from "@/lib/format";
@@ -52,16 +53,28 @@ export function TaxesView() {
   const income = yearIncome(invoices, taxYear);
   const expenses = yearExpenses(budget, taxYear);
   const expenseRows = useStore((s) => s.expenses);
+  const vehicles = useStore((s) => s.vehicles);
+  const trips = useStore((s) => s.trips);
   // The Expenses module's deductible total, when the user books actual expenses there instead of Budget.
   const moduleExpenses = deductibleTotal(expenseRows, year).find((r) => r.currency === "CZK");
   // Deductible expenses count once: a booked one only when its Budget transaction
   // already sits in a marked expense category (yearExpenses counted it), else here.
   const wantedCategories = new Set(taxYear.expenseCategoryIds);
   const txById = new Map(budget.transactions.map((t) => [t.id, t]));
-  const extraCzk = deductibleTotal(
-    expenseRows.filter((e) => { const tx = e.transactionId ? txById.get(e.transactionId) : undefined; return !tx?.categoryId || !wantedCategories.has(tx.categoryId); }),
-    year,
-  ).find((r) => r.currency === "CZK")?.totalMinor ?? 0;
+  const unbookedRows = expenseRows.filter((e) => { const tx = e.transactionId ? txById.get(e.transactionId) : undefined; return !tx?.categoryId || !wantedCategories.has(tx.categoryId); });
+  // Expenses tied to a vehicle's asset count at that vehicle's business-km share, not in full.
+  const vehicleByAsset = new Map(vehicles.filter((v) => v.assetId).map((v) => [v.assetId!, v]));
+  const expenseExtra = deductibleTotal(unbookedRows.filter((e) => !e.assetId || !vehicleByAsset.has(e.assetId)), year).find((r) => r.currency === "CZK")?.totalMinor ?? 0;
+  // One share per asset: every vehicle linked to it pools its km, so renames can't change the deduction.
+  const vehicleExtra = [...vehicleByAsset.keys()].reduce((sum, assetId) => sum + vehicleExpenseMinor(unbookedRows, trips, vehicles, assetId, year), 0);
+  // A booked vehicle receipt already counted in full inside yearExpenses: subtract its private-use part.
+  // Only when the Budget total is CZK — otherwise those transactions were never counted and there's nothing to correct.
+  const bookedVehiclePrivate = expenses.currency !== "CZK" ? 0 : expenseRows
+    .filter((e) => e.deductible && e.assetId && vehicleByAsset.has(e.assetId) && e.currency === "CZK" && e.date.startsWith(`${year}-`))
+    .filter((e) => { const tx = e.transactionId ? txById.get(e.transactionId) : undefined; return tx?.categoryId !== undefined && wantedCategories.has(tx.categoryId); })
+    .reduce((sum, e) => sum + vehiclePrivateMinor(e, trips, vehicles, e.assetId!, year), 0);
+  const mileageExtra = deductionAmount(trips, vehicles, rules?.mileage, year) ?? 0;
+  const extraCzk = expenseExtra + vehicleExtra + mileageExtra - bookedVehiclePrivate;
   const results = rules ? compareRegimes(income.totalMinor, (expenses.currency === "CZK" ? expenses.totalMinor : 0) + extraCzk, rules, taxYear) : [];
   const cheapest = results.filter((r) => r.eligible).sort((a, b) => a.totalMinor - b.totalMinor)[0];
   const selected = results.find((r) => r.regime === taxYear.regime);
@@ -103,7 +116,7 @@ export function TaxesView() {
       {tab === "year" && <>
         <div className="tax-metrics grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="tax-metrics">
           <Metric label={t("tax.income")} value={money(income.totalMinor)} icon={<Bank />} />
-          <Metric label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} detail={<>{expenses.currency !== "CZK" ? `${expenses.currency} —` : t("tax.expense.rows", { count: expenses.rows.length })}{moduleExpenses ? <span className="block">{t("tax.expenses.module", { total: money(moduleExpenses.totalMinor) })}</span> : null}</>} />
+          <Metric label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} detail={<>{expenses.currency !== "CZK" ? `${expenses.currency} —` : t("tax.expense.rows", { count: expenses.rows.length })}{moduleExpenses ? <span className="block">{t("tax.expenses.module", { total: money(moduleExpenses.totalMinor) })}</span> : null}{mileageExtra + vehicleExtra > 0 ? <span className="block">{t("tax.expenses.mileage", { total: money(mileageExtra + vehicleExtra) })}</span> : null}</>} />
           {selected && <Metric label={t("tax.annualCost")} value={money(selected.totalMinor)} detail={<span className="block"><span>{selected.eligible ? t(`tax.regime.${taxYear.regime}`) : selected.blockedReason?.[cs ? "cs" : "en"]}</span>{selected.lines.some((l) => (l.key === "tax.social" || l.key === "tax.health") && l.minimumFloor) && <span className="mt-1 block">{t("tax.minimumsNote")}</span>}</span>} danger={!selected.eligible} />}
           {vat && <Metric label={t("tax.vat.watch")} value={money(vat.turnoverMinor)} detail={t("tax.vat.text", { amount: money(vat.turnoverMinor), threshold: money(vat.thresholdMinor), percent: formatNumber(locale, vat.fraction * 100, { maximumFractionDigits: 1 }) })} danger={vat.fraction >= 0.8} />}
         </div>

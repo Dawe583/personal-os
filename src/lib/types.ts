@@ -482,5 +482,7 @@ export interface AppData {
   timesheets: import("./time").TimesheetPeriod[];
   expenses: import("./expenses").Expense[];
   contracts: import("./contracts").Contract[];
+  vehicles: import("./trips").Vehicle[];
+  trips: import("./trips").Trip[];
   settings: Settings;
 }

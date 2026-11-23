@@ -28,6 +28,7 @@ import { plural, useLocale, useT } from "@/lib/i18n";
 import { unbilled } from "@/lib/time";
 import { quarterOf, reimbursable, uncategorized } from "@/lib/expenses";
 import { contractDeadlines, obligationsDue, uncontractedJobs } from "@/lib/contracts";
+import { unloggedOdometer, vehicleReminders } from "@/lib/trips";
 import { navigateOffline } from "@/lib/pwa";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
@@ -123,6 +124,17 @@ export function TodayView() {
     if (bare.length > 1) return t("ctr.today.jobs.many", { n: bare.length });
     return undefined;
   }, [contracts, people, jobs, today, t]);
+  const documents = useStore((s) => s.documents);
+  const vehicles = useStore((s) => s.vehicles);
+  const trips = useStore((s) => s.trips);
+  const tripSignal = useMemo(() => {
+    const docs = vehicleReminders(documents, vehicles, today);
+    if (docs.length === 1) return t("trip.today.doc.one", { title: docs[0].doc.title, date: docs[0].doc.expires! });
+    if (docs.length > 1) return t("trip.today.doc.many", { n: docs.length });
+    const missing = unloggedOdometer(trips).length;
+    if (missing > 0) return plural(locale, missing, [t("trip.today.odometer.one", { n: missing }), t("trip.today.odometer.few", { n: missing }), t("trip.today.odometer.many", { n: missing })]);
+    return undefined;
+  }, [documents, vehicles, trips, today, t, locale]);
   const todaysHabits = useMemo(() => habits.filter((h) => !h.archived && isScheduled(h, today)), [habits, today]);
   const habitsDone = todaysHabits.filter((h) => h.log.includes(today)).length;
 
@@ -155,6 +167,7 @@ export function TodayView() {
       {followUp && <Link href={`/offers?offer=${encodeURIComponent(followUp.id)}`} onNavigate={(e) => { if (navigateOffline(`/offers?offer=${encodeURIComponent(followUp.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("offers.todayFollowUp", { title: followUp.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {unbilledMinutes > 0 && <Link href="/time?tab=invoice" onNavigate={(e) => { if (navigateOffline("/time?tab=invoice")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("time.todayUnbilled", { hours: hours(unbilledMinutes) })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {ctrSignal && <Link href="/contracts" onNavigate={(e) => { if (navigateOffline("/contracts")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{ctrSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
+      {tripSignal && <Link href="/trips" onNavigate={(e) => { if (navigateOffline("/trips")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{tripSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {expSignal && <Link href="/expenses" onNavigate={(e) => { if (navigateOffline("/expenses")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{expSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {riskJob && <Link href={`/jobs?job=${encodeURIComponent(riskJob.id)}`} onNavigate={(e) => { if (navigateOffline(`/jobs?job=${encodeURIComponent(riskJob.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("jobs.todayRisk", { title: riskJob.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-danger" /></Link>}
       <ReserveWarning today={today} />

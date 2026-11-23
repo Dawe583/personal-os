@@ -15,6 +15,7 @@ export const cz2026: TaxRules = {
     { label: "VZP — minimální výše záloh OSVČ", url: "https://www.vzp.cz/platci/informace/osvc/osvc-minimalni-vyse-zaloh" },
     { label: "Živnostenský list — minimální zálohy 2026", url: "https://zivnostenskylist.cz/pojisteni-osvc/minimalni-zalohy-2026" },
     { label: "Finanční správa — Zákon o daních z příjmů § 26–32 (odpisové skupiny)", url: "https://financnisprava.gov.cz/cs/legislativa/legislativni-dokumenty/zakon-c-5861992-sb" },
+    { label: "MPSV — vyhláška o sazbách náhrad za jízdné (5,80 Kč/km)", url: "https://www.mpsv.cz/sazby-nahrad-za-jizdne" },
   ],
   incomeTax: {
     rate: 0.15,
@@ -55,6 +56,19 @@ export const cz2026: TaxRules = {
     minMonthlyAdvanceMinor: 330_600,
   },
   vat: { registrationThresholdMinor: 200_000_000 },
+  mileage: {
+    // Základní náhrada 5,80 Kč/km za osobní automobil (vyhláška MPSV č. 431/2025 Sb.
+    // o náhradách mzdy, platná pro rok 2026). Fuel component: průměrná spotřeba ×
+    // the decree's average fuel prices, converted to minor units per km.
+    basePerKmMinor: 580,
+    fuelPerKmMinor: {
+      petrol: 308,   // 8 l/100 km × 38,50 Kč/l benzín 95
+      diesel: 271,   // 7 l/100 km × 38,70 Kč/l nafta
+      lpg: 174,      // 9 l/100 km × 19,30 Kč/l LPG
+      electric: 145, // 20 kWh/100 km × 7,25 Kč/kWh
+      hybrid: 250,   // blended petrol + electric
+    },
+  },
   depreciation: {
     // § 26 odst. 3: drobný hmotný majetek do 80 000 Kč se odepisuje jako výdaj.
     thresholdMinor: 8_000_000,

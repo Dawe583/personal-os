@@ -34,6 +34,13 @@ export interface TaxRules {
   social: { assessmentBasePercent: number; ratePercent: number; minMonthlyAdvanceMinor: number; julyAdvanceMinor?: number };
   health: { assessmentBasePercent: number; ratePercent: number; minMonthlyAdvanceMinor: number };
   vat: { registrationThresholdMinor: number };
+  /** § 24 odst. 2 písm. k) mileage write-off for business kilometres. Absent rules hide the CZK figure; the log still works. */
+  mileage?: {
+    /** Basic rate per business kilometre, minor units (cz-2026: 5.80 Kč/km). */
+    basePerKmMinor: number;
+    /** Fuel reimbursement component per km, by fuel type — average consumption × the year's average fuel price. */
+    fuelPerKmMinor: Record<"petrol" | "diesel" | "lpg" | "electric" | "hybrid", number>;
+  };
   /** Tangible-asset depreciation (§ 29–32 ZDP). Absent rules mean the schedule is not shown. */
   depreciation?: {
     /** Below this entry price the asset is expensed directly, not depreciated. */

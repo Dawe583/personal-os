@@ -19,7 +19,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], vehicles: [], trips: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -352,5 +352,24 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
       jobIds: [], offerIds: [], docIds: [], createdAt: iso(-14), updatedAt: iso(-14) },
     { id: "ctr-demo-3", client: t("Ing. Novák", "Mr. Novák"), title: t("NDA – spolupráce", "NDA – cooperation"), kind: "nda", status: "sent", valueMinor: undefined, obligations: [], jobIds: [], offerIds: [], docIds: [], createdAt: iso(-4), updatedAt: iso(-4) },
   ];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, settings: { ...DEFAULT_SETTINGS, locale } };
+  const vehicles: AppData["vehicles"] = [
+    { id: "veh-demo-1", name: t("Octavia 1.6", "Octavia 1.6"), plate: "3SB 4567", fuel: "petrol" },
+    { id: "veh-demo-2", name: t("Transit dodávka", "Transit van"), plate: "4BR 9012", fuel: "diesel" },
+  ];
+  const drive = (n: number, vehicleId: string, ago: number, from: string, to: string, km: number, purpose: AppData["trips"][number]["purpose"], extra: Partial<AppData["trips"][number]> = {}): AppData["trips"][number] => ({ id: `trip-demo-${n}`, vehicleId, date: addDays(today, -ago), from, to, km, purpose, createdAt: iso(-ago, 8), updatedAt: iso(-ago, 8), ...extra });
+  const trips: AppData["trips"] = [
+    drive(1, "veh-demo-1", 1, "Brno", "Praha – Studio Nova", 205, "business", { jobId: "job-demo", odometerStart: 84_120, odometerEnd: 84_325, note: t("Schůzka ke kontraktu", "Contract meeting") }),
+    drive(2, "veh-demo-1", 2, "Praha – Studio Nova", "Brno", 205, "business", { jobId: "job-demo", odometerStart: 84_325, odometerEnd: 84_530 }),
+    drive(3, "veh-demo-1", 5, "Brno", "Babička – Hodonín", 88, "private"),
+    drive(4, "veh-demo-1", 6, "Brno", "Kavárna Prager – schůzka", 14, "business", { note: t("Podpis smlouvy o dílo", "Signing the work contract") }),
+    drive(5, "veh-demo-1", 9, "Brno", "Studio – dojíždění", 12, "commute"),
+    drive(6, "veh-demo-1", 10, "Brno", "Pekárna U Mostu", 27, "business", { note: t("Poptávka e-shopu", "Shop inquiry") }),
+    drive(7, "veh-demo-1", 16, "Brno", "Vídeň – letiště", 152, "private"),
+    drive(8, "veh-demo-2", 20, "Brno", "Sklad IKEA – montážní materiál", 34, "business", { jobId: "job-demo", odometerStart: 121_400, odometerEnd: 121_434 }),
+    drive(9, "veh-demo-2", 33, "Brno", "Olomouc – montáž", 78, "business", { odometerStart: 121_050, odometerEnd: 121_128 }),
+    drive(10, "veh-demo-1", 34, "Brno", "Praha – Studio Nova", 205, "business", { jobId: "job-demo", odometerStart: 83_550, odometerEnd: 83_755 }),
+    drive(11, "veh-demo-1", 41, "Brno", "Studio – dojíždění", 12, "commute"),
+    drive(12, "veh-demo-1", 48, "Brno", "Pekárna U Mostu", 27, "business"),
+  ];
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, vehicles, trips, settings: { ...DEFAULT_SETTINGS, locale } };
 }
