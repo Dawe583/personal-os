@@ -683,9 +683,9 @@ export const useStore = create<Store>()((set_, get_) => ({
       let daysBack = 0;
       while (chunk.minutes > 0) {
         const minutes = Math.min(1440, chunk.minutes);
-        // Minutes are rounded, so clamp the interval's start to the span it covers:
-        // an entry can never begin before the timer's own start.
-        cursor = Math.max(chunk.startMs, cursor - minutes * 60_000);
+        // Minutes are rounded, so keep each interval inside the span it covers:
+        // an entry never begins before the timer's start nor ends after its stop.
+        cursor = Math.max(chunk.startMs, Math.min(chunk.endMs - minutes * 60_000, cursor - minutes * 60_000));
         const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, daysBack ? addDays(chunk.endDay, -daysBack) : chunk.endDay, job, undefined, new Date(cursor).toISOString()));
         if (!entry) break;
         last = entry;
