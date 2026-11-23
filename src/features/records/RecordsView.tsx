@@ -54,7 +54,7 @@ function LocalizedDateField({ label, value, onChange, draftRef }: { label: strin
     setSaved(value);
     setDraft(value ? parseDate(value) : null);
   }
-  return <DateField value={draft} onChange={(v) => { setDraft(v); if (v === null || v.year >= 1900) onChange(v ? v.toString() : undefined); }} granularity="day">
+  return <DateField value={draft} onChange={(v) => { setDraft(v); if (v === null || v.year >= 1900) onChange(v ? v.toString() : undefined); }} granularity="day" isInvalid={draft !== null && draft.year < 1900}>
     <Label>{label}</Label>
     <DateField.Group><LocalizedDateInput draftRef={draftRef} /></DateField.Group>
   </DateField>;
@@ -162,7 +162,7 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
 
     <Card><CardHeader title={t("records.profile.household")} icon={<UsersThree />} />
       <div className="space-y-4">
-        {profile.household.map((m, i) => <div key={i} className="grid gap-3 rounded-xl border border-hairline p-3 sm:grid-cols-4 sm:items-end">
+        {profile.household.map((m, i) => <div key={`${i}-${m.name}-${m.relation}`} className="grid gap-3 rounded-xl border border-hairline p-3 sm:grid-cols-4 sm:items-end">
           <TextField label={t("records.profile.memberName")} value={m.name} onCommit={(v) => setMember(i, { name: v })} />
           <TextField label={t("records.profile.memberRelation")} value={m.relation} onCommit={(v) => setMember(i, { relation: v })} />
           <LocalizedDateField label={t("records.profile.memberBorn")} value={m.born} onChange={(v) => setMember(i, { born: v })} />
