@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from "react";
+import { useContext, useImperativeHandle, useMemo, useRef, useState, type FormEvent, type Ref } from "react";
 import { Modal } from "@heroui/react/modal";
 import { DateField } from "@heroui/react/date-field";
 import { Label } from "@heroui/react/label";
@@ -112,12 +112,16 @@ export function RecordsView() {
 
 function ProfileSection({ locale }: { locale: "cs" | "en" }) {
   const t = useT();
-  const profile = profileOf(useStore((s) => s.paperwork));
+  const paperwork = useStore((s) => s.paperwork);
+  const profile = useMemo(() => profileOf(paperwork), [paperwork]);
   // Members and addresses carry no id — keep stable row keys so edits don't remount fields and deletions don't leak drafts. Only an external change (e.g. a restore from another tab) rekeys rows.
   const [lastSaved, setLastSaved] = useState<PaperworkProfile | null>(null);
   const save = (patch: Partial<PaperworkProfile>) => {
     const next = { ...profile, ...patch, updatedAt: new Date().toISOString() };
-    if (validPaperwork(next)) { setLastSaved(next); useStore.getState().savePaperwork(next); }
+    if (!validPaperwork(next)) return false;
+    setLastSaved(next);
+    useStore.getState().savePaperwork(next);
+    return true;
   };
   const setAddress = (i: number, patch: Partial<PaperworkProfile["addresses"][number]>) =>
     save({ addresses: profile.addresses.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
@@ -129,10 +133,10 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
     setKeyed({ addresses: profile.addresses, household: profile.household });
     if (profile !== lastSaved) setRowKeys({ addresses: profile.addresses.map(() => uid()), household: profile.household.map(() => uid()) });
   }
-  const removeAddress = (i: number) => { setRowKeys((k) => ({ ...k, addresses: k.addresses.filter((_, j) => j !== i) })); save({ addresses: profile.addresses.filter((_, j) => j !== i) }); };
-  const addAddress = () => { setRowKeys((k) => ({ ...k, addresses: [...k.addresses, uid()] })); save({ addresses: [...profile.addresses, { label: locale === "cs" ? "Domů" : "Home", street: "", city: "", zip: "" }] }); };
-  const removeMember = (i: number) => { setRowKeys((k) => ({ ...k, household: k.household.filter((_, j) => j !== i) })); save({ household: profile.household.filter((_, j) => j !== i) }); };
-  const addMember = () => { setRowKeys((k) => ({ ...k, household: [...k.household, uid()] })); save({ household: [...profile.household, { name: "", relation: "" }] }); };
+  const removeAddress = (i: number) => { if (save({ addresses: profile.addresses.filter((_, j) => j !== i) })) setRowKeys((k) => ({ ...k, addresses: k.addresses.filter((_, j) => j !== i) })); };
+  const addAddress = () => { if (save({ addresses: [...profile.addresses, { label: locale === "cs" ? "Domů" : "Home", street: "", city: "", zip: "" }] })) setRowKeys((k) => ({ ...k, addresses: [...k.addresses, uid()] })); };
+  const removeMember = (i: number) => { if (save({ household: profile.household.filter((_, j) => j !== i) })) setRowKeys((k) => ({ ...k, household: k.household.filter((_, j) => j !== i) })); };
+  const addMember = () => { if (save({ household: [...profile.household, { name: "", relation: "" }] })) setRowKeys((k) => ({ ...k, household: [...k.household, uid()] })); };
 
   const insurerOptions = CZECH_INSURERS.map(([code, name]) => `${code} ${name}`);
   // A restored profile can hold a value the list does not know — keep it selectable.
