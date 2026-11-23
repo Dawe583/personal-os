@@ -220,7 +220,7 @@ function PacketItemRow({ packet, status, docs, locale }: { packet: PaperworkPack
     if (validPaperwork(next)) useStore.getState().savePaperwork(next);
   };
   const done = !!item.doneAt;
-  const markDone = () => patchItem({ doneAt: done ? undefined : new Date().toISOString() });
+  const markDone = () => patchItem({ doneAt: done ? undefined : new Date().toISOString(), ...(item.source.type === "document" && item.source.docId && !doc ? { source: { type: "document" } } : {}) });
   const printIncome = () => {
     if (item.source.type !== "income_confirmation") return;
     const html = incomeConfirmation(invoices, profileOf(paperwork), item.source.from, item.source.to, locale);

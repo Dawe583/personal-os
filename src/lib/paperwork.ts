@@ -179,9 +179,9 @@ export function dicOk(v: string): boolean {
   if (!/^CZ\d{8,10}$/.test(s)) return false;
   const digits = s.slice(2);
   if (digits.length === 8) return icoOk(digits);
-  // Birth number: YYMMDD — the month must be a real one (women add 50, post-2004 schemes add 20 or 70).
+  // Birth number: YYMMDD — the month must be a real one (women add 50; +20/+70 schemes apply to ten-digit numbers only).
   const mm = Number(digits.slice(2, 4));
-  const norm = mm - (mm > 70 ? 70 : mm > 50 ? 50 : mm > 20 ? 20 : 0);
+  const norm = digits.length === 10 ? mm - (mm > 70 ? 70 : mm > 50 ? 50 : mm > 20 ? 20 : 0) : mm - (mm > 50 ? 50 : 0);
   return norm >= 1 && norm <= 12;
 }
 
@@ -255,7 +255,8 @@ function itemStatus(item: PacketItem, docs: Doc[]): { expires?: DayKey; doc?: Do
 
 export function packetItemStatus(item: PacketItem, docs: Doc[], today: DayKey): PacketItemStatus {
   const { expires, doc } = itemStatus(item, docs);
-  // A linked document that was deleted since resolves to nothing: the item keeps manual semantics.
+  // A linked document that was deleted since drops the proof — marking it done again clears the stale link.
+  if (item.source.type === "document" && item.source.docId && !doc) return { item, state: "missing", expires, doc };
   if (item.doneAt) return { item, state: expires && expires < today ? "expired" : "ready", expires, doc };
   if (expires && expires < today) return { item, state: "expired", expires, doc };
   if (doc && docStatus(doc, today) === "soon") return { item, state: "expiring", expires, doc };
