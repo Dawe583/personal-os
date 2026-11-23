@@ -22,6 +22,7 @@ import { addAiExample, validAiExample, type AiExample } from "./ai/evals";
 import { entryFromTimer, MAX_TIME_ENTRIES, MAX_TIMESHEETS, sanitizeRunningTimer, validTimeEntry, validTimesheet, type RunningTimer, type TimeEntry, type TimesheetPeriod } from "./time";
 import { MAX_EXPENSES, validExpense, type Expense } from "./expenses";
 import { MAX_CONTRACT_OBLIGATIONS, MAX_CONTRACTS, validContract, type Contract } from "./contracts";
+import { MAX_TRIPS, MAX_VEHICLES, validTrip, validVehicle, type Trip, type Vehicle } from "./trips";
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
 import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
@@ -47,7 +48,9 @@ export const TIME_ENTRIES_KEY = "personal-os:timeEntries:v1";
 export const TIMESHEETS_KEY = "personal-os:timesheets:v1";
 export const EXPENSES_KEY = "personal-os:expenses:v1";
 export const CONTRACTS_KEY = "personal-os:contracts:v1";
-const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }, { field: "timeEntries", key: TIME_ENTRIES_KEY, valid: validTimeEntry }, { field: "timesheets", key: TIMESHEETS_KEY, valid: validTimesheet }, { field: "expenses", key: EXPENSES_KEY, valid: validExpense }, { field: "contracts", key: CONTRACTS_KEY, valid: validContract }] as const;
+export const VEHICLES_KEY = "personal-os:vehicles:v1";
+export const TRIPS_KEY = "personal-os:trips:v1";
+const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }, { field: "timeEntries", key: TIME_ENTRIES_KEY, valid: validTimeEntry }, { field: "timesheets", key: TIMESHEETS_KEY, valid: validTimesheet }, { field: "expenses", key: EXPENSES_KEY, valid: validExpense }, { field: "contracts", key: CONTRACTS_KEY, valid: validContract }, { field: "vehicles", key: VEHICLES_KEY, valid: validVehicle }, { field: "trips", key: TRIPS_KEY, valid: validTrip }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
@@ -76,7 +79,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "settings"] as const;
 
 interface Actions {
   saveCashflowPlan: (plan: CashflowPlan) => void;
@@ -251,6 +254,11 @@ interface Actions {
   deleteExpense: (id: ID) => void;
   restoreExpense: (expense: Expense) => void;
   saveContract: (input: Omit<Contract, "id" | "createdAt" | "updatedAt"> & { id?: ID }) => Contract | undefined;
+  saveVehicle: (input: Omit<Vehicle, "id"> & { id?: ID }) => Vehicle | undefined;
+  deleteVehicle: (id: ID) => void;
+  saveTrip: (input: Omit<Trip, "id" | "createdAt" | "updatedAt"> & { id?: ID }) => Trip | undefined;
+  deleteTrip: (id: ID) => void;
+  restoreTrip: (trip: Trip) => void;
   deleteContract: (id: ID) => void;
   restoreContract: (contract: Contract) => void;
   draftContractFromOffer: (offerId: ID) => Contract | undefined;
@@ -778,6 +786,28 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   deleteContract: (id) => set_((s) => ({ contracts: s.contracts.filter((c) => c.id !== id) })),
   restoreContract: (contract) => { if (validContract(contract)) set_((s) => ({ contracts: s.contracts.some((c) => c.id === contract.id) || s.contracts.length >= MAX_CONTRACTS ? s.contracts : [...s.contracts, contract] })); },
+
+  saveVehicle: (input) => {
+    const { id: wanted, ...body } = input;
+    const vehicle: Vehicle = { ...body, id: wanted ?? uid() };
+    if (!validVehicle(vehicle)) return;
+    if (!wanted && get_().vehicles.length >= MAX_VEHICLES) return;
+    set_((s) => ({ vehicles: [...s.vehicles.filter((v) => v.id !== vehicle.id), vehicle].sort((a, b) => a.name.localeCompare(b.name)) }));
+    return vehicle;
+  },
+  deleteVehicle: (id) => set_((s) => ({ vehicles: s.vehicles.filter((v) => v.id !== id) })),
+  saveTrip: (input) => {
+    const { id: wanted, ...body } = input;
+    const stamp = now();
+    const existing = wanted ? get_().trips.find((t) => t.id === wanted) : undefined;
+    const trip: Trip = { ...existing, ...body, id: wanted ?? uid(), createdAt: existing?.createdAt ?? stamp, updatedAt: stamp };
+    if (!validTrip(trip)) return;
+    if (!existing && get_().trips.length >= MAX_TRIPS) return;
+    set_((s) => ({ trips: [...s.trips.filter((t) => t.id !== trip.id), trip].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)) }));
+    return trip;
+  },
+  deleteTrip: (id) => set_((s) => ({ trips: s.trips.filter((t) => t.id !== id) })),
+  restoreTrip: (trip) => { if (validTrip(trip)) set_((s) => ({ trips: s.trips.some((t) => t.id === trip.id) || s.trips.length >= MAX_TRIPS ? s.trips : [...s.trips, trip] })); },
   draftContractFromOffer: (offerId) => {
     const offer = get_().offers.find((o) => o.id === offerId);
     if (!offer) return;
@@ -1015,7 +1045,7 @@ function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Of
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], expenses: data.expenses ?? [], contracts: data.contracts ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings, runningTimer: sanitizeRunningTimer(data.settings?.runningTimer) } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], expenses: data.expenses ?? [], contracts: data.contracts ?? [], vehicles: data.vehicles ?? [], trips: data.trips ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings, runningTimer: sanitizeRunningTimer(data.settings?.runningTimer) } };
 }
 
 function queueSave() {
@@ -1047,6 +1077,8 @@ async function writeWorkspace(data: AppData) {
       objectStore.put(data.timesheets, TIMESHEETS_KEY);
       objectStore.put(data.expenses, EXPENSES_KEY);
       objectStore.put(data.contracts, CONTRACTS_KEY);
+      objectStore.put(data.vehicles, VEHICLES_KEY);
+      objectStore.put(data.trips, TRIPS_KEY);
       return { ...data, stamp };
     }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;

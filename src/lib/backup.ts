@@ -22,6 +22,7 @@ import { MAX_ASSETS, validAsset, type Asset } from "./assets";
 import { MAX_TIME_ENTRIES, MAX_TIMESHEETS, validTimeEntry, validTimesheet, type TimeEntry, type TimesheetPeriod } from "./time";
 import { MAX_EXPENSES, validExpense, type Expense } from "./expenses";
 import { MAX_CONTRACTS, validContract, type Contract } from "./contracts";
+import { MAX_TRIPS, MAX_VEHICLES, validTrip, validVehicle, type Trip, type Vehicle } from "./trips";
 import type { Job, Offer } from "./types";
 import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
 import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
@@ -29,8 +30,8 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 24;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts. */
+export const BACKUP_VERSION = 25;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips. */
 const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
@@ -79,6 +80,8 @@ export interface BackupSummary {
   timesheets: number;
   expenses: number;
   contracts: number;
+  vehicles: number;
+  trips: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -144,6 +147,8 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     timesheets: data.timesheets?.length ?? 0,
     expenses: data.expenses?.length ?? 0,
     contracts: data.contracts?.length ?? 0,
+    vehicles: data.vehicles?.length ?? 0,
+    trips: data.trips?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -408,6 +413,24 @@ export function parseBackup(text: string): Backup {
         return value as unknown as Contract;
       });
       expectField(new Set(items.map((c) => c.id)).size === items.length, "contracts");
+      return items;
+    })(),
+    vehicles: raw.vehicles === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.vehicles) && raw.vehicles.length <= MAX_VEHICLES, "vehicles");
+      const items = list(raw.vehicles, "vehicles", (value, at): Vehicle => {
+        expectField(validVehicle(value), at);
+        return value as unknown as Vehicle;
+      });
+      expectField(new Set(items.map((v) => v.id)).size === items.length, "vehicles");
+      return items;
+    })(),
+    trips: raw.trips === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.trips) && raw.trips.length <= MAX_TRIPS, "trips");
+      const items = list(raw.trips, "trips", (value, at): Trip => {
+        expectField(validTrip(value), at);
+        return value as unknown as Trip;
+      });
+      expectField(new Set(items.map((t) => t.id)).size === items.length, "trips");
       return items;
     })(),
     settings: settings(raw.settings),
