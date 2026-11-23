@@ -667,12 +667,14 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (!timer) return;
     let remaining = Math.max(1, Math.round((Date.now() - Date.parse(timer.startedAt)) / 60_000));
     const job = timer.jobId ? get_().jobs.find((j) => j.id === timer.jobId) : undefined;
-    // A day caps an entry at 24 h; longer timers split into one entry per day.
+    // A day caps an entry at 24 h; longer timers split into one entry per day. After a
+    // partial save the split resumes on logUntil so a retry keeps the original dates.
+    const endDay = timer.logUntil ?? today;
     let last: TimeEntry | undefined;
     let daysBack = 0;
     while (remaining > 0) {
       const minutes = Math.min(1440, remaining);
-      const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, daysBack ? addDays(today, -daysBack) : today, job));
+      const entry = get_().addTimeEntry(entryFromTimer(timer, minutes, daysBack ? addDays(endDay, -daysBack) : endDay, job));
       if (!entry) break;
       last = entry;
       remaining -= minutes;
@@ -680,8 +682,9 @@ export const useStore = create<Store>()((set_, get_) => ({
     }
     // Keep the timer running when every entry is rejected, so the tracked time is not lost.
     if (!last) return;
-    // When the log is full mid-split, keep the timer running for the unsaved remainder.
-    set_((s) => ({ settings: { ...s.settings, runningTimer: remaining > 0 ? { ...timer, startedAt: new Date(Date.now() - remaining * 60_000).toISOString() } : undefined } }));
+    // When the log is full mid-split, keep the timer running for the unsaved remainder,
+    // anchored on the next unsaved day so a later retry does not shift the dates.
+    set_((s) => ({ settings: { ...s.settings, runningTimer: remaining > 0 ? { ...timer, startedAt: new Date(Date.now() - remaining * 60_000).toISOString(), logUntil: addDays(endDay, -daysBack) } : undefined } }));
     return last;
   },
   discardTimer: () => set_((s) => ({ settings: { ...s.settings, runningTimer: undefined } })),

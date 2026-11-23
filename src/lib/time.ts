@@ -34,6 +34,7 @@ export interface TimesheetPeriod {
 /** The one running timer, kept in `settings` so it never joins backups as a domain. */
 export interface RunningTimer {
   startedAt: string;             // ISO instant
+  logUntil?: string;             // day the split continues on when the log filled mid-split
   jobId?: ID;
   clientId?: ID;
   taskId?: ID;
@@ -82,6 +83,7 @@ export function sanitizeRunningTimer(v: unknown): RunningTimer | undefined {
     ...(text(v.clientId, 200) && v.clientId.trim() ? { clientId: v.clientId } : {}),
     ...(id(v.taskId) ? { taskId: v.taskId } : {}),
     ...(typeof v.note === "string" && v.note.trim() ? { note: v.note.slice(0, 500) } : {}),
+    ...(isDay(v.logUntil) ? { logUntil: v.logUntil } : {}),
   };
 }
 
