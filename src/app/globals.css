@@ -45,7 +45,7 @@
   --fg-subtle: #6c6e79;
 
   --glass: #ffffff;
-  --glass-strong: rgb(255 255 255 / 0.94);
+  --glass-strong: #ffffff;
   --glass-soft: #f7f8fa;
   --glass-border: rgb(20 20 25 / 0.09);
   --specular: rgb(255 255 255 / 0.9);
@@ -87,7 +87,7 @@
   --fg-subtle: #a3a4ae;
 
   --glass: #1b1d24;
-  --glass-strong: rgb(28 30 35 / 0.95);
+  --glass-strong: #1c1e23;
   --glass-soft: #1e2026;
   --glass-border: rgb(255 255 255 / 0.07);
   --hairline: rgb(255 255 255 / 0.07);
@@ -184,7 +184,7 @@
   border-color: var(--glass-border);
 }
 /* Top-level rows on the page (Today signals, list rows) become glass too. */
-[data-look="glass"] main .bg-bg-elevated:not(.glass .bg-bg-elevated) {
+[data-look="glass"] main .bg-bg-elevated:not(.glass .bg-bg-elevated, .workspace-field) {
   background: var(--glass-sheen), var(--glass);
   border-color: var(--glass-border);
   box-shadow: inset 0 1px 0 var(--specular), var(--shadow-glass);
@@ -225,7 +225,7 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), var(--shadow-lift);
 }
 /* Primary actions get a glossy gel finish. */
-[data-look="glass"] .bg-accent {
+[data-look="glass"] :is(button, a).bg-accent {
   background-image: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 55%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), var(--shadow-accent);
 }
@@ -606,7 +606,7 @@
   }
   [data-look="glass"] .glass,
   [data-look="glass"] .workspace-sidebar,
-  [data-look="glass"] main .bg-bg-elevated {
+  [data-look="glass"] main .bg-bg-elevated:not(.glass .bg-bg-elevated, .workspace-field) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
