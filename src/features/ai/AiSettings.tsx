@@ -123,8 +123,8 @@ export function AiCard() {
             </tbody>
           </table>
         </div>
-        <div className="mt-4 flex items-center justify-between gap-4 border-t border-hairline pt-4">
-          <div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-4">
+          <div className="min-w-0">
             <p className="text-sm font-medium">{t("ai.backup")}</p>
             <p className="mt-0.5 text-xs text-fg-subtle">{t("ai.backupHint")}</p>
           </div>
@@ -188,8 +188,8 @@ function AiEvals({ examples }: { examples: AiExample[] }) {
       {scores.length === 0 ? (
         <p className="mt-4 text-sm text-fg-muted" data-testid="ai-evals-empty">{t("ai.noExamples")}</p>
       ) : (
-        <div className="mt-4 overflow-hidden rounded-xl border border-hairline" data-testid="ai-evals-table">
-          <table className="w-full text-sm">
+        <div className="mt-4 overflow-x-auto rounded-xl border border-hairline" data-testid="ai-evals-table">
+          <table className="w-full min-w-80 text-sm">
             <thead className="bg-fill text-left text-[11px] tracking-[0.04em] text-fg-subtle uppercase">
               <tr>
                 <th className="px-3.5 py-2 font-semibold">{t("ai.eval.task")}</th>
