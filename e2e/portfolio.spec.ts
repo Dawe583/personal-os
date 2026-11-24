@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createBackup, type FinanceBackup } from "../src/lib/backup";
+import { BACKUP_VERSION, createBackup, type FinanceBackup } from "../src/lib/backup";
 import { DEFAULT_SETTINGS, emptyData } from "../src/lib/seed";
 
 const quote = (id: string, price: number, currency = "USD") => ({
@@ -96,7 +96,7 @@ test("exports the ledger in a backup and restores it on a fresh device", async (
   await page.getByRole("button", { name: "Export JSON" }).click();
   const file = await (await download).path();
   const json = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8"));
-  expect(json.version).toBe(27);
+  expect(json.version).toBe(BACKUP_VERSION);
   expect(json.finance.trades).toHaveLength(1);
   expect(json.finance.trades[0]).toMatchObject({ kind: "buy", symbol: "AAPL", quantity: 3, price: 100, fee: 1, currency: "USD", fxCzk: 24 });
 
