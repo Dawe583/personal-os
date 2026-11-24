@@ -17,6 +17,7 @@ import type { TaxYear } from "./taxes/types";
 import type { CashflowPlan } from "./types";
 import { MAX_LAUNCHES, validLaunch, type LaunchRun } from "./launches";
 import { validVoiceProfile, type VoiceProfile } from "./voice";
+import { validGithubLogin } from "./github";
 import { MAX_AI_EXAMPLES, validAiExample, type AiExample } from "./ai/evals";
 import { MAX_ASSETS, validAsset, type Asset } from "./assets";
 import { MAX_TIME_ENTRIES, MAX_TIMESHEETS, validTimeEntry, validTimesheet, type TimeEntry, type TimesheetPeriod } from "./time";
@@ -289,8 +290,9 @@ function settings(value: unknown): Settings {
   check("sidebarCollapsed", (v) => typeof v === "boolean");
   check("tasksView", oneOf(["list", "board", "calendar"]));
   check("timeZone", isStr);
+  check("githubLogin", validGithubLogin);
   check("healthImportMaps", (v) => isObj(v) && Object.values(v as Obj).every((m) => isObj(m)));
-  const known = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), "timeZone", "healthImportMaps"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
+  const known = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), "timeZone", "healthImportMaps", "githubLogin"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
   // A zone this browser doesn't know would crash every Intl call on the booking pages; drop it.
   try { if (typeof known.timeZone === "string") new Intl.DateTimeFormat("en-US", { timeZone: known.timeZone }); } catch { delete known.timeZone; }
   return { ...DEFAULT_SETTINGS, ...known };
