@@ -24,8 +24,8 @@ export interface Site {
 }
 
 export const MAX_SITES = 50;
-/** About a week of checks every five minutes. */
-export const MAX_CHECKS = 2000;
+/** About two days of checks every five minutes, small enough for the unload copy in localStorage. */
+export const MAX_CHECKS = 600;
 /** How often the open screen checks again. */
 export const CHECK_EVERY_MS = 5 * 60_000;
 /** Slower than this counts as degraded. */
