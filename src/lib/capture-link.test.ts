@@ -19,6 +19,7 @@ describe("readCaptureLink", () => {
 
   it("reads a lone shared link in text as the url and ignores other schemes", () => {
     expect(read("via=share&text=https%3A%2F%2Fexample.com")).toMatchObject({ kind: "note", text: "https://example.com/", url: "https://example.com/" });
+    expect(read("text=https%3A%2F%2Fexample.com%2Fa")).toMatchObject({ kind: "note", text: "https://example.com/a", url: "https://example.com/a", auto: true });
     expect(read("title=x&url=javascript%3Aalert(1)")).toMatchObject({ url: undefined, kind: "task", text: "x" });
   });
 

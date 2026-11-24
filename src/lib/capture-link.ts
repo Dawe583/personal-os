@@ -36,8 +36,8 @@ export function readCaptureLink(params: URLSearchParams): CaptureLink {
   if (!url && httpUrl(text)) [url, text] = [httpUrl(text), ""];
   const body = [title, text].filter(Boolean).filter((part, i, all) => all.indexOf(part) === i).join("\n").slice(0, MAX_LINK_TEXT);
   const asked = params.get("kind");
-  const kind: CaptureKind = asked === "note" || asked === "task" ? asked : shared && (url || body.includes("\n")) ? "note" : "task";
-  return { kind, text: body || (url ?? ""), url, auto: !shared && !!body };
+  const kind: CaptureKind = asked === "note" || asked === "task" ? asked : url && (shared || !body) ? "note" : shared && body.includes("\n") ? "note" : "task";
+  return { kind, text: body || (url ?? ""), url, auto: !shared && !!(body || url) };
 }
 
 /** A note from capture text: the first line is the title, `#tags` anywhere are collected. */
