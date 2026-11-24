@@ -20,11 +20,10 @@ export async function probe(url: string): Promise<SiteCheck | undefined> {
   }
 }
 
-interface CachedDeploys { fetchedAt: string; deploys: Deploy[]; account?: string }
+interface CachedDeploys { fetchedAt: string; deploys: Deploy[]; account: string }
 
 /** Short hash of the GitHub token, so deploys fetched with one account are never shown for another. */
-function account(): string {
-  const token = githubToken();
+function account(token = githubToken()): string {
   if (!token) return "";
   let h = 2166136261;
   for (let i = 0; i < token.length; i++) h = Math.imul(h ^ token.charCodeAt(i), 16777619);
@@ -43,7 +42,7 @@ function readCache(): Record<string, CachedDeploys> {
 
 export function cachedDeploys(repo: string): CachedDeploys | undefined {
   const entry = readCache()[repo];
-  return entry && (entry.account ?? "") === account() ? entry : undefined;
+  return entry && typeof entry.account === "string" && entry.account === account() ? entry : undefined;
 }
 
 const gh = async <T,>(path: string, token: string): Promise<T> => {
@@ -65,7 +64,7 @@ export async function fetchDeploys(repo: string, force = false): Promise<CachedD
     const statuses = await gh<Record<string, unknown>[]>(`/repos/${repo}/deployments/${Number(d.id)}/statuses?per_page=1`, token).catch(() => []);
     return toDeploy(d, statuses[0]);
   }));
-  const next = { fetchedAt: new Date().toISOString(), deploys, account: account() };
+  const next = { fetchedAt: new Date().toISOString(), deploys, account: account(token) };
   writeCache(repo, next);
   return next;
 }
