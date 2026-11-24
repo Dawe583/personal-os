@@ -1,0 +1,50 @@
+import { githubToken } from "./github-client";
+import { toDeploy, type Deploy, type SiteCheck } from "./sites";
+
+/** Browser side of Project status: uptime probes through our API and deploys straight from GitHub. */
+
+const DEPLOYS_KEY = "personal-os:deploys:v1";
+const DEPLOYS_TTL = 10 * 60_000;
+
+export async function probe(url: string): Promise<SiteCheck> {
+  const at = new Date().toISOString();
+  try {
+    const res = await fetch(`/api/status/check?url=${encodeURIComponent(url)}`, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+    const body = (await res.json()) as { ok?: boolean; status?: number; ms?: number };
+    if (!res.ok) return { at, ok: false, status: 0, ms: 0 };
+    return { at, ok: !!body.ok, status: Number(body.status) || 0, ms: Math.max(0, Number(body.ms) || 0) };
+  } catch {
+    return { at, ok: false, status: 0, ms: 0 };
+  }
+}
+
+interface CachedDeploys { fetchedAt: string; deploys: Deploy[] }
+
+function readCache(): Record<string, CachedDeploys> {
+  try { return JSON.parse(localStorage.getItem(DEPLOYS_KEY) ?? "{}") as Record<string, CachedDeploys>; } catch { return {}; }
+}
+
+export function cachedDeploys(repo: string): CachedDeploys | undefined {
+  return readCache()[repo];
+}
+
+const gh = async <T,>(path: string, token: string): Promise<T> => {
+  const res = await fetch(`https://api.github.com${path}`, { headers: { Accept: "application/vnd.github+json", ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  if (!res.ok) throw new Error(res.status === 404 ? "not-found" : res.status === 403 || res.status === 429 ? "rate-limit" : "github");
+  return (await res.json()) as T;
+};
+
+/** Latest deployments of a repo with each one's newest status (about seven requests), cached for ten minutes. */
+export async function fetchDeploys(repo: string, force = false): Promise<CachedDeploys> {
+  const cached = cachedDeploys(repo);
+  if (!force && cached && Date.now() - Date.parse(cached.fetchedAt) < DEPLOYS_TTL) return cached;
+  const token = githubToken();
+  const list = await gh<Record<string, unknown>[]>(`/repos/${repo}/deployments?per_page=6`, token);
+  const deploys = await Promise.all(list.map(async (d) => {
+    const statuses = await gh<Record<string, unknown>[]>(`/repos/${repo}/deployments/${Number(d.id)}/statuses?per_page=1`, token).catch(() => []);
+    return toDeploy(d, statuses[0]);
+  }));
+  const next = { fetchedAt: new Date().toISOString(), deploys };
+  try { localStorage.setItem(DEPLOYS_KEY, JSON.stringify({ ...readCache(), [repo]: next })); } catch { /* the offline copy is optional */ }
+  return next;
+}
