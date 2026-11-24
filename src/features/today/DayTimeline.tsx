@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button, Card, CardHeader } from "@/components/ui/primitives";
-import { feedEventsBetween, refreshCalendarFeeds, useCalendarFeeds } from "@/lib/calendar-feeds";
+import { FEED_TTL_MS, feedEventsBetween, refreshCalendarFeeds, useCalendarFeeds } from "@/lib/calendar-feeds";
 import { addDays, fromDayKey, isClockTime } from "@/lib/dates";
 import { formatLongDate } from "@/lib/format";
 import { useOnline } from "@/lib/hooks";
@@ -142,8 +142,9 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
   useEffect(() => {
     const refresh = () => void refreshCalendarFeeds();
     refresh();
+    const timer = window.setInterval(refresh, FEED_TTL_MS);
     window.addEventListener("online", refresh);
-    return () => window.removeEventListener("online", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("online", refresh); };
   }, []);
 
   const events = useMemo(() => feedEventsBetween(feeds, fromDayKey(day).getTime(), fromDayKey(addDays(day, 1)).getTime()), [feeds, day]);
