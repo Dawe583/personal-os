@@ -11,6 +11,7 @@ describe("normalizeUrl", () => {
     expect(normalizeUrl(" http://x.cz/a#top ")).toBe("http://x.cz/a");
   });
   it("rejects other schemes, credentials and private hosts", () => {
+    expect(normalizeUrl("http://[2606:4700::1111]/")).toBe("http://[2606:4700::1111]/");
     for (const bad of ["", "ftp://x.cz", "https://u:p@x.cz", "localhost:3000", "http://127.0.0.1", "http://10.1.2.3", "http://169.254.169.254/latest", "http://[::1]/", "intranet", "http://app.internal"]) expect(normalizeUrl(bad), bad).toBeUndefined();
   });
 });

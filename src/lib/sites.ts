@@ -44,7 +44,7 @@ export function normalizeUrl(input: string): string | undefined {
   try {
     const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
     if (url.protocol !== "https:" && url.protocol !== "http:") return;
-    if (url.username || url.password || !url.hostname.includes(".")) return;
+    if (url.username || url.password || !/\.|^\[/.test(url.hostname)) return;
     if (privateHost(url.hostname)) return;
     url.hash = "";
     return url.toString();
