@@ -1,17 +1,22 @@
 "use client";
 
-import { useCallback } from "react";
-import { cs } from "./locales/cs";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { dictionary, loadLocale, subscribeLocales } from "./locale-loader";
 import { en, type MessageKey } from "./locales/en";
-import { useStore } from "./store";
+import { THEME_KEY, useStore } from "./store";
 import type { Locale } from "./types";
 
-const DICTS: Record<Locale, Record<MessageKey, string>> = { en, cs };
+if (typeof window !== "undefined") {
+  try {
+    const saved = JSON.parse(localStorage.getItem(THEME_KEY) ?? "{}")?.locale;
+    if (saved === "cs") void loadLocale(saved);
+  } catch {}
+}
 
 export type TFunction = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
 export function translate(locale: Locale, key: MessageKey, vars?: Record<string, string | number>): string {
-  const template = DICTS[locale][key] ?? en[key] ?? key;
+  const template = dictionary(locale)?.[key] ?? en[key] ?? key;
   if (!vars) return template;
   return template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? `{${name}}`));
 }
@@ -28,5 +33,12 @@ export function useLocale(): Locale {
 
 export function useT(): TFunction {
   const locale = useLocale();
-  return useCallback((key, vars) => translate(locale, key, vars), [locale]);
+  const loaded = useSyncExternalStore(subscribeLocales, () => dictionary(locale) !== undefined, () => locale === "en");
+  // Before the workspace loads, the locale is only the default; hydrate() fetches the real one itself.
+  const settled = useStore((s) => s.hydrated || s.needsWorkspaceChoice || s.saveStatus === "readError");
+  useEffect(() => {
+    if (settled && !loaded) void loadLocale(locale);
+  }, [settled, loaded, locale]);
+  const shown = loaded ? locale : "en";
+  return useCallback((key, vars) => translate(shown, key, vars), [shown]);
 }

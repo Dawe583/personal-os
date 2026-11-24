@@ -3,6 +3,7 @@
 import { createStore, getMany, update } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
+import { loadLocale } from "./locale-loader";
 import { addDays, dayKey } from "./dates";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
 import { patchBook, schedule, START_EASE } from "./learning";
@@ -334,6 +335,8 @@ export const useStore = create<Store>()((set_, get_) => ({
   hydrate: async () => {
     if (get_().hydrated) return;
     set_({ saveStatus: "loading" });
+    // Before reading, so no other tab's save can land between the read and hydration.
+    await loadLocale(lastLocale());
     let stored: unknown;
     try {
       stored = await readWorkspace();
