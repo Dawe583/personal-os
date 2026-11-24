@@ -167,22 +167,22 @@ const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate(
 const weekday = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 const shiftDay = (y: number, m: number, d: number, n: number) => { const t = new Date(Date.UTC(y, m - 1, d + n)); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()] as const; };
 
-/** Candidate days of one period (a month of a MONTHLY or YEARLY rule), sorted. */
+/** Candidate days of one month of a MONTHLY or YEARLY rule, sorted; BYMONTHDAY and BYDAY together keep only days matching both. */
 function monthDays(y: number, m: number, r: Rule, startDay: number): number[] {
   const last = daysIn(y, m);
+  const byMonthDay = r.byMonthDay.map((d) => (d > 0 ? d : last + d + 1)).filter((d) => d >= 1 && d <= last);
+  let byDay: number[] = [];
+  for (const { n, dow } of r.byDay) {
+    const all = Array.from({ length: last }, (_, i) => i + 1).filter((d) => weekday(y, m, d) === dow);
+    if (n === 0) byDay.push(...all);
+    else { const pick = n > 0 ? all[n - 1] : all[all.length + n]; if (pick) byDay.push(pick); }
+  }
   let days: number[];
-  if (r.byMonthDay.length) days = r.byMonthDay.map((d) => (d > 0 ? d : last + d + 1)).filter((d) => d >= 1 && d <= last);
-  else if (r.byDay.length) {
-    days = [];
-    for (const { n, dow } of r.byDay) {
-      const all = Array.from({ length: last }, (_, i) => i + 1).filter((d) => weekday(y, m, d) === dow);
-      if (n === 0) days.push(...all);
-      else { const pick = n > 0 ? all[n - 1] : all[all.length + n]; if (pick) days.push(pick); }
-    }
-  } else days = startDay <= last ? [startDay] : [];
-  days = [...new Set(days)].sort((a, b) => a - b);
-  if (r.bySetPos.length) days = r.bySetPos.map((p) => (p > 0 ? days[p - 1] : days[days.length + p])).filter((d): d is number => d !== undefined).sort((a, b) => a - b);
-  return days;
+  if (r.byMonthDay.length && r.byDay.length) days = byMonthDay.filter((d) => byDay.includes(d));
+  else if (r.byMonthDay.length) days = byMonthDay;
+  else if (r.byDay.length) days = byDay;
+  else days = startDay <= last ? [startDay] : [];
+  return [...new Set(days)].sort((a, b) => a - b);
 }
 
 /** Wall-clock start dates of a recurring event, in order, until the rule ends or `toMs` passes. */
@@ -207,6 +207,11 @@ function* recurrences(e: ParsedEvent, toMs: number): Generator<Wall> {
       const y = r.freq === "MONTHLY" ? s.y + Math.floor((s.m - 1 + step * r.interval) / 12) : s.y + step * r.interval;
       batch = months.flatMap((m) => monthDays(y, m, r, s.d).map((d) => at(y, m, d)));
     }
+    // BYMONTH limits finer frequencies; BYDAY and BYMONTHDAY limit DAILY; BYSETPOS picks from the whole period's set.
+    if (r.byMonth.length && r.freq !== "YEARLY") batch = batch.filter((w) => r.byMonth.includes(w.m));
+    if (r.freq === "DAILY" && r.byDay.length) batch = batch.filter((w) => r.byDay.some((x) => x.dow === weekday(w.y, w.m, w.d)));
+    if (r.freq === "DAILY" && r.byMonthDay.length) batch = batch.filter((w) => r.byMonthDay.some((d) => (d > 0 ? d : daysIn(w.y, w.m) + d + 1) === w.d));
+    if (r.bySetPos.length && r.freq !== "DAILY") { const all = batch; batch = r.bySetPos.map((p) => (p > 0 ? all[p - 1] : all[all.length + p])).filter((w): w is Wall => w !== undefined).sort((a, b) => a.y - b.y || a.m - b.m || a.d - b.d); }
     for (const wall of batch) {
       const t = instant({ ...e.start, wall });
       if (t < instant(e.start)) continue;

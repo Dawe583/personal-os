@@ -92,6 +92,14 @@ describe("occurrences", () => {
     ]);
   });
 
+  it("limits daily rules by weekday and month, intersects monthly day filters, and picks yearly BYSETPOS from the whole year", () => {
+    const days = (rule: string, from: string, to: string) => occurrences(parseFeed(cal(`UID:r\nSUMMARY:R\nDTSTART:${rule}`)), ...window(from, to)).map((e) => iso(e.start).slice(0, 10));
+    expect(days("20261127T080000Z\nRRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;COUNT=3", "2026-11-01T00:00:00Z", "2026-12-31T00:00:00Z")).toEqual(["2026-11-27", "2026-11-30", "2026-12-01"]);
+    expect(days("20261130T080000Z\nRRULE:FREQ=WEEKLY;BYMONTH=12;COUNT=2", "2026-11-01T00:00:00Z", "2027-01-31T00:00:00Z")).toEqual(["2026-12-07", "2026-12-14"]);
+    expect(days("20260101T080000Z\nRRULE:FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13;COUNT=2", "2026-01-01T00:00:00Z", "2028-01-01T00:00:00Z")).toEqual(["2026-02-13", "2026-03-13"]);
+    expect(days("20260101T080000Z\nRRULE:FREQ=YEARLY;BYMONTH=3,9;BYDAY=MO;BYSETPOS=-1", "2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z")).toEqual(["2026-09-28"]);
+  });
+
   it("reads the app's own export back", () => {
     const now = new Date("2026-01-31T12:00:00Z");
     const text = buildCalendar({ tasks: [{ id: "t", title: "Plan", due: "2026-02-02", time: "09:30", status: "todo", priority: 0, order: 0, createdAt: now.toISOString() }], projects: [], habits: [], goals: [], meetings: [] }, { now });
