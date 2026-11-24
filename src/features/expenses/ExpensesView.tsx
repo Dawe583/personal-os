@@ -100,7 +100,7 @@ function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefi
     <Modal.CloseTrigger aria-label={t("common.close")} onPress={() => discard()} />
     <Modal.Header><Modal.Icon><PiggyBank /></Modal.Icon><Modal.Heading>{expense ? t("exp.edit") : t("exp.new")}</Modal.Heading></Modal.Header>
     <Modal.Body className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("exp.date")}><CalendarPicker value={date} onChange={setDate} required /></Field>
         <Field label={t("exp.vendor")}><Input value={vendor} onChange={(e) => setVendor(e.target.value)} placeholder={t("exp.vendorPlaceholder")} maxLength={200} /></Field>
       </div>
