@@ -6,24 +6,22 @@ import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, EmptyState, Field, Input, ProgressBar, Segmented, Select, Stat } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, EmptyState, Field, Input, Segmented, Select, Stat } from "@/components/ui/primitives";
 import { type DateDraft } from "@/components/ui/date-fields";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { ColorPicker } from "@/features/tasks/TasksView";
 import { PALETTE } from "@/lib/accents";
-import { formatDayMonth, formatMonth, formatNumber } from "@/lib/format";
+import { formatDayMonth, formatMonth } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import type { BudgetCategory, Locale } from "@/lib/types";
+import type { BudgetCategory } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { AccountsStrip, money, EnvelopeRow, EnvelopesHeader, RecurringOffers, RulesCard } from "./BankPanel";
 import { importStatement, MAX_CATEGORIES, MAX_TRANSACTIONS, monthOf, monthProgress, shiftMonth, summarizeMonth } from "./budget";
 
 const CURRENCIES = ["CZK", "EUR", "USD", "GBP", "PLN", "CHF"];
 
-function money(locale: Locale, currency: string, n: number) {
-  return formatNumber(locale, n, { style: "currency", currency, maximumFractionDigits: Number.isInteger(n) ? 0 : 2 });
-}
 
 export function BudgetView() {
   const t = useT();
@@ -76,6 +74,9 @@ export function BudgetView() {
         {month !== monthOf(today) && <Button size="sm" variant="ghost" onClick={() => setMonth(monthOf(today))}>{t("budget.thisMonth")}</Button>}
       </div>
 
+      <AccountsStrip budget={budget} today={today} />
+      <RecurringOffers budget={budget} today={today} />
+
       <Card className="mb-4 grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
         <Stat icon={<Bank />} label={t("budget.income")} value={fmt(summary.income)} />
         <Stat icon={<ArrowDownToLine />} label={t("budget.spent")} value={fmt(summary.spent)} sub={summary.limit ? t("budget.ofLimit", { limit: fmt(summary.limit) }) : undefined} />
@@ -99,18 +100,22 @@ export function BudgetView() {
           {budget.categories.length === 0 ? (
             <EmptyState icon={<Wallet />} title={t("budget.noCategories")} hint={t("budget.noCategoriesHint")} />
           ) : (
+            <>
+            <EnvelopesHeader budget={budget} month={month} />
             <ul className="space-y-3" data-testid="budget-categories">
-              {summary.categories.map(({ category, total, share }) => (
+              {summary.categories.filter(({ category }) => category.income).map(({ category, total }) => (
                 <li key={category.id} className="group -mx-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-fill">
-                  <div className="mb-1 flex items-center gap-2 text-sm">
+                  <div className="flex items-center gap-2 text-sm">
                     <CategoryIcon category={category} />
                     <span className="min-w-0 flex-1 truncate font-medium">{category.name}</span>
-                    <span className={cn("tabular-nums", share !== undefined && share > 1 ? "font-semibold text-danger" : "text-fg-muted")}>
-                      {fmt(total)}{category.limit ? ` / ${fmt(category.limit)}` : ""}
-                    </span>
+                    <span className="tabular-nums text-success">{fmt(total)}</span>
                     <Button size="icon" variant="ghost" className="size-7 opacity-60 group-hover:opacity-100" aria-label={t("common.edit")} onClick={() => setEditing(category)}><PencilSimple /></Button>
                   </div>
-                  {category.limit ? <ProgressBar label={category.name} value={share ?? 0} color={share !== undefined && share > 1 ? "var(--color-danger)" : category.color} /> : null}
+                </li>
+              ))}
+              {summary.categories.filter(({ category }) => !category.income).map(({ category }) => (
+                <li key={category.id} className="group -mx-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-fill">
+                  <EnvelopeRow budget={budget} month={month} categoryId={category.id} onEdit={() => setEditing(category)} />
                 </li>
               ))}
               {summary.uncategorized > 0 && (
@@ -121,10 +126,11 @@ export function BudgetView() {
                 </li>
               )}
             </ul>
+            </>
           )}
         </Card>
 
-        <Card className="p-5">
+        <Card className="p-5 lg:row-span-2">
           <CardHeader icon={<Wallet />} title={t("budget.transactions")} />
           <TransactionForm month={month} today={today} />
           {summary.transactions.length === 0 ? (
@@ -162,6 +168,7 @@ export function BudgetView() {
             </ul>
           )}
         </Card>
+        <RulesCard budget={budget} />
       </div>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} title={t(editing === "new" ? "budget.addCategory" : "budget.editCategory")}>
