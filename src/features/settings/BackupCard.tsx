@@ -72,7 +72,7 @@ export function BackupCard() {
       <CardHeader
         icon={<ShieldCheck />}
         title={t("backup.title")}
-        action={folder && !needsPermission ? <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 font-medium text-success"><Check aria-hidden />{t("backup.on")}</span> : undefined}
+        action={folder && !needsPermission ? <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 font-medium text-success-ink"><Check aria-hidden />{t("backup.on")}</span> : undefined}
       />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-hairline bg-fill/40 p-4">
         <div className="min-w-0">
