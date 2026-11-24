@@ -80,7 +80,8 @@ export const en = {
   "capture.hintTask": "Enter saves · try “Pay rent every month 1.12. !!” or “Call Anna friday #home”",
   "capture.hintNote": "⌘/Ctrl + Enter saves",
 
-  "palette.placeholder": "Search tasks, notes and actions…",
+  "palette.placeholder": "Search everything or run an action…",
+  "palette.copy": "Copy",
   "palette.suggestions": "Suggestions",
   "palette.empty": "Nothing found.",
   "palette.actions": "Actions",

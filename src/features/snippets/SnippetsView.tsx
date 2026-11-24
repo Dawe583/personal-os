@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ChatTeardropText, Check, Code, Copy, Hash, MagnifyingGlass, PencilSimple, Plus, PushPin, Sparkle, TerminalWindow, TextAlignLeft, Trash, X } from "@/components/icons";
@@ -12,7 +13,7 @@ import { isTypingTarget, useMediaQuery } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { bodyParts, copyText, guessKind, MAX_SNIPPET_BODY, missingValues, normalizeTags, placeholders, searchSnippets, snippetTags, SNIPPET_KINDS, type Snippet, type SnippetKind } from "@/lib/snippets";
 import { useStore } from "@/lib/store";
-import { cn } from "@/lib/utils";
+import { cn, writeClipboard } from "@/lib/utils";
 
 const KIND_ICON: Record<SnippetKind, ReactNode> = { command: <TerminalWindow />, code: <Code />, prompt: <ChatTeardropText />, text: <TextAlignLeft /> };
 const KIND_COLOR: Record<SnippetKind, string> = { command: "#30d158", code: "#0a84ff", prompt: "#bf5af2", text: "#ff9f0a" };
@@ -27,10 +28,6 @@ function Highlight({ text, query }: { text: string; query: string }) {
   const i = q ? text.toLocaleLowerCase().indexOf(q) : -1;
   if (i < 0) return <>{text}</>;
   return <>{text.slice(0, i)}<mark className="rounded-[4px] bg-accent/25 px-0.5 text-fg">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
-}
-
-async function writeClipboard(text: string): Promise<boolean> {
-  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
 }
 
 /** Body with placeholders shown as chips, monospace for commands and code. */
@@ -220,6 +217,20 @@ export function SnippetsView() {
   const [editing, setEditing] = useState<{ snippet?: Snippet; key: number }>();
   const [filled, setFilled] = useState<Record<string, Record<string, string>>>({});
   const search = useRef<HTMLInputElement>(null);
+  // Spotlight links to `/snippets?id=…`: show that snippet with every filter cleared, even when the page is already open.
+  const wanted = useSearchParams().get("id") ?? undefined;
+  const [seen, setSeen] = useState<string>();
+  // Waits for the store to load the snippet before taking the id as handled.
+  if (wanted !== seen && (!wanted || snippets.some((s) => s.id === wanted))) {
+    setSeen(wanted);
+    if (wanted) {
+      setSelectedId(wanted);
+      setQuery("");
+      setKind("all");
+      setTag(undefined);
+      if (!wide) setSheet(true);
+    }
+  }
 
   const tags = useMemo(() => snippetTags(snippets), [snippets]);
   const activeTag = tag && tags.some((x) => x.tag === tag) ? tag : undefined;

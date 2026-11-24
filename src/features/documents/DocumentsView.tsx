@@ -2,6 +2,7 @@
 
 import { CalendarClock, Car, FileSignature, FileText, Hourglass, IdCard, MagnifyingGlass, Plus, Repeat, ShieldCheck, Trash, Bank } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -446,7 +447,14 @@ export function DocumentsView() {
   const t = useT();
   const today = useToday();
   const docs = useStore((s) => s.documents);
-  const [selectedId, setSelectedId] = useState<ID>();
+  const wanted = useSearchParams().get("id") ?? undefined;
+  const [selectedId, setSelectedId] = useState<ID | undefined>(wanted);
+  // Spotlight links to `/documents?id=…`; a new id picks that document even when the page is already open.
+  const [seen, setSeen] = useState(wanted);
+  if (wanted !== seen) {
+    setSeen(wanted);
+    if (wanted) setSelectedId(wanted);
+  }
   const selected = docs.find((d) => d.id === selectedId) ?? needsAttention(docs, today)[0] ?? [...docs].sort((a, b) => (a.expires ?? "9999").localeCompare(b.expires ?? "9999"))[0];
   if (selected && selected.id !== selectedId) setSelectedId(selected.id);
   const select = (id: ID) => {
