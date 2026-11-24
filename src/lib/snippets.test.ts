@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { copyText, fillPlaceholders, frecency, guessKind, normalizeTags, placeholders, searchSnippets, snippetTags, validSnippet, type Snippet } from "./snippets";
+import { bodyParts, copyText, fillPlaceholders, frecency, guessKind, normalizeTags, placeholders, searchSnippets, snippetTags, validSnippet, type Snippet } from "./snippets";
 
 const now = Date.parse("2026-11-24T12:00:00Z");
 const snip = (over: Partial<Snippet>): Snippet => ({ id: over.title ?? "x", title: "x", kind: "text", body: "body", tags: [], pinned: false, uses: 0, createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z", ...over });
@@ -57,5 +57,18 @@ describe("snippets", () => {
     expect(guessKind("const a = 1;")).toBe("code");
     expect(guessKind("You are a helpful editor. Fix {{text}}")).toBe("prompt");
     expect(guessKind("Wi-Fi password is on the fridge")).toBe("text");
+  });
+});
+
+describe("bodyParts", () => {
+  it("splits text around placeholders", () => {
+    expect(bodyParts("Hi {{name}}, see {{ when = today }}!")).toEqual([
+      { text: "Hi " },
+      { name: "name", raw: "{{name}}" },
+      { text: ", see " },
+      { name: "when", fallback: "today", raw: "{{ when = today }}" },
+      { text: "!" },
+    ]);
+    expect(bodyParts("plain")).toEqual([{ text: "plain" }]);
   });
 });

@@ -154,3 +154,18 @@ export function copyText(s: Pick<Snippet, "kind" | "body">, values: Record<strin
   const filled = fillPlaceholders(s.body, values);
   return s.kind === "command" ? filled.replace(/^\$ /gm, "") : filled;
 }
+
+export type BodyPart = { text: string } | { name: string; fallback?: string; raw: string };
+
+/** Splits a body into plain text and placeholders, for highlighting. */
+export function bodyParts(body: string): BodyPart[] {
+  const parts: BodyPart[] = [];
+  let at = 0;
+  for (const m of body.matchAll(PLACEHOLDER)) {
+    if (m.index > at) parts.push({ text: body.slice(at, m.index) });
+    parts.push(m[2] ? { name: m[1].trim(), fallback: m[2], raw: m[0] } : { name: m[1].trim(), raw: m[0] });
+    at = m.index + m[0].length;
+  }
+  if (at < body.length) parts.push({ text: body.slice(at) });
+  return parts;
+}
