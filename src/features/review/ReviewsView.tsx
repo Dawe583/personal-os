@@ -27,7 +27,7 @@ const METRIC_ICON = { spent: Wallet, tasks: CheckSquareOffset, habits: Sparkle, 
 /** Spending is the one number where less is better. */
 const LESS_IS_BETTER = new Set<ReviewMetric>(["spent"]);
 
-const duration = (t: TFunction, minutes: number) => t("reviews.duration", { h: Math.floor(minutes / 60), m: Math.round(minutes % 60) });
+const duration = (t: TFunction, minutes: number) => (minutes < 60 ? t("reviews.minutes", { m: Math.round(minutes) }) : t("reviews.duration", { h: Math.floor(minutes / 60), m: Math.round(minutes % 60) }));
 
 function formatMetric(metric: ReviewMetric, value: number, locale: Locale, t: TFunction, currency: string) {
   switch (metric) {
@@ -201,7 +201,7 @@ export function ReviewsView() {
               </div>
             )}
             <Row label={t("reviews.netWorth")} value={worth?.now ? formatMoney(locale, worth.now.end, BASE_CURRENCY) : "—"} sub={worth?.now ? formatMoney(locale, worth.now.end - worth.now.start, BASE_CURRENCY, true) : t("reviews.netWorthNone")} />
-            <Row label={`${t("reviews.invoices")} · ${t("reviews.issued")}`} value={byCurrency(cur.invoices.issuedBy)} sub={t("reviews.was", { value: byCurrency(last.invoices.issuedBy) })} />
+            <Row label={`${t("reviews.invoices")} · ${t("reviews.issued")}`} value={byCurrency(cur.invoices.issuedBy)} sub={last.invoices.issued ? t("reviews.was", { value: byCurrency(last.invoices.issuedBy) }) : undefined} />
             <Row label={`${t("reviews.invoices")} · ${t("reviews.paid")}`} value={byCurrency(cur.invoices.paidBy)} sub={cur.invoices.overdue ? t("reviews.overdue", { count: cur.invoices.overdue }) : undefined} />
           </ModuleCard>
 

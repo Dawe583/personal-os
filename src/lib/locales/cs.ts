@@ -3091,6 +3091,7 @@ export const cs: Record<MessageKey, string> = {
   "reviews.was": "dříve {value}",
   "reviews.noData": "Bez dat",
   "reviews.points": "{n} p. b.",
+  "reviews.minutes": "{m} min",
   "reviews.duration": "{h} h {m} min",
   "reviews.money": "Peníze",
   "reviews.income": "Příjmy",

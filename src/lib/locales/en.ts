@@ -3090,6 +3090,7 @@ export const en = {
   "reviews.was": "was {value}",
   "reviews.noData": "No data",
   "reviews.points": "{n} pp",
+  "reviews.minutes": "{m} min",
   "reviews.duration": "{h} h {m} min",
   "reviews.money": "Money",
   "reviews.income": "Income",
