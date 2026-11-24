@@ -3,42 +3,49 @@ import { get, getMany } from "idb-keyval";
 import { createBackup, parseBackup } from "./backup";
 import { canSendOffer, offerClientText, offerJobScope, offerStage, offerToJob, offerTotals, validOffer } from "./offers";
 import { emptyData } from "./seed";
+import { isAppData } from "./domain";
 import { newCashflowPlan } from "./cashflow";
 import { newProfile } from "./paperwork";
 import { defaultVoiceProfile } from "./voice";
-import { AI_EXAMPLES_KEY, ASSETS_KEY, BOOKING_RULES_KEY, SNIPPETS_KEY, SITES_KEY, CASHFLOW_KEY, EXPENSES_KEY, MEETINGS_KEY, TIME_ENTRIES_KEY, TIMESHEETS_KEY, CONTRACTS_KEY, LAUNCHES_KEY, VEHICLES_KEY, TRIPS_KEY, PAPERWORK_KEY, TAXES_KEY, VOICE_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, OFFERS_KEY, replaceSavedWorkspace, saveWorkspace, startPersistence, useStore } from "./store";
+import { SITES_KEY, DB_KEY, JOURNAL_KEY, JOBS_KEY, domainKey, replaceSavedWorkspace, saveWorkspace, snapshot, startPersistence, useStore } from "./store";
 
-const db = vi.hoisted(() => ({ value: undefined as unknown, jobs: undefined as unknown, offers: undefined as unknown, cashflow: undefined as unknown, launches: undefined as unknown, taxes: undefined as unknown, paperwork: undefined as unknown, voice: undefined as unknown, put: vi.fn() }));
+const db = vi.hoisted(() => {
+  const data = new Map<string, unknown>();
+  const record = (key: string) => ({ get: () => data.get(key), set: (value: unknown) => { data.set(key, value); } });
+  const put = vi.fn<(key: string, value: unknown) => Promise<undefined>>(async () => undefined);
+  return Object.defineProperties({ data, put }, {
+    value: record("personal-os:v1"), jobs: record("personal-os:jobs:v1"), offers: record("personal-os:offers:v1"),
+    cashflow: record("personal-os:cashflow:v1"), launches: record("personal-os:launches:v1"), taxes: record("personal-os:taxYears:v1"),
+    paperwork: record("personal-os:paperwork:v1"), voice: record("personal-os:voice:v1"),
+  }) as { data: Map<string, unknown>; put: typeof put; value: unknown; jobs: unknown; offers: unknown; cashflow: unknown; launches: unknown; taxes: unknown; paperwork: unknown; voice: unknown };
+});
 const { put } = db;
+const saved = (field: string) => db.data.get(domainKey(field));
 vi.mock("idb-keyval", () => ({
-  get: vi.fn(async (key) => key === "personal-os:jobs:v1" ? db.jobs : key === "personal-os:offers:v1" ? db.offers : key === "personal-os:cashflow:v1" ? db.cashflow : key === "personal-os:launches:v1" ? db.launches : key === "personal-os:taxYears:v1" ? db.taxes : key === "personal-os:paperwork:v1" ? db.paperwork : key === "personal-os:voice:v1" ? db.voice : db.value),
+  get: vi.fn(async (key: string) => db.data.get(key)),
   getMany: vi.fn(async (keys: string[]) => Promise.all(keys.map((key) => get(key)))),
-  createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: (value: unknown, key: string) => {
-    if (key === "personal-os:jobs:v1") db.jobs = value;
-    if (key === "personal-os:offers:v1") db.offers = value;
-    if (key === "personal-os:cashflow:v1") db.cashflow = value;
-    if (key === "personal-os:launches:v1") db.launches = value;
-    if (key === "personal-os:taxYears:v1") db.taxes = value;
-    if (key === "personal-os:paperwork:v1") db.paperwork = value;
-    if (key === "personal-os:voice:v1") db.voice = value;
-  } }),
-  update: vi.fn(async (key, updater) => {
-    const next = updater(db.value);
-    await db.put(key, next);
-    db.value = next;
-  }),
+  promisifyRequest: async () => undefined,
+  // One transaction: reads see committed data, and any failed put commits none of its writes.
+  createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => {
+    const writes: [string, unknown][] = [];
+    const result = await callback({
+      get: (key: string) => {
+        const request: { result: unknown; onsuccess?: () => void } = { result: db.data.get(key) };
+        queueMicrotask(() => request.onsuccess?.());
+        return request;
+      },
+      put: (value: unknown, key: string) => { writes.push([key, value]); },
+    });
+    for (const [key, value] of writes) await db.put(key, value);
+    for (const [key, value] of writes) db.data.set(key, value);
+    return result;
+  },
 }));
 
 beforeEach(() => {
   useStore.setState({ ...emptyData(), hydrated: false, needsWorkspaceChoice: false, recovery: undefined, saveStatus: "loading" });
+  db.data.clear();
   db.value = emptyData();
-  db.jobs = undefined;
-  db.offers = undefined;
-  db.cashflow = undefined;
-  db.launches = undefined;
-  db.taxes = undefined;
-  db.paperwork = undefined;
-  db.voice = undefined;
   vi.clearAllMocks();
 });
 
@@ -231,14 +238,14 @@ describe("persistence lifecycle", () => {
       const job = useStore.getState().addJob({ title: "Saved job", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "Web" })!;
       await saveWorkspace();
       expect(db.jobs).toEqual([job]);
-      const legacy: Record<string, unknown> = { ...(db.value as Record<string, unknown>), stamp: "old-tab-save" };
+      const legacy: Record<string, unknown> = { ...snapshot(useStore.getState()), stamp: "old-tab-save" };
       delete legacy.jobs;
       db.value = legacy;
       useStore.setState({ hydrated: false, jobs: [] });
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs[0].id).toBe(job.id);
       expect(get).toHaveBeenCalledWith(JOBS_KEY);
-      expect(getMany).toHaveBeenCalledWith([DB_KEY, JOBS_KEY, OFFERS_KEY, CASHFLOW_KEY, LAUNCHES_KEY, TAXES_KEY, PAPERWORK_KEY, VOICE_KEY, AI_EXAMPLES_KEY, ASSETS_KEY, TIME_ENTRIES_KEY, TIMESHEETS_KEY, EXPENSES_KEY, CONTRACTS_KEY, VEHICLES_KEY, TRIPS_KEY, MEETINGS_KEY, BOOKING_RULES_KEY, SNIPPETS_KEY, SITES_KEY]);
+      expect(getMany).toHaveBeenCalledWith(expect.arrayContaining([DB_KEY, JOBS_KEY, SITES_KEY]));
       useStore.getState().deleteJob(job.id);
       await saveWorkspace();
       expect(db.jobs).toEqual([]);
@@ -253,7 +260,7 @@ describe("persistence lifecycle", () => {
       useStore.getState().saveCashflowPlan(plan);
       expect(await saveWorkspace()).toBe(true);
       expect(db.cashflow).toEqual([plan]);
-      const legacy = { ...(db.value as Record<string, unknown>), stamp: "legacy-cashflow" };
+      const legacy = { ...snapshot(useStore.getState()), stamp: "legacy-cashflow" };
       delete (legacy as Record<string, unknown>).cashflow;
       db.value = legacy;
       useStore.setState({ hydrated: false, cashflow: [] });
@@ -274,7 +281,7 @@ describe("persistence lifecycle", () => {
       useStore.getState().saveVoice(profile);
       expect(await saveWorkspace()).toBe(true);
       expect(db.voice).toEqual([profile]);
-      const legacy = { ...(db.value as Record<string, unknown>), stamp: "legacy-voice" };
+      const legacy = { ...snapshot(useStore.getState()), stamp: "legacy-voice" };
       delete (legacy as Record<string, unknown>).voice;
       db.value = legacy;
       useStore.setState({ hydrated: false, voice: [] });
@@ -293,7 +300,7 @@ describe("persistence lifecycle", () => {
       useStore.getState().savePaperwork(profile);
       expect(await saveWorkspace()).toBe(true);
       expect(db.paperwork).toEqual([profile]);
-      const legacy = { ...(db.value as Record<string, unknown>), stamp: "legacy-paperwork" };
+      const legacy = { ...snapshot(useStore.getState()), stamp: "legacy-paperwork" };
       delete (legacy as Record<string, unknown>).paperwork;
       db.value = legacy;
       useStore.setState({ hydrated: false, paperwork: [] });
@@ -310,7 +317,7 @@ describe("persistence lifecycle", () => {
     try {
       const job = useStore.getState().addJob({ title: "Durable", client: "Studio", currency: "CZK", baselinePriceMinor: 100, baselineMinutes: 60, baselineScope: "Agreed scope" })!;
       expect(await saveWorkspace()).toBe(true);
-      expect(db.value).toMatchObject({ jobs: [job] });
+      expect(saved("jobs")).toEqual([job]);
       useStore.setState({ hydrated: false, jobs: [] });
       await useStore.getState().hydrate();
       expect(useStore.getState().jobs).toEqual([job]);
@@ -325,7 +332,7 @@ describe("persistence lifecycle", () => {
       expect(await saveWorkspace()).toBe(true);
       expect(await replaceSavedWorkspace(emptyData())).toBe(true);
       expect(db.jobs).toEqual([]);
-      const legacy: Record<string, unknown> = { ...(db.value as Record<string, unknown>), stamp: "legacy-after-clear" };
+      const legacy: Record<string, unknown> = { ...snapshot(useStore.getState()), stamp: "legacy-after-clear" };
       delete legacy.jobs;
       db.value = legacy;
       useStore.setState({ hydrated: false });
@@ -356,12 +363,13 @@ describe("persistence lifecycle", () => {
     expect(put).not.toHaveBeenCalled();
     document.visibilityState = "hidden";
     document.dispatchEvent(new Event("visibilitychange"));
-    expect(put).toHaveBeenLastCalledWith(DB_KEY, expect.objectContaining({ tasks: [task] }));
+    await vi.waitFor(() => expect(put).toHaveBeenCalledWith(domainKey("tasks"), [task]));
     await saveWorkspace();
+    put.mockClear();
     const second = useStore.getState().addTask({ title: "Reload now" });
     window.dispatchEvent(new Event("pagehide"));
-    expect(put).toHaveBeenCalledTimes(2);
     expect(JSON.parse(localStorage.getItem(JOURNAL_KEY)!).data.tasks).toEqual([task, second]);
+    await vi.waitFor(() => expect(put.mock.calls.map(([key]) => key)).toEqual([domainKey("tasks"), DB_KEY]));
     await saveWorkspace();
     stop();
     put.mockClear();
@@ -387,7 +395,7 @@ describe("persistence lifecycle", () => {
     await deleting;
     await saveWorkspace();
     stop();
-    expect((db.value as { offers: unknown[] }).offers).toEqual([offer]);
+    expect(saved("offers")).toEqual([offer]);
     for (const stamp of [base, inFlight]) {
       localStorage.setItem(JOURNAL_KEY, journal);
       useStore.setState({ ...emptyData(), hydrated: false });
@@ -418,7 +426,7 @@ describe("persistence lifecycle", () => {
     expect(useStore.getState()).toMatchObject({ tasks: [task], saveStatus: "error" });
     expect(await saveWorkspace()).toBe(true);
     expect(useStore.getState().saveStatus).toBe("saved");
-    expect(db.value).toMatchObject({ tasks: [task] });
+    expect(saved("tasks")).toEqual([task]);
     stop();
   });
 
@@ -457,7 +465,7 @@ describe("persistence lifecycle", () => {
     await useStore.getState().hydrate();
     expect(useStore.getState().settings.tasksView).toBe("calendar");
     window.dispatchEvent(new Event("pagehide"));
-    expect(put).toHaveBeenCalledWith(DB_KEY, expect.objectContaining({ settings: { ...data.settings, tasksView: "calendar" } }));
+    await vi.waitFor(() => expect(put).toHaveBeenCalledWith(domainKey("settings"), { ...data.settings, tasksView: "calendar" }));
     await saveWorkspace();
     expect(localStorage.getItem(legacyKey)).toBeNull();
     useStore.getState().replaceData(data);
@@ -495,8 +503,60 @@ describe("persistence lifecycle", () => {
     expect(await replaceSavedWorkspace(emptyData(), () => rollback)).toBe(false);
     expect(rollback).toHaveBeenCalledOnce();
     expect(useStore.getState().tasks).toEqual([task]);
-    expect(db.value).toMatchObject({ tasks: [task] });
+    expect(saved("tasks")).toEqual([task]);
     stop();
+  });
+
+  it("migrates a whole-workspace record in one write, then saves only the changed domains", async () => {
+    const legacy = { ...emptyData(), tasks: [{ id: "old", title: "From the old format", status: "todo", priority: 0, createdAt: "2026-01-01T00:00:00.000Z" }], stamp: "legacy" };
+    db.value = legacy;
+    await browser();
+    const stop = startPersistence();
+    try {
+      expect(useStore.getState().tasks).toEqual(legacy.tasks);
+      put.mockRejectedValueOnce(new Error("Storage blocked"));
+      const note = useStore.getState().addNote({ title: "First after update" });
+      expect(await saveWorkspace()).toBe(false);
+      expect(db.value).toBe(legacy);
+      expect(await saveWorkspace()).toBe(true);
+      expect(db.value).toEqual({ format: 2, stamp: expect.any(String) });
+      // Older clients reject anything that is not a whole workspace, so they cannot overwrite it.
+      expect(isAppData(db.value)).toBe(false);
+      expect(saved("tasks")).toEqual(legacy.tasks);
+      expect(saved("notes")).toEqual([expect.objectContaining({ id: note.id })]);
+      expect(saved("settings")).toMatchObject({ locale: legacy.settings.locale });
+      put.mockClear();
+      const task = useStore.getState().addTask({ title: "Second" });
+      expect(await saveWorkspace()).toBe(true);
+      expect(put.mock.calls.map(([key]) => key)).toEqual([domainKey("tasks"), DB_KEY]);
+      const before = snapshot(useStore.getState());
+      useStore.setState({ ...emptyData(), hydrated: false });
+      await useStore.getState().hydrate();
+      expect(snapshot(useStore.getState())).toEqual(before);
+      expect(useStore.getState().tasks.map((t) => t.id)).toEqual(["old", task.id]);
+    } finally { stop(); }
+  });
+
+  it("refuses to read or overwrite a workspace format it does not know", async () => {
+    db.value = { format: 3, stamp: "newer-app" };
+    await browser();
+    expect(useStore.getState().saveStatus).toBe("readError");
+    useStore.setState({ hydrated: true, saveStatus: "saved" });
+    const stop = startPersistence();
+    try {
+      useStore.getState().addTask({ title: "Would overwrite" });
+      expect(await saveWorkspace()).toBe(false);
+      expect(useStore.getState().saveStatus).toBe("conflict");
+      expect(put).not.toHaveBeenCalled();
+    } finally { stop(); }
+  });
+
+  it("does not hydrate a per-domain workspace with an invalid side record", async () => {
+    db.value = { format: 2, stamp: "s" };
+    for (const [field, value] of Object.entries(emptyData())) db.data.set(domainKey(field), value);
+    db.jobs = [{ id: "broken" }];
+    await browser();
+    expect(useStore.getState()).toMatchObject({ hydrated: false, saveStatus: "readError" });
   });
 });
 
