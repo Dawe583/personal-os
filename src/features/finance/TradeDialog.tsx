@@ -19,7 +19,7 @@ import { lookupInstrument } from "./Portfolio";
 export type TradeDraft = Partial<Pick<PortfolioTrade, "id" | "kind" | "symbol">>;
 
 /** Records a buy, a sale or a dividend, with the crown rate of the day so returns read in CZK. */
-export function TradeDialog({ draft, instruments, quotes, fxRates, onClose }: { draft: TradeDraft | PortfolioTrade; instruments: Instrument[]; quotes: Record<string, MarketQuote>; fxRates: Record<string, number>; onClose: () => void }) {
+export function TradeDialog({ draft, instruments, quotes, fxRates, fxOn, onClose }: { draft: TradeDraft | PortfolioTrade; instruments: Instrument[]; quotes: Record<string, MarketQuote>; fxRates: Record<string, number>; fxOn?: (currency: string, day: string) => number | undefined; onClose: () => void }) {
   const t = useT();
   const locale = useLocale();
   const existing = "createdAt" in draft ? draft : null;
@@ -45,7 +45,7 @@ export function TradeDialog({ draft, instruments, quotes, fxRates, onClose }: { 
   }, [instruments, trades, symbol, quotes]);
   const currencies = TRADE_CURRENCIES.includes(currency as (typeof TRADE_CURRENCIES)[number]) ? TRADE_CURRENCIES : [...TRADE_CURRENCIES, currency];
 
-  const liveRate = fxRates[currency];
+  const liveRate = (date === dayKey() ? undefined : fxOn?.(currency, date)) ?? fxRates[currency];
   const rate = currency === BASE_CURRENCY ? 1 : parseAmount(fx) ?? liveRate;
   const preview = useMemo(() => {
     const q = parseAmount(quantity) ?? 0;
@@ -66,7 +66,7 @@ export function TradeDialog({ draft, instruments, quotes, fxRates, onClose }: { 
       const parsed = parseAmount(fx);
       if (parsed === null) return setError(t("finance.ledger.badFx"));
       fxCzk = parsed;
-    } else fxCzk = date === dayKey() ? liveRate : undefined;
+    } else fxCzk = date === dayKey() || fxOn ? liveRate : undefined;
     const base = { kind, symbol, date, currency, fee: f ?? 0, ...(fxCzk ? { fxCzk } : {}), ...(note.trim() ? { note: note.trim() } : {}), id: existing?.id, createdAt: existing?.createdAt };
     let input: Parameters<ReturnType<typeof usePortfolio.getState>["saveTrade"]>[0];
     if (kind === "dividend") {
