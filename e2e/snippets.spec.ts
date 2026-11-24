@@ -64,7 +64,8 @@ test("filters sample snippets by type and tag, edits and deletes with undo", asy
   await expect(page.getByTestId("snippet-uses")).toContainText("Copied 3×");
 
   await detail.getByRole("button", { name: "Delete" }).click();
-  await expect(list).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /Prune Docker/ })).toHaveCount(0);
+  await expect(page.getByTestId("snippet-tags").getByRole("button", { name: /docker/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByTestId("snippet-list").getByRole("button", { name: /Prune Docker/ }).first()).toBeVisible();
 });
