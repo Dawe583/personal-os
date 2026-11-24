@@ -42,6 +42,18 @@
   ],
   "shortcuts": [
     {
+      "name": "Nový zápis",
+      "short_name": "Zápis",
+      "description": "Rychle zapsat úkol nebo poznámku",
+      "url": "/capture",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png?v=axis",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Úkoly",
       "short_name": "Úkoly",
       "url": "/tasks",
@@ -74,5 +86,15 @@
         }
       ]
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/capture",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }
