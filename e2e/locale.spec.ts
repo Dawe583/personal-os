@@ -25,8 +25,14 @@ test.describe("Czech", () => {
   test.use({ locale: "cs-CZ" });
 
   test("loads the Czech dictionary before the first screen and keeps it after a reload", async ({ page }) => {
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        if (document.body?.innerText.includes("Try sample data")) (window as { sawEnglish?: boolean }).sawEnglish = true;
+      }).observe(document, { childList: true, subtree: true, characterData: true });
+    });
     await page.goto("/");
     await expect(page.getByText(czechOnly)).toBeVisible();
+    expect(await page.evaluate(() => (window as { sawEnglish?: boolean }).sawEnglish)).toBeFalsy();
     await page.getByRole("button", { name: cs["onboarding.sample"], exact: true }).click();
     await page.reload();
     await expect(page.getByRole("link", { name: cs["nav.today"], exact: true }).first()).toBeVisible();
