@@ -21,7 +21,7 @@ export function NotesContextPicker({ notes, selected, onChange, cloud }: {
     <Card className="space-y-3">
       <h2 className="text-sm font-semibold">{t("assistant.notes.title")}</h2>
       <p className="text-xs text-fg-muted">{t("assistant.notes.hint")}</p>
-      <div className="flex flex-wrap gap-2" aria-label={t("assistant.notes.selected")}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("assistant.notes.selected")}>
         {selected.map((note) => (
           <button key={note.id} type="button" className="flex max-w-full items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-sm text-accent-text" aria-label={t("assistant.notes.remove", { title: note.title })} onClick={() => onChange(selected.filter((item) => item.id !== note.id).map((item) => item.id))}>
             <span className="truncate">{note.title || t("notes.untitled")}</span><X aria-hidden className="size-3.5 shrink-0" />

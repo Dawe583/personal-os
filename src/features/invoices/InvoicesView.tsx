@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 
 const CURRENCIES = ["CZK", "EUR", "USD", "GBP", "PLN", "CHF"];
 const STATUS_COLOR: Record<InvoiceStatus, string> = { paid: "var(--success)", open: "var(--accent)", overdue: "var(--danger)" };
+const STATUS_INK: Record<InvoiceStatus, string> = { paid: "var(--success-ink)", open: "var(--accent-text)", overdue: "var(--danger-ink)" };
 const RATE_KEY = "personal-os:invoice-flat-rate";
 const FILTERS = ["all", "open", "overdue", "paid"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -60,7 +61,7 @@ function useDraft(value: string) {
 function StatusPill({ status }: { status: InvoiceStatus }) {
   const t = useT();
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-medium min-[480px]:px-2 min-[480px]:text-[11px]" style={{ color: STATUS_COLOR[status], background: `color-mix(in oklab, ${STATUS_COLOR[status]} 14%, transparent)` }}>
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-medium min-[480px]:px-2 min-[480px]:text-[11px]" style={{ color: STATUS_INK[status], background: `color-mix(in oklab, ${STATUS_COLOR[status]} 14%, transparent)` }}>
       <span className={cn("size-1.5 rounded-full", status === "overdue" && "animate-pulse")} style={{ background: STATUS_COLOR[status] }} />
       {t(`inv.status.${status}`)}
     </span>

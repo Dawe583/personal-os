@@ -223,13 +223,13 @@ export function HealthImportView() {
           </Card>}
         </div>
 
-        <aside className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-5">
           <Card><CardHeader title={source === "apple" ? t("healthImport.guide") : t("healthImport.watchGuide")} /><ol className="space-y-4 text-sm leading-relaxed text-fg-muted">{(source === "apple" ? [t("healthImport.step1"), t("healthImport.step2"), t("healthImport.step3")] : [t("healthImport.watchStep1"), t("healthImport.watchStep2"), t("healthImport.watchStep3")]).map((step, i) => <li key={step} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-fill text-xs font-semibold text-fg">{i + 1}</span>{step}</li>)}</ol>
             {source === "apple" && <a href="https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios" target="_blank" rel="noreferrer" className="mt-5 inline-block text-xs font-medium text-accent-text underline underline-offset-4">{t("healthImport.appleGuide")}</a>}
           </Card>
           <Card><CardHeader title={t("healthImport.privacy")} icon={<ShieldCheck />} /><p className="text-sm leading-relaxed text-fg-muted">{t("healthImport.privacyHint")}</p></Card>
           <Card><CardHeader title="Huawei Health" /><p className="text-sm leading-relaxed text-fg-muted">{t("healthImport.huawei")}</p></Card>
-        </aside>
+        </div>
       </div>
     </Page>
   );
