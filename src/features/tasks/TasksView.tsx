@@ -211,7 +211,7 @@ export function TasksView() {
       }
     >
       <div className="scrollbar-none mb-3 flex items-center gap-1 overflow-x-auto rounded-xl border border-hairline bg-bg-elevated p-1.5 lg:flex-wrap">
-        <div role="tablist" aria-label={t("tasks.projects")} className="contents">
+        <div role="tablist" aria-label={t("tasks.projects")} className="flex shrink-0 items-center gap-1 lg:shrink lg:flex-wrap">
           {chip("all", t("common.all"), { count: countOpen(() => true) })}
           {chip("inbox", t("tasks.inbox"), { icon: <Tray />, count: countOpen((x) => !x.projectId) })}
           {projects.map((p) => chip(p.id, p.name, { color: p.color, count: countOpen((x) => x.projectId === p.id) }))}
