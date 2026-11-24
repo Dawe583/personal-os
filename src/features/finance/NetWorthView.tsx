@@ -43,20 +43,21 @@ export function NetWorthView() {
   const symbols = useMemo(() => [...new Set(trades.map((x) => x.symbol))], [trades]);
   const { latest } = useQuotes(symbols, { spark: false });
   const instruments = useInstruments();
-  const quotedIn = useMemo(() => {
-    const known = Object.fromEntries(symbols.map((s) => [s, latest[s]?.currency ?? instruments.find((x) => x.id === s)?.currency]));
-    return (symbol: string) => known[symbol];
-  }, [symbols, latest, instruments]);
   const currencies = useMemo(
-    () => new Set([...trades.map((x) => x.currency), ...symbols.map(quotedIn), budget.currency, ...invoices.map((i) => i.currency), ...assets.map((a) => a.currency)].filter((c): c is string => !!c && c !== BASE_CURRENCY)),
-    [trades, symbols, quotedIn, budget.currency, invoices, assets],
+    () => new Set([...trades.map((x) => x.currency), budget.currency, ...invoices.map((i) => i.currency), ...assets.map((a) => a.currency)].filter((c) => c !== BASE_CURRENCY)),
+    [trades, budget.currency, invoices, assets],
   );
   const first = useMemo(
     () => netWorthStart([trades[0]?.date, ...budget.transactions.map((x) => x.date), ...invoices.map((i) => i.issued), ...assets.map((a) => a.purchasedOn)]),
     [trades, budget.transactions, invoices, assets],
   );
-  const barIds = useMemo(() => [...symbols, ...[...currencies].map((c) => FX_SYMBOLS[c]).filter(Boolean)], [symbols, currencies]);
+  // Every known rate loads with holdings, since a holding may be quoted in another currency than it was bought in.
+  const barIds = useMemo(() => [...symbols, ...new Set([...(symbols.length ? Object.keys(FX_SYMBOLS) : []), ...currencies].map((c) => FX_SYMBOLS[c]).filter(Boolean))], [symbols, currencies]);
   const history = useBars(barIds, barIds.length ? first : null);
+  const quotedIn = useMemo(() => {
+    const known = Object.fromEntries(symbols.map((s) => [s, latest[s]?.currency ?? history.currencies[s] ?? instruments.find((x) => x.id === s)?.currency]));
+    return (symbol: string) => known[symbol];
+  }, [symbols, latest, history.currencies, instruments]);
   const fxOn = useMemo(() => (currency: string, day: string) => closeOn(history.bars[FX_SYMBOLS[currency]], day) ?? fx.rates[currency], [history.bars, fx.rates]);
 
   const result = useMemo(() => {
