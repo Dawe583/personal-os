@@ -78,12 +78,12 @@ function Block({ placed: { item, col, cols }, startHour, task }: { placed: { ite
   const compact = minutes < 40;
   const body = (
     <>
-      <span className={cn("min-w-0 truncate font-medium", compact ? "text-[12px]" : "text-[13px]")}>{item.title || "—"}</span>
-      <span className={cn("tabular shrink-0 text-[11px] text-fg-muted", compact ? "ml-1.5" : "flex items-center gap-1")}>
+      <span className={cn("min-w-0 truncate font-medium leading-snug", compact ? "text-[12px]" : "shrink-0 text-[13px]")}>{item.title || "—"}</span>
+      <span className={cn("tabular flex min-w-0 shrink-0 items-center gap-1 text-[11px] text-fg-muted", compact && "ml-1.5")}>
         {item.kind === "meeting" && !compact && <UsersThree className="size-3" />}
-        {clock(item.start)}–{clock(item.end === 1440 ? 0 : item.end)}
+        <span className="whitespace-nowrap">{clock(item.start)}–{clock(item.end === 1440 ? 0 : item.end)}</span>
+        {!compact && item.location && <span className="flex min-w-0 items-center gap-1 truncate text-fg-subtle"><MapPinSimple className="ml-1 size-3 shrink-0" /><span className="truncate">{item.location}</span></span>}
       </span>
-      {!compact && item.location && <span className="flex min-w-0 items-center gap-1 truncate text-[11px] text-fg-subtle"><MapPinSimple className="size-3 shrink-0" />{item.location}</span>}
     </>
   );
   const cls = cn("absolute overflow-hidden rounded-lg border-l-[3px] px-2 text-left backdrop-blur-sm transition-shadow", compact ? "flex items-center py-0.5" : "flex flex-col py-1", item.kind !== "event" && "hover:shadow-md");
