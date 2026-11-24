@@ -33,6 +33,10 @@ test("gathers a client's jobs, invoices, time, contracts and meetings with backl
   await timeline.getByRole("button", { name: "Invoices", exact: true }).click();
   await expect(timeline.getByTestId("client-event").first()).toContainText(/Invoice issued|Payment received/);
   await expect(timeline.getByTestId("client-event").filter({ hasText: /^Time/ })).toHaveCount(0);
+  // Filtered rows stay inside the timeline card instead of keeping the old list's height.
+  const card = (await timeline.boundingBox())!;
+  const last = (await timeline.getByTestId("client-event").last().boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(card.y + card.height);
   await page.setViewportSize({ width: 1440, height: 1300 });
   await settled(page);
   await page.screenshot({ path: "test-results/clients-desktop.png" });

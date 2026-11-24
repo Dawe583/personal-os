@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -200,10 +200,8 @@ function ClientPage({ name }: { name: string }) {
               ))}
             </div>
             {past.length === 0 ? <p className="py-6 text-center text-sm text-fg-muted">{t("clients.nothing")}</p> : (
-              <ol className="relative space-y-1 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-hairline">
-                <AnimatePresence initial={false}>
-                  {past.slice(0, 60).map((e) => <EventRow key={e.id} event={e} />)}
-                </AnimatePresence>
+              <ol key={kind} className="relative space-y-1 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-hairline">
+                {past.slice(0, 60).map((e) => <EventRow key={e.id} event={e} />)}
               </ol>
             )}
           </Card>
@@ -245,7 +243,7 @@ function EventRow({ event }: { event: ClientEvent }) {
   const { icon: I, color } = KIND[event.kind];
   const detail: ReactNode = event.amount ? sum({ [event.amount.currency]: event.amount.minor }, event.amount.currency) : event.minutes ? hours(event.minutes) : null;
   return (
-    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+    <motion.li initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
       <Link href={event.href} className="relative flex items-center gap-3 rounded-xl px-1 py-2 hover:bg-fill" data-testid="client-event">
         <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full ring-4 ring-(--bg)" style={{ background: `color-mix(in oklab, ${color} 18%, var(--bg))`, color }}><I className="size-4" /></span>
         <span className="min-w-0 flex-1">
