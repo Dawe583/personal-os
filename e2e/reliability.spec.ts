@@ -254,7 +254,7 @@ test("cloud chat sends only messages from its separate opt-in session", async ({
   await expect(page.getByText(/Other workspace data, local chat and portfolio summaries are not included/)).toBeVisible();
   await expect(page.getByText(/Positions: 1/)).toHaveCount(0);
   await page.getByLabel("Cloud access token").fill("test_access_token".repeat(2));
-  const composer = page.getByRole("textbox", { name: /Ask, or type/ });
+  const composer = page.getByRole("textbox", { name: /^Ask/ });
   await composer.fill("My cloud question");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Cloud reply", { exact: true })).toBeVisible();
