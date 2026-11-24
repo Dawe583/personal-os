@@ -11,6 +11,7 @@ import { useStore } from "@/lib/store";
 import { beginSync, confirmDeletes, resolveConflict, restoreAside, sendSignInEmail, signOut, syncConfigured, syncNow, useSync, verifySignInCode } from "@/lib/sync/client";
 import type { Resolution } from "@/lib/sync/engine";
 import { useExtraSync } from "@/lib/sync/extra-client";
+import { useVaultSync } from "@/lib/sync/vault-client";
 import type { Conflict, LegacySyncKind, RecordData } from "@/lib/sync/types";
 import { cn } from "@/lib/utils";
 import { ExtraSync } from "./ExtraSync";
@@ -178,7 +179,7 @@ function ConflictItem({ conflict }: { conflict: Conflict }) {
 function Status() {
   const t = useT();
   const { phase, pending, conflicts, heldDeletes, lastSyncedAt, email, aside } = useSync();
-  const extraPending = useExtraSync((s) => s.pending);
+  const extraPending = useExtraSync((s) => s.pending) + useVaultSync((s) => s.pending);
   const locale = useStore((s) => s.settings.locale);
   const time = lastSyncedAt && new Date(lastSyncedAt).toLocaleString(locale === "cs" ? "cs-CZ" : "en-US", { dateStyle: "medium", timeStyle: "short" });
   const status: MessageKey = phase === "syncing" ? "sync.syncing" : phase === "offline" ? "sync.offline" : phase === "error" ? "sync.error" : pending ? "sync.pending" : "sync.upToDate";
