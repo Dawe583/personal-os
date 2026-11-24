@@ -9,6 +9,7 @@ import { uid } from "../utils";
 import { stopPush } from "../web-push/device";
 import { capture, emptyState, pendingCount, releaseDeletes, resolve, syncOnce, type Changes, type Resolution } from "./engine";
 import { pauseExtra, setExtraSession, startExtraSync } from "./extra-client";
+import { forgetVaultKey, pauseVault, setVaultSession, startVaultSync } from "./vault-client";
 import { applyRecords, recordsOf, sameData, type SyncedData } from "./records";
 import { remoteCounts, supabase, supabaseBackend, syncConfigured } from "./supabase";
 import type { Conflict, LegacySyncKind, RecordData, RecordKey, SyncState } from "./types";
@@ -170,6 +171,7 @@ async function onUser(next: User | undefined) {
 export function startSync(): () => void {
   if (!syncConfigured) return () => {};
   const stopExtra = startExtraSync();
+  const stopVault = startVaultSync();
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let unsubscribeAuth: (() => void) | undefined;
@@ -182,6 +184,7 @@ export function startSync(): () => void {
     db = client;
     const { data } = client.auth.onAuthStateChange((event, session) => {
       setExtraSession(client, session?.user.id);
+      setVaultSession(client, session?.user.id);
       if (event === "TOKEN_REFRESHED" && session?.user.id === user?.id) return;
       // Supabase asks not to await other calls inside this callback.
       setTimeout(() => void onUser(session?.user ?? undefined), 0);
@@ -205,6 +208,7 @@ export function startSync(): () => void {
   return () => {
     stopped = true;
     stopExtra();
+    stopVault();
     clearTimeout(timer);
     clearInterval(interval);
     unsubscribe();
@@ -303,6 +307,9 @@ export function confirmDeletes(confirm: boolean): Promise<void> {
 export async function signOut(): Promise<void> {
   await pauseExtra();
   setExtraSession(undefined);
+  await pauseVault();
+  setVaultSession(undefined);
+  await forgetVaultKey();
   await stopPush().catch(() => {});
   await exclusive(async () => {
     await del(SYNC_KEY);

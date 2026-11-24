@@ -185,10 +185,12 @@ export function summarizeMonth(budget: Budget, month: string): MonthSummary {
   let income = 0;
   let spent = 0;
   let uncategorized = 0;
+  // A link to a category deleted elsewhere (e.g. on another synced device) counts as uncategorized.
+  const known = new Set(budget.categories.map((c) => c.id));
   for (const t of transactions) {
     if (t.amount > 0) income += t.amount;
     else spent -= t.amount;
-    if (t.categoryId) totals.set(t.categoryId, (totals.get(t.categoryId) ?? 0) + t.amount);
+    if (t.categoryId && known.has(t.categoryId)) totals.set(t.categoryId, (totals.get(t.categoryId) ?? 0) + t.amount);
     else if (t.amount < 0) uncategorized -= t.amount;
   }
   const categories = budget.categories.map((category) => {

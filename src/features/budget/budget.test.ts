@@ -119,6 +119,10 @@ describe("summarizeMonth", () => {
     subscriptions: [],
   };
 
+  it("counts a link to a deleted category as uncategorized", () => {
+    expect(summarizeMonth({ ...budget, transactions: [tx("7", "2026-11-06", -50, "Gone", "deleted")] }, "2026-11")).toMatchObject({ spent: 50, uncategorized: 50 });
+  });
+
   it("totals the month by category against its limit", () => {
     const s = summarizeMonth(budget, "2026-11");
     expect(s).toMatchObject({ income: 30100, spent: 1450.5, net: 28649.5, limit: 1000, uncategorized: 200 });
