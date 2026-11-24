@@ -1,5 +1,5 @@
 import { addDays, dayKey } from "./dates";
-import { toItem, toRepo, toUser, type ContributionDay, type GithubSnapshot } from "./github";
+import { toItem, toRepo, toUser, type ContributionDay, type GithubRepo, type GithubSnapshot } from "./github";
 
 const SNAPSHOT_KEY = "personal-os:github:v1";
 const TOKEN_KEY = "personal-os:github-token:v1";
@@ -57,12 +57,26 @@ async function calendar(login: string): Promise<ContributionDay[] | undefined> {
 type Search = { items: Record<string, unknown>[] };
 const search = (q: string, token: string) => api<Search>(`/search/issues?q=${encodeURIComponent(q)}&sort=updated&order=desc&per_page=30`, token).then((r) => r.items.map(toItem));
 
+/** Own repositories by latest push, up to 300; with the owner's token this includes private ones. */
+async function repositories(login: string, token: string, own: boolean): Promise<GithubRepo[]> {
+  const base = own ? "/user/repos?affiliation=owner&sort=pushed&per_page=100" : `/users/${login}/repos?sort=pushed&per_page=100&type=owner`;
+  const out: GithubRepo[] = [];
+  for (let page = 1; page <= 3; page++) {
+    const batch = await api<Record<string, unknown>[]>(`${base}&page=${page}`, token);
+    out.push(...batch.map(toRepo));
+    if (batch.length < 100) break;
+  }
+  return out;
+}
+
 /** Fetches the overview from GitHub (about six requests) and keeps it for offline use. */
 export async function fetchSnapshot(login: string, token = githubToken()): Promise<GithubSnapshot> {
-  const user = toUser(await api<Record<string, unknown>>(token ? "/user" : `/users/${login}`, token).then((u) => (token && String(u.login).toLowerCase() !== login.toLowerCase() ? api<Record<string, unknown>>(`/users/${login}`, token) : u)));
+  const me = token ? await api<Record<string, unknown>>("/user", token) : undefined;
+  const own = !!me && String(me.login).toLowerCase() === login.toLowerCase();
+  const user = toUser(own ? me! : await api<Record<string, unknown>>(`/users/${login}`, token));
   const since = addDays(dayKey(), -30);
   const [repos, openPrs, mergedPrs, issues, reviews, days] = await Promise.all([
-    api<Record<string, unknown>[]>(`/users/${user.login}/repos?sort=pushed&per_page=100&type=owner`, token).then((r) => r.map(toRepo)),
+    repositories(user.login, token, own),
     search(`is:pr is:open author:${user.login}`, token),
     search(`is:pr is:merged author:${user.login} merged:>=${since}`, token),
     search(`is:issue is:open involves:${user.login}`, token),
