@@ -16,7 +16,7 @@ function tooLarge(data: RecordData | null): boolean {
 }
 
 function canSend(op: Op): boolean {
-  return !tooLarge(op.data) && (!isExtraKind(op.kind) || (validExtraId(op.id) && (op.data === null || validExtraPayload(op.kind, op.id, op.data))));
+  return !tooLarge(op.data) && op.data?.invalidLocal !== true && (!isExtraKind(op.kind) || (validExtraId(op.id) && (op.data === null || validExtraPayload(op.kind, op.id, op.data))));
 }
 
 export function emptyState(account: string): SyncState {

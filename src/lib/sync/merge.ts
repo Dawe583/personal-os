@@ -112,6 +112,6 @@ function mergeFields(base: RecordData | null, local: RecordData | null, remote: 
  * never decided by which device's clock is later.
  */
 export function mergeRecord(kind: SyncKind, base: RecordData | null, local: RecordData | null, remote: RecordData | null): MergeResult {
-  if ((kind === "habit" || kind === "goal") && local?.invalidLocal === true) return { conflict: ["invalidLocal"] };
+  if (local?.invalidLocal === true) return { conflict: ["invalidLocal"] };
   return mergeFields(base, local, remote, kind);
 }
