@@ -81,6 +81,7 @@ test("budget engine on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await connectFio(page);
   await expect(page.getByTestId("recurring-offers")).toBeVisible();
+  await page.getByTestId("bank-accounts").evaluate((el) => el.scrollTo({ left: 0 }));
   await page.waitForTimeout(400);
   await page.screenshot({ path: "screenshots-tmp/budget-engine-mobile.png", fullPage: true });
 });

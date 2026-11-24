@@ -157,7 +157,7 @@ export function RecurringOffers({ budget, today }: { budget: Budget; today: DayK
   return (
     <Card className="mb-4 border-accent/30 p-4" data-testid="recurring-offers">
       <CardHeader icon={<Repeat />} title={t("bank.recurring")} />
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {found.map((s) => (
           <motion.li key={s.key} layout className="flex items-center gap-3 rounded-xl bg-fill px-3 py-2.5 text-sm">
             <Sparkle className="size-4 shrink-0 text-accent-text" />
