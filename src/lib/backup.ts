@@ -30,15 +30,15 @@ import { MAX_TRIPS, MAX_VEHICLES, validTrip, validVehicle, type Trip, type Vehic
 import { MAX_BOOKING_RULES, MAX_MEETINGS, validBookingRule, validMeeting, type BookingRule, type Meeting } from "./meetings";
 import type { Job, Offer } from "./types";
 import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
-import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
+import type { Allocation, BankAccount, CategoryRule, Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
 import { isNavPrefs } from "./nav-prefs";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 29;
+export const BACKUP_VERSION = 30;
 /** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets, 28 sites, 29 finance trades. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, BACKUP_VERSION];
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -522,8 +522,41 @@ const transaction = (t: Obj, at: string): Transaction => {
   expectField(optional(t.assetId, isStr), `${at}.assetId`);
   expectField(optional(t.chargeId, isStr), `${at}.chargeId`);
   expectField(optional(t.expenseId, isStr), `${at}.expenseId`);
-  const { id, date, amount, description, categoryId, createdAt, categorizedAt, subscriptionId, assetId, chargeId, expenseId } = t as unknown as Transaction;
-  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}), ...(subscriptionId ? { subscriptionId } : {}), ...(assetId ? { assetId } : {}), ...(chargeId ? { chargeId } : {}), ...(expenseId ? { expenseId } : {}) };
+  expectField(optional(t.accountId, isStr), `${at}.accountId`);
+  expectField(optional(t.bankRef, isStr), `${at}.bankRef`);
+  const { id, date, amount, description, categoryId, createdAt, categorizedAt, subscriptionId, assetId, chargeId, expenseId, accountId, bankRef } = t as unknown as Transaction;
+  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}), ...(subscriptionId ? { subscriptionId } : {}), ...(assetId ? { assetId } : {}), ...(chargeId ? { chargeId } : {}), ...(expenseId ? { expenseId } : {}), ...(accountId ? { accountId } : {}), ...(bankRef ? { bankRef } : {}) };
+};
+
+// Fio tokens live on the device only (see fio-token.ts); an account record never carries one.
+const account = (a: Obj, at: string): BankAccount => {
+  expectField(isStr(a.name), `${at}.name`);
+  expectField(a.provider === "fio" || a.provider === "manual", `${at}.provider`);
+  expectField(isStr(a.currency) && /^[A-Z]{3}$/.test(a.currency), `${at}.currency`);
+  expectField(isNum(a.balance), `${at}.balance`);
+  expectField(isRealDay(a.balanceOn), `${at}.balanceOn`);
+  expectField(optional(a.number, isStr), `${at}.number`);
+  expectField(optional(a.iban, isStr), `${at}.iban`);
+  expectField(optional(a.syncedAt, isDate), `${at}.syncedAt`);
+  expectField(isDate(a.createdAt), `${at}.createdAt`);
+  const { id, name, provider, currency, balance, balanceOn, number, iban, syncedAt, createdAt } = a as unknown as BankAccount;
+  return { id, name, provider, currency, balance, balanceOn, ...(number ? { number } : {}), ...(iban ? { iban } : {}), ...(syncedAt ? { syncedAt } : {}), createdAt };
+};
+
+const rule = (r: Obj, at: string): CategoryRule => {
+  expectField(isStr(r.match) && r.match.trim().length > 0 && r.match.length <= 200, `${at}.match`);
+  expectField(isStr(r.categoryId), `${at}.categoryId`);
+  expectField(optional(r.direction, (v) => v === "in" || v === "out"), `${at}.direction`);
+  expectField(isDate(r.createdAt), `${at}.createdAt`);
+  const { id, match, categoryId, direction, createdAt } = r as unknown as CategoryRule;
+  return { id, match, categoryId, ...(direction ? { direction } : {}), createdAt };
+};
+
+const allocation = (a: Obj, at: string): Allocation => {
+  expectField(isStr(a.month) && /^\d{4}-(0[1-9]|1[0-2])$/.test(a.month), `${at}.month`);
+  expectField(isStr(a.categoryId), `${at}.categoryId`);
+  expectField(isNum(a.amount), `${at}.amount`);
+  return { month: a.month as string, categoryId: a.categoryId as string, amount: a.amount as number };
 };
 
 const CYCLES: BillingCycle[] = ["weekly", "monthly", "quarterly", "yearly"];
@@ -729,7 +762,23 @@ function budget(value: unknown): Budget {
   // A transaction filed under a category that is not in the backup stays, uncategorized.
   const transactions = list(value.transactions, "budget.transactions", transaction).map(({ categoryId, ...t }) => (categoryId && ids.has(categoryId) ? { ...t, categoryId } : t));
   const subscriptions = value.subscriptions === undefined ? [] : list(value.subscriptions, "budget.subscriptions", subscription).map(({ categoryId, ...s }) => (categoryId && ids.has(categoryId) ? { ...s, categoryId } : s));
-  return { currency: value.currency as string, categories, transactions, subscriptions };
+  const accounts = value.accounts == null ? [] : list(value.accounts, "budget.accounts", account);
+  const accountIds = new Set(accounts.map((a) => a.id));
+  // A rule or envelope for a category not in the backup has nothing to file into, so it is dropped.
+  const rules = value.rules == null ? [] : list(value.rules, "budget.rules", rule).filter((r) => ids.has(r.categoryId));
+  const allocations = value.allocations == null ? [] : (expectField(Array.isArray(value.allocations) && value.allocations.length <= 20_000 && value.allocations.every(isObj), "budget.allocations"), (value.allocations as Obj[]).map((a, i) => allocation(a, `budget.allocations[${i}]`))).filter((a) => ids.has(a.categoryId));
+  expectField(optional(value.dismissedRecurring, (v) => Array.isArray(v) && v.length <= 1000 && v.every(isStr)), "budget.dismissedRecurring");
+  const dismissedRecurring = (value.dismissedRecurring as string[] | undefined) ?? [];
+  return {
+    currency: value.currency as string,
+    categories,
+    transactions: transactions.map(({ accountId, ...t }) => (accountId && accountIds.has(accountId) ? { ...t, accountId } : t)),
+    subscriptions,
+    ...(accounts.length ? { accounts } : {}),
+    ...(rules.length ? { rules } : {}),
+    ...(allocations.length ? { allocations } : {}),
+    ...(dismissedRecurring.length ? { dismissedRecurring } : {}),
+  };
 }
 
 function validateFocus(value: unknown): FocusHistory {

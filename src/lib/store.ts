@@ -29,7 +29,9 @@ import { addCheck, MAX_SITES, sameSite, validSite, type Site, type SiteCheck } f
 import { MAX_BOOKING_RULES, MAX_MEETINGS, validBookingRule, validMeeting, type BookingRule, type Meeting } from "./meetings";
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
-import type { Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
+import { fioTransactions, ruleMatches } from "@/features/budget/engine";
+import type { FioStatement } from "./fio";
+import type { BankAccount, CategoryRule, Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
 import { uid } from "./utils";
 import { mapWikiLinks, normalizeTitle } from "./wiki";
@@ -155,6 +157,18 @@ interface Actions {
   saveSubscription: (input: Omit<Subscription, "id" | "createdAt"> & { id?: ID }) => Subscription;
   deleteSubscription: (id: ID) => void;
   restoreSubscription: (subscription: Subscription) => void;
+  /** Adds a bank account, or updates the one with `id`. */
+  saveAccount: (input: Omit<BankAccount, "id" | "createdAt"> & { id?: ID }) => BankAccount;
+  /** Removes an account; its transactions stay, unlinked. */
+  deleteAccount: (id: ID) => void;
+  /** Saves the real balance of a Fio download and adds its new movements, filed by rules; returns the ones added. */
+  importFio: (accountId: ID, statement: FioStatement, at?: string) => Transaction[];
+  /** Adds a rule, or updates the one with `id`, and files uncategorized transactions it matches; returns how many. */
+  saveRule: (input: Omit<CategoryRule, "id" | "createdAt"> & { id?: ID }) => number;
+  deleteRule: (id: ID) => void;
+  /** Sets what is assigned to an envelope in a month; 0 removes it. */
+  setAllocation: (month: string, categoryId: ID, amount: number) => void;
+  dismissRecurring: (key: string) => void;
   /** Writes the page for `date`, replacing any earlier page that day. */
   saveDiaryEntry: (input: Pick<DiaryEntry, "date" | "mood" | "text">) => DiaryEntry;
   deleteDiaryEntry: (id: string) => void;
@@ -508,6 +522,8 @@ export const useStore = create<Store>()((set_, get_) => ({
       categories: s.budget.categories.filter((c) => c.id !== id),
       transactions: s.budget.transactions.map((t) => (t.categoryId === id ? { ...t, categoryId: undefined } : t)),
       subscriptions: s.budget.subscriptions.map((x) => (x.categoryId === id ? { ...x, categoryId: undefined } : x)),
+      rules: (s.budget.rules ?? []).filter((r) => r.categoryId !== id),
+      allocations: (s.budget.allocations ?? []).filter((a) => a.categoryId !== id),
     },
   })),
   addTransactions: (items) => {
@@ -528,6 +544,48 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   deleteSubscription: (id) => set_((s) => ({ budget: { ...s.budget, subscriptions: s.budget.subscriptions.filter((x) => x.id !== id) } })),
   restoreSubscription: (subscription) => set_((s) => ({ budget: { ...s.budget, subscriptions: [...s.budget.subscriptions.filter((x) => x.id !== subscription.id), subscription] } })),
+  saveAccount: ({ id, ...input }) => {
+    if (!Number.isFinite(input.balance)) throw new RangeError("Account balance must be finite");
+    const accounts = get_().budget.accounts ?? [];
+    const existing = id ? accounts.find((a) => a.id === id) : undefined;
+    const account: BankAccount = { ...existing, ...input, id: existing?.id ?? uid(), name: input.name.trim(), createdAt: existing?.createdAt ?? now() };
+    set_((s) => ({ budget: { ...s.budget, accounts: existing ? accounts.map((a) => (a.id === account.id ? account : a)) : [...accounts, account] } }));
+    return account;
+  },
+  deleteAccount: (id) => set_((s) => ({
+    budget: { ...s.budget, accounts: (s.budget.accounts ?? []).filter((a) => a.id !== id), transactions: s.budget.transactions.map(({ accountId, ...t }) => (accountId && accountId !== id ? { ...t, accountId } : t)) },
+  })),
+  importFio: (accountId, statement, at = now()) => {
+    const { budget } = get_();
+    const account = budget.accounts?.find((a) => a.id === accountId);
+    if (!account) return [];
+    const added = fioTransactions(statement, accountId, budget.transactions, budget.rules ?? [], at).map((t) => ({ ...t, id: uid() }));
+    const { number, iban, currency, balance, balanceOn } = statement.account;
+    const updated: BankAccount = { ...account, number, ...(iban ? { iban } : {}), currency, balance, balanceOn, syncedAt: at };
+    set_((s) => ({ budget: { ...s.budget, accounts: (s.budget.accounts ?? []).map((a) => (a.id === accountId ? updated : a)), transactions: [...s.budget.transactions, ...added] } }));
+    return added;
+  },
+  saveRule: ({ id, ...input }) => {
+    const rules = get_().budget.rules ?? [];
+    const existing = id ? rules.find((r) => r.id === id) : undefined;
+    const rule: CategoryRule = { ...input, id: existing?.id ?? uid(), match: input.match.trim(), createdAt: existing?.createdAt ?? now() };
+    if (!rule.direction) delete rule.direction;
+    const next = existing ? rules.map((r) => (r.id === rule.id ? rule : r)) : [...rules, rule];
+    const hits = ruleMatches(get_().budget.transactions, next);
+    const at = now();
+    set_((s) => ({ budget: { ...s.budget, rules: next, transactions: s.budget.transactions.map((t) => (hits.has(t.id) ? { ...t, categoryId: hits.get(t.id), categorizedAt: at } : t)) } }));
+    return hits.size;
+  },
+  deleteRule: (id) => set_((s) => ({ budget: { ...s.budget, rules: (s.budget.rules ?? []).filter((r) => r.id !== id) } })),
+  setAllocation: (month, categoryId, amount) => {
+    if (!Number.isFinite(amount)) throw new RangeError("Allocation must be finite");
+    const value = Math.round(amount * 100) / 100;
+    set_((s) => {
+      const rest = (s.budget.allocations ?? []).filter((a) => a.month !== month || a.categoryId !== categoryId);
+      return { budget: { ...s.budget, allocations: value ? [...rest, { month, categoryId, amount: value }] : rest } };
+    });
+  },
+  dismissRecurring: (key) => set_((s) => ({ budget: { ...s.budget, dismissedRecurring: [...new Set([...(s.budget.dismissedRecurring ?? []), key])] } })),
   saveDiaryEntry: ({ date, mood, text }) => {
     const now = new Date().toISOString();
     const existing = get_().diary.find((e) => e.date === date);

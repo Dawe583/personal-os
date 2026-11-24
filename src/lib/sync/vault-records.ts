@@ -22,11 +22,11 @@ const idField = (kind: ListKind) => (kind === "health.days" || kind === "diary" 
 function list(data: VaultData, kind: ListKind): Item[] {
   const [root, field] = kind.split(".") as [string, string | undefined];
   const value = (data as unknown as Record<string, Record<string, unknown>>)[root];
-  return (field ? value[field] : value) as Item[];
+  return ((field ? value[field] : value) ?? []) as Item[];
 }
 
 const modules = (d: VaultData): Record<string, Item> => ({
-  budget: { currency: d.budget.currency },
+  budget: { currency: d.budget.currency, allocations: d.budget.allocations ?? [], dismissedRecurring: d.budget.dismissedRecurring ?? [] },
   health: { goals: d.health.goals },
   learning: { yearlyBooks: d.learning.yearlyBooks, reviews: d.learning.reviews },
   finance: { customTickers: d.finance.customTickers, todayPins: d.finance.todayPins },
