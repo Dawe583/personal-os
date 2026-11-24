@@ -170,9 +170,9 @@ export function CaptureView() {
       const { addTask, addNote } = useStore.getState();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- saving into the outside store must run once, after hydration
       setSaved({ kind: entry.kind, id: entry.kind === "task" ? addTask(entry.task).id : addNote(entry.note).id, fromLink: true });
+      // Reloading or reopening the page must not save the capture a second time.
+      window.history.replaceState(null, "", "/capture");
     }
-    // Reloading or reopening the page must not save the capture a second time.
-    if (window.location.search) window.history.replaceState(null, "", "/capture");
   }, [link, today]);
 
   const another = () => {
