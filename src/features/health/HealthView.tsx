@@ -286,7 +286,7 @@ function Trends({ metric, setMetric, today, date, setDate }: { metric: Metric; s
               <div key={kind} className="flex items-center gap-3 text-sm">
                 <KindIcon className="size-4 shrink-0" style={{ color: KIND_COLOR[kind] }} />
                 <span className="w-24 shrink-0">{t(`health.kind.${kind}`)}</span>
-                <ProgressBar value={minutes / topKind} color={KIND_COLOR[kind]} />
+                <ProgressBar label={t(`health.kind.${kind}`)} value={minutes / topKind} color={KIND_COLOR[kind]} />
                 <span className="tabular w-16 shrink-0 text-right text-fg-muted">{minutes} min</span>
               </div>
             );

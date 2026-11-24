@@ -256,7 +256,7 @@ function PageProgress({ book }: { book: Book }) {
   };
   return (
     <div className="mt-2 space-y-1.5">
-      {book.pages ? <ProgressBar value={book.page / book.pages} color={`hsl(${coverHue(book.title)} 70% 55%)`} /> : null}
+      {book.pages ? <ProgressBar label={book.title} value={book.page / book.pages} color={`hsl(${coverHue(book.title)} 70% 55%)`} /> : null}
       <div className="flex items-center gap-2 text-xs text-fg-muted">
         <Input type="number" min={0} max={book.pages} className="h-8 w-20 px-2 text-xs" aria-label={t("learning.pageLabel", { title: book.title })} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => e.key === "Enter" && commit(e.currentTarget.value)} />
         <span className="tabular">{book.pages ? t("learning.pageOf", { page: String(book.page), pages: String(book.pages) }) : null}</span>
@@ -440,7 +440,7 @@ function Cards({ today }: { today: DayKey }) {
             <button key={d.deck} type="button" onClick={() => setDeck(d.deck)} className={cn("rounded-xl border p-3 text-left transition-colors", deck.trim() === d.deck ? "border-accent/50 bg-accent/5" : "border-hairline hover:bg-fill")}>
               <p className="truncate text-sm font-semibold">{d.deck}</p>
               <p className="mb-2 truncate text-[11px] text-fg-subtle">{t("learning.deckStats", { due: String(d.due), total: String(d.total), mastered: String(d.mastered) })}</p>
-              <ProgressBar value={d.mastered / d.total} color="var(--success)" />
+              <ProgressBar label={d.deck} value={d.mastered / d.total} color="var(--success)" />
             </button>
           ))}
         </div>

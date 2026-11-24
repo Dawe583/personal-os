@@ -141,15 +141,15 @@ function ReachOut({ today, onSelect }: { today: DayKey; onSelect: (id: ID) => vo
         <ul className="-mx-2 space-y-1">
           <AnimatePresence initial={false}>
             {due.map(({ contact, overdue }) => (
-              <motion.li key={contact.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24 }} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-fill">
-                <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onSelect(contact.id)}>
+              <motion.li key={contact.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24 }} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2 hover:bg-fill">
+                <button type="button" className="flex min-w-40 flex-1 items-center gap-3 text-left" onClick={() => onSelect(contact.id)}>
                   <Avatar name={contact.name} size={44} ring={warmth(contact, today)} />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{contact.name}</span>
                     <span className={cn("block truncate text-xs", overdue > 0 ? "text-warning" : "text-fg-subtle")}>{overdue > 0 ? (overdue === 1 ? t("people.overdue1") : t("people.overdue", { count: String(overdue) })) : t("people.dueToday")}</span>
                   </span>
                 </button>
-                <div className="flex gap-1">
+                <div className="ml-auto flex gap-1">
                   {(["call", "message", "meet"] as const).map((kind) => (
                     <Button key={kind} size="icon-sm" variant="ghost" aria-label={t("people.logWith", { kind: t(`people.kind.${kind}`), name: contact.name })} title={t(`people.kind.${kind}`)} onClick={() => log(contact, kind)}>
                       {KIND_ICON[kind]}

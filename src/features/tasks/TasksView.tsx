@@ -59,10 +59,10 @@ function ListView({ tasks, today, showProject }: { tasks: Task[]; today: DayKey;
         if (items.length === 0) return null;
         return (
           <section key={group}>
-            <h3 className={cn("mb-1 flex items-center gap-2 px-2.5 text-xs font-semibold tracking-wide uppercase", group === "overdue" ? "text-danger" : "text-fg-subtle")}>
+            <h2 className={cn("mb-1 flex items-center gap-2 px-2.5 text-xs font-semibold tracking-wide uppercase", group === "overdue" ? "text-danger" : "text-fg-subtle")}>
               {t(`tasks.group.${group}`)}
               <span className="tabular font-medium opacity-70">{items.length}</span>
-            </h3>
+            </h2>
             {items.map((x) => (
               <TaskRow key={x.id} task={x} today={today} showProject={showProject} />
             ))}
@@ -210,10 +210,12 @@ export function TasksView() {
         </>
       }
     >
-      <div role="tablist" aria-label={t("tasks.projects")} className="scrollbar-none mb-3 flex items-center gap-1 overflow-x-auto rounded-xl border border-hairline bg-bg-elevated p-1.5 lg:flex-wrap">
-        {chip("all", t("common.all"), { count: countOpen(() => true) })}
-        {chip("inbox", t("tasks.inbox"), { icon: <Tray />, count: countOpen((x) => !x.projectId) })}
-        {projects.map((p) => chip(p.id, p.name, { color: p.color, count: countOpen((x) => x.projectId === p.id) }))}
+      <div className="scrollbar-none mb-3 flex items-center gap-1 overflow-x-auto rounded-xl border border-hairline bg-bg-elevated p-1.5 lg:flex-wrap">
+        <div role="tablist" aria-label={t("tasks.projects")} className="flex shrink-0 items-center gap-1 lg:shrink lg:flex-wrap">
+          {chip("all", t("common.all"), { count: countOpen(() => true) })}
+          {chip("inbox", t("tasks.inbox"), { icon: <Tray />, count: countOpen((x) => !x.projectId) })}
+          {projects.map((p) => chip(p.id, p.name, { color: p.color, count: countOpen((x) => x.projectId === p.id) }))}
+        </div>
         <button type="button" onClick={() => setProjectDialog({ open: true })} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-hairline-strong px-3.5 text-[13px] font-medium text-fg-muted hover:border-accent hover:text-accent-text">
           <FolderPlus className="size-3.5" />
           {t("projects.new")}
@@ -257,7 +259,7 @@ export function TasksView() {
                 {scoped.length - scopedOpen}/{scoped.length}
               </span>
             </div>
-            <ProgressBar value={scoped.length ? (scoped.length - scopedOpen) / scoped.length : 0} color={activeProject.color} />
+            <ProgressBar label={activeProject.name} value={scoped.length ? (scoped.length - scopedOpen) / scoped.length : 0} color={activeProject.color} />
           </div>
           <Menu>
             <MenuTrigger asChild>

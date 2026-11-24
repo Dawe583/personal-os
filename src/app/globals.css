@@ -42,7 +42,7 @@
   --bg-elevated: #ffffff;
   --fg: #20212a;
   --fg-muted: #5c5e6a;
-  --fg-subtle: #6c6e79;
+  --fg-subtle: #5f616c;
 
   --glass: #ffffff;
   --glass-strong: #ffffff;
@@ -66,11 +66,11 @@
   --accent: oklch(0.56 var(--accent-c) var(--accent-h));
   --accent-fg: #ffffff;
   --accent-soft: oklch(0.56 var(--accent-c) var(--accent-h) / 0.12);
-  --accent-text: oklch(0.46 var(--accent-c) var(--accent-h));
+  --accent-text: oklch(0.42 var(--accent-c) var(--accent-h));
 
-  --success: #2f8f5b;
-  --warning: #b7791f;
-  --danger: #ad3732;
+  --success: #21794a;
+  --warning: #93600f;
+  --danger: #a02e29;
 
   --radius-card: 20px;
   --module-icon-lightness: 0.47;

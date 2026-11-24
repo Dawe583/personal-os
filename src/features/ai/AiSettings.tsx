@@ -207,7 +207,7 @@ function AiEvals({ examples }: { examples: AiExample[] }) {
                   <td className="px-3.5 py-2">{t(`ai.task.${s.task}`)}</td>
                   <td className="px-3.5 py-2">{s.provider === "template" ? t("ai.provider.rules") : (AI_PROVIDER_IDS as readonly string[]).includes(s.provider) ? t(`ai.provider.${s.provider as AiProviderId}`) : s.provider}</td>
                   <td className="px-3.5 py-2 text-right">
-                    <span className="mr-2 inline-block w-20 align-middle"><ProgressBar value={s.total ? (s.kept / s.total) * 100 : 0} /></span>
+                    <span className="mr-2 inline-block w-20 align-middle"><ProgressBar label={`${t(`ai.task.${s.task}`)} · ${s.provider === "template" ? t("ai.provider.rules") : (AI_PROVIDER_IDS as readonly string[]).includes(s.provider) ? t(`ai.provider.${s.provider as AiProviderId}`) : s.provider}`} value={s.total ? s.kept / s.total : 0} /></span>
                     {s.kept}/{s.total}
                   </td>
                 </tr>

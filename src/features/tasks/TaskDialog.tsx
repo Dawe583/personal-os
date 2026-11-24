@@ -140,7 +140,7 @@ export function TaskDialog() {
               )}
               <CaretDown className={cn("ml-auto size-3.5 transition-transform", subtasksOpen && "rotate-180")} />
             </button>
-            {progress && <ProgressBar value={progress.done / progress.total} color={progress.done === progress.total ? "var(--success)" : undefined} className="mt-2.5" />}
+            {progress && <ProgressBar label={t("tasks.subtasks")} value={progress.done / progress.total} color={progress.done === progress.total ? "var(--success)" : undefined} className="mt-2.5" />}
             {subtasksOpen && <SubtaskChecklist task={task} id="task-subtasks" className="mt-1.5" />}
           </section>
           <Field label={t("tasks.note")}>
