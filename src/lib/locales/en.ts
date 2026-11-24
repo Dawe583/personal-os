@@ -2705,7 +2705,7 @@ export const en = {
   "st.stat.sites": "Sites",
   "st.stat.uptime": "Uptime 24 h",
   "st.stat.p50": "Median response",
-  "st.stat.incidents": "Incidents 7 d",
+  "st.stat.incidents": "Incidents 24 h",
   "st.range.24h": "24 h",
   "st.range.7d": "7 days",
   "st.range.30d": "30 days",

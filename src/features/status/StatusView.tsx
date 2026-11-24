@@ -276,7 +276,7 @@ export function StatusView() {
   const dayAgo = now.getTime() - DAY;
   const day = uptime(all, new Date(dayAgo));
   const lat = latency(all.filter((c) => Date.parse(c.at) >= dayAgo));
-  const week = sites.reduce((n, s) => n + incidents(s.checks).filter((x) => Date.parse(x.start) >= now.getTime() - 7 * DAY).length, 0);
+  const dayIncidents = sites.reduce((n, s) => n + incidents(s.checks).filter((x) => Date.parse(x.start) >= dayAgo).length, 0);
   const lastAt = all.reduce<string | undefined>((m, c) => (!m || c.at > m ? c.at : m), undefined);
   const { count, hours } = RANGES[range];
   const pct = (v?: number) => (v === undefined ? "—" : formatNumber(locale, v, { style: "percent", maximumFractionDigits: 2 }));
@@ -314,7 +314,7 @@ export function StatusView() {
               <Stat label={t("st.stat.sites")} value={<AnimatedNumber value={sites.length} />} sub={t("st.stat.upCount", { up: sites.length - down, total: sites.length })} />
               <Stat label={t("st.stat.uptime")} value={pct(day)} />
               <Stat label={t("st.stat.p50")} value={lat ? <><AnimatedNumber value={lat.p50} /> ms</> : "—"} sub={lat ? t("st.p95", { ms: lat.p95 }) : undefined} />
-              <Stat label={t("st.stat.incidents")} value={<AnimatedNumber value={week} />} />
+              <Stat label={t("st.stat.incidents")} value={<AnimatedNumber value={dayIncidents} />} />
             </div>
           </Card>
 

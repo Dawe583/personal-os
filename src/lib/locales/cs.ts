@@ -2706,7 +2706,7 @@ export const cs: Record<MessageKey, string> = {
   "st.stat.sites": "Weby",
   "st.stat.uptime": "Dostupnost 24 h",
   "st.stat.p50": "Medián odezvy",
-  "st.stat.incidents": "Výpadky 7 dní",
+  "st.stat.incidents": "Výpadky 24 h",
   "st.range.24h": "24 h",
   "st.range.7d": "7 dní",
   "st.range.30d": "30 dní",
