@@ -143,4 +143,5 @@ export function recordNavVisit(hrefs: string[], now = new Date()) {
   const usage = readNavUsage() ?? { since: now.toISOString(), last: {} };
   for (const h of hrefs) usage.last[h] = now.toISOString();
   try { localStorage.setItem(NAV_USAGE_KEY, JSON.stringify(usage)); } catch { /* private mode: no suggestions */ }
+  window.dispatchEvent(new Event(NAV_USAGE_KEY));
 }
