@@ -137,6 +137,7 @@ declare
   base bigint;
   results jsonb := '[]'::jsonb;
   done_rev bigint;
+  stored bigint;
 begin
   perform public.sync_vault_require_access(expected_owner);
   if jsonb_typeof(ops) is distinct from 'array' or jsonb_array_length(ops) > 100 then
@@ -144,6 +145,8 @@ begin
   end if;
   insert into public.sync_vault_owners (owner) values (expected_owner) on conflict (owner) do nothing;
   select rev into next_rev from public.sync_vault_owners where owner = expected_owner for update;
+  -- Records (tombstones included) per account are capped, so one account cannot grow shared storage without bound.
+  select count(*) into stored from public.sync_vault_records where owner = expected_owner;
 
   for body in select * from jsonb_array_elements(ops) loop
     if jsonb_typeof(body -> 'op') is distinct from 'string'
@@ -164,6 +167,12 @@ begin
     base := (body ->> 'base')::bigint;
     select * into existing from public.sync_vault_records r where r.owner = expected_owner and r.id = body ->> 'id';
     if (not found and base is null) or (found and existing.rev = base) then
+      if not found then
+        if stored >= 50000 then
+          raise exception 'encrypted sync is full' using errcode = '54000';
+        end if;
+        stored := stored + 1;
+      end if;
       next_rev := next_rev + 1;
       insert into public.sync_vault_records (owner, id, rev, data)
       values (expected_owner, body ->> 'id', next_rev, body -> 'data')
