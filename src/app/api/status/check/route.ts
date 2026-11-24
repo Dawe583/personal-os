@@ -13,12 +13,13 @@ const PRIVATE = "EPRIVATE";
 
 /** Per-caller cap on probes; "Check all" for the 50-site maximum stays well under it. */
 const LIMIT = 120;
+const TOTAL_LIMIT = 600;
 const WINDOW_MS = 60_000;
 const hits = new Map<string, number[]>();
 
-function limited(key: string, now = Date.now()): boolean {
+function limited(key: string, now = Date.now(), limit = LIMIT): boolean {
   const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
-  const over = recent.length >= LIMIT;
+  const over = recent.length >= limit;
   if (!over) recent.push(now);
   if (hits.size > 10_000) hits.clear();
   hits.set(key, recent);
@@ -65,7 +66,8 @@ function request(url: string): Promise<{ status: number; ms: number }> {
 export async function GET(request_: Request) {
   await connection();
   const caller = request_.headers.get("x-forwarded-for")?.split(",")[0].trim() || request_.headers.get("x-real-ip") || "local";
-  if (limited(caller)) return json({ error: "rate limited" }, 429);
+  // Forwarding headers can be spoofed where no proxy rewrites them, so a global cap also bounds total probes.
+  if (limited(caller) || limited("*", Date.now(), TOTAL_LIMIT)) return json({ error: "rate limited" }, 429);
   const url = normalizeUrl(new URL(request_.url).searchParams.get("url") ?? "");
   if (!url) return json({ error: "invalid url" }, 400);
   const started = performance.now();
