@@ -39,7 +39,7 @@ export function parseContributions(html: string): ContributionDay[] {
     const level = Number(/data-level="([0-4])"/.exec(tag)?.[1] ?? 0) as ContributionDay["level"];
     const id = /\bid="([^"]+)"/.exec(tag)?.[1];
     if (!date) continue;
-    days.push({ date, level, count: (id && counts.get(id)) ?? (level ? 1 : 0) });
+    days.push({ date, level, count: (id ? counts.get(id) : undefined) ?? (level ? 1 : 0) });
   }
   return days.sort((a, b) => a.date.localeCompare(b.date));
 }
