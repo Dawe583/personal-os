@@ -171,7 +171,7 @@ const shiftDay = (y: number, m: number, d: number, n: number) => { const t = new
 function monthDays(y: number, m: number, r: Rule, startDay: number): number[] {
   const last = daysIn(y, m);
   const byMonthDay = r.byMonthDay.map((d) => (d > 0 ? d : last + d + 1)).filter((d) => d >= 1 && d <= last);
-  let byDay: number[] = [];
+  const byDay: number[] = [];
   for (const { n, dow } of r.byDay) {
     const all = Array.from({ length: last }, (_, i) => i + 1).filter((d) => weekday(y, m, d) === dow);
     if (n === 0) byDay.push(...all);
