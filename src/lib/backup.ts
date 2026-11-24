@@ -19,6 +19,7 @@ import { MAX_LAUNCHES, validLaunch, type LaunchRun } from "./launches";
 import { validVoiceProfile, type VoiceProfile } from "./voice";
 import { validGithubLogin } from "./github";
 import { MAX_SNIPPETS, validSnippet, type Snippet } from "./snippets";
+import { MAX_CHECKS, MAX_SITES, validSite, type Site } from "./sites";
 import { MAX_AI_EXAMPLES, validAiExample, type AiExample } from "./ai/evals";
 import { MAX_ASSETS, validAsset, type Asset } from "./assets";
 import { MAX_TIME_ENTRIES, MAX_TIMESHEETS, validTimeEntry, validTimesheet, type TimeEntry, type TimesheetPeriod } from "./time";
@@ -33,9 +34,9 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 27;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, BACKUP_VERSION];
+export const BACKUP_VERSION = 28;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets, 28 sites. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -88,6 +89,7 @@ export interface BackupSummary {
   meetings: number;
   bookingRules: number;
   snippets: number;
+  sites: number;
   positions: number;
   alerts: number;
   customTickers: number;
@@ -158,6 +160,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     meetings: data.meetings?.length ?? 0,
     bookingRules: data.bookingRules?.length ?? 0,
     snippets: data.snippets?.length ?? 0,
+    sites: data.sites?.length ?? 0,
     positions: finance?.positions.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
@@ -473,6 +476,16 @@ export function parseBackup(text: string): Backup {
         return value as unknown as Snippet;
       });
       expectField(new Set(items.map((s) => s.id)).size === items.length, "snippets");
+      return items;
+    })(),
+    sites: raw.sites === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.sites) && raw.sites.length <= MAX_SITES, "sites");
+      const items = list(raw.sites, "sites", (value, at): Site => {
+        expectField(validSite(value), at);
+        const site = value as unknown as Site;
+        return { ...site, checks: site.checks.slice(-MAX_CHECKS) };
+      });
+      expectField(new Set(items.map((s) => s.id)).size === items.length, "sites");
       return items;
     })(),
     settings: settings(raw.settings),

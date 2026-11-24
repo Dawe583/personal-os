@@ -20,7 +20,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], vehicles: [], trips: [], meetings: [], bookingRules: [], snippets: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], vehicles: [], trips: [], meetings: [], bookingRules: [], snippets: [], sites: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -385,9 +385,19 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     snippet("sn-debounce", "useDebounced", "code", "export function useDebounced<T>(value: T, ms = {{ms=300}}) {\n  const [v, setV] = useState(value);\n  useEffect(() => {\n    const id = setTimeout(() => setV(value), ms);\n    return () => clearTimeout(id);\n  }, [value, ms]);\n  return v;\n}", ["react", "ts"], { language: "ts" }),
     snippet("sn-meeting", t("Shrnutí schůzky", "Meeting summary"), "prompt", t("Shrň tuto schůzku do 5 bodů, pak vypiš rozhodnutí a úkoly s vlastníkem:\n\n{{poznámky}}", "Summarize this meeting in 5 bullets, then list decisions and action items with owners:\n\n{{notes}}"), ["ai", "work"], { uses: 5, lastUsedAt: iso(-3) }),
   ];
+  const probe = (seed: number, base: number, downAt: number[] = []) => Array.from({ length: 288 }, (_, i) => {
+    const minutesAgo = (288 - i) * 30;
+    const down = downAt.some((d) => i >= d && i < d + 3);
+    const ms = Math.round(base + ((i * 37 + seed * 11) % 23) * 9 + (i % 48 === 20 ? 600 : 0));
+    return { at: new Date(now.getTime() - minutesAgo * 60_000).toISOString(), ok: !down, status: down ? 503 : 200, ms: down ? 0 : ms };
+  });
+  const sites: AppData["sites"] = [
+    { id: "site-demo-1", name: "Personal OS", url: "https://personal-os.vercel.app/", repo: "Dawe583/personal-os", pinned: true, checks: probe(1, 140), createdAt: iso(-30), updatedAt: iso(-30) },
+    { id: "site-demo-2", name: t("Web pro klienta", "Client website"), url: "https://example.com/", pinned: false, checks: probe(2, 320, [210]), createdAt: iso(-30), updatedAt: iso(-30) },
+  ];
   const bookingRules: AppData["bookingRules"] = [
     { id: "rule-demo-1", slug: "konzultace", kind: "consultation", minutes: 60, weekdays: [{ dow: 1, from: "09:00", to: "12:00" }, { dow: 3, from: "13:00", to: "17:00" }], bufferMinutes: 15, horizonDays: 30, blackoutDays: [], active: true },
     { id: "rule-demo-2", slug: "hovor", kind: "call", minutes: 30, weekdays: [{ dow: 2, from: "09:00", to: "16:00" }, { dow: 4, from: "09:00", to: "16:00" }], bufferMinutes: 0, horizonDays: 14, blackoutDays: [], active: true },
   ];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, vehicles, trips, meetings, bookingRules, snippets, settings: { ...DEFAULT_SETTINGS, locale } };
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, vehicles, trips, meetings, bookingRules, snippets, sites, settings: { ...DEFAULT_SETTINGS, locale } };
 }
