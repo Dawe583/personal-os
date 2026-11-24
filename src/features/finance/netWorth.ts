@@ -1,5 +1,6 @@
 import { assetCharges, bookValue, type Asset } from "@/lib/assets";
-import type { DayKey, Invoice, Transaction } from "@/lib/types";
+import { openingBalance } from "@/features/budget/engine";
+import type { BankAccount, DayKey, Invoice, Transaction } from "@/lib/types";
 import type { TaxRules } from "@/lib/taxes/types";
 import { BASE_CURRENCY } from "./ledger";
 
@@ -25,7 +26,7 @@ export interface NetWorthInput {
   days: DayKey[];
   /** Holdings value in crowns per day, null when a price or rate is missing. */
   holdings: (day: DayKey) => number | null;
-  budget: { currency: string; transactions: Pick<Transaction, "date" | "amount">[] };
+  budget: { currency: string; transactions: Pick<Transaction, "date" | "amount" | "accountId">[]; accounts?: Pick<BankAccount, "id" | "currency" | "balance" | "balanceOn">[] };
   invoices: Pick<Invoice, "issued" | "paidOn" | "amount" | "currency">[];
   assets: Asset[];
   /** Crowns per unit of currency on a day. */
@@ -70,18 +71,30 @@ export function netWorthSeries({ days, holdings, budget, invoices, assets, fxOn,
     if (r === undefined || !(r > 0)) unconverted.add(currency);
     return r !== undefined && r > 0 ? r : undefined;
   };
+  const accounts = budget.accounts ?? [];
+  const ledger = new Map(accounts.map((a) => [a.id, { currency: a.currency, balance: openingBalance(a, budget.transactions) }]));
   const transactions = [...budget.transactions].sort((a, b) => a.date.localeCompare(b.date));
   let next = 0;
+  // Movements on a bank account build its real balance from the opening one; the rest is the Budget balance as before.
   let balance = 0;
   let unpricedDays = 0;
   const points: NetWorthPoint[] = [];
   const payments = assets.map(financingPayments);
   for (const day of days) {
-    while (next < transactions.length && transactions[next].date <= day) balance += transactions[next++].amount;
+    while (next < transactions.length && transactions[next].date <= day) {
+      const t = transactions[next++];
+      const account = t.accountId ? ledger.get(t.accountId) : undefined;
+      if (account) account.balance += t.amount;
+      else balance += t.amount;
+    }
     const value = holdings(day);
     if (value === null) unpricedDays++;
     const budgetRate = rate(budget.currency, day);
-    const cash = budgetRate === undefined ? 0 : balance * budgetRate;
+    let cash = budgetRate === undefined ? 0 : balance * budgetRate;
+    for (const account of ledger.values()) {
+      const r = account.balance ? rate(account.currency, day) : 1;
+      if (r !== undefined) cash += account.balance * r;
+    }
     let assetsValue = 0;
     let debt = 0;
     for (const [i, asset] of assets.entries()) {

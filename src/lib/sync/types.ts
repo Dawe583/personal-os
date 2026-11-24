@@ -6,7 +6,7 @@ export type ExtraKind = (typeof EXTRA_KINDS)[number];
 export const VAULT_KINDS = [
   "chat", "diary", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice",
   "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "meetings", "bookingRules", "snippets", "sites",
-  "budget.categories", "budget.transactions", "budget.subscriptions", "health.days", "learning.books", "learning.articles",
+  "budget.categories", "budget.transactions", "budget.subscriptions", "budget.accounts", "budget.rules", "health.days", "learning.books", "learning.articles",
   "learning.cards", "finance.trades", "finance.alerts", "module",
 ] as const;
 export type VaultKind = (typeof VAULT_KINDS)[number];

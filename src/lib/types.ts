@@ -142,6 +142,47 @@ export interface Transaction {
   expenseId?: ID;
   /** Which charge of the asset the transaction settles; one charge books once. */
   chargeId?: string;
+  /** The bank account it was imported from or paid with. */
+  accountId?: ID;
+  /** The bank's own id for the movement (Fio `ID pohybu`), so a download is imported once. */
+  bankRef?: string;
+}
+
+/** A bank or cash account with its last known real balance. */
+export interface BankAccount {
+  id: ID;
+  name: string;
+  /** `fio` downloads through the Fio API with a token kept on this device only. */
+  provider: "fio" | "manual";
+  /** ISO 4217 code. */
+  currency: string;
+  /** Balance at the end of `balanceOn`, in major units. */
+  balance: number;
+  balanceOn: DayKey;
+  /** Account number as the bank shows it, e.g. `2000000000/2010`. */
+  number?: string;
+  iban?: string;
+  /** Last successful download, ISO time. */
+  syncedAt?: string;
+  createdAt: string;
+}
+
+/** Files every transaction whose description contains `match` under a category. */
+export interface CategoryRule {
+  id: ID;
+  match: string;
+  categoryId: ID;
+  /** Only money in or only money out; both when unset. */
+  direction?: "in" | "out";
+  createdAt: string;
+}
+
+/** Money assigned to an expense category in one month (YNAB-style envelope). */
+export interface Allocation {
+  /** `YYYY-MM` */
+  month: string;
+  categoryId: ID;
+  amount: number;
 }
 
 export type BillingCycle = "weekly" | "monthly" | "quarterly" | "yearly";
@@ -168,6 +209,12 @@ export interface Budget {
   categories: BudgetCategory[];
   transactions: Transaction[];
   subscriptions: Subscription[];
+  accounts?: BankAccount[];
+  /** Checked in order; the first match wins. */
+  rules?: CategoryRule[];
+  allocations?: Allocation[];
+  /** Payee keys whose recurring-payment suggestion was dismissed. */
+  dismissedRecurring?: string[];
 }
 
 /** Column indices a watch/band CSV import is read with, remembered per header signature. */
