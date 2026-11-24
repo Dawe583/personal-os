@@ -25,7 +25,7 @@ export {
   Target, TextB, TextH, TextItalic, Timer, Translate, Trash, Tray,
   TreeStructure, TrendDown, TrendUp, Trophy, UploadSimple, User,
   UsersThree, Phone, ChatCircle, Gift, Envelope, Wallet, Warning, Watch,
-  WarningCircle, WifiSlash, X, ArrowsDownUp, CurrencyDollar,
+  WarningCircle, WifiSlash, X, ArrowsDownUp, CurrencyDollar, Handshake,
   TerminalWindow, Stop, ShieldCheck, Car, IdentificationCard as IdCard,
   Signature as FileSignature, CalendarCheck as CalendarClock,
   Receipt as ReceiptText, Hourglass, PiggyBank, Percent,

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowSquareOut, BookmarkSimple, BracketsSquare, ChartLineUp, CheckSquare, Code, Eye, FileMd, FileText, Graph, LinkSimple, ListBullets, MagnifyingGlass, Notebook, PencilSimple, Plus, PushPin, Rocket, Stack, Sun, TextB, TextH, TextItalic, Trash, UsersThree } from "@/components/icons";
+import { ClientLink } from "@/features/clients/ClientLink";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import Markdown from "react-markdown";
@@ -10,6 +11,7 @@ import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlays";
 import { Badge, Button, Card, EmptyState, Input, Segmented, Textarea } from "@/components/ui/primitives";
+import { mentionedClients } from "@/lib/clients";
 import { allTags, backlinksOf, findNoteByTitle, parseTags, searchNotes } from "@/lib/domain";
 import { formatRelativeTime } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -195,6 +197,11 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
   const { title: titleDraft, url: urlDraft, urlError } = useSyncExternalStore(drafts.subscribe, drafts.getSnapshot, drafts.getSnapshot);
   useEffect(() => drafts.connect(), [drafts]);
   const backlinks = useMemo(() => backlinksOf(notes, note), [notes, note]);
+  const people = useStore((s) => s.people);
+  const jobs = useStore((s) => s.jobs);
+  const offers = useStore((s) => s.offers);
+  const invoices = useStore((s) => s.invoices);
+  const clients = useMemo(() => mentionedClients({ people, jobs, offers, invoices }, note.body), [people, jobs, offers, invoices, note.body]);
 
   const exportMarkdown = () => {
     drafts.commitTitle();
@@ -369,6 +376,14 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
                 {b.title || t("notes.untitled")}
               </button>
             ))}
+          </div>
+        </footer>
+      )}
+      {clients.length > 0 && (
+        <footer className="border-t border-hairline pt-3" data-testid="note-clients">
+          <p className="mb-2 text-xs font-semibold tracking-wide text-fg-subtle uppercase">{t("clients.inNote")}</p>
+          <div className="flex flex-wrap gap-2">
+            {clients.map((name) => <ClientLink key={name} name={name} className="glass-soft h-8 rounded-xl px-3 text-[13px] font-medium" />)}
           </div>
         </footer>
       )}

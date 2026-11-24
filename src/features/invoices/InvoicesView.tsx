@@ -1,6 +1,7 @@
 "use client";
 
 import { ChartLine, CheckCircle, DownloadSimple, MagnifyingGlass, Plus, ReceiptText, Trash, UsersThree } from "@/components/icons";
+import { ClientLink } from "@/features/clients/ClientLink";
 import { Button } from "@heroui/react/button";
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
@@ -356,7 +357,7 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
         <div className="relative overflow-hidden rounded-2xl p-4 text-white" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${STATUS_COLOR[status]} 85%, black), color-mix(in oklab, var(--accent) 70%, black))` }}>
           <div aria-hidden className="absolute -right-6 -top-6 size-28 rounded-full bg-white/10" />
           <p className="truncate text-xs uppercase tracking-widest opacity-80" title={invoice.number}>{invoice.number}</p>
-          <h2 className="truncate text-xl font-semibold">{invoice.client}</h2>
+          <h2 className="truncate text-xl font-semibold"><ClientLink name={invoice.client} className="text-white">{invoice.client}</ClientLink></h2>
           <p className="tabular mt-2 text-3xl font-semibold tracking-tight">{money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0)}</p>
           <p className="mt-1 text-xs opacity-90">{dueLabel(invoice, today)}</p>
         </div>
