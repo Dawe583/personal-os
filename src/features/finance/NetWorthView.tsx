@@ -17,6 +17,7 @@ import { BASE_CURRENCY, closeOn, portfolioSeries, seriesDays } from "./ledger";
 import { NET_WORTH_PARTS, netWorthSeries, netWorthStart, type NetWorthPart } from "./netWorth";
 import { Pill, TONE_TEXT, toneOf } from "./parts";
 import { usePortfolio } from "./portfolioState";
+import { useInstruments } from "./state";
 import { useBars } from "./useBars";
 import { useQuotes } from "./useMarket";
 
@@ -41,9 +42,14 @@ export function NetWorthView() {
 
   const symbols = useMemo(() => [...new Set(trades.map((x) => x.symbol))], [trades]);
   const { latest } = useQuotes(symbols, { spark: false });
+  const instruments = useInstruments();
+  const quotedIn = useMemo(() => {
+    const known = Object.fromEntries(symbols.map((s) => [s, latest[s]?.currency ?? instruments.find((x) => x.id === s)?.currency]));
+    return (symbol: string) => known[symbol];
+  }, [symbols, latest, instruments]);
   const currencies = useMemo(
-    () => new Set([...trades.map((x) => x.currency), budget.currency, ...invoices.map((i) => i.currency), ...assets.map((a) => a.currency)].filter((c) => c !== BASE_CURRENCY)),
-    [trades, budget.currency, invoices, assets],
+    () => new Set([...trades.map((x) => x.currency), ...symbols.map(quotedIn), budget.currency, ...invoices.map((i) => i.currency), ...assets.map((a) => a.currency)].filter((c): c is string => !!c && c !== BASE_CURRENCY)),
+    [trades, symbols, quotedIn, budget.currency, invoices, assets],
   );
   const first = useMemo(
     () => netWorthStart([trades[0]?.date, ...budget.transactions.map((x) => x.date), ...invoices.map((i) => i.issued), ...assets.map((a) => a.purchasedOn)]),
@@ -58,10 +64,11 @@ export function NetWorthView() {
     const days = seriesDays(first, today);
     const bars = { ...history.bars };
     for (const s of symbols) if (latest[s]?.price) bars[s] = [...(bars[s] ?? []), { time: Date.parse(`${today}T00:00:00Z`) / 1000, close: latest[s].price }];
-    const pf = trades.length ? portfolioSeries({ trades, days, bars, fxOn }) : [];
+    const pf = trades.length ? portfolioSeries({ trades, days, bars, fxOn, quotedIn }) : [];
     const byDay = new Map(pf.map((p) => [p.date, p.holdings]));
-    return netWorthSeries({ days, holdings: (d) => (trades.length && trades[0].date <= d ? byDay.get(d) ?? null : 0), budget, invoices, assets, fxOn, rulesFor: ruleFor });
-  }, [first, today, history.bars, symbols, latest, trades, fxOn, budget, invoices, assets]);
+    const firstTrade = trades.reduce<string | null>((min, x) => (!min || x.date < min ? x.date : min), null);
+    return netWorthSeries({ days, holdings: (d) => (firstTrade && firstTrade <= d ? byDay.get(d) ?? null : 0), budget, invoices, assets, fxOn, rulesFor: ruleFor });
+  }, [first, today, history.bars, symbols, latest, trades, fxOn, quotedIn, budget, invoices, assets]);
 
   if (!result || !first) {
     return (
