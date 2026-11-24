@@ -4,7 +4,7 @@ import { addDays, lastNDays } from "./dates";
 import type { Habit, HealthDay } from "./types";
 
 const TODAY = "2026-11-24";
-const empty = (): CorrelationSources => ({ health: [], diary: [], tasks: [], habits: [], focus: {}, timeEntries: [] });
+const empty = (): CorrelationSources => ({ health: [], diary: [], tasks: [], habits: [], focus: {} });
 const day = (date: string, sleep?: number, minutes = 0): HealthDay => ({ date, sleep, workouts: minutes ? [{ id: date, kind: "run", minutes }] : [], updatedAt: "" });
 const page = (date: string, mood: 1 | 2 | 3 | 4 | 5) => ({ id: date, date, mood, text: "", createdAt: "", updatedAt: "" });
 const pair = (id: string) => PAIRS.find((p) => p.id === id)!;
@@ -32,11 +32,10 @@ describe("dailyMetrics", () => {
     src.health = [day("2026-11-20", 7, 30), day("2026-11-21", undefined)];
     src.tasks = [{ id: "t", title: "", status: "done", priority: 0, createdAt: "", completedAt: "2026-11-21T10:00:00", order: 0 }];
     src.focus = { "2026-11-22": { sessions: 2, minutes: 50 } };
-    src.timeEntries = [{ id: "e", date: "2026-11-22", minutes: 30, billable: false, createdAt: "", updatedAt: "" }];
     const [d20, d21, d22] = dailyMetrics(src, ["2026-11-20", "2026-11-21", "2026-11-22"]);
     expect(d20).toEqual({ date: "2026-11-20", sleep: 7, exercise: 30 });
     expect(d21).toEqual({ date: "2026-11-21", exercise: 0, tasks: 1 });
-    expect(d22).toEqual({ date: "2026-11-22", tasks: 0, focus: 80 });
+    expect(d22).toEqual({ date: "2026-11-22", tasks: 0, focus: 50 });
   });
 
   it("scores habits as the share done of those scheduled, skipping archived ones and days with none", () => {

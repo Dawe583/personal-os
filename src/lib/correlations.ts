@@ -1,6 +1,5 @@
 import { addDays, completionRate, dayKey, isScheduled, lastNDays } from "./dates";
 import type { FocusDay } from "./focus";
-import type { TimeEntry } from "./time";
 import type { DayKey, DiaryEntry, Habit, HealthDay, Task } from "./types";
 
 /** On-device correlations between health, habits, mood and work. Pure; nothing here leaves the device. */
@@ -17,7 +16,6 @@ export interface CorrelationSources {
   tasks: Task[];
   habits: Habit[];
   focus: Record<DayKey, FocusDay>;
-  timeEntries: TimeEntry[];
 }
 
 /** Fewest paired days before a link is described at all. */
@@ -50,9 +48,7 @@ export function dailyMetrics(src: CorrelationSources, days: DayKey[]): DayMetric
     const day = dayKey(new Date(t.completedAt));
     done.set(day, (done.get(day) ?? 0) + 1);
   }
-  const work = new Map<DayKey, number>();
-  for (const [day, f] of Object.entries(src.focus)) work.set(day, (work.get(day) ?? 0) + f.minutes);
-  for (const e of src.timeEntries) work.set(e.date, (work.get(e.date) ?? 0) + e.minutes);
+  const work = new Map(Object.entries(src.focus).map(([day, f]) => [day, f.minutes]));
   // A day before anything was ever completed or tracked says nothing about work, so it is unknown rather than zero.
   const firstDone = [...done.keys()].sort()[0];
   const firstWork = [...work.keys()].sort()[0];
