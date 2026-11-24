@@ -72,6 +72,43 @@ test("keeps a note edit across an offline reload", async ({ page, context }) => 
   await expect(bodyField(page)).toHaveValue("Written and saved offline");
 });
 
+test("migrates a whole-workspace record from an older version on its first save", async ({ page }) => {
+  await openEmpty(page, "/notes");
+  const legacy = { ...emptyData({ ...DEFAULT_SETTINGS, locale: "en" }), notes: [note("Legacy note", "Before update")], stamp: "legacy" };
+  const storage = (seed?: object) => page.evaluate((seed) => new Promise<Record<string, unknown>>((resolve, reject) => {
+    const open = indexedDB.open("keyval-store");
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction("keyval", "readwrite");
+      const store = tx.objectStore("keyval");
+      const records: Record<string, unknown> = {};
+      const keys = store.getAllKeys();
+      keys.onsuccess = () => {
+        for (const key of keys.result as string[]) {
+          if (!seed) store.get(key).onsuccess = (event) => { records[key] = (event.target as IDBRequest).result; };
+          else if (key.startsWith("personal-os:") && key !== "personal-os:calendar-feeds:v1") store.delete(key);
+        }
+        if (seed) store.put(seed, "personal-os:v1");
+      };
+      tx.oncomplete = () => { db.close(); resolve(records); };
+      tx.onabort = () => reject(tx.error);
+    };
+  }), seed);
+  await storage(legacy);
+  await page.reload();
+  await page.getByText("Legacy note", { exact: true }).first().click();
+  await page.getByRole("radio", { name: "Edit", exact: true }).click();
+  await bodyField(page).fill("After update");
+  await expect.poll(async () => ((await storage())["personal-os:notes:v1"] as { body: string }[] | undefined)?.[0]?.body).toBe("After update");
+  const records = await storage();
+  expect(records["personal-os:v1"]).toEqual({ format: 2, stamp: expect.any(String) });
+  expect(records["personal-os:settings:v1"]).toMatchObject({ locale: "en" });
+  await page.reload();
+  await page.getByText("Legacy note", { exact: true }).first().click();
+  await page.getByRole("radio", { name: "Edit", exact: true }).click();
+  await expect(bodyField(page)).toHaveValue("After update");
+});
+
 test("keeps tabs in sync without overwriting simultaneous local edits", async ({ page, context }) => {
   await openEmpty(page, "/settings");
   await expect(page.getByText("Workspace saved", { exact: true })).toBeVisible();
@@ -105,11 +142,11 @@ test("keeps tabs in sync without overwriting simultaneous local edits", async ({
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const db = open.result;
-      const read = db.transaction("keyval").objectStore("keyval").get("personal-os:v1");
+      const read = db.transaction("keyval").objectStore("keyval").get("personal-os:notes:v1");
       read.onerror = () => { db.close(); reject(read.error); };
       read.onsuccess = () => {
         db.close();
-        resolve(read.result?.notes.find((note: { title: string }) => note.title === "Shared note")?.body);
+        resolve(read.result?.find((note: { title: string }) => note.title === "Shared note")?.body);
       };
     };
   }))).toBe("Version from tab one");

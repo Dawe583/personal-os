@@ -30,21 +30,19 @@ test("records module: profile, packet and submission persist and legacy writes c
   await page.getByLabel("Relation").blur();
   await expect.poll(async () => ((await readPaperwork(page)) as { household?: { name: string; relation: string }[] }[])?.[0]?.household?.[0]).toEqual({ name: "Elena", relation: "Spouse" });
 
-  // At the 50-member limit a rejected addition writes nothing. The profile loads from the
-  // workspace record, so the fixture is written there (side-domain keys only merge into a
-  // workspace that lacks the field).
+  // At the 50-member limit a rejected addition writes nothing.
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open("keyval-store");
     request.onsuccess = () => {
       const db = request.result;
       const tx = db.transaction("keyval", "readwrite");
       const store = tx.objectStore("keyval");
-      const read = store.get("personal-os:v1");
+      const read = store.get("personal-os:paperwork:v1");
       read.onsuccess = () => {
-        const workspace = read.result as { paperwork?: { kind: string; household?: unknown[] }[] };
-        const profile = workspace.paperwork?.find((i) => i.kind === "profile");
+        const paperwork = read.result as { kind: string; household?: unknown[] }[];
+        const profile = paperwork.find((i) => i.kind === "profile");
         if (profile) profile.household = Array.from({ length: 50 }, (_, i) => ({ name: `M${i}`, relation: "x" }));
-        store.put(workspace, "personal-os:v1");
+        store.put(paperwork, "personal-os:paperwork:v1");
       };
       tx.oncomplete = () => { db.close(); resolve(); };
       tx.onabort = () => reject(tx.error);
@@ -55,11 +53,13 @@ test("records module: profile, packet and submission persist and legacy writes c
     request.onsuccess = () => {
       const db = request.result;
       const tx = db.transaction("keyval", "readonly");
-      const read = tx.objectStore("keyval").get("personal-os:v1");
-      read.onsuccess = () => {
-        const workspace = read.result as { stamp?: string; paperwork?: { kind: string; household?: unknown[] }[] };
-        resolve({ stamp: workspace?.stamp, members: workspace?.paperwork?.find((i) => i.kind === "profile")?.household?.length });
-      };
+      const store = tx.objectStore("keyval");
+      const workspace = store.get("personal-os:v1");
+      const paperwork = store.get("personal-os:paperwork:v1");
+      paperwork.onsuccess = () => resolve({
+        stamp: (workspace.result as { stamp?: string })?.stamp,
+        members: (paperwork.result as { kind: string; household?: unknown[] }[])?.find((i) => i.kind === "profile")?.household?.length,
+      });
       tx.oncomplete = () => db.close();
     };
   }));

@@ -17,8 +17,8 @@ const readWorkspace = (page: Page) => page.evaluate(() => new Promise<unknown>((
   request.onsuccess = () => {
     const db = request.result;
     const tx = db.transaction("keyval", "readonly");
-    const read = tx.objectStore("keyval").get("personal-os:v1");
-    read.onsuccess = () => resolve(read.result);
+    const read = tx.objectStore("keyval").get("personal-os:budget:v1");
+    read.onsuccess = () => resolve({ budget: read.result });
     tx.oncomplete = () => db.close();
   };
 }));
