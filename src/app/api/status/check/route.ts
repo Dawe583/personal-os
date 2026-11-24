@@ -47,7 +47,12 @@ function request(url: string): Promise<number> {
       resolve(res.statusCode ?? 0);
       res.destroy();
     });
+    req.on("upgrade", (res, socket) => {
+      socket.destroy();
+      resolve(res.statusCode ?? 101);
+    });
     req.on("error", reject);
+    req.on("close", () => reject(new Error("closed")));
     req.end();
   });
 }
