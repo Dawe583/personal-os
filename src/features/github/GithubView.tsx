@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ArrowSquareOut, ArrowsClockwise, Flame, GitFork, GitMerge, GitPullRequest, GithubLogo, Key, MagnifyingGlass, Star, WarningCircle, WifiSlash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
@@ -243,18 +243,21 @@ export function GithubView() {
   const hydrated = useStore((s) => s.hydrated);
   const [snap, setSnap] = useState<GithubSnapshot>();
   const [busy, setBusy] = useState(false);
+  const generation = useRef(0);
 
   const load = useCallback(async (name: string, token?: string) => {
+    const run = ++generation.current;
     setBusy(true);
     try {
       const next = await fetchSnapshot(name, token);
+      if (run !== generation.current) return;
       setSnap(next);
       if (next.login !== useStore.getState().settings.githubLogin) useStore.getState().setSettings({ githubLogin: next.login });
     } catch (e) {
       const code = e instanceof GithubError ? e.code : "network";
-      toast.error(t(`gh.err.${code}`));
+      if (run === generation.current) toast.error(t(`gh.err.${code}`));
     } finally {
-      setBusy(false);
+      if (run === generation.current) setBusy(false);
     }
   }, [t]);
 
@@ -267,7 +270,7 @@ export function GithubView() {
   }, [hydrated, login, load]);
 
   const connect = (name: string, token: string) => { setGithubToken(token); void load(name, token.trim()); };
-  const change = () => { clearSnapshot(); setSnap(undefined); useStore.getState().setSettings({ githubLogin: undefined }); };
+  const change = () => { generation.current++; setBusy(false); clearSnapshot(); setSnap(undefined); useStore.getState().setSettings({ githubLogin: undefined }); };
   const shown = snap && login && snap.login.toLowerCase() === login.toLowerCase() ? snap : undefined;
 
   return (
