@@ -20,6 +20,7 @@ import {
   PlusCircle,
   Rocket,
   SidebarSimple,
+  SlidersHorizontal,
   Sparkle,
   Sun,
   SunHorizon,
@@ -233,6 +234,7 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
       keywords: "language jazyk english čeština czech",
       run: close(() => useStore.getState().setSettings({ locale: otherLocale })),
     },
+    { key: "customize-nav", icon: <SlidersHorizontal />, label: t("nav.customize"), keywords: "sidebar dock pin hide spaces menu", run: () => useUI.getState().setNavEditor(true) },
     { key: "shortcuts", icon: <Keyboard />, label: t("shortcuts.title"), run: openShortcuts, meta: <Kbd>?</Kbd> },
     ...(install === "available" ? [{ key: "install", icon: <DownloadSimple />, label: t("settings.installApp"), run: close(() => void promptInstall()) }] : []),
     ...(all

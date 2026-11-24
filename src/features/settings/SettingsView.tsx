@@ -2,7 +2,7 @@
 import { readFinanceBackup } from "@/features/finance/portfolioState";
 import { readFocusHistory } from "@/features/focus/state";
 
-import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Drop, Export, HardDrives, Keyboard, Lock, Moon, Notebook, Palette, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
+import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Drop, Export, HardDrives, Keyboard, Lock, Moon, Notebook, Palette, SlidersHorizontal, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -203,6 +203,13 @@ export function SettingsView() {
           </Row>
           <Row label={t("settings.offlineTitle")} hint={t("settings.offlineHint")}>
             <WifiSlash className={cn("size-5", online ? "text-fg-subtle" : "text-warning")} />
+          </Row>
+        </Card>
+
+        <Card>
+          <CardHeader icon={<SlidersHorizontal />} title={t("settings.navigation")} />
+          <Row label={t("nav.customize")} hint={t("nav.customizeHint")}>
+            <Button onClick={() => useUI.getState().setNavEditor(true)}>{t("nav.customize")}</Button>
           </Row>
         </Card>
 
