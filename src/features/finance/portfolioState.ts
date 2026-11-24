@@ -142,5 +142,6 @@ function cleanFxRates(value: unknown): Record<string, FxRate> {
 export function readFinanceBackup(): FinanceBackup {
   const { positions, trades, alerts } = usePortfolio.getState();
   const { custom: customTickers, todayPins } = useFinance.getState();
-  return { positions, trades, alerts, customTickers, todayPins };
+  // Positions are derived from the ledger; a free buy has no average cost an older reader would accept.
+  return { positions: positions.filter((p) => p.avgCost > 0), trades, alerts, customTickers, todayPins };
 }

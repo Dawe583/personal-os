@@ -45,7 +45,8 @@ export function TradeDialog({ draft, instruments, quotes, fxRates, fxOn, onClose
   }, [instruments, trades, symbol, quotes]);
   const currencies = TRADE_CURRENCIES.includes(currency as (typeof TRADE_CURRENCIES)[number]) ? TRADE_CURRENCIES : [...TRADE_CURRENCIES, currency];
 
-  const liveRate = (date === dayKey() ? undefined : fxOn?.(currency, date)) ?? fxRates[currency];
+  // A past day takes that day's close only; today's rate would be wrong for it and never corrected.
+  const liveRate = date >= dayKey() ? fxRates[currency] : fxOn?.(currency, date);
   const rate = currency === BASE_CURRENCY ? 1 : parseAmount(fx) ?? liveRate;
   const preview = useMemo(() => {
     const q = parseAmount(quantity) ?? 0;
@@ -66,7 +67,7 @@ export function TradeDialog({ draft, instruments, quotes, fxRates, fxOn, onClose
       const parsed = parseAmount(fx);
       if (parsed === null) return setError(t("finance.ledger.badFx"));
       fxCzk = parsed;
-    } else fxCzk = date === dayKey() || fxOn ? liveRate : undefined;
+    } else fxCzk = liveRate;
     const base = { kind, symbol, date, currency, fee: f ?? 0, ...(fxCzk ? { fxCzk } : {}), ...(note.trim() ? { note: note.trim() } : {}), id: existing?.id, createdAt: existing?.createdAt };
     let input: Parameters<ReturnType<typeof usePortfolio.getState>["saveTrade"]>[0];
     if (kind === "dividend") {

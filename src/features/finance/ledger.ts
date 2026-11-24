@@ -228,17 +228,25 @@ export interface LedgerSummary {
 }
 
 /** Profit and loss of the whole ledger in crowns, with price and currency effects apart. */
-export function summarizeLedger(trades: PortfolioTrade[], prices: Record<string, number | undefined>, fxNow: Record<string, number | undefined>, today: DayKey): LedgerSummary {
+export function summarizeLedger(
+  trades: PortfolioTrade[],
+  prices: Record<string, number | undefined>,
+  fxNow: Record<string, number | undefined>,
+  today: DayKey,
+  /** The currency an instrument is quoted in, when it differs from the one it was bought in. */
+  quotedIn: (symbol: string) => string | undefined = () => undefined,
+): LedgerSummary {
   const holdings = [...replayHoldings(trades, fxNow).values()];
+  const rateNow = (currency: string) => (currency === BASE_CURRENCY ? 1 : fxNow[currency]);
   const rows: HoldingRow[] = holdings.map((h) => {
     const price = prices[h.symbol];
-    const rate = h.currency === BASE_CURRENCY ? 1 : fxNow[h.currency];
+    const rate = rateNow(quotedIn(h.symbol) ?? h.currency);
+    const costRate = rateNow(h.currency);
     const open = h.quantity > EPSILON;
     if (!open) return { ...h, price: price ?? null, valueCzk: 0, unrealizedCzk: 0, priceEffectCzk: 0, currencyEffectCzk: 0, weight: 0 };
-    if (price === undefined || !Number.isFinite(price) || rate === undefined) return { ...h, price: price ?? null, valueCzk: null, unrealizedCzk: null, priceEffectCzk: null, currencyEffectCzk: null, weight: 0 };
-    const value = h.quantity * price;
-    const valueCzk = value * rate;
-    return { ...h, price, valueCzk, unrealizedCzk: valueCzk - h.costCzk, priceEffectCzk: (value - h.cost) * rate, currencyEffectCzk: h.cost * rate - h.costCzk, weight: 0 };
+    if (price === undefined || !Number.isFinite(price) || rate === undefined || costRate === undefined) return { ...h, price: price ?? null, valueCzk: null, unrealizedCzk: null, priceEffectCzk: null, currencyEffectCzk: null, weight: 0 };
+    const valueCzk = h.quantity * price * rate;
+    return { ...h, price, valueCzk, unrealizedCzk: valueCzk - h.costCzk, priceEffectCzk: valueCzk - h.cost * costRate, currencyEffectCzk: h.cost * costRate - h.costCzk, weight: 0 };
   });
   const sum = (pick: (r: HoldingRow) => number | null) => rows.reduce((n, r) => n + (pick(r) ?? 0), 0);
   const valueCzk = sum((r) => r.valueCzk);
@@ -369,13 +377,15 @@ export interface SeriesInput {
   /** Crowns per unit of currency on a day; `CZK` never asks. */
   fxOn: (currency: string, day: DayKey) => number | undefined;
   benchmark?: { symbol: string; currency: string };
+  /** The currency an instrument's closes are in, when it differs from the trades'. */
+  quotedIn?: (symbol: string) => string | undefined;
 }
 
 /**
  * Wealth over time: each day's holdings at the close plus the cash they paid back, against a shadow
  * portfolio that put every buy's crowns into the benchmark instead.
  */
-export function portfolioSeries({ trades, days, bars, fxOn, benchmark }: SeriesInput): SeriesPoint[] {
+export function portfolioSeries({ trades, days, bars, fxOn, benchmark, quotedIn }: SeriesInput): SeriesPoint[] {
   const sorted = sortTrades(trades);
   const rateOn = (currency: string, day: DayKey) => (currency === BASE_CURRENCY ? 1 : fxOn(currency, day));
   const held = new Map<string, { quantity: number; currency: string }>();
@@ -389,7 +399,7 @@ export function portfolioSeries({ trades, days, bars, fxOn, benchmark }: SeriesI
     while (next < sorted.length && sorted[next].date <= day) {
       const trade = sorted[next++];
       const rate = trade.fxCzk ?? rateOn(trade.currency, trade.date);
-      const h = held.get(trade.symbol) ?? { quantity: 0, currency: trade.currency };
+      const h = held.get(trade.symbol) ?? { quantity: 0, currency: quotedIn?.(trade.symbol) ?? trade.currency };
       held.set(trade.symbol, h);
       if (trade.kind === "buy") h.quantity += trade.quantity;
       else if (trade.kind === "sell") h.quantity = Math.max(0, h.quantity - trade.quantity);

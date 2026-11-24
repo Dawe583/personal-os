@@ -221,6 +221,14 @@ describe("finance backups", () => {
     expect(() => parseBackup(JSON.stringify({ ...backup, finance: { ...backup.finance, trades: [trades[0], trades[0]] } }))).toThrow(BackupParseError);
   });
 
+  it("exports a ledger with a free buy that restores", async () => {
+    const gift: PortfolioTrade = { id: "g1", kind: "buy", symbol: "AAPL", date: "2025-01-02", quantity: 1, price: 0, amount: 0, fee: 0, currency: "USD", fxCzk: 23, createdAt: 1 };
+    expect(await restoreDeviceBackup(parseBackup(JSON.stringify(createBackup(emptyData(), NOW, { ...finance, positions: [], trades: [gift] }))))).toBe(true);
+    const exported = parseBackup(JSON.stringify(createBackup(emptyData(), NOW, readFinanceBackup())));
+    expect(exported.finance?.trades).toEqual([gift]);
+    expect(exported.finance?.positions).toEqual([]);
+  });
+
   it("leaves finance untouched when restoring v1 or a bare workspace", async () => {
     await restoreDeviceBackup({ ...createBackup(emptyData(), NOW), finance });
     const stored = readFinanceBackup();

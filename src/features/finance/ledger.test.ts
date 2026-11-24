@@ -105,6 +105,14 @@ describe("summarizeLedger", () => {
     expect(s.xirr).toBeCloseTo(0.21, 2);
   });
 
+  it("values a holding in its quote currency when it was bought in another", () => {
+    const s = summarizeLedger([trade({ kind: "buy", date: "2025-01-01", quantity: 10, price: 100, currency: "EUR", fxCzk: 25 })], { AAPL: 120 }, { USD: 20, EUR: 24 }, "2026-01-01", () => "USD");
+    expect(s.valueCzk).toBe(24000);
+    expect(s.unrealizedCzk).toBe(-1000);
+    expect(s.currencyEffectCzk).toBe(-1000);
+    expect(s.priceEffectCzk).toBe(0);
+  });
+
   it("counts sales and dividends and values unpriced holdings at cost", () => {
     const s = summarizeLedger(
       [
@@ -170,6 +178,17 @@ describe("series", () => {
     expect(points[1]).toEqual({ date: "2025-01-01", portfolio: 2000, benchmark: 2000, invested: 2000, holdings: 2000 });
     expect(points[2].portfolio).toBe(2400);
     expect(points[2].benchmark).toBeCloseTo(2200);
+  });
+
+  it("prices holdings in their quote currency over time", () => {
+    const points = portfolioSeries({
+      trades: [trade({ kind: "buy", date: "2025-01-01", quantity: 1, price: 90, currency: "EUR", fxCzk: 25 })],
+      days: ["2025-01-03"],
+      bars,
+      fxOn: (c) => (c === "USD" ? 20 : 25),
+      quotedIn: () => "USD",
+    });
+    expect(points[0].portfolio).toBe(2400);
   });
 
   it("steps daily for short spans and weekly for long ones", () => {
