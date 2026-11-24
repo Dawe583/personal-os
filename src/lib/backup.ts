@@ -31,6 +31,7 @@ import { MAX_BOOKING_RULES, MAX_MEETINGS, validBookingRule, validMeeting, type B
 import type { Job, Offer } from "./types";
 import { DOC_KINDS, CIRCLES, TOUCH_KINDS, BOOK_STATUSES, MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY, WORKOUT_KINDS } from "./types";
 import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, AppData, BillingCycle, Budget, BudgetCategory, Subscription, ChatMessage, DiaryEntry, Goal, Health, HealthDay, Workout, Habit, Milestone, Note, Project, Settings, Subtask, Task, Transaction } from "./types";
+import { isNavPrefs } from "./nav-prefs";
 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
@@ -302,8 +303,9 @@ function settings(value: unknown): Settings {
   check("tasksView", oneOf(["list", "board", "calendar"]));
   check("timeZone", isStr);
   check("githubLogin", validGithubLogin);
+  check("nav", isNavPrefs);
   check("healthImportMaps", (v) => isObj(v) && Object.values(v as Obj).every((m) => isObj(m)));
-  const known = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), "timeZone", "healthImportMaps", "githubLogin"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
+  const known = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), "timeZone", "healthImportMaps", "githubLogin", "nav"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
   // A zone this browser doesn't know would crash every Intl call on the booking pages; drop it.
   try { if (typeof known.timeZone === "string") new Intl.DateTimeFormat("en-US", { timeZone: known.timeZone }); } catch { delete known.timeZone; }
   return { ...DEFAULT_SETTINGS, ...known };

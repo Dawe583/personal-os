@@ -206,6 +206,8 @@ export interface Settings {
   healthImportMaps?: Record<string, ColumnMap>;
   /** GitHub login shown in the GitHub overview. */
   githubLogin?: string;
+  /** Sidebar, More menu and phone dock layout; absent means the default. */
+  nav?: import("./nav-prefs").NavPrefs;
 }
 
 export type Mood = 1 | 2 | 3 | 4 | 5;
