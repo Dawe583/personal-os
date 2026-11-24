@@ -68,6 +68,11 @@ export function privateHost(host: string): boolean {
     if (h === "::" || h === "::1") return true;
     const mapped = h.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
     if (mapped) return privateHost(mapped[1]);
+    const hex = h.match(/^::(?:ffff:)?(?:0:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (hex) {
+      const [hi, lo] = [parseInt(hex[1], 16), parseInt(hex[2], 16)];
+      return privateHost(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    }
     return /^(fc|fd|fe8|fe9|fea|feb)/.test(h);
   }
   return false;

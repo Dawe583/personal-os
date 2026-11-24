@@ -12,13 +12,13 @@ describe("normalizeUrl", () => {
   });
   it("rejects other schemes, credentials and private hosts", () => {
     expect(normalizeUrl("http://[2606:4700::1111]/")).toBe("http://[2606:4700::1111]/");
-    for (const bad of ["", "ftp://x.cz", "https://u:p@x.cz", "localhost:3000", "http://127.0.0.1", "http://10.1.2.3", "http://169.254.169.254/latest", "http://[::1]/", "intranet", "http://app.internal"]) expect(normalizeUrl(bad), bad).toBeUndefined();
+    for (const bad of ["", "ftp://x.cz", "https://u:p@x.cz", "localhost:3000", "http://127.0.0.1", "http://10.1.2.3", "http://169.254.169.254/latest", "http://[::1]/", "http://[::ffff:127.0.0.1]/", "intranet", "http://app.internal"]) expect(normalizeUrl(bad), bad).toBeUndefined();
   });
 });
 
 describe("privateHost", () => {
   it("knows private, loopback and mapped ranges", () => {
-    for (const h of ["192.168.1.1", "172.20.0.1", "100.64.0.1", "0.0.0.0", "::ffff:10.0.0.1", "fd00::1", "fe80::1"]) expect(privateHost(h), h).toBe(true);
+    for (const h of ["192.168.1.1", "172.20.0.1", "100.64.0.1", "0.0.0.0", "::ffff:10.0.0.1", "::ffff:7f00:1", "::ffff:a9fe:a9fe", "fd00::1", "fe80::1"]) expect(privateHost(h), h).toBe(true);
     for (const h of ["8.8.8.8", "172.32.0.1", "example.com", "2606:4700::1111"]) expect(privateHost(h), h).toBe(false);
   });
 });
