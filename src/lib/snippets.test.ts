@@ -56,6 +56,8 @@ describe("snippets", () => {
     expect(guessKind("git status")).toBe("command");
     expect(guessKind("const a = 1;")).toBe("code");
     expect(guessKind("You are a helpful editor. Fix {{text}}")).toBe("prompt");
+    expect(guessKind("export function f(ms = {{ms=300}}) {\n  return ms;\n}")).toBe("code");
+    expect(guessKind("Translate {{text}} to Czech")).toBe("prompt");
     expect(guessKind("Wi-Fi password is on the fridge")).toBe("text");
   });
 });
