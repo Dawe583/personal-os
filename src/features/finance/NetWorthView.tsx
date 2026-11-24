@@ -58,7 +58,11 @@ export function NetWorthView() {
     const known = Object.fromEntries(symbols.map((s) => [s, latest[s]?.currency ?? history.currencies[s] ?? instruments.find((x) => x.id === s)?.currency]));
     return (symbol: string) => known[symbol];
   }, [symbols, latest, history.currencies, instruments]);
-  const fxOn = useMemo(() => (currency: string, day: string) => closeOn(history.bars[FX_SYMBOLS[currency]], day) ?? fx.rates[currency], [history.bars, fx.rates]);
+  // Today takes the live rate like Portfolio does; a past day only its own close, never today's rate.
+  const fxOn = useMemo(
+    () => (currency: string, day: string) => (day >= today ? fx.rates[currency] ?? closeOn(history.bars[FX_SYMBOLS[currency]], day) : closeOn(history.bars[FX_SYMBOLS[currency]], day)),
+    [history.bars, fx.rates, today],
+  );
 
   const result = useMemo(() => {
     if (!first) return null;
