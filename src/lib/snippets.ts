@@ -69,12 +69,17 @@ export function placeholders(body: string): Placeholder[] {
   return [...seen.values()];
 }
 
+/** Names without a default that are still blank, in order. */
+export function missingValues(body: string, values: Record<string, string>): string[] {
+  return placeholders(body).filter((p) => p.fallback === undefined && !(Object.hasOwn(values, p.name) && values[p.name].trim())).map((p) => p.name);
+}
+
 /** Replaces placeholders with values, then their defaults; unfilled ones stay as written. */
 export function fillPlaceholders(body: string, values: Record<string, string>): string {
   const fallbacks = new Map(placeholders(body).map((p) => [p.name, p.fallback]));
   return body.replace(PLACEHOLDER, (all, raw: string) => {
     const name = raw.trim();
-    const value = values[name]?.length ? values[name] : fallbacks.get(name);
+    const value = Object.hasOwn(values, name) && values[name].length ? values[name] : fallbacks.get(name);
     return value ?? all;
   });
 }
@@ -118,7 +123,7 @@ export function searchSnippets(list: Snippet[], filter: SnippetFilter = {}, now:
     let score = 0;
     if (words.length) {
       const title = fold(s.title);
-      const tags = s.tags.join(" ");
+      const tags = fold(s.tags.join(" "));
       const body = fold(s.body);
       let ok = true;
       for (const w of words) {
@@ -151,8 +156,7 @@ export function guessKind(body: string): SnippetKind {
 
 /** Shell commands copy without a leading "$ " prompt marker. */
 export function copyText(s: Pick<Snippet, "kind" | "body">, values: Record<string, string> = {}): string {
-  const filled = fillPlaceholders(s.body, values);
-  return s.kind === "command" ? filled.replace(/^\$ /gm, "") : filled;
+  return fillPlaceholders(s.kind === "command" ? s.body.replace(/^\$ /gm, "") : s.body, values);
 }
 
 export type BodyPart = { text: string } | { name: string; fallback?: string; raw: string };

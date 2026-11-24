@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bodyParts, copyText, fillPlaceholders, frecency, guessKind, normalizeTags, placeholders, searchSnippets, snippetTags, validSnippet, type Snippet } from "./snippets";
+import { bodyParts, copyText, missingValues, fillPlaceholders, frecency, guessKind, normalizeTags, placeholders, searchSnippets, snippetTags, validSnippet, type Snippet } from "./snippets";
 
 const now = Date.parse("2026-11-24T12:00:00Z");
 const snip = (over: Partial<Snippet>): Snippet => ({ id: over.title ?? "x", title: "x", kind: "text", body: "body", tags: [], pinned: false, uses: 0, createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z", ...over });
@@ -70,5 +70,23 @@ describe("bodyParts", () => {
       { text: "!" },
     ]);
     expect(bodyParts("plain")).toEqual([{ text: "plain" }]);
+  });
+});
+
+describe("review edge cases", () => {
+  it("never reads inherited properties as values", () => {
+    expect(fillPlaceholders("{{constructor=Widget}} {{__proto__=x}}", {})).toBe("Widget x");
+    expect(missingValues("{{toString}}", {})).toEqual(["toString"]);
+  });
+  it("lists blank fields without a default", () => {
+    expect(missingValues("{{a}} {{b=1}} {{c}}", { a: "x", c: "  " })).toEqual(["c"]);
+  });
+  it("keeps a filled value's leading $ in commands", () => {
+    expect(copyText({ kind: "command", body: "$ echo hi\n{{price}}" }, { price: "$ 25" })).toBe("echo hi\n$ 25");
+  });
+  it("matches accented tags", () => {
+    const now = Date.parse("2026-11-24T12:00:00Z");
+    const s = { id: "1", title: "Rozpočet", kind: "text" as const, body: "x", tags: ["výdaje"], pinned: false, uses: 0, createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z" };
+    expect(searchSnippets([s], { query: "#výdaje" }, now)).toHaveLength(1);
   });
 });
