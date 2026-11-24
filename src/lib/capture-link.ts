@@ -45,7 +45,8 @@ export function captureNote(text: string, url?: string): Pick<Note, "title" | "b
   const value = text.trim();
   const [first, ...rest] = value.split("\n");
   const tags = parseTags((value.match(/(^|\s)#[\p{L}\d_-]+/gu) ?? []).join(" "));
-  return { title: first.slice(0, 120), body: rest.join("\n").trim(), tags, url };
+  // A first line too long for a title stays whole in the body, so nothing dictated is lost.
+  return { title: first.slice(0, 120), body: first.length > 120 ? value : rest.join("\n").trim(), tags, url };
 }
 
 /** A task or note from capture text, read the same way Quick capture reads it. */

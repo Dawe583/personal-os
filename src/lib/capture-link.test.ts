@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { captureEntry, captureLinkTemplate, MAX_LINK_TEXT, readCaptureLink } from "./capture-link";
+import { captureEntry, captureLinkTemplate, captureNote, MAX_LINK_TEXT, readCaptureLink } from "./capture-link";
 
 const today = "2026-11-20";
 const read = (query: string) => readCaptureLink(new URLSearchParams(query));
@@ -45,6 +45,8 @@ describe("captureEntry", () => {
 });
 
 it("builds the Shortcuts link template", () => {
+  const long = "x".repeat(130);
+  expect(captureNote(long).body).toBe(long);
   expect(captureLinkTemplate("https://os.example")).toBe("https://os.example/capture?text=");
   expect(captureLinkTemplate("https://os.example", "note")).toBe("https://os.example/capture?kind=note&text=");
 });
