@@ -48,19 +48,20 @@ export function useBars(ids: readonly string[], from: string | null): BarsState 
     const controller = new AbortController();
     const cutoff = Date.parse(from) / 1000 - 14 * 86_400;
     const cache = readCache();
-    const fromCache = (id: string) => cache[`${id}|${range}`]?.bars.map(([time, close]) => ({ time, close }));
+    // The whole range is cached so an earlier trade later still finds its history.
+    const fromCache = (id: string) => cache[`${id}|${range}`]?.bars.filter(([time]) => time >= cutoff).map(([time, close]) => ({ time, close }));
     (async () => {
       const results = await Promise.all(
         key.split(",").map(async (id) => {
           const entry = cache[`${id}|${range}`];
-          if (entry && Date.now() - entry.fetchedAt < MAX_AGE_MS && navigator.onLine) return [id, entry.bars.map(([time, close]) => ({ time, close })), false] as const;
+          if (entry && Date.now() - entry.fetchedAt < MAX_AGE_MS && navigator.onLine) return [id, fromCache(id)!, false] as const;
           try {
             const res = await fetch(`/api/market/history?symbol=${encodeURIComponent(id)}&range=${range}`, { signal: controller.signal });
             if (!res.ok) throw new Error(String(res.status));
             const data = (await res.json()) as { candles: { time: number; close: number }[] };
-            const bars = data.candles.filter((c) => c.time >= cutoff && Number.isFinite(c.close)).map((c) => ({ time: c.time, close: c.close }));
-            cache[`${id}|${range}`] = { fetchedAt: Date.now(), bars: bars.map((b) => [b.time, b.close]) };
-            return [id, bars, false] as const;
+            const all = data.candles.filter((c) => Number.isFinite(c.close));
+            cache[`${id}|${range}`] = { fetchedAt: Date.now(), bars: all.map((c) => [c.time, c.close]) };
+            return [id, fromCache(id)!, false] as const;
           } catch {
             const hit = fromCache(id);
             return [id, hit ?? null, true] as const;
