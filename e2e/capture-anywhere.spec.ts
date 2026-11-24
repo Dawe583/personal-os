@@ -43,6 +43,10 @@ test("a shared page opens in the note editor, and undo removes it", async ({ pag
   await expect(page.getByTestId("capture-editor")).toBeVisible();
   await page.goto("/notes");
   await expect(page.getByText("Calm interfaces")).toHaveCount(0);
+  await page.getByRole("button", { name: "Quick capture" }).first().click();
+  await page.getByRole("dialog", { name: "Quick capture" }).getByRole("link", { name: "Capture from anywhere" }).click();
+  await expect(page).toHaveURL(/\/capture$/);
+  await expect(page.getByTestId("capture-anywhere")).toBeVisible();
 });
 
 test("the manifest offers a share target and a New capture shortcut", async ({ request }) => {

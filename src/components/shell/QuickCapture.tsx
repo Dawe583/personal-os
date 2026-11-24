@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowElbowDownLeft, CheckSquareOffset, Notebook } from "@/components/icons";
+import { ArrowElbowDownLeft, CheckSquareOffset, Lightning, Notebook } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
+import { ShellLink } from "@/components/shell/ShellLink";
 import { Button, Field, Segmented, Select, Textarea } from "@/components/ui/primitives";
 import { TimeInput } from "@/components/ui/date-fields";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
@@ -207,6 +208,9 @@ export function QuickCapture() {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeCapture()} title={t("capture.title")} description={t("capture.description")}>
       {open && <CaptureForm />}
+      <ShellLink href="/capture" onClick={closeCapture} className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline [&_svg]:size-4">
+        <Lightning />{t("capture.anywhere")}
+      </ShellLink>
     </Dialog>
   );
 }
