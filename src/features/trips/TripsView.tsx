@@ -124,7 +124,7 @@ function TripDialog({ trip, onClose, onSaved }: { trip?: Trip; onClose: () => vo
         <Modal.CloseTrigger aria-label={t("common.close")} onPress={onClose} />
         <Modal.Header><Modal.Icon><Car /></Modal.Icon><Modal.Heading>{trip ? t("trip.edit") : t("trip.add")}</Modal.Heading></Modal.Header>
         <Modal.Body className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("trip.date")}><CalendarPicker value={date} onChange={setDate} /></Field>
             <Field label={t("trip.vehicle")}><AppleSelect label={t("trip.vehicle")} hideLabel placeholder={t("trip.vehicle.ph")} value={vehicleId} onChange={setVehicleId} options={vehicles.map((v) => ({ id: v.id, label: v.name }))} /></Field>
           </div>
