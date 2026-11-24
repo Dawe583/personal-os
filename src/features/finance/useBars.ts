@@ -82,9 +82,9 @@ export function useBars(ids: readonly string[], from: string | null): BarsState 
       let cached = false;
       for (const [id, list, fallback] of results) {
         if (list) bars[id] = [...list];
+        else missing.push(id);
         const currency = cache[`${id}|${range}`]?.currency;
         if (currency) currencies[id] = currency;
-        else missing.push(id);
         if (fallback && list) cached = true;
       }
       setState({ key, bars, currencies, loading: false, missing, cached });
