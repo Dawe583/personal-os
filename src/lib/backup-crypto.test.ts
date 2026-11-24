@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BACKUP_APP } from "./backup";
-import { decryptBackup, EncryptedBackupError, encryptBackup, isEncryptedBackup, readEncryptedBackup } from "./backup-crypto";
+import { createBackupKey, decryptBackup, EncryptedBackupError, encryptBackup, encryptWithKey, isEncryptedBackup, readEncryptedBackup } from "./backup-crypto";
 
 const plain = JSON.stringify({ app: BACKUP_APP, version: 4, data: { tasks: [{ title: "Tajný úkol ✓" }] } });
 // Few iterations keep the tests fast; real exports use the default.
@@ -21,6 +21,17 @@ describe("encrypted backups", () => {
     expect(a.kdf.salt).not.toBe(b.kdf.salt);
     expect(a.cipher.iv).not.toBe(b.cipher.iv);
     expect(a.data).not.toBe(b.data);
+  });
+
+  it("reuses a stored key for automatic backups that the password still opens", async () => {
+    const key = await createBackupKey("correct horse", fast);
+    const [a, b] = await Promise.all([encryptWithKey(plain, key), encryptWithKey(plain, key)]);
+    expect(key.key.extractable).toBe(false);
+    expect(key.key.usages).toEqual(["encrypt"]);
+    expect(a.kdf.salt).toBe(key.salt);
+    expect(a.cipher.iv).not.toBe(b.cipher.iv);
+    expect(await decryptBackup(a, "correct horse")).toBe(plain);
+    await expect(decryptBackup(b, "wrong horse")).rejects.toEqual(new EncryptedBackupError("password"));
   });
 
   it("rejects a wrong password and a tampered file the same way", async () => {
