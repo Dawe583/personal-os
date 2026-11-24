@@ -12,7 +12,7 @@ function data(): AppData {
     { id: "t1", title: "Send invoice to Acme", status: "todo", priority: 2, due: "2026-11-26", createdAt: stamp, order: 0 },
     { id: "t2", title: "Done thing", status: "done", priority: 0, createdAt: stamp, order: 1 },
   ];
-  d.meetings = [{ id: "m1", title: "Dentist", startsAt: "2026-11-27T09:00:00", minutes: 30, kind: "other", status: "planned", source: "manual", createdAt: stamp, updatedAt: stamp } as AppData["meetings"][number]];
+  d.meetings = [{ id: "m1", title: "Dentist", startsAt: "2026-11-27T09:00:00", minutes: 30, kind: "other", status: "booked", source: "manual", createdAt: stamp, updatedAt: stamp } as AppData["meetings"][number]];
   d.people = [{ id: "p1", name: "Jana Nováková", circle: "friends", every: 14, phone: "+420 777 000 111", email: "jana@example.com", notes: "private", touches: [{ id: "x", on: "2026-10-01", kind: "call" }], createdAt: stamp, updatedAt: stamp } as AppData["people"][number]];
   d.documents = [{ id: "d1", title: "Passport", kind: "id", expires: "2027-01-10", notice: 30, number: "AB123456", notes: "safe", createdAt: stamp, updatedAt: stamp } as AppData["documents"][number]];
   d.budget.accounts = [{ id: "a1", name: "Main", iban: "CZ6508000000192000145399" } as never];
