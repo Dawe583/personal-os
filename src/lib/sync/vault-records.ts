@@ -42,14 +42,15 @@ export function vaultRecords(data: VaultData): Map<RecordKey, RecordData> {
       const id = item[idField(kind)];
       if (typeof id !== "string" || !id) continue;
       const key = keyOf(kind, id);
-      records.set(key, records.has(key) ? { id, invalidLocal: true } : toData(item));
+      // Each device names its journal page with its own random id; the day is the identity, so the id never conflicts.
+      records.set(key, records.has(key) ? { id, invalidLocal: true } : toData(kind === "diary" ? { ...item, id } : item));
     }
   }
   for (const [id, value] of Object.entries(modules(data))) records.set(keyOf("module", id), toData(value));
   return records;
 }
 
-function applyList(items: Item[], field: string, patches: Map<string, Item | null>): Item[] {
+function applyList(items: Item[], field: string, patches: Map<string, Item | null>, keepId = false): Item[] {
   if (!patches.size) return items;
   const left = new Map(patches);
   const next = items.flatMap((item) => {
@@ -57,7 +58,7 @@ function applyList(items: Item[], field: string, patches: Map<string, Item | nul
     if (!left.has(id)) return [item];
     const value = left.get(id);
     left.delete(id);
-    return value ? [value] : [];
+    return value ? [keepId ? { ...value, id: item.id } : value] : [];
   });
   return [...next, ...[...left.values()].filter((item): item is Item => item !== null)];
 }
@@ -77,7 +78,7 @@ export function applyVaultRecords(data: VaultData, changes: Map<RecordKey, Recor
     const p = patches.get(kind);
     if (!p) continue;
     const [root, field] = kind.split(".") as [string, string | undefined];
-    const items = applyList(list(data, kind), idField(kind), p);
+    const items = applyList(list(data, kind), idField(kind), p, kind === "diary");
     if (field) next[root][field] = items;
     else (next as Record<string, unknown>)[root] = items;
   }
