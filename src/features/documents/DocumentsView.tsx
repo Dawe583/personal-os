@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 const KIND_ICON: Record<DocKind, ReactNode> = { contract: <FileSignature />, insurance: <ShieldCheck />, vehicle: <Car />, tax: <Bank />, id: <IdCard />, other: <FileText /> };
 const KIND_HUE: Record<DocKind, number> = { contract: 262, insurance: 205, vehicle: 32, tax: 150, id: 340, other: 220 };
 const STATUS_COLOR: Record<DocStatus, string> = { expired: "var(--danger)", soon: "var(--warning)", ok: "var(--success)", none: "var(--fg-subtle)" };
+const STATUS_INK: Record<DocStatus, string> = { expired: "var(--danger-ink)", soon: "var(--warning-ink)", ok: "var(--success-ink)", none: "var(--fg-muted)" };
 const CURRENCIES = ["CZK", "EUR", "USD", "GBP", "PLN", "CHF"];
 const MONTHS = 12;
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -67,7 +68,7 @@ function KindBadge({ kind, size = 40 }: { kind: DocKind; size?: number }) {
 function StatusPill({ status }: { status: DocStatus }) {
   const t = useT();
   return (
-    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ color: STATUS_COLOR[status], background: `color-mix(in oklab, ${STATUS_COLOR[status]} 14%, transparent)` }}>
+    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ color: STATUS_INK[status], background: `color-mix(in oklab, ${STATUS_COLOR[status]} 14%, transparent)` }}>
       <span className={cn("size-1.5 rounded-full", status === "expired" && "animate-pulse")} style={{ background: STATUS_COLOR[status] }} />
       {t(`docs.status.${status}`)}
     </span>

@@ -24,7 +24,7 @@ export function displaySymbol(instrument: Pick<Instrument, "id" | "assetClass">)
 }
 
 export const TONE_TEXT: Record<Tone, string> = { up: "text-success", down: "text-danger", warn: "text-warning", neutral: "text-fg-muted" };
-const TONE_PILL: Record<Tone, string> = { up: "bg-success/12 text-success", down: "bg-danger/12 text-danger", warn: "bg-warning/14 text-warning", neutral: "bg-fill text-fg-muted" };
+const TONE_PILL: Record<Tone, string> = { up: "bg-success/12 text-success-ink", down: "bg-danger/12 text-danger-ink", warn: "bg-warning/14 text-warning-ink", neutral: "bg-fill text-fg-muted" };
 
 export const toneOf = (change: number): Tone => (change > 0 ? "up" : change < 0 ? "down" : "neutral");
 
@@ -39,7 +39,7 @@ export function ChangePill({ percent, basis, className }: { percent: number; bas
   return (
     <Pill tone={toneOf(percent)} className={className} title={t(`finance.basisHint.${basis}`)}>
       {formatPercent(locale, percent)}
-      <span className="text-[10px] font-medium opacity-90">{t(`finance.basis.${basis}`)}</span>
+      <span className="text-[10px] font-medium">{t(`finance.basis.${basis}`)}</span>
     </Pill>
   );
 }
@@ -48,7 +48,7 @@ export function ChangePill({ percent, basis, className }: { percent: number; bas
 export function ProxyBadge({ target, className }: { target: ProxyTarget; className?: string }) {
   const t = useT();
   return (
-    <span title={t(`finance.proxy.${target}`)} className={cn("inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full bg-warning/14 px-1.5 text-[10.5px] font-semibold tracking-wide text-warning uppercase", className)}>
+    <span title={t(`finance.proxy.${target}`)} className={cn("inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full bg-warning/14 px-1.5 text-[10.5px] font-semibold tracking-wide text-warning-ink uppercase", className)}>
       <Warning className="size-2.5" aria-hidden />
       {t("finance.proxy.badge")}
     </span>

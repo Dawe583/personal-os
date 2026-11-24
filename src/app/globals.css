@@ -71,6 +71,10 @@
   --success: #21794a;
   --warning: #93600f;
   --danger: #a02e29;
+  /* Status colours pulled toward the text colour, for small text on their own tints. */
+  --success-ink: color-mix(in oklab, var(--success) 70%, var(--fg));
+  --warning-ink: color-mix(in oklab, var(--warning) 70%, var(--fg));
+  --danger-ink: color-mix(in oklab, var(--danger) 70%, var(--fg));
 
   --radius-card: 20px;
   --module-icon-lightness: 0.47;
@@ -339,6 +343,9 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-success-ink: var(--success-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger-ink: var(--danger-ink);
   --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --radius-card: var(--radius-card);

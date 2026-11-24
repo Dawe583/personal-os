@@ -186,7 +186,7 @@ function Birthdays({ today, onSelect }: { today: DayKey; onSelect: (id: ID) => v
                   <span className="block truncate text-sm font-medium">{contact.name}</span>
                   <span className="block truncate text-xs text-fg-subtle">{formatDayMonth(locale, on)}{turns ? ` · ${t("people.turns", { age: String(turns) })}` : ""}</span>
                 </span>
-                <span className={cn("tabular rounded-full px-2 py-0.5 text-xs", inDays === 0 ? "bg-accent text-white" : inDays <= 7 ? "bg-accent/10 text-accent-text" : "bg-fill text-fg-muted")}>
+                <span className={cn("tabular rounded-full px-2 py-0.5 text-xs", inDays === 0 ? "bg-accent text-accent-fg" : inDays <= 7 ? "bg-accent/10 text-accent-text" : "bg-fill text-fg-muted")}>
                   {inDays === 0 ? t("people.today") : t("people.inDaysShort", { count: String(inDays) })}
                 </span>
               </button>

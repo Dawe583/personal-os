@@ -225,7 +225,7 @@ export function TodayView() {
             <AnimatePresence initial={false} mode="popLayout">
               {focus.map((task, i) => (
                 <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="priority-row flex items-center gap-3 rounded-xl py-1.5 pl-2 transition-colors hover:bg-fill">
-                  <span className="tabular shrink-0 text-xl font-semibold tracking-tight text-fg-subtle/60">0{i + 1}</span>
+                  <span className="tabular shrink-0 text-xl font-semibold tracking-tight text-fg-subtle">0{i + 1}</span>
                   <TaskRow task={task} today={today} stacked onStartFocus={startTaskFocus} className="min-w-0 flex-1 hover:bg-transparent" />
                 </motion.li>
               ))}
