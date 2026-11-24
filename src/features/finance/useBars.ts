@@ -64,8 +64,8 @@ export function useBars(ids: readonly string[], from: string | null): BarsState 
             if (!res.ok) throw new Error(String(res.status));
             const data = (await res.json()) as { candles: { time: number; close: number }[]; interval?: string; currency?: string };
             const all = data.candles.filter((c) => Number.isFinite(c.close));
-            // A weekly candle is stamped with its first day but closes at the end of the week.
-            const closedAt = (time: number) => (data.interval === "1w" ? Math.min(time + 4 * 86_400, Math.floor(Date.now() / 1000)) : time);
+            // A weekly candle is stamped with its first day; its close is only known once the week is over.
+            const closedAt = (time: number) => (data.interval === "1w" ? Math.min(time + 7 * 86_400 - 1, Math.floor(Date.now() / 1000)) : time);
             cache[`${id}|${range}`] = { fetchedAt: Date.now(), bars: all.map((c) => [closedAt(c.time), c.close]), currency: data.currency };
             return [id, fromCache(id)!, false] as const;
           } catch {
