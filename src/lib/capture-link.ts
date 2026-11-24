@@ -40,17 +40,20 @@ export function readCaptureLink(params: URLSearchParams): CaptureLink {
   return { kind, text: body || (url ?? ""), url, auto: !shared && !!body };
 }
 
+/** A note from capture text: the first line is the title, `#tags` anywhere are collected. */
+export function captureNote(text: string, url?: string): Pick<Note, "title" | "body" | "tags" | "url"> {
+  const value = text.trim();
+  const [first, ...rest] = value.split("\n");
+  const tags = parseTags((value.match(/(^|\s)#[\p{L}\d_-]+/gu) ?? []).join(" "));
+  return { title: first.slice(0, 120), body: rest.join("\n").trim(), tags, url };
+}
+
 /** A task or note from capture text, read the same way Quick capture reads it. */
 export function captureEntry(text: string, kind: CaptureKind, today: DayKey, projects: Pick<Project, "id" | "name">[], url?: string):
   | { kind: "task"; task: NewTask }
   | { kind: "note"; note: Pick<Note, "title" | "body" | "tags" | "url"> } {
-  const value = text.trim();
-  if (kind === "note") {
-    const [first, ...rest] = value.split("\n");
-    const tags = parseTags((value.match(/(^|\s)#[\p{L}\d_-]+/gu) ?? []).join(" "));
-    return { kind, note: { title: first.slice(0, 120), body: rest.join("\n").trim(), tags, url } };
-  }
-  const line = value.replace(/\s*\n\s*/g, " ");
+  if (kind === "note") return { kind, note: captureNote(text, url) };
+  const line = text.trim().replace(/\s*\n\s*/g, " ");
   const parsed = parseCapture(line, today);
   const resolved = resolveCapture(parsed, projects);
   return {
