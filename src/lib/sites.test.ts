@@ -94,4 +94,8 @@ describe("site edits", () => {
     expect(sameSite("http://example.com/", "https://example.com/")).toBe(true);
     expect(sameSite("https://example.com/", "https://example.org/")).toBe(false);
   });
+  it("accepts nonstandard status codes such as 999", () => {
+    const site = { id: "s1", name: "LinkedIn", url: "https://www.linkedin.com/", pinned: false, checks: [{ at: "2026-01-01T00:00:00.000Z", ok: false, status: 999, ms: 120 }], createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" };
+    expect(validSite(site)).toBe(true);
+  });
 });

@@ -81,7 +81,7 @@ export function privateHost(host: string): boolean {
 const validCheck = (v: unknown): v is SiteCheck => {
   if (!v || typeof v !== "object") return false;
   const c = v as Record<string, unknown>;
-  return timestamp(c.at) && typeof c.ok === "boolean" && Number.isInteger(c.status) && (c.status as number) >= 0 && (c.status as number) < 600
+  return timestamp(c.at) && typeof c.ok === "boolean" && Number.isInteger(c.status) && (c.status as number) >= 0 && (c.status as number) < 1000
     && typeof c.ms === "number" && Number.isFinite(c.ms) && (c.ms as number) >= 0;
 };
 
