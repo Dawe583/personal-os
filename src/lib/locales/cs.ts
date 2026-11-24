@@ -2049,6 +2049,7 @@ export const cs: Record<MessageKey, string> = {
   "settings.restore.vehicles": "Vozidla",
   "settings.restore.meetings": "Schůzky",
   "settings.restore.bookingRules": "Rezervační stránky",
+  "settings.restore.sites": "Sledované weby",
   "settings.restore.snippets": "Snippety",
   "settings.restore.trips": "Jízdy",
 
