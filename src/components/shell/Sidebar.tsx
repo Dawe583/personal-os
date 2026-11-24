@@ -1,7 +1,7 @@
 "use client";
 
-import { MagnifyingGlass, Plus, SidebarSimple } from "@/components/icons";
-import { motion } from "motion/react";
+import { CaretDown, MagnifyingGlass, Plus, SidebarSimple, SlidersHorizontal } from "@/components/icons";
+import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { Kbd } from "@/components/ui/primitives";
 import { Tip } from "@/components/ui/overlays";
@@ -12,7 +12,9 @@ import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { ShellLink } from "./ShellLink";
-import { isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
+import { resolvePrefs, toggleFolded } from "@/lib/nav-prefs";
+import { SPACE_LABEL, useStaleModules } from "./CustomizeNav";
+import { isActive, NAV, SETTINGS_NAV, useNavLayout, type NavItem } from "./nav";
 
 export function Sidebar() {
   const t = useT();
@@ -20,7 +22,13 @@ export function Sidebar() {
   const collapsed = useStore((s) => s.settings.sidebarCollapsed);
   const setSettings = useStore((s) => s.setSettings);
   const openTasks = useStore((s) => s.tasks.filter((x) => x.status !== "done").length);
-  const { setPalette, openCapture } = useUI();
+  const { setPalette, openCapture, setNavEditor } = useUI();
+  const layout = useNavLayout();
+  const stored = useStore((s) => s.settings.nav);
+  const folded = stored?.folded ?? [];
+  const stale = useStaleModules().length;
+  const badgeFor = (n: NavItem) => (n.href === "/tasks" ? openTasks : undefined);
+  const heading = "text-[10px] font-semibold tracking-[0.12em] text-fg-subtle uppercase";
 
   const item = (n: NavItem, badge?: number) => {
     const active = isActive(pathname, n.href);
@@ -116,10 +124,51 @@ export function Sidebar() {
       </div>
 
       <nav aria-label={t("shell.navigation")} className="mt-5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-color:var(--fg-subtle)_transparent]">
-        {!collapsed && <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.12em] text-fg-subtle uppercase">{t("shell.everyday")}</p>}
-        {NAV.filter((n) => n.primary).map((n) => item(n, n.href === "/tasks" ? openTasks : undefined))}
-        {collapsed ? <div className="mx-3 my-2 border-t border-hairline" /> : <p className="px-3 pt-5 pb-1 text-[10px] font-semibold tracking-[0.12em] text-fg-subtle uppercase">{t("shell.explore")}</p>}
-        {NAV.filter((n) => !n.primary).map((n) => item(n))}
+        {!collapsed && (
+          <div className="flex items-center justify-between pb-1 pl-3">
+            <p className={heading}>{t("shell.pinned")}</p>
+            <Tip label={t("nav.customize")} side="right">
+              <button type="button" onClick={() => setNavEditor(true)} aria-label={t("nav.customize")} className="relative grid size-6 place-items-center rounded-md text-fg-subtle transition-colors hover:bg-fill hover:text-fg">
+                <SlidersHorizontal weight="bold" className="size-3.5" />
+                {stale > 0 && <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-warning" />}
+              </button>
+            </Tip>
+          </div>
+        )}
+        {layout.pinned.map((n) => item(n, badgeFor(n)))}
+        {layout.spaces.filter((s) => s.items.length > 0).map((space) => {
+          const open = collapsed || !folded.includes(space.id);
+          return (
+            <section key={space.id} aria-label={t(SPACE_LABEL[space.id])} className="flex flex-col gap-1">
+              {collapsed ? <div className="mx-3 my-2 border-t border-hairline" /> : (
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setSettings({ nav: toggleFolded(resolvePrefs(NAV, stored), space.id) })}
+                  className="group/space mt-4 flex h-6 items-center gap-1.5 rounded-md px-3 text-left hover:text-fg"
+                >
+                  <span className={cn(heading, "flex-1 group-hover/space:text-fg-muted")}>{t(SPACE_LABEL[space.id])}</span>
+                  {!open && <span className="tabular text-[10px] text-fg-subtle">{space.items.length}</span>}
+                  <CaretDown weight="bold" className={cn("size-3 text-fg-subtle transition-transform duration-200", !open && "-rotate-90")} />
+                </button>
+              )}
+              <AnimatePresence initial={false}>
+                {open && (
+                  <motion.div key="items" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring.snappy} className="flex flex-col gap-1 overflow-hidden">
+                    {space.items.map((n) => item(n, badgeFor(n)))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </section>
+          );
+        })}
+        {!collapsed && stale > 0 && (
+          <button type="button" onClick={() => setNavEditor(true)} data-testid="nav-stale-nudge" className="mx-1 mt-4 flex items-center gap-2 rounded-xl border border-dashed border-hairline-strong px-3 py-2 text-left text-[12px] text-fg-muted transition-colors hover:border-solid hover:bg-fill hover:text-fg">
+            <span className="size-1.5 shrink-0 rounded-full bg-warning" />
+            <span className="flex-1">{t("nav.staleCount", { count: stale })}</span>
+            <span className="font-medium text-accent-text">{t("nav.review")}</span>
+          </button>
+        )}
       </nav>
 
       <div className="mt-3 flex flex-col gap-0.5 border-t border-hairline pt-3">
