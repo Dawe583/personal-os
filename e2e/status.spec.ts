@@ -78,7 +78,9 @@ test("switches ranges, survives a backup and works offline", async ({ page, cont
   const text = await (await (await pending).createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString());
   expect(JSON.parse(text).data.sites).toHaveLength(2);
 
-  const fresh = await (await browser.newContext()).newPage();
+  const freshContext = await browser.newContext();
+  await mock(freshContext, () => ({ ok: true, status: 200, ms: 150 }));
+  const fresh = await freshContext.newPage();
   await fresh.goto("/settings");
   await fresh.getByRole("button", { name: "Start empty" }).click();
   await fresh.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(text) });
@@ -86,7 +88,12 @@ test("switches ranges, survives a backup and works offline", async ({ page, cont
   await expect(dialog.getByText("Watched sites")).toBeVisible();
   await dialog.getByRole("button", { name: "Replace data" }).click();
   await expect(fresh.getByText("Workspace saved", { exact: true })).toBeVisible();
-  await fresh.close();
+  await fresh.getByRole("link", { name: "Project status" }).first().click();
+  const restored = fresh.getByTestId("site-list");
+  await expect(restored.getByText("Personal OS")).toBeVisible();
+  await expect(restored.getByText("Client website")).toBeVisible();
+  await expect(fresh.getByText("Not checked yet")).toHaveCount(0);
+  await freshContext.close();
 
   await page.waitForFunction(async () => { await navigator.serviceWorker.ready; return !!navigator.serviceWorker.controller; });
   await page.goto("/status");
