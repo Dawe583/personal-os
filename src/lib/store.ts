@@ -3,6 +3,7 @@
 import { createStore, getMany, update } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
+import { loadLocale } from "./locale-loader";
 import { addDays, dayKey } from "./dates";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
 import { patchBook, schedule, START_EASE } from "./learning";
@@ -339,11 +340,13 @@ export const useStore = create<Store>()((set_, get_) => ({
       stored = await readWorkspace();
       if (stored !== undefined && !isAppData(stored)) throw new Error("Invalid saved workspace");
     } catch {
+      await loadLocale(lastLocale());
       if (!get_().hydrated) set_((state) => ({
         saveStatus: "readError", needsWorkspaceChoice: false, settings: { ...state.settings, locale: lastLocale() },
       }));
       return;
     }
+    await loadLocale((isAppData(stored) && stored.settings?.locale) || detectLocale());
     if (get_().hydrated) return;
     let data: AppData | undefined;
     pending = false;
