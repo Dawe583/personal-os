@@ -52,9 +52,13 @@ export function assetValueOn(asset: Asset, day: DayKey, rules?: (year: number) =
 }
 
 /** Instalments and residual still to pay after a day, for assets bought by then. */
-export function assetDebtOn(asset: Asset, day: DayKey): number {
+export function assetDebtOn(asset: Asset, day: DayKey, payments = financingPayments(asset)): number {
   if (!asset.financing || asset.purchasedOn > day) return 0;
-  return assetCharges(asset).filter((c) => c.kind !== "purchase" && c.date > day).reduce((sum, c) => sum + c.amountMinor, 0);
+  return payments.filter((c) => c.date > day).reduce((sum, c) => sum + c.amountMinor, 0);
+}
+
+function financingPayments(asset: Asset) {
+  return asset.financing ? assetCharges(asset).filter((c) => c.kind !== "purchase") : [];
 }
 
 /** Net worth over time in crowns: portfolio + Budget balance + equipment + open invoices − financing still owed. */
@@ -71,6 +75,7 @@ export function netWorthSeries({ days, holdings, budget, invoices, assets, fxOn,
   let balance = 0;
   let unpricedDays = 0;
   const points: NetWorthPoint[] = [];
+  const payments = assets.map(financingPayments);
   for (const day of days) {
     while (next < transactions.length && transactions[next].date <= day) balance += transactions[next++].amount;
     const value = holdings(day);
@@ -79,9 +84,9 @@ export function netWorthSeries({ days, holdings, budget, invoices, assets, fxOn,
     const cash = budgetRate === undefined ? 0 : balance * budgetRate;
     let assetsValue = 0;
     let debt = 0;
-    for (const asset of assets) {
+    for (const [i, asset] of assets.entries()) {
       const value = assetValueOn(asset, day, rulesFor);
-      const owed = assetDebtOn(asset, day);
+      const owed = assetDebtOn(asset, day, payments[i]);
       if (!value && !owed) continue;
       const r = rate(asset.currency, day);
       if (r === undefined) continue;
