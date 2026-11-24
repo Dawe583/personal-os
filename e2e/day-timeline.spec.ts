@@ -89,8 +89,8 @@ test("keeps subscribed events offline", async ({ page, context }) => {
   await expect(page.getByTestId("calendar-offline")).toBeVisible();
 });
 
-test("the feed route refuses private and malformed addresses", async ({ request }) => {
-  for (const url of ["http://127.0.0.1/cal.ics", "http://169.254.169.254/latest", "file:///etc/passwd", "intranet/cal.ics", 42]) {
+test("the feed route refuses plain-HTTP, private and malformed addresses", async ({ request }) => {
+  for (const url of ["http://calendar.example.com/secret/basic.ics", "https://127.0.0.1/cal.ics", "http://127.0.0.1/cal.ics", "http://169.254.169.254/latest", "file:///etc/passwd", "intranet/cal.ics", 42]) {
     const res = await request.post("/api/calendar/feed", { data: { url } });
     expect(res.status(), String(url)).toBe(400);
   }

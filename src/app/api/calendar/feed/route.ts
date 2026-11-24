@@ -50,6 +50,9 @@ function get(url: string): Promise<{ location?: string; text?: string; status: n
   });
 }
 
+/** Secret feed addresses carry their token in the path, so only TLS is allowed — also after redirects. */
+const secure = (input: string) => { const url = feedUrl(input); return url?.startsWith("https://") ? url : undefined; };
+
 /** `POST /api/calendar/feed` with `{ url }` — fetches one read-only iCalendar subscription, since calendar hosts send no CORS headers. The address is private, so it travels in the body, is never logged or stored here, and only public hosts are connected to. */
 export async function POST(request: Request) {
   await connection();
@@ -58,13 +61,13 @@ export async function POST(request: Request) {
   if (hits.length >= LIMIT) return json({ error: "rate limited" }, 429);
   hits.push(now);
   const body = (await request.json().catch(() => null)) as { url?: unknown } | null;
-  let url = typeof body?.url === "string" && body.url.length <= 2048 ? feedUrl(body.url) : undefined;
+  let url = typeof body?.url === "string" && body.url.length <= 2048 ? secure(body.url) : undefined;
   if (!url) return json({ error: "invalid url" }, 400);
   try {
     for (let hop = 0; hop < 4; hop++) {
       const res = await get(url);
       if (res.location) {
-        url = feedUrl(res.location);
+        url = secure(res.location);
         if (!url) return json({ error: "invalid url" }, 400);
         continue;
       }
