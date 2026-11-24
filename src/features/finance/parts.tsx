@@ -48,7 +48,7 @@ export function ChangePill({ percent, basis, className }: { percent: number; bas
 export function ProxyBadge({ target, className }: { target: ProxyTarget; className?: string }) {
   const t = useT();
   return (
-    <span title={t(`finance.proxy.${target}`)} className={cn("inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full bg-warning/14 px-1.5 text-[10.5px] font-semibold tracking-wide text-warning uppercase", className)}>
+    <span title={t(`finance.proxy.${target}`)} className={cn("inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full bg-warning/14 px-1.5 text-[10.5px] font-semibold tracking-wide text-warning-ink uppercase", className)}>
       <Warning className="size-2.5" aria-hidden />
       {t("finance.proxy.badge")}
     </span>
