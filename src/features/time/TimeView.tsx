@@ -80,7 +80,7 @@ function EntryDialog({ entry, prefill, onClose }: { entry?: TimeEntry; prefill?:
     <Modal.Header><Modal.Icon><Timer /></Modal.Icon><Modal.Heading>{entry ? t("time.entry.edit") : t("time.entry.new")}</Modal.Heading></Modal.Header>
     <Modal.Body className="space-y-4">
       <Field label={t("time.timer.job")}><AppleSelect label={t("time.timer.job")} hideLabel value={job?.title ?? NO_JOB_KEY} onChange={pickJob} options={jobOptions} /></Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("time.entry.date")}><CalendarPicker value={date} onChange={setDate} required /></Field>
         <Field label={t("time.entry.minutes")}><Input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} required /></Field>
       </div>
