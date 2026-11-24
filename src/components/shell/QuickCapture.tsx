@@ -1,16 +1,17 @@
 "use client";
 
-import { ArrowElbowDownLeft, CheckSquareOffset, Notebook } from "@/components/icons";
+import { ArrowElbowDownLeft, CheckSquareOffset, Lightning, Notebook } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
+import { ShellLink } from "@/components/shell/ShellLink";
 import { Button, Field, Segmented, Select, Textarea } from "@/components/ui/primitives";
 import { TimeInput } from "@/components/ui/date-fields";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { parseCapture, resolveCapture } from "@/lib/capture";
 import { addDays } from "@/lib/dates";
-import { parseTags } from "@/lib/domain";
+import { captureNote } from "@/lib/capture-link";
 import { useToday } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
@@ -19,14 +20,15 @@ import { useUI } from "@/lib/ui";
 
 const RECURRENCES: Recurrence[] = ["none", "daily", "weekdays", "weekly", "monthly"];
 
-function CaptureForm() {
+/** Quick capture's editor; `/capture` renders it inline with shared text and asks to hear about each save. */
+export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: string; url?: string; onSaved?: (saved: { kind: "task" | "note"; id: string }) => void }) {
   const t = useT();
   const router = useRouter();
   const today = useToday();
   const kind = useUI((s) => s.captureKind);
   const { setCaptureKind, closeCapture, openTask, openNote } = useUI.getState();
   const projects = useStore((s) => s.projects);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [due, setDue] = useState(() => useUI.getState().captureDue ?? today);
   const [priority, setPriority] = useState<Priority>(0);
   // Opened from a project view, a new task belongs to that project unless the user picks another.
@@ -68,12 +70,12 @@ function CaptureForm() {
         due: effective.due || undefined,
         time: (effective.due && effective.time) || undefined,
         recurrence: effective.recurrence,
+        ...(url ? { note: url } : {}),
       });
+      onSaved?.({ kind: "task", id: task.id });
       toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
     } else {
-      const [first, ...rest] = value.split("\n");
-      const tags = parseTags((value.match(/(^|\s)#[\p{L}\d_-]+/gu) ?? []).join(" "));
-      const note = addNote({ title: first.slice(0, 120), body: rest.join("\n").trim(), tags });
+      const note = addNote(captureNote(value, url));
       toast(t("capture.noteSaved"), {
         description: note.title,
         action: {
@@ -84,6 +86,7 @@ function CaptureForm() {
           },
         },
       });
+      onSaved?.({ kind: "note", id: note.id });
     }
     closeCapture();
   };
@@ -205,6 +208,9 @@ export function QuickCapture() {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeCapture()} title={t("capture.title")} description={t("capture.description")}>
       {open && <CaptureForm />}
+      <ShellLink href="/capture" onClick={closeCapture} className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline [&_svg]:size-4">
+        <Lightning />{t("capture.anywhere")}
+      </ShellLink>
     </Dialog>
   );
 }
