@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n";
 import { saveWorkspace, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { BackupAgent, BackupNudge } from "./BackupNudge";
+import { CustomizeNav, NavUsageAgent } from "./CustomizeNav";
 import { Dock } from "./Dock";
 import { Sidebar } from "./Sidebar";
 import { ReminderAgent } from "./ReminderAgent";
@@ -109,6 +110,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       {hydrated && <ReminderAgent />}
       {hydrated && <BackupAgent />}
       {hydrated && <Dock />}
+      {hydrated && <CustomizeNav />}
+      {hydrated && <NavUsageAgent />}
     </div>
   );
 }
