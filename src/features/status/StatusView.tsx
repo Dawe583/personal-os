@@ -236,7 +236,7 @@ export function StatusView() {
       if (!site) return;
       const before = siteState(site);
       const result = await probe(site.url);
-      if (!result) return;
+      if (!result || sitesRef.current.find((s) => s.id === id)?.url !== site.url) return;
       recordCheck(id, result);
       if (!result.ok && before !== "down") toast.error(t("st.down.toast", { name: site.name }));
     }));
