@@ -302,7 +302,7 @@ export function MarketChart({
   return (
     <div
       ref={host}
-      role="img"
+      role="figure"
       aria-label={label}
       className={cn("h-(--chart-h) w-full touch-pan-y [--chart-h:calc(320px+var(--panes)*96px)] sm:[--chart-h:calc(420px+var(--panes)*120px)]", className)}
       style={{ "--panes": subPanes } as React.CSSProperties}
