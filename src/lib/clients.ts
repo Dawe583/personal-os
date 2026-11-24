@@ -189,3 +189,9 @@ export function mainCurrency(hub: ClientHub): string | undefined {
   for (const x of [...hub.invoices, ...hub.jobs, ...hub.offers]) counts.set(x.currency, (counts.get(x.currency) ?? 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
+
+/** Wiki links in a note body that name a known client or person. */
+export function mentionedClients(data: Pick<ClientData, "people" | "jobs" | "offers" | "invoices">, body: string): string[] {
+  const known = new Set([...data.people.map((c) => c.name), ...data.jobs.map((j) => j.client), ...data.offers.map((o) => o.client), ...data.invoices.map((i) => i.client)].map(clientKey));
+  return extractLinks(body).filter((l) => known.has(clientKey(l)));
+}

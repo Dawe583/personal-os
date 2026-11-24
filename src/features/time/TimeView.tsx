@@ -1,6 +1,7 @@
 "use client";
 
 import { Checkbox } from "@heroui/react/checkbox";
+import { ClientLink } from "@/features/clients/ClientLink";
 import { Label } from "@heroui/react/label";
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
@@ -261,7 +262,7 @@ function TimesheetCard({ period }: { period: TimesheetPeriod }) {
   const statusLabel = t(`time.sheets.status.${period.status}`);
   return (
     <Card>
-      <CardHeader icon={<Hourglass />} title={<span>{period.clientId} · {formatMonth(locale, period.month)}</span>} action={<Badge color={period.status === "invoiced" ? "var(--success)" : period.status === "sent" ? "var(--accent)" : undefined}>{statusLabel}</Badge>} />
+      <CardHeader icon={<Hourglass />} title={<span><ClientLink name={period.clientId} /> · {formatMonth(locale, period.month)}</span>} action={<Badge color={period.status === "invoiced" ? "var(--success)" : period.status === "sent" ? "var(--accent)" : undefined}>{statusLabel}</Badge>} />
       <div className="mb-3 flex flex-wrap gap-x-4 text-sm text-fg-muted">
         <span className="tabular">{hours(minutes)}</span>
         {amount !== undefined && <span className="tabular">{money(amount, periodEntries.find((e) => e.currency)?.currency ?? "CZK")}</span>}

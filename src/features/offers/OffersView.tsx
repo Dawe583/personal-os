@@ -1,6 +1,7 @@
 "use client";
 
 import { ShellLink as Link } from "@/components/shell/ShellLink";
+import { ClientLink } from "@/features/clients/ClientLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@heroui/react/button";
@@ -263,7 +264,7 @@ function OfferDetail({ id }: { id: string }) {
   const offer = useStore((s) => s.offers.find((o) => o.id === id));
   const [tab, setTab] = useState<"inquiry" | "calculation" | "offer">(offer && offer.work.length + offer.expenses.length ? "calculation" : "inquiry");
   if (!offer) return <JobFrame><Page title={t("offers.notFound")}><Link href="/offers" className="text-accent-text underline">{t("offers.back")}</Link></Page></JobFrame>;
-  return <JobFrame><Page title={offer.title} subtitle={offer.client} actions={<StageBadge stage={offerStage(offer, dayKey())} />}>
+  return <JobFrame><Page title={offer.title} subtitle={offer.client.trim() ? <ClientLink name={offer.client} /> : undefined} actions={<StageBadge stage={offerStage(offer, dayKey())} />}>
     <Link href="/offers" className="mb-4 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg"><ArrowLeft className="size-4" />{t("offers.back")}</Link>
     <div className="mb-5"><AppleSegments label={offer.title} value={tab} onChange={setTab} options={(["inquiry", "calculation", "offer"] as const).map((value) => ({ value, label: t(`offers.tab.${value}`) }))} /></div>
     {tab === "inquiry" ? <InquiryTab key={offer.updatedAt} offer={offer} /> : tab === "calculation" ? <CalculationTab offer={offer} /> : <OfferTab offer={offer} />}
