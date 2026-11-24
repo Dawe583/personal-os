@@ -112,3 +112,39 @@ describe("envelopeMonth", () => {
     expect(quickAssign(base, "2026-11")).toEqual([{ categoryId: "food", amount: 2000 }, { categoryId: "fun", amount: 500 }]);
   });
 });
+
+describe("backup and net worth with accounts", () => {
+  it("keeps accounts, rules and envelopes in a backup and never a token", async () => {
+    const { createBackup, parseBackup } = await import("@/lib/backup");
+    const { emptyData } = await import("@/lib/seed");
+    const data = emptyData();
+    data.budget = {
+      ...data.budget,
+      categories: [{ id: "food", name: "Food", color: "#f00" }],
+      transactions: [tx("t", "2026-11-01", -10, "Albert", { accountId: "a", bankRef: "fio:1", categoryId: "food" }), tx("u", "2026-11-01", -5, "x", { accountId: "gone" })],
+      accounts: [{ id: "a", name: "Fio", provider: "fio", currency: "CZK", balance: 100, balanceOn: "2026-11-24", createdAt: at, token: "secret" } as never],
+      rules: [rule("r", "albert", "food"), rule("orphan", "x", "missing")],
+      allocations: [{ month: "2026-11", categoryId: "food", amount: 500 }],
+      dismissedRecurring: ["spotify"],
+    };
+    const json = JSON.stringify(createBackup(data, new Date(at)));
+    const back = parseBackup(json).data.budget;
+    expect(back.accounts).toEqual([{ id: "a", name: "Fio", provider: "fio", currency: "CZK", balance: 100, balanceOn: "2026-11-24", createdAt: at }]);
+    expect(back.rules?.map((r) => r.id)).toEqual(["r"]);
+    expect(back.allocations).toEqual([{ month: "2026-11", categoryId: "food", amount: 500 }]);
+    expect(back.dismissedRecurring).toEqual(["spotify"]);
+    expect(back.transactions.map((t) => t.accountId)).toEqual(["a", undefined]);
+    expect(JSON.stringify(back)).not.toContain("secret");
+  });
+
+  it("uses the real account balance for cash in net worth", async () => {
+    const { netWorthSeries } = await import("@/features/finance/netWorth");
+    const series = netWorthSeries({
+      days: ["2026-10-31", "2026-11-24"],
+      holdings: () => 0,
+      budget: { currency: "CZK", transactions: [tx("a", "2026-11-10", -1000, "rent", { accountId: "acc" }), tx("m", "2026-11-01", 50, "cash")], accounts: [{ id: "acc", currency: "CZK", balance: 9000, balanceOn: "2026-11-24" }] },
+      invoices: [], assets: [], fxOn: () => undefined,
+    });
+    expect(series.points.map((p) => p.cash)).toEqual([10000, 9050]);
+  });
+});

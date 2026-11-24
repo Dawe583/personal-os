@@ -1413,6 +1413,7 @@ export const cs: Record<MessageKey, string> = {
   "bank.overAssigned": "Rozděleno víc, než máte",
   "bank.quickAssign": "Doplnit na cíle",
   "bank.assign": "Přidělit do {name}",
+  "bank.spentOf": "Utraceno {spent} z {holds}",
   "bank.carried": "Převedeno {amount}",
   "bank.rules": "Pravidla",
   "bank.addRule": "Přidat pravidlo",

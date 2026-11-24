@@ -65,8 +65,8 @@ export function AccountsStrip({ budget, today }: { budget: Budget; today: DayKey
             <p className="mt-0.5 text-xs text-fg-subtle">{t("bank.accountsCount", { count: String(accounts.length) })}</p>
           </Card>
         )}
-        {balances.map(({ account, balance }, i) => (
-          <motion.div key={account.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className="shrink-0 snap-start">
+        {balances.map(({ account, balance }) => (
+          <div key={account.id} className="shrink-0 snap-start">
             <Card interactive className="group min-w-60 p-4" data-testid="bank-account">
               <div className="flex items-start gap-2">
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(account)} aria-label={t("bank.editAccount", { name: account.name })}>
@@ -82,11 +82,11 @@ export function AccountsStrip({ budget, today }: { budget: Budget; today: DayKey
                 )}
               </div>
             </Card>
-          </motion.div>
+          </div>
         ))}
         {accounts.length < MAX_ACCOUNTS && (
           <button type="button" onClick={() => setEditing("new")} className="flex min-w-48 shrink-0 snap-start items-center justify-center gap-2 rounded-2xl border border-dashed border-hairline p-4 text-sm text-fg-muted transition-colors hover:border-accent hover:text-fg">
-            <Plus /> {t("bank.connect")}
+            <Plus className="size-4" /> {t("bank.connect")}
           </button>
         )}
       </div>
@@ -159,7 +159,7 @@ export function RecurringOffers({ budget, today }: { budget: Budget; today: DayK
       <CardHeader icon={<Repeat />} title={t("bank.recurring")} />
       <ul className="grid gap-2 sm:grid-cols-2">
         {found.map((s) => (
-          <motion.li key={s.key} layout initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="flex items-center gap-3 rounded-xl bg-fill px-3 py-2.5 text-sm">
+          <motion.li key={s.key} layout className="flex items-center gap-3 rounded-xl bg-fill px-3 py-2.5 text-sm">
             <Sparkle className="size-4 shrink-0 text-accent-text" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{s.name}</p>
@@ -214,7 +214,6 @@ export function EnvelopeRow({ budget, month, categoryId, onEdit }: { budget: Bud
       <div className="mb-1 flex items-center gap-2 text-sm">
         <CategoryIcon category={e.category} />
         <button type="button" className="min-w-0 flex-1 truncate text-left font-medium" onClick={onEdit}>{e.category.name}</button>
-        <span className="hidden text-xs text-fg-subtle tabular-nums sm:inline">{fmt(e.spent)}{holds ? ` / ${fmt(holds)}` : ""}</span>
         <Input
           aria-label={t("bank.assign", { name: e.category.name })}
           inputMode="decimal"
@@ -228,8 +227,10 @@ export function EnvelopeRow({ budget, month, categoryId, onEdit }: { budget: Bud
         <span data-testid="envelope-available" className={cn("min-w-20 rounded-full px-2 py-0.5 text-right text-xs font-semibold tabular-nums", e.available < 0 ? "bg-danger/15 text-danger" : e.available > 0 ? "bg-success/15 text-success" : "bg-fill text-fg-muted")}>{fmt(e.available)}</span>
       </div>
       <ProgressBar label={e.category.name} value={holds > 0 ? e.spent / holds : e.spent > 0 ? 1 : 0} color={e.available < 0 ? "var(--color-danger)" : e.category.color} />
-      <p className="mt-1 text-[11px] text-fg-subtle tabular-nums sm:hidden">{fmt(e.spent)}{holds ? ` / ${fmt(holds)}` : ""}</p>
-      {e.carried > 0 && <p className="mt-0.5 text-[11px] text-fg-subtle">{t("bank.carried", { amount: fmt(e.carried) })}</p>}
+      <p className="mt-1 text-[11px] text-fg-subtle tabular-nums">
+        {t("bank.spentOf", { spent: fmt(e.spent), holds: fmt(holds) })}
+        {e.carried > 0 && ` · ${t("bank.carried", { amount: fmt(e.carried) })}`}
+      </p>
     </>
   );
 }
