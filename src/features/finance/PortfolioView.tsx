@@ -49,20 +49,30 @@ export function PortfolioView() {
   const selected = usePortfolioDefault(instruments);
   const today = dayKey();
 
-  const prices = useMemo(() => Object.fromEntries(symbols.map((s) => [s, quotes[s]?.price])), [symbols, quotes]);
-  const summary = useMemo(() => summarizeLedger(trades, prices, fx.rates, today), [trades, prices, fx.rates, today]);
+  const quotedIn = useMemo(() => {
+    const known = Object.fromEntries(symbols.map((s) => [s, quotes[s]?.currency ?? instruments.find((x) => x.id === s)?.currency]));
+    return (symbol: string) => known[symbol];
+  }, [symbols, quotes, instruments]);
 
   const first = trades[0]?.date ?? null;
-  const barIds = useMemo(() => [...symbols, benchmark.id, ...new Set(trades.filter((x) => x.currency !== BASE_CURRENCY).map((x) => FX_SYMBOLS[x.currency]).filter(Boolean)), FX_SYMBOLS[benchmark.currency]], [symbols, benchmark, trades]);
-  const history = useBars(barIds, first);
+  const barIds = useMemo(() => {
+    const currencies = new Set([...trades.map((x) => x.currency), ...symbols.map(quotedIn), benchmark.currency, ...Object.keys(FX_SYMBOLS)]);
+    return [...symbols, benchmark.id, ...[...currencies].flatMap((c) => (c && FX_SYMBOLS[c] ? [FX_SYMBOLS[c]] : []))];
+  }, [symbols, benchmark, trades, quotedIn]);
+  // Rates for a year back load before the first trade, so a backdated one finds its day's rate.
+  const history = useBars(barIds, first ?? addDays(today, -365));
   const fxOn = useMemo(() => (currency: string, day: string) => closeOn(history.bars[FX_SYMBOLS[currency]], day) ?? fx.rates[currency], [history.bars, fx.rates]);
+  const fxOnDay = useMemo(() => (currency: string, day: string) => closeOn(history.bars[FX_SYMBOLS[currency]], day), [history.bars]);
+  // Offline the last saved close stands in for the live price.
+  const prices = useMemo(() => Object.fromEntries(symbols.map((s) => [s, quotes[s]?.price ?? history.bars[s]?.at(-1)?.close])), [symbols, quotes, history.bars]);
+  const summary = useMemo(() => summarizeLedger(trades, prices, fx.rates, today, quotedIn), [trades, prices, fx.rates, today, quotedIn]);
   const series = useMemo(() => {
     if (!first || history.loading) return [];
     const bars = { ...history.bars };
     // Today's point uses the live price, so the chart ends where the headline does.
-    for (const s of symbols) if (prices[s] !== undefined && bars[s]) bars[s] = [...bars[s], { time: Date.parse(`${today}T12:00:00Z`) / 1000, close: prices[s]! }];
-    return portfolioSeries({ trades, days: seriesDays(addDays(first, -1), today), bars, fxOn, benchmark: { symbol: benchmark.id, currency: benchmark.currency } });
-  }, [first, history, symbols, prices, today, trades, fxOn, benchmark]);
+    for (const s of symbols) if (quotes[s]?.price !== undefined && bars[s]) bars[s] = [...bars[s], { time: Date.parse(`${today}T12:00:00Z`) / 1000, close: quotes[s]!.price }];
+    return portfolioSeries({ trades, days: seriesDays(addDays(first, -1), today), bars, fxOn, benchmark: { symbol: benchmark.id, currency: benchmark.currency }, quotedIn });
+  }, [first, history, symbols, quotes, today, trades, fxOn, benchmark, quotedIn]);
 
   const benchmarkEnd = [...series].reverse().find((p) => p.benchmark !== null);
   const benchmarkReturn = benchmarkEnd && benchmarkEnd.invested > 0 && benchmarkEnd.benchmark !== null ? benchmarkEnd.benchmark - benchmarkEnd.invested : null;
@@ -82,7 +92,7 @@ export function PortfolioView() {
             </Button>
           }
         />
-        {draft && <TradeDialog draft={draft} instruments={instruments} quotes={quotes} fxRates={fx.rates} fxOn={fxOn} onClose={() => setDraft(null)} />}
+        {draft && <TradeDialog draft={draft} instruments={instruments} quotes={quotes} fxRates={fx.rates} fxOn={fxOnDay} onClose={() => setDraft(null)} />}
       </Card>
     );
   }
@@ -174,7 +184,7 @@ export function PortfolioView() {
       </div>
 
       <LedgerCard trades={trades} rates={fx.rates} name={name} onEdit={setDraft} />
-      {draft && <TradeDialog key={"id" in draft ? draft.id : "new"} draft={draft} instruments={instruments} quotes={quotes} fxRates={fx.rates} fxOn={fxOn} onClose={() => setDraft(null)} />}
+      {draft && <TradeDialog key={"id" in draft ? draft.id : "new"} draft={draft} instruments={instruments} quotes={quotes} fxRates={fx.rates} fxOn={fxOnDay} onClose={() => setDraft(null)} />}
     </div>
   );
 }
