@@ -79,5 +79,7 @@ test("phone dock shows the four chosen modules and More lists the rest by space"
   await page.keyboard.press("Escape");
   await dock.getByRole("link", { name: "Journal" }).click();
   await expect(page).toHaveURL(/\/journal/);
+  await expect(dock.getByRole("link", { name: "Journal" })).toHaveAttribute("aria-current", "page");
+  await page.waitForTimeout(600); // let the page fade-in settle for the screenshot
   await page.screenshot({ path: "screenshots-tmp/nav-mobile-dock.png" });
 });
