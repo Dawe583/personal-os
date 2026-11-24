@@ -33,6 +33,6 @@ export {
   PersonSimpleRun, Barbell, Leaf, SmileySad, SmileyMeh, Smiley, SmileyWink,
   SmileyXEyes, GithubLogo, GitPullRequest, GitMerge, GitFork, Key, Copy, Hash, ChatTeardropText, TextAlignLeft,
   DownloadSimple as ArrowDownToLine, CalendarDots as CalendarDays,
-  Stack as Layers3, Notebook as NotebookText,
+  Stack as Layers3, Notebook as NotebookText, SlidersHorizontal, EyeSlash, DotsSixVertical,
 } from "@phosphor-icons/react";
 export type { Icon, IconProps } from "@phosphor-icons/react";
