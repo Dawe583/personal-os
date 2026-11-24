@@ -9,12 +9,29 @@ import { withWikiLinks } from "./wiki";
 const db = vi.hoisted(() => ({ value: undefined as unknown, failRead: false, writes: 0 }));
 vi.mock("idb-keyval", () => ({
   getMany: vi.fn(async (keys: string[]) => Promise.all(keys.map((key) => get(key)))),
-  createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => callback({ put: () => undefined }),
-  get: vi.fn(async () => { if (db.failRead) throw new Error("read failed"); return structuredClone(db.value); }),
-  update: vi.fn(async (_key: string, updater: (value: unknown) => unknown) => {
-    const next = updater(structuredClone(db.value));
-    db.writes++;
-    db.value = structuredClone(next);
+  promisifyRequest: async () => undefined,
+  // Folds per-domain writes back into one object so tests can inspect the saved workspace.
+  createStore: () => async (_mode: IDBTransactionMode, callback: (store: unknown) => unknown) => {
+    let next: Record<string, unknown> | undefined;
+    const result = await callback({
+      get: () => {
+        const request: { result: unknown; onsuccess?: () => void } = { result: structuredClone(db.value) };
+        queueMicrotask(() => request.onsuccess?.());
+        return request;
+      },
+      put: (value: unknown, key: string) => {
+        next = { ...(next ?? db.value as object), ...(key === "personal-os:v1" ? { stamp: (value as { stamp: string }).stamp } : { [key.split(":")[1]]: value }) };
+      },
+    });
+    if (next) {
+      db.writes++;
+      db.value = structuredClone(next);
+    }
+    return result;
+  },
+  get: vi.fn(async (key: string) => {
+    if (db.failRead) throw new Error("read failed");
+    return key === "personal-os:v1" ? structuredClone(db.value) : undefined;
   }),
 }));
 

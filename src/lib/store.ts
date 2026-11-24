@@ -1,6 +1,6 @@
 "use client";
 
-import { createStore, getMany, update } from "idb-keyval";
+import { createStore, getMany, promisifyRequest } from "idb-keyval";
 import { create } from "zustand";
 import { ACCENTS } from "./accents";
 import { loadLocale } from "./locale-loader";
@@ -39,8 +39,11 @@ import { mergeHealthImport } from "@/features/health/health-import-merge";
 import type { ImportDay, ImportOptions, ImportSummary } from "@/features/health/apple-health";
 
 export const DB_KEY = "personal-os:v1";
-// Older cached clients rewrite DB_KEY without fields they do not recognize.
-// Save Jobs alongside it atomically so their next write cannot erase this domain.
+/** Each workspace field is its own IndexedDB record; DB_KEY then holds only `{ format, stamp }`. */
+export const domainKey = (field: string) => `personal-os:${field}:v1`;
+const WORKSPACE_FORMAT = 2;
+// Before the per-domain format, older cached clients rewrote DB_KEY without fields they did not
+// recognize, so these domains were also saved beside it. Those copies still fill such a workspace.
 export const JOBS_KEY = "personal-os:jobs:v1";
 export const OFFERS_KEY = "personal-os:offers:v1";
 export const LAUNCHES_KEY = "personal-os:launches:v1";
@@ -60,15 +63,28 @@ export const MEETINGS_KEY = "personal-os:meetings:v1";
 export const BOOKING_RULES_KEY = "personal-os:bookingRules:v1";
 export const SNIPPETS_KEY = "personal-os:snippets:v1";
 export const SITES_KEY = "personal-os:sites:v1";
-const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }, { field: "timeEntries", key: TIME_ENTRIES_KEY, valid: validTimeEntry }, { field: "timesheets", key: TIMESHEETS_KEY, valid: validTimesheet }, { field: "expenses", key: EXPENSES_KEY, valid: validExpense }, { field: "contracts", key: CONTRACTS_KEY, valid: validContract }, { field: "vehicles", key: VEHICLES_KEY, valid: validVehicle }, { field: "trips", key: TRIPS_KEY, valid: validTrip }, { field: "meetings", key: MEETINGS_KEY, valid: validMeeting }, { field: "bookingRules", key: BOOKING_RULES_KEY, valid: validBookingRule }, { field: "snippets", key: SNIPPETS_KEY, valid: validSnippet }, { field: "sites", key: SITES_KEY, valid: validSite }] as const;
+const SIDE_DOMAINS = [{ field: "jobs", valid: validJob }, { field: "offers", valid: validOffer }, { field: "cashflow", valid: validCashflowPlan }, { field: "launches", valid: validLaunch }, { field: "taxYears", valid: validTaxYear }, { field: "paperwork", valid: validPaperwork }, { field: "voice", valid: validVoiceProfile }, { field: "aiExamples", valid: validAiExample }, { field: "assets", valid: validAsset }, { field: "timeEntries", valid: validTimeEntry }, { field: "timesheets", valid: validTimesheet }, { field: "expenses", valid: validExpense }, { field: "contracts", valid: validContract }, { field: "vehicles", valid: validVehicle }, { field: "trips", valid: validTrip }, { field: "meetings", valid: validMeeting }, { field: "bookingRules", valid: validBookingRule }, { field: "snippets", valid: validSnippet }, { field: "sites", valid: validSite }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
+function isDomainWorkspace(value: unknown): value is { format: typeof WORKSPACE_FORMAT; stamp: string } {
+  return (value as { format?: unknown } | undefined)?.format === WORKSPACE_FORMAT;
+}
+
 async function readWorkspace(): Promise<unknown> {
-  const [stored, ...saved]: unknown[] = await getMany([DB_KEY, ...SIDE_DOMAINS.map((domain) => domain.key)]);
+  const [stored, ...records]: unknown[] = await getMany([DB_KEY, ...DATA_KEYS.map(domainKey)]);
+  const saved = Object.fromEntries(DATA_KEYS.flatMap((field, i) => records[i] === undefined ? [] : [[field, records[i]]]));
+  // Older clients never write over this format: they fail to read it and their saves conflict.
+  if (isDomainWorkspace(stored)) {
+    SIDE_DOMAINS.forEach(({ field, valid }) => {
+      const items = saved[field];
+      if (items !== undefined && (!Array.isArray(items) || !items.every(valid))) throw new Error(`Invalid saved ${field}`);
+    });
+    return { ...saved, stamp: stored.stamp };
+  }
   if (!isAppData(stored)) return stored;
   let merged: AppData = stored;
-  SIDE_DOMAINS.forEach(({ field, valid }, i) => {
-    const items = saved[i];
+  SIDE_DOMAINS.forEach(({ field, valid }) => {
+    const items = saved[field];
     if (Object.hasOwn(stored, field) || items === undefined) return;
     if (!Array.isArray(items) || !items.every(valid)) throw new Error(`Invalid saved ${field}`);
     merged = { ...merged, [field]: items };
@@ -381,6 +397,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     const settings = { ...DEFAULT_SETTINGS, ...data.settings };
     if (migrateCalendar) settings.tasksView = "calendar";
     applySavedWorkspace({ ...data, settings }, { hydrated: true, needsWorkspaceChoice: false, saveStatus: "saved", recovery: recovered ? undefined : journal?.data });
+    persisted = recovered || migrateCalendar ? {} : snapshot(get_());
     if (recovered || migrateCalendar) queueSave();
   },
 
@@ -389,6 +406,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (!needsWorkspaceChoice || hydrated) return;
     const data = sample ? seedData(settings.locale) : emptyData(settings);
     applySavedWorkspace(data, { hydrated: true, needsWorkspaceChoice: false });
+    persisted = {};
     queueSave();
   },
 
@@ -1095,6 +1113,8 @@ function readJournal(): { journal: Journal; raw: string } | undefined {
 
 let persistTimer: ReturnType<typeof setTimeout> | undefined;
 let knownStamp: string | undefined;
+/** The domain values last read from or written to storage; a save writes only the domains that differ. */
+let persisted: Partial<AppData> = {};
 let writingStamp: string | undefined;
 let ownedJournal: string | undefined;
 let pending = false;
@@ -1206,29 +1226,20 @@ async function writeWorkspace(data: AppData) {
   writingStamp = stamp;
   try {
     // Read and compare inside the same IndexedDB transaction as the write.
-    await workspaceDB("readwrite", (objectStore) => update(DB_KEY, (stored: unknown) => {
-      if (stampOf(stored) !== base || (stored !== undefined && !isAppData(stored))) throw new WorkspaceConflict();
-      objectStore.put(data.jobs, JOBS_KEY);
-      objectStore.put(data.offers, OFFERS_KEY);
-      objectStore.put(data.cashflow, CASHFLOW_KEY);
-      objectStore.put(data.taxYears, TAXES_KEY);
-      objectStore.put(data.paperwork, PAPERWORK_KEY);
-      objectStore.put(data.launches, LAUNCHES_KEY);
-      objectStore.put(data.voice, VOICE_KEY);
-      objectStore.put(data.aiExamples, AI_EXAMPLES_KEY);
-      objectStore.put(data.assets, ASSETS_KEY);
-      objectStore.put(data.timeEntries, TIME_ENTRIES_KEY);
-      objectStore.put(data.timesheets, TIMESHEETS_KEY);
-      objectStore.put(data.expenses, EXPENSES_KEY);
-      objectStore.put(data.contracts, CONTRACTS_KEY);
-      objectStore.put(data.vehicles, VEHICLES_KEY);
-      objectStore.put(data.trips, TRIPS_KEY);
-      objectStore.put(data.meetings, MEETINGS_KEY);
-      objectStore.put(data.bookingRules, BOOKING_RULES_KEY);
-      objectStore.put(data.snippets, SNIPPETS_KEY);
-      objectStore.put(data.sites, SITES_KEY);
-      return { ...data, stamp };
-    }, (_mode, callback) => Promise.resolve(callback(objectStore))));
+    await workspaceDB("readwrite", (objectStore) => new Promise<void>((resolve, reject) => {
+      const read = objectStore.get(DB_KEY);
+      read.onerror = () => reject(read.error);
+      read.onsuccess = () => {
+        const stored: unknown = read.result;
+        const current = isDomainWorkspace(stored);
+        if (stampOf(stored) !== base || (stored !== undefined && !current && !isAppData(stored))) return reject(new WorkspaceConflict());
+        // A whole-workspace record (or none) is migrated by writing every domain in this transaction.
+        for (const field of DATA_KEYS) if (!current || data[field] !== persisted[field]) objectStore.put(data[field], domainKey(field));
+        objectStore.put({ format: WORKSPACE_FORMAT, stamp }, DB_KEY);
+        resolve(promisifyRequest(objectStore.transaction));
+      };
+    }));
+    persisted = data;
     knownStamp = stamp;
     try {
       localStorage.removeItem(LEGACY_TASKS_VIEW_KEY);
@@ -1283,6 +1294,7 @@ export async function replaceSavedWorkspace(data: AppData, stageLocal?: () => ()
       return true;
     }
     applySavedWorkspace(data, { saveStatus: "saved" });
+    persisted = snapshot(useStore.getState());
     return true;
   } catch {
     if (useStore.getState().saveStatus !== "conflict") useStore.setState({ saveStatus: "saved" });
@@ -1306,6 +1318,7 @@ async function pullFromStorage() {
     if (!isAppData(stored) || stamp === knownStamp || knownStamp !== base || pending || inFlight || replacing) return;
     knownStamp = stamp;
     applySavedWorkspace(stored, { saveStatus: "saved" });
+    persisted = snapshot(useStore.getState());
   } catch {
     // Keep the workspace in memory if reading fails.
   }
