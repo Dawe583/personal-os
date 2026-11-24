@@ -1,6 +1,7 @@
 "use client";
 
 import { Checkbox } from "@heroui/react/checkbox";
+import { ClientLink } from "@/features/clients/ClientLink";
 import { Label } from "@heroui/react/label";
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
@@ -183,7 +184,7 @@ export function ContractsView() {
             <div key={`${contract.id}:${obligation.id}`} className="flex items-center justify-between gap-2 border-b border-hairline py-2 last:border-0">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{obligation.title}</p>
-                <p className="text-xs text-fg-muted">{contract.title} · {clientName(contract)}</p>
+                <p className="text-xs text-fg-muted">{contract.title} · {clientName(contract) === "—" ? "—" : <ClientLink name={clientName(contract)} />}</p>
               </div>
               <Badge color={dueOn <= today ? "var(--danger)" : "var(--accent)"}>{formatDayMonth(locale, dueOn)}</Badge>
             </div>
@@ -202,7 +203,7 @@ export function ContractsView() {
                 icon={<FileSignature size={18} />}
                 action={<Badge color={STATUS_TONE[c.status]}>{t(`ctr.status.${c.status}`)}</Badge>} />
               <p className="text-sm text-fg-muted">
-                {clientName(c)} · {t(`ctr.kind.${c.kind}`)}
+                {clientName(c) === "—" ? "—" : <ClientLink name={clientName(c)} />} · {t(`ctr.kind.${c.kind}`)}
                 {c.startsOn && ` · ${formatDayMonth(locale, c.startsOn)}`}{c.endsOn && ` – ${formatDayMonth(locale, c.endsOn)}`}
                 {c.endsOn && c.autoRenew ? ` · ${t("ctr.autoRenew")}` : ""}
               </p>

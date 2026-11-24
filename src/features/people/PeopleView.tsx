@@ -1,6 +1,7 @@
 "use client";
 
 import { ChatCircle, Coffee, DotsThree, Envelope, Gift, MagnifyingGlass, Phone, Plus, Trash, UsersThree } from "@/components/icons";
+import { ClientLink } from "@/features/clients/ClientLink";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
@@ -344,6 +345,7 @@ function Detail({ contact, today, onDeleted }: { contact: Contact; today: DayKey
           <Avatar name={contact.name} size={64} ring={warmth(contact, today)} />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-lg font-semibold tracking-tight">{contact.name}</h2>
+            <ClientLink name={contact.name} className="text-xs">{t("clients.open", { name: contact.name })}</ClientLink>
             <p className="truncate text-xs text-fg-subtle">
               {next ? (next <= today ? t("people.nextDue", { when: formatDue(locale, next, today) }) : t("people.nextOn", { when: formatDue(locale, next, today) })) : t("people.noCadence")}
               {birthday ? ` · ${birthday.inDays === 0 ? t("people.birthdayToday") : t("people.birthdayOn", { date: formatDayMonth(locale, birthday.on) })}` : ""}

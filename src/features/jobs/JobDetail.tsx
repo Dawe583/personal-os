@@ -1,6 +1,7 @@
 "use client";
 
 import { ShellLink as Link } from "@/components/shell/ShellLink";
+import { ClientLink } from "@/features/clients/ClientLink";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@heroui/react/button";
@@ -179,7 +180,7 @@ export function JobDetail({ id }: { id: string }) {
   const job = useStore((s) => s.jobs.find((j) => j.id === id));
   const [tab, setTab] = useState<"budget" | "work" | "changes">("budget");
   if (!job) return <JobFrame><Page title={t("jobs.notFound")}><Link href="/jobs" className="text-accent-text underline">{t("jobs.back")}</Link></Page></JobFrame>;
-  return <JobFrame><Page title={job.title} subtitle={job.client} actions={<><JobStatus job={job} /><Button variant="secondary" onPress={() => useStore.getState().updateJob(job.id, { status: job.status === "active" ? "completed" : "active" })}>{t(job.status === "active" ? "jobs.finish" : "jobs.reopen")}</Button></>}>
+  return <JobFrame><Page title={job.title} subtitle={<ClientLink name={job.client} />} actions={<><JobStatus job={job} /><Button variant="secondary" onPress={() => useStore.getState().updateJob(job.id, { status: job.status === "active" ? "completed" : "active" })}>{t(job.status === "active" ? "jobs.finish" : "jobs.reopen")}</Button></>}>
     <Link href="/jobs" className="mb-5 inline-flex items-center gap-2 text-sm text-fg-muted hover:text-fg"><ArrowLeft className="size-4" />{t("jobs.back")}</Link>
     <Link href={`/launches?new=1&job=${encodeURIComponent(job.id)}`} className="mb-5 ml-5 inline-flex items-center gap-2 text-sm text-accent-text hover:underline"><Rocket className="size-4" />{t("launches.new")}</Link>
     <div className="mb-5"><AppleSegments label={t("jobs.tabs")} value={tab} onChange={setTab} options={(["budget", "work", "changes"] as const).map((value) => ({ value, label: t(`jobs.${value}`) }))} /></div>
