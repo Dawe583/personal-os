@@ -2,7 +2,15 @@ export const SYNC_KINDS = ["project", "task", "note"] as const;
 export const EXTRA_KINDS = ["habit", "goal"] as const;
 export type LegacySyncKind = (typeof SYNC_KINDS)[number];
 export type ExtraKind = (typeof EXTRA_KINDS)[number];
-export type SyncKind = LegacySyncKind | ExtraKind;
+/** Every other module, stored end-to-end encrypted. `module` holds one record per module's own settings. */
+export const VAULT_KINDS = [
+  "chat", "diary", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice",
+  "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "meetings", "bookingRules", "snippets", "sites",
+  "budget.categories", "budget.transactions", "budget.subscriptions", "health.days", "learning.books", "learning.articles",
+  "learning.cards", "finance.trades", "finance.alerts", "module",
+] as const;
+export type VaultKind = (typeof VAULT_KINDS)[number];
+export type SyncKind = LegacySyncKind | ExtraKind | VaultKind;
 
 /** A record as JSON: no `undefined` values, so two copies compare by content. */
 export type RecordData = Record<string, unknown>;
