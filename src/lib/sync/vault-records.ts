@@ -1,6 +1,7 @@
 import type { FinanceBackup } from "../backup";
 import type { FocusHistory } from "../focus";
 import type { AppData } from "../types";
+import { uid } from "../utils";
 import { keyOf, parseKey, toData } from "./records";
 import { VAULT_KINDS, type RecordData, type RecordKey, type VaultKind } from "./types";
 
@@ -60,7 +61,8 @@ function applyList(items: Item[], field: string, patches: Map<string, Item | nul
     left.delete(id);
     return value ? [keepId ? { ...value, id: item.id } : value] : [];
   });
-  return [...next, ...[...left.values()].filter((item): item is Item => item !== null)];
+  // A downloaded page gets a fresh local id, so undoing a deleted page never matches a page that replaced it.
+  return [...next, ...[...left.values()].filter((item): item is Item => item !== null).map((item) => (keepId ? { ...item, id: uid() } : item))];
 }
 
 /** Applies decrypted remote records. Contents are checked by the caller against the backup schema before saving. */
