@@ -4,7 +4,7 @@ import { toDeploy, type Deploy, type SiteCheck } from "./sites";
 /** Browser side of Project status: uptime probes through our API and deploys straight from GitHub. */
 
 const DEPLOYS_KEY = "personal-os:deploys:v1";
-const DEPLOYS_TTL = 10 * 60_000;
+export const DEPLOYS_TTL = 10 * 60_000;
 
 /** One uptime check, or undefined when our own API could not be reached (offline, rate-limited, server error) so no outage is recorded for the site. */
 export async function probe(url: string): Promise<SiteCheck | undefined> {

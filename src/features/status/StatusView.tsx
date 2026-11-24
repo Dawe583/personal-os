@@ -10,7 +10,7 @@ import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field, Inp
 import { formatNumber, formatRelativeTime } from "@/lib/format";
 import { useOnline } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
-import { cachedDeploys, fetchDeploys, probe } from "@/lib/sites-client";
+import { cachedDeploys, DEPLOYS_TTL, fetchDeploys, probe } from "@/lib/sites-client";
 import { buckets, incidents, isDue, latency, nameFromUrl, normalizeUrl, overall, repoFromInput, siteState, uptime, type Bucket, type Deploy, type Site, type SiteState } from "@/lib/sites";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -112,7 +112,7 @@ function SiteDialog({ site, onClose }: { site?: Site; onClose: () => void }) {
   );
 }
 
-function Deploys({ repo }: { repo?: string }) {
+function Deploys({ repo, refresh }: { repo?: string; refresh: number }) {
   const t = useT();
   const locale = useLocale();
   const online = useOnline();
@@ -120,9 +120,11 @@ function Deploys({ repo }: { repo?: string }) {
   useEffect(() => {
     if (!repo || !online) return;
     let live = true;
-    fetchDeploys(repo).then((r) => { if (live) setResult({ deploys: r.deploys }); }, (e: Error) => { if (live) setResult({ error: true, deploys: e.message === "not-found" ? undefined : cachedDeploys(repo)?.deploys }); });
-    return () => { live = false; };
-  }, [repo, online]);
+    const load = (force: boolean) => fetchDeploys(repo, force).then((r) => { if (live) setResult({ deploys: r.deploys }); }, (e: Error) => { if (live) setResult({ error: true, deploys: e.message === "not-found" ? undefined : cachedDeploys(repo)?.deploys }); });
+    void load(refresh > 0);
+    const id = window.setInterval(() => void load(false), DEPLOYS_TTL);
+    return () => { live = false; window.clearInterval(id); };
+  }, [repo, online, refresh]);
   if (!repo) return <EmptyState icon={<GithubLogo />} title={t("st.noRepo")} />;
   if (!result.deploys) return result.error || !online ? <EmptyState icon={<WarningCircle />} title={t("st.deployErr")} /> : <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-fill" />)}</div>;
   if (!result.deploys.length) return <EmptyState icon={<Rocket />} title={t("st.noDeploys")} />;
@@ -148,6 +150,7 @@ function Detail({ site, range, now, onEdit, checking, onCheck }: { site: Site; r
   const deleteSite = useStore((s) => s.deleteSite);
   const restoreSite = useStore((s) => s.restoreSite);
   const saveSite = useStore((s) => s.saveSite);
+  const [refresh, setRefresh] = useState(0);
   const { count, hours } = RANGES[range];
   const from = now.getTime() - count * hours * 3600_000;
   const inRange = site.checks.filter((c) => Date.parse(c.at) >= from);
@@ -170,7 +173,7 @@ function Detail({ site, range, now, onEdit, checking, onCheck }: { site: Site; r
           <a href={site.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-sm text-fg-muted hover:text-accent-text">{host(site.url)}<ArrowSquareOut className="size-3.5 shrink-0" /></a>
         </div>
         <div className="flex items-center gap-1">
-          <Button size="sm" variant="ghost" onPress={onCheck} isDisabled={checking} aria-label={t("st.checkNow")}><ArrowsClockwise className={cn(checking && "animate-spin")} /></Button>
+          <Button size="sm" variant="ghost" onPress={() => { onCheck(); setRefresh((r) => r + 1); }} isDisabled={checking} aria-label={t("st.checkNow")}><ArrowsClockwise className={cn(checking && "animate-spin")} /></Button>
           <Button size="sm" variant="ghost" onPress={togglePin} aria-label={t("st.pin")} aria-pressed={site.pinned}><PushPin weight={site.pinned ? "fill" : "regular"} /></Button>
           <Button size="sm" variant="ghost" onPress={onEdit} aria-label={t("common.edit")}><PencilSimple /></Button>
           <Button size="sm" variant="ghost" onPress={remove} aria-label={t("common.delete")}><Trash /></Button>
@@ -201,7 +204,7 @@ function Detail({ site, range, now, onEdit, checking, onCheck }: { site: Site; r
       </div>
       <div className="relative mt-5">
         <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-fg-muted"><Rocket className="size-3.5" />{t("st.deploys")}{site.repo && <span className="font-mono text-fg-subtle">· {site.repo}</span>}</p>
-        <Deploys key={site.repo ?? ""} repo={site.repo} />
+        <Deploys key={site.repo ?? ""} repo={site.repo} refresh={refresh} />
       </div>
     </Card>
   );
