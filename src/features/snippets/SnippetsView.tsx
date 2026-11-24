@@ -112,7 +112,7 @@ function Editor({ open, onOpenChange, initial }: { open: boolean; onOpenChange: 
   );
 }
 
-function Detail({ s, values, onValues, onEdit }: { s: Snippet; values: Record<string, string>; onValues: (v: Record<string, string>) => void; onEdit: () => void }) {
+function Detail({ s, values, onValues, onEdit, focusFill }: { s: Snippet; values: Record<string, string>; onValues: (v: Record<string, string>) => void; onEdit: () => void; focusFill?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const saveSnippet = useStore((st) => st.saveSnippet);
@@ -165,7 +165,7 @@ function Detail({ s, values, onValues, onEdit }: { s: Snippet; values: Record<st
           <div className="grid gap-3 sm:grid-cols-2">
             {fields.map((p, i) => (
               <Field key={p.name} label={p.name}>
-                <Textarea rows={1} data-fill={p.name} value={Object.hasOwn(values, p.name) ? values[p.name] : ""} placeholder={p.fallback ?? ""} autoFocus={i === 0} onChange={(e) => onValues({ ...values, [p.name]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.metaKey || e.ctrlKey || i === fields.length - 1)) { e.preventDefault(); void copy(); } }} className="min-h-10 resize-none py-2 [field-sizing:content]" />
+                <Textarea rows={1} data-fill={p.name} value={Object.hasOwn(values, p.name) ? values[p.name] : ""} placeholder={p.fallback ?? ""} autoFocus={focusFill && i === 0} onChange={(e) => onValues({ ...values, [p.name]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.metaKey || e.ctrlKey || i === fields.length - 1)) { e.preventDefault(); void copy(); } }} className="min-h-10 resize-none py-2 [field-sizing:content]" />
               </Field>
             ))}
           </div>
@@ -264,7 +264,7 @@ export function SnippetsView() {
     } else if (e.key === "Escape") setQuery("");
   };
 
-  const detail = selected && <Detail key={selected.id} s={selected} values={filled[selected.id] ?? {}} onValues={(v) => setFilled((f) => ({ ...f, [selected.id]: v }))} onEdit={() => openEditor(selected)} />;
+  const detail = selected && <Detail key={selected.id} s={selected} values={filled[selected.id] ?? {}} onValues={(v) => setFilled((f) => ({ ...f, [selected.id]: v }))} focusFill={!wide} onEdit={() => openEditor(selected)} />;
 
   return (
     <Page title={t("nav.snippets")} subtitle={t("snip.subtitle")} actions={<Button variant="primary" onPress={() => openEditor()} data-testid="snippet-new"><Plus />{t("snip.new")}</Button>}>
