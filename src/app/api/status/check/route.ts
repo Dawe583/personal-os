@@ -11,6 +11,20 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 
 const PRIVATE = "EPRIVATE";
 
+/** Per-caller cap on probes; "Check all" for the 50-site maximum stays well under it. */
+const LIMIT = 120;
+const WINDOW_MS = 60_000;
+const hits = new Map<string, number[]>();
+
+function limited(key: string, now = Date.now()): boolean {
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
+  const over = recent.length >= LIMIT;
+  if (!over) recent.push(now);
+  if (hits.size > 10_000) hits.clear();
+  hits.set(key, recent);
+  return over;
+}
+
 /** Resolves for the connection itself and refuses private addresses, so a DNS answer can't change between the check and the request. */
 const publicLookup = ((hostname: string, options: { all?: boolean }, callback: (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void) => {
   lookup(hostname, { ...options, all: true }, (err, addresses) => {
@@ -41,6 +55,8 @@ function request(url: string): Promise<number> {
 /** `GET /api/status/check?url=<https://…>` — one uptime probe, done here because most sites send no CORS headers. Redirects are not followed and only public addresses are connected to. */
 export async function GET(request_: Request) {
   await connection();
+  const caller = request_.headers.get("x-forwarded-for")?.split(",")[0].trim() || request_.headers.get("x-real-ip") || "local";
+  if (limited(caller)) return json({ error: "rate limited" }, 429);
   const url = normalizeUrl(new URL(request_.url).searchParams.get("url") ?? "");
   if (!url) return json({ error: "invalid url" }, 400);
   const started = performance.now();
