@@ -14,6 +14,7 @@ import { useExtraSync } from "@/lib/sync/extra-client";
 import type { Conflict, LegacySyncKind, RecordData } from "@/lib/sync/types";
 import { cn } from "@/lib/utils";
 import { ExtraSync } from "./ExtraSync";
+import { VaultSync } from "./VaultSync";
 
 const KINDS: LegacySyncKind[] = ["project", "task", "note"];
 
@@ -227,6 +228,7 @@ function Status() {
         </div>
       )}
       <ExtraSync />
+      <VaultSync />
       <Line label={t("sync.signOutLabel")}>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="ghost" onClick={() => downloadDeviceBackup()}><DownloadSimple />{t("settings.exportButton")}</Button>
