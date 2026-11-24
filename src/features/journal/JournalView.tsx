@@ -19,7 +19,7 @@ import { averageMood, MOODS, moodSeries, onThisDay, searchDiary, writingStreak }
 const MOOD_COLOR: Record<Mood, string> = { 1: "bg-danger", 2: "bg-warning", 3: "bg-fg-subtle", 4: "bg-accent", 5: "bg-success" };
 const MOOD_ICON: Record<Mood, Icon> = { 1: SmileyXEyes, 2: SmileySad, 3: SmileyMeh, 4: Smiley, 5: SmileyWink };
 
-function MoodPicker({ value, onChange }: { value: Mood | null; onChange: (mood: Mood) => void }) {
+export function MoodPicker({ value, onChange }: { value: Mood | null; onChange: (mood: Mood) => void }) {
   const t = useT();
   return (
     <div role="radiogroup" aria-label={t("journal.mood")} className="flex flex-wrap gap-2">
