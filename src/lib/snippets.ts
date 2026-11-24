@@ -150,9 +150,8 @@ export function snippetTags(list: Snippet[]): { tag: string; count: number }[] {
 export function guessKind(body: string): SnippetKind {
   const t = body.trim();
   if (/^(\$ |sudo |git |npm |npx |pnpm |yarn |bun |docker |kubectl |curl |ssh |cd |ls |brew |pip |python3? |node |make |gh |vercel |supabase )/.test(t) && t.split("\n").length <= 5) return "command";
-  if (/^(you are|act as|jsi |napiš|write|summari[sz]e|explain)/im.test(t)) return "prompt";
+  if (/\{\{.+\}\}|^(you are|act as|jsi |napiš|write|summari[sz]e|explain)/im.test(t)) return "prompt";
   if (/[{};]\s*$|^\s*(import|export|const|let|function|def|class|select|SELECT|<\w+)/m.test(t)) return "code";
-  if (/\{\{.+\}\}/.test(t)) return "prompt";
   return "text";
 }
 
