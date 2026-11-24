@@ -61,7 +61,7 @@ export async function fetchDeploys(repo: string, force = false): Promise<CachedD
     throw e;
   });
   const deploys = await Promise.all(list.map(async (d) => {
-    const statuses = await gh<Record<string, unknown>[]>(`/repos/${repo}/deployments/${Number(d.id)}/statuses?per_page=1`, token).catch(() => []);
+    const statuses = await gh<Record<string, unknown>[]>(`/repos/${repo}/deployments/${Number(d.id)}/statuses?per_page=1`, token);
     return toDeploy(d, statuses[0]);
   }));
   const next = { fetchedAt: new Date().toISOString(), deploys, account: account(token) };
