@@ -124,6 +124,7 @@ export function Sidebar() {
       </div>
 
       <nav aria-label={t("shell.navigation")} className="mt-5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-color:var(--fg-subtle)_transparent]">
+        <section aria-label={t("shell.pinned")} className="flex flex-col gap-1">
         {!collapsed && (
           <div className="flex items-center justify-between pb-1 pl-3">
             <p className={heading}>{t("shell.pinned")}</p>
@@ -136,6 +137,7 @@ export function Sidebar() {
           </div>
         )}
         {layout.pinned.map((n) => item(n, badgeFor(n)))}
+        </section>
         {layout.spaces.filter((s) => s.items.length > 0).map((space) => {
           const open = collapsed || !folded.includes(space.id);
           return (
