@@ -38,8 +38,8 @@ export async function downloadEncryptedDeviceBackup(password: string, data: AppD
 function stageBackup({ finance, focus }: Backup) {
   const entries: [key: string, data: object][] = [];
   if (finance) {
-    const { positions, alerts, customTickers: custom, todayPins = [] } = finance;
-    entries.push([PORTFOLIO_KEY, { positions, alerts }], [FINANCE_KEY, { ...financePreferences(useFinance.getState()), custom, todayPins }]);
+    const { positions, alerts, trades, customTickers: custom, todayPins = [] } = finance;
+    entries.push([PORTFOLIO_KEY, { positions, alerts, ...(trades ? { trades } : {}), fxRates: usePortfolio.getState().fxRates }], [FINANCE_KEY, { ...financePreferences(useFinance.getState()), custom, todayPins }]);
   }
   if (focus) entries.push([FOCUS_KEY, { ...timerOf(useFocus.getState()), log: focus.log }]);
 

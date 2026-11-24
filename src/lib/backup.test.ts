@@ -4,6 +4,7 @@ import { dayKey } from "./dates";
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
 import type { FinanceBackup } from "./backup";
 import { readFinanceBackup } from "@/features/finance/portfolioState";
+import type { PortfolioTrade } from "@/features/finance/ledger";
 import { FOCUS_KEY, readFocusHistory, useFocus } from "@/features/focus/state";
 import { restoreDeviceBackup } from "./backup-device";
 
@@ -193,24 +194,49 @@ describe("finance backups", () => {
     expect(parsed.finance).toEqual(finance);
     expect(summarizeBackup(parsed.data, parsed.finance)).toMatchObject({ positions: 1, alerts: 1, customTickers: 1 });
     expect(await restoreDeviceBackup(parsed)).toBe(true);
-    expect(readFinanceBackup()).toEqual(finance);
+    const { positions, trades, ...rest } = readFinanceBackup();
+    expect(rest).toEqual({ alerts: finance.alerts, customTickers: finance.customTickers, todayPins: finance.todayPins });
+    expect(positions).toEqual([{ id: "pos-AAPL", symbol: "AAPL", quantity: 2, avgCost: 100 }]);
+    expect(trades).toMatchObject([{ kind: "buy", symbol: "AAPL", quantity: 2, price: 100, currency: "USD" }]);
+    expect(trades?.[0].fxCzk).toBeUndefined();
+  });
+
+  it("round-trips the investment ledger", async () => {
+    const trades: PortfolioTrade[] = [
+      { id: "t1", kind: "buy", symbol: "AAPL", date: "2025-01-02", quantity: 3, price: 100, amount: 0, fee: 1, currency: "USD", fxCzk: 23.5, createdAt: 1 },
+      { id: "t2", kind: "sell", symbol: "AAPL", date: "2025-03-02", quantity: 1, price: 130, amount: 0, fee: 1, currency: "USD", fxCzk: 22.9, createdAt: 2 },
+      { id: "t3", kind: "dividend", symbol: "AAPL", date: "2025-05-15", quantity: 0, price: 0, amount: 0.5, fee: 0.08, currency: "USD", createdAt: 3, note: "Q2" },
+    ];
+    const backup = createBackup(emptyData(), NOW, { ...finance, positions: [{ id: "pos-AAPL", symbol: "AAPL", quantity: 2, avgCost: 301 / 3 }], trades });
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed.finance?.trades).toEqual(trades);
+    expect(summarizeBackup(parsed.data, parsed.finance)).toMatchObject({ trades: 3 });
+    expect(await restoreDeviceBackup(parsed)).toBe(true);
+    expect(readFinanceBackup().trades).toEqual(trades);
+    const [position] = readFinanceBackup().positions;
+    expect(position).toMatchObject({ id: "pos-AAPL", symbol: "AAPL", quantity: 2 });
+    expect(position.avgCost).toBeCloseTo(301 / 3);
+    expect(() => parseBackup(JSON.stringify({ ...backup, finance: { ...backup.finance, trades: [{ ...trades[1], date: "2024-01-01" }] } }))).toThrow(BackupParseError);
+    expect(() => parseBackup(JSON.stringify({ ...backup, finance: { ...backup.finance, trades: [{ ...trades[0], fee: -1 }] } }))).toThrow(BackupParseError);
+    expect(() => parseBackup(JSON.stringify({ ...backup, finance: { ...backup.finance, trades: [trades[0], trades[0]] } }))).toThrow(BackupParseError);
   });
 
   it("leaves finance untouched when restoring v1 or a bare workspace", async () => {
     await restoreDeviceBackup({ ...createBackup(emptyData(), NOW), finance });
+    const stored = readFinanceBackup();
     for (const raw of [{ app: "personal-os", version: 1, data: emptyData() }, emptyData()]) {
       const parsed = parseBackup(JSON.stringify(raw));
       expect(parsed.finance).toBeUndefined();
       expect(parsed.data).toEqual(emptyData());
       expect(await restoreDeviceBackup(parsed)).toBe(true);
-      expect(readFinanceBackup()).toEqual(finance);
+      expect(readFinanceBackup()).toEqual(stored);
     }
   });
 
   it("restores explicitly empty finance arrays", async () => {
     const empty = { positions: [], alerts: [], customTickers: [], todayPins: [] };
     expect(await restoreDeviceBackup(parseBackup(JSON.stringify(createBackup(emptyData(), NOW, empty))))).toBe(true);
-    expect(readFinanceBackup()).toEqual(empty);
+    expect(readFinanceBackup()).toEqual({ ...empty, trades: [] });
   });
 
   it.each([
