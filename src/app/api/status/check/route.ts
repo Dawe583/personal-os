@@ -35,22 +35,26 @@ const publicLookup = ((hostname: string, options: { all?: boolean }, callback: (
   });
 }) as unknown as LookupFunction;
 
-function request(url: string): Promise<number> {
+/** Status code and response time, timed from after the DNS lookup like the browser's own measurements. */
+function request(url: string): Promise<{ status: number; ms: number }> {
   return new Promise((resolve, reject) => {
     const target = new URL(url);
+    let started = performance.now();
+    const done = (status: number) => resolve({ status, ms: Math.round(performance.now() - started) });
     const req = (target.protocol === "https:" ? https : http).request(target, {
       method: "GET",
       lookup: publicLookup,
       headers: { "User-Agent": "PersonalOS-Uptime/1.0", Accept: "text/html,*/*" },
       signal: AbortSignal.timeout(10_000),
     }, (res) => {
-      resolve(res.statusCode ?? 0);
+      done(res.statusCode ?? 0);
       res.destroy();
     });
     req.on("upgrade", (res, socket) => {
       socket.destroy();
-      resolve(res.statusCode ?? 101);
+      done(res.statusCode ?? 101);
     });
+    req.once("socket", (socket) => socket.once("lookup", () => { started = performance.now(); }));
     req.on("error", reject);
     req.on("close", () => reject(new Error("closed")));
     req.end();
@@ -66,8 +70,8 @@ export async function GET(request_: Request) {
   if (!url) return json({ error: "invalid url" }, 400);
   const started = performance.now();
   try {
-    const status = await request(url);
-    return json({ ok: status > 0 && status < 400, status, ms: Math.round(performance.now() - started) });
+    const { status, ms } = await request(url);
+    return json({ ok: status > 0 && status < 400, status, ms });
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === PRIVATE) return json({ error: "private address" }, 400);
     return json({ ok: false, status: 0, ms: Math.round(performance.now() - started), error: "unreachable" });
