@@ -57,7 +57,10 @@ export function Button({
 }
 
 export function Card({ className, strong, interactive, ...props }: HTMLMotionProps<"section"> & { strong?: boolean; interactive?: boolean }) {
-  return <motion.section variants={rise} className={cn("workspace-card glass min-w-0 rounded-(--radius-card) p-5", strong && "border-hairline-strong", interactive && "lift", className)} {...props} />;
+  const cls = cn("workspace-card glass min-w-0 rounded-(--radius-card) p-5", strong && "border-hairline-strong", interactive && "lift", className);
+  // A card given its own role (e.g. a tile acting as a button) can't stay a <section>.
+  if (props.role) return <motion.div variants={rise} className={cls} {...(props as HTMLMotionProps<"div">)} />;
+  return <motion.section variants={rise} className={cls} {...props} />;
 }
 
 /** Grid whose cards rise in one after another the first time it mounts. */
