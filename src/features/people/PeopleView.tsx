@@ -2,6 +2,7 @@
 
 import { ChatCircle, Coffee, DotsThree, Envelope, Gift, MagnifyingGlass, Phone, Plus, Trash, UsersThree } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -422,7 +423,14 @@ export function PeopleView() {
   const t = useT();
   const today = useToday();
   const people = useStore((s) => s.people);
-  const [selectedId, setSelectedId] = useState<ID>();
+  const wanted = useSearchParams().get("id") ?? undefined;
+  const [selectedId, setSelectedId] = useState<ID | undefined>(wanted);
+  // Spotlight links to `/people?id=…`; a new id picks that contact even when the page is already open.
+  const [seen, setSeen] = useState(wanted);
+  if (wanted !== seen) {
+    setSeen(wanted);
+    if (wanted) setSelectedId(wanted);
+  }
   const selected = people.find((c) => c.id === selectedId) ?? [...people].sort((a, b) => a.name.localeCompare(b.name))[0];
   if (selected && selected.id !== selectedId) setSelectedId(selected.id);
   const select = (id: ID) => {
