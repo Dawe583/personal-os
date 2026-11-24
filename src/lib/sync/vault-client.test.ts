@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EncryptedBackupError } from "../backup-crypto";
 import { emptyData } from "../seed";
 import type { AppData, DiaryEntry } from "../types";
-import { vaultRecords } from "./vault-records";
+import { applyVaultRecords, vaultRecords } from "./vault-records";
 
 const env = vi.hoisted(() => ({
   storage: new Map<string, unknown>(),
@@ -140,7 +140,7 @@ describe("encrypted sync", () => {
     await expect(unlockVault("wrong passphrase")).rejects.toBeInstanceOf(EncryptedBackupError);
     await unlockVault("correct horse battery");
     await beginVault("account");
-    expect(env.workspace.diary).toEqual([{ ...entry("first"), id: "2026-11-24" }]);
+    expect(env.workspace.diary).toEqual([{ ...entry("first"), id: expect.any(String) }]);
     env.workspace = { ...env.workspace, diary: [entry("edited on b")] };
     await syncVaultNow();
     save(b);
@@ -150,6 +150,17 @@ describe("encrypted sync", () => {
     await use(a, db);
     expect(env.workspace.diary).toEqual([entry("edited on a")]);
     expect(useVaultSync.getState().conflicts).toMatchObject([{ kind: "diary", id: "2026-11-24", fields: ["text"], remote: { text: "edited on b" } }]);
+  });
+
+  it("matches journal pages by day whatever id each device gave them", () => {
+    const data = (diary: DiaryEntry[]) => ({ ...emptyData(), diary, finance: { trades: [], alerts: [], customTickers: [], todayPins: [] }, focus: { log: {} } });
+    const records = (diary: DiaryEntry[]) => vaultRecords(data(diary));
+    const day = [...records([entry("same")])].find(([, d]) => d.date === "2026-11-24")!;
+    expect(records([{ ...entry("same"), id: "d2" }])).toEqual(records([entry("same")]));
+    const [pulled] = applyVaultRecords(data([]), new Map([day])).diary;
+    expect(pulled).toMatchObject({ date: "2026-11-24", text: "same" });
+    expect(pulled.id).not.toBe("2026-11-24");
+    expect(applyVaultRecords(data([entry("old")]), new Map([day])).diary).toEqual([entry("same")]);
   });
 
   it("changes the passphrase without breaking devices that already hold the key", async () => {
@@ -170,7 +181,7 @@ describe("encrypted sync", () => {
     await expect(unlockVault("correct horse battery")).rejects.toBeInstanceOf(EncryptedBackupError);
     await unlockVault("new passphrase!");
     await beginVault("account");
-    expect(env.workspace.diary).toEqual([{ ...entry("after change"), id: "2026-11-24" }]);
+    expect(env.workspace.diary).toEqual([{ ...entry("after change"), id: expect.any(String) }]);
   });
 
   it("leaves device settings and the older streams out of encrypted records", () => {
