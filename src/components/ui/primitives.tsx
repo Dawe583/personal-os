@@ -281,11 +281,7 @@ export function ProgressRing({
     <div
       className={cn("relative grid shrink-0 place-items-center", className)}
       style={{ width: size, height: size }}
-      role="progressbar"
-      aria-label={label}
-      aria-valuenow={Math.round(v * 100)}
-      aria-valuemin={0}
-      aria-valuemax={100}
+      {...(label ? { role: "progressbar", "aria-label": label, "aria-valuenow": Math.round(v * 100), "aria-valuemin": 0, "aria-valuemax": 100 } : {})}
     >
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--fill-strong)" strokeWidth={stroke} />
@@ -309,10 +305,10 @@ export function ProgressRing({
   );
 }
 
-export function ProgressBar({ value, color = "var(--accent)", className }: { value: number; color?: string; className?: string }) {
+export function ProgressBar({ value, label, color = "var(--accent)", className }: { value: number; label: string; color?: string; className?: string }) {
   const v = Math.min(1, Math.max(0, value));
   return (
-    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-fill-strong shadow-[inset_0_1px_1px_rgb(0_0_0/0.04)]", className)} role="progressbar" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-fill-strong shadow-[inset_0_1px_1px_rgb(0_0_0/0.04)]", className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}>
       <motion.div className="h-full rounded-full bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.25))]" style={{ backgroundColor: color, boxShadow: `0 0 8px color-mix(in oklab, ${color} 40%, transparent)` }} initial={false} animate={{ width: `${v * 100}%` }} transition={{ type: "spring", stiffness: 120, damping: 22 }} />
     </div>
   );
