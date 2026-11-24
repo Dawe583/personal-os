@@ -121,7 +121,7 @@ function TimerCard({ onLog }: { onLog: (prefill?: Partial<TimeEntry>) => void })
       ) : (
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-44 flex-1"><AppleSelect label={t("time.timer.job")} hideLabel value={job?.title ?? NO_JOB_KEY} onChange={(id) => setJobId(jobs.find((j) => j.title === id)?.id ?? "")} options={[NO_JOB_OPTION(t("time.timer.none")), ...jobs.filter((j) => j.status === "active").map((j) => j.title)]} /></div>
-          <div className="min-w-40 flex-1 basis-full sm:basis-0"><Input aria-label={t("time.timer.note")} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("time.timer.note")} /></div>
+          <div className="min-w-40 flex-1 basis-full sm:basis-0"><Input className="w-full" aria-label={t("time.timer.note")} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("time.timer.note")} /></div>
           <Button variant="primary" onPress={() => { useStore.getState().startTimer({ jobId: jobId || undefined, clientId: jobs.find((j) => j.id === jobId)?.client, note: note.trim() || undefined }); setNote(""); }}><Play />{t("time.timer.start")}</Button>
           <Button variant="glass" onPress={() => onLog()}><Plus />{t("time.entry.new")}</Button>
         </div>
