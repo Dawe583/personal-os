@@ -20,7 +20,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], vehicles: [], trips: [], meetings: [], bookingRules: [], settings };
+  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], vehicles: [], trips: [], meetings: [], bookingRules: [], snippets: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -377,9 +377,17 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     { id: "meet-demo-2", title: t("Konzultace e-shopu – Kavárna Prager", "Shop consultation – Café Prager"), startsAt: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3, 14, 0).toISOString(), minutes: 60, kind: "consultation", status: "booked", source: "booking", createdAt: iso(-1), updatedAt: iso(-1) },
     { id: "meet-demo-3", title: t("Podívaná po webu – Ing. Novák", "Site review – Mr. Novák"), startsAt: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 4, 15, 0).toISOString(), minutes: 45, kind: "onsite", status: "done", source: "manual", createdAt: iso(-10), updatedAt: iso(-4) },
   ];
+  type SeedSnippet = AppData["snippets"][number];
+  const snippet = (id: string, title: string, kind: SeedSnippet["kind"], body: string, tags: string[], extra: Partial<SeedSnippet> = {}): SeedSnippet => ({ id, title, kind, body, tags, pinned: false, uses: 0, createdAt: iso(-20), updatedAt: iso(-20), ...extra });
+  const snippets: AppData["snippets"] = [
+    snippet("sn-branch", t("Nová větev z main", "New branch from main"), "command", "git switch main && git pull && git switch -c {{branch}}", ["git"], { pinned: true, uses: 9, lastUsedAt: iso(-1) }),
+    snippet("sn-docker", t("Vyčistit Docker", "Clean up Docker"), "command", "docker system prune -af --volumes", ["docker"], { uses: 3, lastUsedAt: iso(-6) }),
+    snippet("sn-debounce", "useDebounced", "code", "export function useDebounced<T>(value: T, ms = {{ms=300}}) {\n  const [v, setV] = useState(value);\n  useEffect(() => {\n    const id = setTimeout(() => setV(value), ms);\n    return () => clearTimeout(id);\n  }, [value, ms]);\n  return v;\n}", ["react", "ts"], { language: "ts" }),
+    snippet("sn-meeting", t("Shrnutí schůzky", "Meeting summary"), "prompt", t("Shrň tuto schůzku do 5 bodů, pak vypiš rozhodnutí a úkoly s vlastníkem:\n\n{{poznámky}}", "Summarize this meeting in 5 bullets, then list decisions and action items with owners:\n\n{{notes}}"), ["ai", "work"], { uses: 5, lastUsedAt: iso(-3) }),
+  ];
   const bookingRules: AppData["bookingRules"] = [
     { id: "rule-demo-1", slug: "konzultace", kind: "consultation", minutes: 60, weekdays: [{ dow: 1, from: "09:00", to: "12:00" }, { dow: 3, from: "13:00", to: "17:00" }], bufferMinutes: 15, horizonDays: 30, blackoutDays: [], active: true },
     { id: "rule-demo-2", slug: "hovor", kind: "call", minutes: 30, weekdays: [{ dow: 2, from: "09:00", to: "16:00" }, { dow: 4, from: "09:00", to: "16:00" }], bufferMinutes: 0, horizonDays: 14, blackoutDays: [], active: true },
   ];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, vehicles, trips, meetings, bookingRules, settings: { ...DEFAULT_SETTINGS, locale } };
+  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, vehicles, trips, meetings, bookingRules, snippets, settings: { ...DEFAULT_SETTINGS, locale } };
 }

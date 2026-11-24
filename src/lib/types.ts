@@ -204,6 +204,8 @@ export interface Settings {
   timeZone?: string;
   /** Saved watch/band CSV column mappings, keyed by header signature. */
   healthImportMaps?: Record<string, ColumnMap>;
+  /** GitHub login shown in the GitHub overview. */
+  githubLogin?: string;
 }
 
 export type Mood = 1 | 2 | 3 | 4 | 5;
@@ -509,5 +511,6 @@ export interface AppData {
   trips: import("./trips").Trip[];
   meetings: import("./meetings").Meeting[];
   bookingRules: import("./meetings").BookingRule[];
+  snippets: import("./snippets").Snippet[];
   settings: Settings;
 }

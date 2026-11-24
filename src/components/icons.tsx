@@ -31,7 +31,7 @@ export {
   Receipt as ReceiptText, Hourglass, PiggyBank, Percent,
   Drop, FlowerLotus, ForkKnife, Headphones, Broom, Pill, Plant, House, Globe, Cloud,
   PersonSimpleRun, Barbell, Leaf, SmileySad, SmileyMeh, Smiley, SmileyWink,
-  SmileyXEyes,
+  SmileyXEyes, GithubLogo, GitPullRequest, GitMerge, GitFork, Key, Copy, Hash, ChatTeardropText, TextAlignLeft,
   DownloadSimple as ArrowDownToLine, CalendarDots as CalendarDays,
   Stack as Layers3, Notebook as NotebookText,
 } from "@phosphor-icons/react";
