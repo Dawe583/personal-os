@@ -113,8 +113,9 @@ export function uptime(checks: SiteCheck[], from?: Date): number | undefined {
 export function latency(checks: SiteCheck[]): { p50: number; p95: number } | undefined {
   const ms = checks.filter((c) => c.ok).map((c) => c.ms).sort((a, b) => a - b);
   if (!ms.length) return;
-  const at = (q: number) => ms[Math.min(ms.length - 1, Math.floor(q * ms.length))];
-  return { p50: Math.round(at(0.5)), p95: Math.round(at(0.95)) };
+  const mid = ms.length >> 1;
+  const p50 = ms.length % 2 ? ms[mid] : (ms[mid - 1] + ms[mid]) / 2;
+  return { p50: Math.round(p50), p95: Math.round(ms[Math.min(ms.length - 1, Math.floor(0.95 * ms.length))]) };
 }
 
 export interface Bucket {

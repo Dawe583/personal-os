@@ -45,6 +45,7 @@ describe("history", () => {
     expect(uptime(checks, new Date(at(10)))).toBe(1);
     expect(uptime([])).toBeUndefined();
     expect(latency(checks)).toEqual({ p50: 300, p95: 500 });
+    expect(latency([check(0, true, 100), check(5, true, 900)])).toEqual({ p50: 500, p95: 900 });
   });
 
   it("groups checks into buckets, oldest first", () => {
