@@ -149,7 +149,7 @@ describe("encrypted sync", () => {
     a.workspace = { ...a.workspace, diary: [entry("edited on a")] };
     await use(a, db);
     expect(env.workspace.diary).toEqual([entry("edited on a")]);
-    expect(useVaultSync.getState().conflicts).toMatchObject([{ kind: "diary", id: "d1", fields: ["text"], remote: { text: "edited on b" } }]);
+    expect(useVaultSync.getState().conflicts).toMatchObject([{ kind: "diary", id: "2026-11-24", fields: ["text"], remote: { text: "edited on b" } }]);
   });
 
   it("changes the passphrase without breaking devices that already hold the key", async () => {

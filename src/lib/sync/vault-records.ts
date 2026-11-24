@@ -15,7 +15,8 @@ export type VaultData = Pick<AppData, TopList | "budget" | "health" | "learning"
 };
 
 type Item = Record<string, unknown>;
-const idField = (kind: ListKind) => (kind === "health.days" ? "date" : "id");
+// The journal keeps one page per day, so two devices writing the same day meet as one record and conflict instead of one page being dropped.
+const idField = (kind: ListKind) => (kind === "health.days" || kind === "diary" ? "date" : "id");
 
 function list(data: VaultData, kind: ListKind): Item[] {
   const [root, field] = kind.split(".") as [string, string | undefined];
