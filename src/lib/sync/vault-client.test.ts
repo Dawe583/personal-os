@@ -140,7 +140,7 @@ describe("encrypted sync", () => {
     await expect(unlockVault("wrong passphrase")).rejects.toBeInstanceOf(EncryptedBackupError);
     await unlockVault("correct horse battery");
     await beginVault("account");
-    expect(env.workspace.diary).toEqual([entry("first")]);
+    expect(env.workspace.diary).toEqual([{ ...entry("first"), id: "2026-11-24" }]);
     env.workspace = { ...env.workspace, diary: [entry("edited on b")] };
     await syncVaultNow();
     save(b);
@@ -170,7 +170,7 @@ describe("encrypted sync", () => {
     await expect(unlockVault("correct horse battery")).rejects.toBeInstanceOf(EncryptedBackupError);
     await unlockVault("new passphrase!");
     await beginVault("account");
-    expect(env.workspace.diary).toEqual([entry("after change")]);
+    expect(env.workspace.diary).toEqual([{ ...entry("after change"), id: "2026-11-24" }]);
   });
 
   it("leaves device settings and the older streams out of encrypted records", () => {
