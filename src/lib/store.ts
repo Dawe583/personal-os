@@ -24,7 +24,7 @@ import { MAX_EXPENSES, validExpense, type Expense } from "./expenses";
 import { MAX_CONTRACT_OBLIGATIONS, MAX_CONTRACTS, validContract, type Contract } from "./contracts";
 import { MAX_TRIPS, MAX_VEHICLES, validTrip, validVehicle, type Trip, type Vehicle } from "./trips";
 import { MAX_SNIPPETS, validSnippet, type Snippet } from "./snippets";
-import { addCheck, MAX_SITES, validSite, type Site, type SiteCheck } from "./sites";
+import { addCheck, MAX_SITES, sameSite, validSite, type Site, type SiteCheck } from "./sites";
 import { MAX_BOOKING_RULES, MAX_MEETINGS, validBookingRule, validMeeting, type BookingRule, type Meeting } from "./meetings";
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
@@ -924,7 +924,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     const prev = wanted ? get_().sites.find((s) => s.id === wanted) : undefined;
     if (!prev && get_().sites.length >= MAX_SITES) return;
     const now = new Date().toISOString();
-    const site: Site = { ...body, name: body.name.trim(), id: prev?.id ?? uid(), checks: prev && prev.url === body.url ? prev.checks : [], createdAt: prev?.createdAt ?? now, updatedAt: now };
+    const site: Site = { ...body, name: body.name.trim(), id: prev?.id ?? uid(), checks: prev && sameSite(prev.url, body.url) ? prev.checks : [], createdAt: prev?.createdAt ?? now, updatedAt: now };
     if (!site.repo) delete site.repo;
     if (!validSite(site)) return;
     set_((s) => ({ sites: [...s.sites.filter((x) => x.id !== site.id), site] }));

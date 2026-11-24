@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addCheck, buckets, incidents, latency, MAX_CHECKS, nameFromUrl, normalizeUrl, overall, privateHost, repoFromInput, siteState, toDeploy, uptime, validSite, type Site, type SiteCheck } from "./sites";
+import { addCheck, buckets, incidents, latency, MAX_CHECKS, nameFromUrl, normalizeUrl, overall, privateHost, repoFromInput, sameSite, siteState, toDeploy, uptime, validSite, type Site, type SiteCheck } from "./sites";
 
 const at = (min: number) => new Date(Date.UTC(2026, 10, 24, 12, 0) + min * 60_000).toISOString();
 const check = (min: number, ok = true, ms = 200, status = ok ? 200 : 503): SiteCheck => ({ at: at(min), ok, status, ms });
@@ -86,5 +86,12 @@ describe("deploys and names", () => {
     expect(repoFromInput("Dawe583/personal-os/")).toBe("Dawe583/personal-os");
     expect(repoFromInput("personal-os")).toBeUndefined();
     expect(nameFromUrl("https://www.x.cz/a")).toBe("x.cz");
+  });
+});
+
+describe("site edits", () => {
+  it("treats a scheme switch as the same site", () => {
+    expect(sameSite("http://example.com/", "https://example.com/")).toBe(true);
+    expect(sameSite("https://example.com/", "https://example.org/")).toBe(false);
   });
 });

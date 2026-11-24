@@ -85,6 +85,12 @@ const validCheck = (v: unknown): v is SiteCheck => {
     && typeof c.ms === "number" && Number.isFinite(c.ms) && (c.ms as number) >= 0;
 };
 
+/** Same address apart from http vs https, so switching scheme keeps a site's history. */
+export function sameSite(a: string, b: string): boolean {
+  const strip = (u: string) => u.replace(/^https?:\/\//, "");
+  return strip(a) === strip(b);
+}
+
 export function validSite(v: unknown): v is Site {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
   const s = v as Record<string, unknown>;
