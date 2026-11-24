@@ -9,7 +9,7 @@ export const INDICATOR_IDS = ["ema", "sma", "bb", "donchian", "vwap", "ichimoku"
 export type IndicatorId = (typeof INDICATOR_IDS)[number];
 export const VOLUME_INDICATORS: readonly IndicatorId[] = ["volume", "vwap", "mfi"];
 export type ChartType = "candles" | "area";
-export type FinanceMode = "markets" | "portfolio" | "overview" | "embed";
+export type FinanceMode = "markets" | "portfolio" | "networth" | "overview" | "embed";
 export type WatchFilter = "all" | AssetClass | "custom";
 
 const CLASSES: AssetClass[] = ["index", "stock", "etf", "metal", "fx", "crypto"];
@@ -109,7 +109,7 @@ export const useFinance = create<FinanceState>()(
         const ids = new Set([...BUILT_IN, ...custom.map((x) => x.id)]);
         return {
           ...current,
-          mode: p.mode === "embed" || p.mode === "overview" || p.mode === "portfolio" ? p.mode : "markets",
+          mode: p.mode === "embed" || p.mode === "overview" || p.mode === "portfolio" || p.mode === "networth" ? p.mode : "markets",
           selected: typeof p.selected === "string" && ids.has(p.selected) ? p.selected : current.selected,
           range: RANGES.find((r) => r === p.range) ?? current.range,
           chartType: p.chartType === "area" ? "area" : "candles",

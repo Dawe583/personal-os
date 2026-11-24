@@ -49,18 +49,18 @@ export function PortfolioView() {
   const selected = usePortfolioDefault(instruments);
   const today = dayKey();
 
-  const quotedIn = useMemo(() => {
-    const known = Object.fromEntries(symbols.map((s) => [s, quotes[s]?.currency ?? instruments.find((x) => x.id === s)?.currency]));
-    return (symbol: string) => known[symbol];
-  }, [symbols, quotes, instruments]);
-
   const first = trades[0]?.date ?? null;
   const barIds = useMemo(() => {
-    const currencies = new Set([...trades.map((x) => x.currency), ...symbols.map(quotedIn), benchmark.currency, ...Object.keys(FX_SYMBOLS)]);
+    const currencies = new Set([...trades.map((x) => x.currency), benchmark.currency, ...Object.keys(FX_SYMBOLS)]);
     return [...symbols, benchmark.id, ...[...currencies].flatMap((c) => (c && FX_SYMBOLS[c] ? [FX_SYMBOLS[c]] : []))];
-  }, [symbols, benchmark, trades, quotedIn]);
+  }, [symbols, benchmark, trades]);
   // Rates for a year back load before the first trade, so a backdated one finds its day's rate.
   const history = useBars(barIds, first ?? addDays(today, -365));
+  // Offline, the currency the history was quoted in stands in for the live quote's.
+  const quotedIn = useMemo(() => {
+    const known = Object.fromEntries(symbols.map((s) => [s, quotes[s]?.currency ?? history.currencies[s] ?? instruments.find((x) => x.id === s)?.currency]));
+    return (symbol: string) => known[symbol];
+  }, [symbols, quotes, history.currencies, instruments]);
   const fxOn = useMemo(() => (currency: string, day: string) => closeOn(history.bars[FX_SYMBOLS[currency]], day) ?? fx.rates[currency], [history.bars, fx.rates]);
   const fxOnDay = useMemo(() => (currency: string, day: string) => closeOn(history.bars[FX_SYMBOLS[currency]], day), [history.bars]);
   // Offline the last saved close stands in for the live price.
