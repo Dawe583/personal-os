@@ -63,8 +63,9 @@ export function captureEntry(text: string, kind: CaptureKind, today: DayKey, pro
       title: resolved.title || line,
       priority: parsed.priority,
       projectId: resolved.projectId,
-      due: parsed.due,
-      time: (parsed.due && parsed.time) || undefined,
+      // Undated text lands on today, as it does in Quick capture.
+      due: parsed.due ?? today,
+      time: parsed.time || undefined,
       recurrence: parsed.recurrence,
       ...(url ? { note: url } : {}),
     },

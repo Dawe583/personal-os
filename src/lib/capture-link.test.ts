@@ -35,6 +35,7 @@ describe("captureEntry", () => {
       kind: "task",
       task: { title: "Pay rent", priority: 2, projectId: "p1", due: "2026-12-01", time: undefined, recurrence: "monthly" },
     });
+    expect(captureEntry("Water plants", "task", today, [])).toMatchObject({ task: { title: "Water plants", due: today } });
     expect(captureEntry("Standup tomorrow 9:30", "task", today, [])).toMatchObject({ task: { title: "Standup", due: "2026-11-21", time: "09:30" } });
   });
 
