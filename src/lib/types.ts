@@ -511,5 +511,6 @@ export interface AppData {
   trips: import("./trips").Trip[];
   meetings: import("./meetings").Meeting[];
   bookingRules: import("./meetings").BookingRule[];
+  snippets: import("./snippets").Snippet[];
   settings: Settings;
 }

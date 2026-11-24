@@ -2048,6 +2048,7 @@ export const en = {
   "settings.restore.vehicles": "Vehicles",
   "settings.restore.meetings": "Meetings",
   "settings.restore.bookingRules": "Booking pages",
+  "settings.restore.snippets": "Snippets",
   "settings.restore.trips": "Trips",
 
   "voice.title": "My style",

@@ -23,6 +23,7 @@ import { entryFromTimer, MAX_TIME_ENTRIES, MAX_TIMESHEETS, sanitizeRunningTimer,
 import { MAX_EXPENSES, validExpense, type Expense } from "./expenses";
 import { MAX_CONTRACT_OBLIGATIONS, MAX_CONTRACTS, validContract, type Contract } from "./contracts";
 import { MAX_TRIPS, MAX_VEHICLES, validTrip, validVehicle, type Trip, type Vehicle } from "./trips";
+import { MAX_SNIPPETS, validSnippet, type Snippet } from "./snippets";
 import { MAX_BOOKING_RULES, MAX_MEETINGS, validBookingRule, validMeeting, type BookingRule, type Meeting } from "./meetings";
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
@@ -53,7 +54,8 @@ export const VEHICLES_KEY = "personal-os:vehicles:v1";
 export const TRIPS_KEY = "personal-os:trips:v1";
 export const MEETINGS_KEY = "personal-os:meetings:v1";
 export const BOOKING_RULES_KEY = "personal-os:bookingRules:v1";
-const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }, { field: "timeEntries", key: TIME_ENTRIES_KEY, valid: validTimeEntry }, { field: "timesheets", key: TIMESHEETS_KEY, valid: validTimesheet }, { field: "expenses", key: EXPENSES_KEY, valid: validExpense }, { field: "contracts", key: CONTRACTS_KEY, valid: validContract }, { field: "vehicles", key: VEHICLES_KEY, valid: validVehicle }, { field: "trips", key: TRIPS_KEY, valid: validTrip }, { field: "meetings", key: MEETINGS_KEY, valid: validMeeting }, { field: "bookingRules", key: BOOKING_RULES_KEY, valid: validBookingRule }] as const;
+export const SNIPPETS_KEY = "personal-os:snippets:v1";
+const SIDE_DOMAINS = [{ field: "jobs", key: JOBS_KEY, valid: validJob }, { field: "offers", key: OFFERS_KEY, valid: validOffer }, { field: "cashflow", key: CASHFLOW_KEY, valid: validCashflowPlan }, { field: "launches", key: LAUNCHES_KEY, valid: validLaunch }, { field: "taxYears", key: TAXES_KEY, valid: validTaxYear }, { field: "paperwork", key: PAPERWORK_KEY, valid: validPaperwork }, { field: "voice", key: VOICE_KEY, valid: validVoiceProfile }, { field: "aiExamples", key: AI_EXAMPLES_KEY, valid: validAiExample }, { field: "assets", key: ASSETS_KEY, valid: validAsset }, { field: "timeEntries", key: TIME_ENTRIES_KEY, valid: validTimeEntry }, { field: "timesheets", key: TIMESHEETS_KEY, valid: validTimesheet }, { field: "expenses", key: EXPENSES_KEY, valid: validExpense }, { field: "contracts", key: CONTRACTS_KEY, valid: validContract }, { field: "vehicles", key: VEHICLES_KEY, valid: validVehicle }, { field: "trips", key: TRIPS_KEY, valid: validTrip }, { field: "meetings", key: MEETINGS_KEY, valid: validMeeting }, { field: "bookingRules", key: BOOKING_RULES_KEY, valid: validBookingRule }, { field: "snippets", key: SNIPPETS_KEY, valid: validSnippet }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 async function readWorkspace(): Promise<unknown> {
@@ -82,7 +84,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "meetings", "bookingRules", "settings"] as const;
+const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "meetings", "bookingRules", "snippets", "settings"] as const;
 
 interface Actions {
   saveCashflowPlan: (plan: CashflowPlan) => void;
@@ -222,6 +224,13 @@ interface Actions {
   convertOffer: (id: ID) => Job | undefined;
   deleteOffer: (id: ID) => void;
   restoreOffer: (offer: Offer) => void;
+
+  /** Adds or replaces a snippet; keeps its usage when editing. */
+  saveSnippet: (input: Omit<Snippet, "id" | "uses" | "lastUsedAt" | "createdAt" | "updatedAt"> & { id?: ID }) => Snippet | undefined;
+  deleteSnippet: (id: ID) => void;
+  restoreSnippet: (snippet: Snippet) => void;
+  /** Counts a copy for ranking. */
+  useSnippet: (id: ID) => void;
 
   /** Adds or replaces an asset (validated whole). */
   saveAsset: (asset: Asset) => void;
@@ -887,6 +896,20 @@ export const useStore = create<Store>()((set_, get_) => ({
     set_((s) => ({ expenses: s.expenses.map((e) => e.id === id ? { ...e, transactionId: undefined, updatedAt: now() } : e) }));
   },
 
+  saveSnippet: (input) => {
+    const { id: wanted, ...body } = input;
+    const prev = wanted ? get_().snippets.find((s) => s.id === wanted) : undefined;
+    if (!prev && get_().snippets.length >= MAX_SNIPPETS) return;
+    const now = new Date().toISOString();
+    const snippet: Snippet = { ...body, title: body.title.trim(), id: prev?.id ?? uid(), uses: prev?.uses ?? 0, ...(prev?.lastUsedAt ? { lastUsedAt: prev.lastUsedAt } : {}), createdAt: prev?.createdAt ?? now, updatedAt: now };
+    if (!snippet.language) delete snippet.language;
+    if (!validSnippet(snippet)) return;
+    set_((s) => ({ snippets: [...s.snippets.filter((x) => x.id !== snippet.id), snippet] }));
+    return snippet;
+  },
+  deleteSnippet: (id) => set_((s) => ({ snippets: s.snippets.filter((x) => x.id !== id) })),
+  restoreSnippet: (snippet) => { if (validSnippet(snippet)) set_((s) => ({ snippets: s.snippets.some((x) => x.id === snippet.id) || s.snippets.length >= MAX_SNIPPETS ? s.snippets : [...s.snippets, snippet] })); },
+  useSnippet: (id) => set_((s) => ({ snippets: s.snippets.map((x) => (x.id === id ? { ...x, uses: x.uses + 1, lastUsedAt: new Date().toISOString() } : x)) })),
   saveAsset: (asset) => { if (validAsset(asset)) set_((s) => (s.assets.some((a) => a.id === asset.id) || s.assets.length < 500 ? { assets: [...s.assets.filter((a) => a.id !== asset.id), asset] } : {})); },
   deleteAsset: (id) => set_((s) => ({ assets: s.assets.filter((a) => a.id !== id) })),
   restoreAsset: (asset) => { if (validAsset(asset)) set_((s) => ({ assets: s.assets.some((a) => a.id === asset.id) || s.assets.length >= 500 ? s.assets : [...s.assets, asset] })); },
@@ -1082,7 +1105,7 @@ function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Of
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], expenses: data.expenses ?? [], contracts: data.contracts ?? [], vehicles: data.vehicles ?? [], trips: data.trips ?? [], meetings: data.meetings ?? [], bookingRules: data.bookingRules ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings, runningTimer: sanitizeRunningTimer(data.settings?.runningTimer) } };
+  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], expenses: data.expenses ?? [], contracts: data.contracts ?? [], vehicles: data.vehicles ?? [], trips: data.trips ?? [], meetings: data.meetings ?? [], bookingRules: data.bookingRules ?? [], snippets: data.snippets ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings, runningTimer: sanitizeRunningTimer(data.settings?.runningTimer) } };
 }
 
 function queueSave() {
@@ -1118,6 +1141,7 @@ async function writeWorkspace(data: AppData) {
       objectStore.put(data.trips, TRIPS_KEY);
       objectStore.put(data.meetings, MEETINGS_KEY);
       objectStore.put(data.bookingRules, BOOKING_RULES_KEY);
+      objectStore.put(data.snippets, SNIPPETS_KEY);
       return { ...data, stamp };
     }, (_mode, callback) => Promise.resolve(callback(objectStore))));
     knownStamp = stamp;
