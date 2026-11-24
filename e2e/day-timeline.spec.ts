@@ -54,10 +54,11 @@ test("shows subscribed events and blocks time by dragging a task onto the timeli
     const gap = await page.evaluate(() => {
       const card = document.querySelector("[data-testid=timeline-drag-card]")!.getBoundingClientRect();
       const grid = document.querySelector("[data-testid=day-timeline] [data-testid=timeline-grid]")!.getBoundingClientRect();
-      return { dx: grid.left + grid.width / 2 - card.left, dy: grid.top + 7 * 52 + 4 - card.top };
+      return { dx: grid.left + grid.width / 2 - card.left, dy: grid.top + 7 * 52 - card.top };
     });
     x += gap.dx; y += gap.dy;
     await page.mouse.move(x, y, { steps: 8 });
+    await page.waitForTimeout(100);
   }
   await expect(grid.getByText("14:00")).toBeVisible();
   await page.mouse.up();
