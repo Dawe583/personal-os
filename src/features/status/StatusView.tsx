@@ -154,6 +154,7 @@ function Detail({ site, range, now, onEdit, checking, onCheck }: { site: Site; r
   const data = buckets(site.checks, now, count, hours);
   const lat = latency(inRange);
   const up = uptime(inRange);
+  const partial = inRange.length > 0 && Date.parse(inRange[0].at) - from > hours * 3600_000;
   const list = incidents(site.checks).slice(0, 6);
   const state = siteState(site);
   const last = site.checks.at(-1);
@@ -176,7 +177,7 @@ function Detail({ site, range, now, onEdit, checking, onCheck }: { site: Site; r
         </div>
       </div>
       <div className="relative mt-5 grid grid-cols-3 gap-3">
-        <Stat label={t("st.stat.uptimeRange", { range: t(`st.range.${range}`) })} value={pct(up)} />
+        <Stat label={t("st.stat.uptimeRange", { range: t(`st.range.${range}`) })} value={pct(up)} sub={partial ? t("st.since", { time: new Date(inRange[0].at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : undefined} />
         <Stat label={t("st.stat.p50")} value={lat ? `${lat.p50} ms` : "—"} sub={lat ? t("st.p95", { ms: lat.p95 }) : undefined} />
         <Stat label={t("st.stat.last")} value={!last ? "—" : last.ok ? `HTTP ${last.status}` : last.status ? t("st.httpError", { status: last.status }) : t("st.timeout")} sub={last ? formatRelativeTime(locale, last.at, now) : undefined} />
       </div>

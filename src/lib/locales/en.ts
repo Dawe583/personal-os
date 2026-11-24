@@ -2741,6 +2741,7 @@ export const en = {
   "st.pin": "Pin",
   "st.checkAll": "Check all",
   "st.stat.uptimeRange": "Uptime {range}",
+  "st.since": "Checks since {time}",
   "st.stat.last": "Last check",
   "st.stat.upCount": "{up} of {total} up",
 } as const;

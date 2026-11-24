@@ -2742,6 +2742,7 @@ export const cs: Record<MessageKey, string> = {
   "st.pin": "Připnout",
   "st.checkAll": "Zkontrolovat vše",
   "st.stat.uptimeRange": "Dostupnost {range}",
+  "st.since": "Kontroly od {time}",
   "st.stat.last": "Poslední kontrola",
   "st.stat.upCount": "{up} z {total} běží",
 } as const;
