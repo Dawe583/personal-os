@@ -28,7 +28,8 @@ function get(url: string): Promise<{ location?: string; text?: string; status: n
       const status = res.statusCode ?? 0;
       if (status >= 300 && status < 400 && res.headers.location) {
         res.destroy();
-        return resolve({ status, location: new URL(res.headers.location, target).toString() });
+        const location = URL.parse(res.headers.location, target);
+        return location ? resolve({ status, location: location.toString() }) : resolve({ status });
       }
       if (status !== 200) {
         res.destroy();
