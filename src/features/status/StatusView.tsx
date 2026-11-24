@@ -120,7 +120,7 @@ function Deploys({ repo }: { repo?: string }) {
   useEffect(() => {
     if (!repo || !online) return;
     let live = true;
-    fetchDeploys(repo).then((r) => { if (live) setResult({ deploys: r.deploys }); }, () => { if (live) setResult((s) => ({ ...s, error: true })); });
+    fetchDeploys(repo).then((r) => { if (live) setResult({ deploys: r.deploys }); }, (e: Error) => { if (live) setResult({ error: true, deploys: e.message === "not-found" ? undefined : cachedDeploys(repo)?.deploys }); });
     return () => { live = false; };
   }, [repo, online]);
   if (!repo) return <EmptyState icon={<GithubLogo />} title={t("st.noRepo")} />;
