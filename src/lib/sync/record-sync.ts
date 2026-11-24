@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { get, set } from "idb-keyval";
-import { create, type StoreApi, type UseBoundStore } from "zustand";
+import { create } from "zustand";
 import { downloadDeviceBackup } from "../backup-device";
 import { catchUpWithStorage } from "../store";
 import { applyPull, emptyState, MAX_RECORD_BYTES, pendingCount, releaseDeletes, resolve, syncOnce, type Changes } from "./engine";
