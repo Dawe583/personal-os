@@ -4,9 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { del, get, set } from "idb-keyval";
 import { create } from "zustand";
 import { positionsFromTrades } from "@/features/finance/ledger";
-import { usePortfolio } from "@/features/finance/portfolioState";
-import { useFinance } from "@/features/finance/state";
-import { useFocus } from "@/features/focus/state";
+import { PORTFOLIO_KEY, usePortfolio } from "@/features/finance/portfolioState";
+import { FINANCE_KEY, useFinance } from "@/features/finance/state";
+import { FOCUS_KEY, useFocus } from "@/features/focus/state";
 import { createBackup, parseBackup } from "../backup";
 import { downloadDeviceBackup } from "../backup-device";
 import { emptyData } from "../seed";
@@ -108,6 +108,10 @@ export function vaultBackend(db: SupabaseClient, account: string, keys: VaultKey
   return backend;
 }
 
+// Positions are derived from the ledger; a free buy has no average cost the backup schema accepts.
+const financeBackup = ({ trades, alerts, customTickers, todayPins }: VaultData["finance"]) =>
+  ({ positions: positionsFromTrades(trades).filter((p) => p.avgCost > 0), trades, alerts, customTickers, todayPins });
+
 function readVault(): VaultData {
   const state = useStore.getState();
   const { trades, alerts } = usePortfolio.getState();
@@ -125,9 +129,18 @@ async function writeVault(data: VaultData) {
   const backup = parseBackup(JSON.stringify(createBackup(
     { ...snapshot(useStore.getState()), ...Object.fromEntries(WORKSPACE.map((key) => [key, data[key]])) },
     new Date(),
-    { ...finance, positions: positionsFromTrades(finance.trades) },
+    financeBackup(finance),
     focus,
   )));
+  // A category can arrive on a later page than the transactions filed under it; keep those links instead of uploading their removal.
+  const links = (items: { id: string; categoryId?: string }[]) => new Map(items.map((i) => [i.id, i.categoryId]));
+  const keep = <T extends { id: string; categoryId?: string }>(items: T[], from: Map<string, string | undefined>) =>
+    items.map((i) => (from.get(i.id) && !i.categoryId ? { ...i, categoryId: from.get(i.id) } : i));
+  backup.data.budget = {
+    ...backup.data.budget,
+    transactions: keep(backup.data.budget.transactions, links(data.budget.transactions)),
+    subscriptions: keep(backup.data.budget.subscriptions, links(data.budget.subscriptions)),
+  };
   const clean = backup.finance!;
   useStore.setState(Object.fromEntries(WORKSPACE.map((key) => [key, backup.data[key]])));
   if (!await saveWorkspace()) throw new Error("Workspace not saved");
@@ -166,10 +179,20 @@ const vault = createStream<VaultData>({
       useFinance.subscribe((s, prev) => { if (s.custom !== prev.custom || s.todayPins !== prev.todayPins) changed(); }),
       useFocus.subscribe((s, prev) => { if (s.log !== prev.log) changed(); }),
     ];
-    return () => stops.forEach((stop) => stop());
+    // Another tab's sync updates these stores only in localStorage; reload them so this tab never diffs a stale copy against the shared checkpoint.
+    const reload = (e: StorageEvent) => {
+      if (e.key === PORTFOLIO_KEY) void usePortfolio.persist.rehydrate();
+      if (e.key === FINANCE_KEY) void useFinance.persist.rehydrate();
+      if (e.key === FOCUS_KEY) void useFocus.persist.rehydrate();
+    };
+    window.addEventListener("storage", reload);
+    return () => { stops.forEach((stop) => stop()); window.removeEventListener("storage", reload); };
   },
-  // shortcut: the rescue file holds this device's workspace modules, finance and focus come from the current state.
-  downloadAside: (aside) => downloadDeviceBackup({ ...snapshot(useStore.getState()), ...Object.fromEntries(WORKSPACE.map((key) => [key, aside[key]])) }),
+  downloadAside: (aside) => downloadDeviceBackup(
+    { ...snapshot(useStore.getState()), ...Object.fromEntries(WORKSPACE.map((key) => [key, aside[key]])) },
+    financeBackup(aside.finance),
+    aside.focus,
+  ),
 });
 
 export const {
