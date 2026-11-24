@@ -58,9 +58,11 @@ export function useBars(ids: readonly string[], from: string | null): BarsState 
           try {
             const res = await fetch(`/api/market/history?symbol=${encodeURIComponent(id)}&range=${range}`, { signal: controller.signal });
             if (!res.ok) throw new Error(String(res.status));
-            const data = (await res.json()) as { candles: { time: number; close: number }[] };
+            const data = (await res.json()) as { candles: { time: number; close: number }[]; interval?: string };
             const all = data.candles.filter((c) => Number.isFinite(c.close));
-            cache[`${id}|${range}`] = { fetchedAt: Date.now(), bars: all.map((c) => [c.time, c.close]) };
+            // A weekly candle is stamped with its first day but closes at the end of the week.
+            const closedAt = (time: number) => (data.interval === "1w" ? Math.min(time + 4 * 86_400, Math.floor(Date.now() / 1000)) : time);
+            cache[`${id}|${range}`] = { fetchedAt: Date.now(), bars: all.map((c) => [closedAt(c.time), c.close]) };
             return [id, fromCache(id)!, false] as const;
           } catch {
             const hit = fromCache(id);
