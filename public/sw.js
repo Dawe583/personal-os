@@ -3,7 +3,7 @@ const VERSION = new URL(self.location.href).searchParams.get("build") ?? "legacy
 const PAGES = `pos-pages-${VERSION}`;
 const ASSETS = `pos-assets-${VERSION}`;
 const RUNTIME = `pos-runtime-${VERSION}`;
-const ROUTES = ["/", "/tasks", "/notes", "/habits", "/journal", "/health", "/health/import", "/learning", "/people", "/documents", "/invoices", "/offers", "/jobs", "/time", "/expenses", "/contracts", "/trips", "/assets", "/launches", "/cashflow", "/taxes", "/records", "/assistant", "/finance", "/market-calendar", "/omp", "/budget", "/meet", "/subscriptions", "/settings"];
+const ROUTES = ["/", "/tasks", "/notes", "/habits", "/journal", "/health", "/health/import", "/learning", "/people", "/documents", "/invoices", "/offers", "/jobs", "/time", "/expenses", "/contracts", "/trips", "/assets", "/launches", "/github", "/cashflow", "/taxes", "/records", "/assistant", "/finance", "/market-calendar", "/omp", "/budget", "/meet", "/subscriptions", "/settings"];
 const MAX_ASSETS = 300;
 
 self.addEventListener("push", (event) => {

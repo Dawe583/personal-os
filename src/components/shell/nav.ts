@@ -1,4 +1,4 @@
-import { FileSignature, Bank, BookOpen, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car } from "@/components/icons";
+import { FileSignature, Bank, BookOpen, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
 
 export interface NavItem {
@@ -32,6 +32,7 @@ export const NAV: NavItem[] = [
   { href: "/trips", label: "nav.trips", icon: Car, tone: "blue" },
   { href: "/meet", label: "nav.meet", icon: CalendarClock, tone: "blue" },
   { href: "/assets", label: "nav.assets", icon: Desktop, tone: "slate" },
+  { href: "/github", label: "nav.github", icon: GithubLogo, tone: "slate" },
   { href: "/launches", label: "nav.launches", icon: Rocket, tone: "violet" },
   { href: "/assistant", label: "nav.assistant", icon: Sparkle, tone: "violet" },
   { href: "/finance", label: "nav.finance", icon: ChartLineUp, tone: "green" },
