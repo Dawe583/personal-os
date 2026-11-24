@@ -30,8 +30,9 @@ export const snap = (minutes: number) => Math.min(DAY - TASK_MINUTES, Math.max(0
 /** The day's timed items (open timed tasks, meetings, subscribed events) and its all-day events. */
 export function dayTimeline(day: DayKey, tasks: Task[], meetings: Meeting[], events: DayFeedEvent[]): { items: TimelineItem[]; allDay: DayFeedEvent[] } {
   const from = fromDayKey(day).getTime();
-  const span = fromDayKey(addDays(day, 1)).getTime() - from; // 23 or 25 hours on DST days
-  const clip = (ms: number) => Math.round(Math.min(span, Math.max(0, ms - from)) / 60_000);
+  const to = fromDayKey(addDays(day, 1)).getTime();
+  // Local wall-clock minute, like task times and the grid, so DST days line up.
+  const clip = (ms: number) => { if (ms <= from) return 0; if (ms >= to) return DAY; const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
   const items: TimelineItem[] = [
     ...tasks.filter((t) => t.status !== "done" && t.due === day && isClockTime(t.time)).map((t) => {
       const start = minutesOf(t.time!);

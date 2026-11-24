@@ -10,6 +10,11 @@ const event = (uid: string, start: Date, end: Date, allDay = false): DayFeedEven
 const item = (key: string, start: number, end: number): TimelineItem => ({ key, kind: "task", id: key, title: key, start, end });
 
 describe("dayTimeline", () => {
+  it("places events by local wall-clock time on daylight-saving days", () => {
+    const { items } = dayTimeline("2026-10-25", [], [meeting("m", new Date(2026, 9, 25, 15), 30)], [event("e", new Date(2026, 9, 25, 18), new Date(2026, 9, 25, 19))]);
+    expect(items.map((i) => [clock(i.start), clock(i.end)])).toEqual([["15:00", "15:30"], ["18:00", "19:00"]]);
+  });
+
   it("merges open timed tasks, live meetings and subscribed events in time order", () => {
     const { items, allDay } = dayTimeline("2026-11-24", [
       task("plan", { due: "2026-11-24", time: "09:30" }),
