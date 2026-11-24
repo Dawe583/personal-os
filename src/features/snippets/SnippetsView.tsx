@@ -112,7 +112,7 @@ function Editor({ open, onOpenChange, initial }: { open: boolean; onOpenChange: 
   );
 }
 
-function Detail({ s, onEdit }: { s: Snippet; onEdit: () => void }) {
+function Detail({ s, values, onValues, onEdit }: { s: Snippet; values: Record<string, string>; onValues: (v: Record<string, string>) => void; onEdit: () => void }) {
   const t = useT();
   const locale = useLocale();
   const saveSnippet = useStore((st) => st.saveSnippet);
@@ -120,7 +120,6 @@ function Detail({ s, onEdit }: { s: Snippet; onEdit: () => void }) {
   const restoreSnippet = useStore((st) => st.restoreSnippet);
   const markUsed = useStore((st) => st.useSnippet);
   const fields = useMemo(() => placeholders(s.body), [s.body]);
-  const [values, setValues] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -166,7 +165,7 @@ function Detail({ s, onEdit }: { s: Snippet; onEdit: () => void }) {
           <div className="grid gap-3 sm:grid-cols-2">
             {fields.map((p, i) => (
               <Field key={p.name} label={p.name}>
-                <Textarea rows={1} data-fill={p.name} value={Object.hasOwn(values, p.name) ? values[p.name] : ""} placeholder={p.fallback ?? ""} autoFocus={i === 0} onChange={(e) => setValues((v) => ({ ...v, [p.name]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.metaKey || e.ctrlKey || i === fields.length - 1)) { e.preventDefault(); void copy(); } }} className="min-h-10 resize-none py-2 [field-sizing:content]" />
+                <Textarea rows={1} data-fill={p.name} value={Object.hasOwn(values, p.name) ? values[p.name] : ""} placeholder={p.fallback ?? ""} autoFocus={i === 0} onChange={(e) => onValues({ ...values, [p.name]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.metaKey || e.ctrlKey || i === fields.length - 1)) { e.preventDefault(); void copy(); } }} className="min-h-10 resize-none py-2 [field-sizing:content]" />
               </Field>
             ))}
           </div>
@@ -219,6 +218,7 @@ export function SnippetsView() {
   const [selectedId, setSelectedId] = useState<string>();
   const [sheet, setSheet] = useState(false);
   const [editing, setEditing] = useState<{ snippet?: Snippet; key: number }>();
+  const [filled, setFilled] = useState<Record<string, Record<string, string>>>({});
   const search = useRef<HTMLInputElement>(null);
 
   const tags = useMemo(() => snippetTags(snippets), [snippets]);
@@ -232,8 +232,9 @@ export function SnippetsView() {
   const openEditor = (snippet?: Snippet) => setEditing({ snippet, key: Date.now() });
   const select = (s: Snippet) => { setSelectedId(s.id); if (!wide) setSheet(true); };
   const quickCopy = async (s: Snippet) => {
-    if (placeholders(s.body).some((p) => p.fallback === undefined)) { select(s); toast(t("snip.fillFirst")); return; }
-    if (!(await writeClipboard(copyText(s)))) { toast.error(t("snip.copyFailed")); return; }
+    const values = filled[s.id] ?? {};
+    if (missingValues(s.body, values).length) { select(s); toast(t("snip.fillFirst")); return; }
+    if (!(await writeClipboard(copyText(s, values)))) { toast.error(t("snip.copyFailed")); return; }
     markUsed(s.id);
     toast.success(t("snip.copied"));
   };
@@ -263,7 +264,7 @@ export function SnippetsView() {
     } else if (e.key === "Escape") setQuery("");
   };
 
-  const detail = selected && <Detail key={selected.id} s={selected} onEdit={() => openEditor(selected)} />;
+  const detail = selected && <Detail key={selected.id} s={selected} values={filled[selected.id] ?? {}} onValues={(v) => setFilled((f) => ({ ...f, [selected.id]: v }))} onEdit={() => openEditor(selected)} />;
 
   return (
     <Page title={t("nav.snippets")} subtitle={t("snip.subtitle")} actions={<Button variant="primary" onPress={() => openEditor()} data-testid="snippet-new"><Plus />{t("snip.new")}</Button>}>
