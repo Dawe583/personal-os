@@ -69,7 +69,12 @@ async function repositories(login: string, token: string, own: boolean): Promise
   return out;
 }
 
-/** Fetches the overview from GitHub (about six requests) and keeps it for offline use. */
+/** Keeps the overview for offline use. */
+export function saveSnapshot(snapshot: GithubSnapshot): void {
+  try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot)); } catch { /* full storage only loses the offline copy */ }
+}
+
+/** Fetches the overview from GitHub (about six requests); the caller saves it with `saveSnapshot`. */
 export async function fetchSnapshot(login: string, token = githubToken()): Promise<GithubSnapshot> {
   const me = token ? await api<Record<string, unknown>>("/user", token) : undefined;
   const own = !!me && String(me.login).toLowerCase() === login.toLowerCase();
@@ -85,6 +90,5 @@ export async function fetchSnapshot(login: string, token = githubToken()): Promi
   ]);
   const totals = { openPrs: openPrs.total, mergedPrs: mergedPrs.total, issues: issues.total, ...(reviews ? { reviews: reviews.total } : {}) };
   const snapshot: GithubSnapshot = { login: user.login, fetchedAt: new Date().toISOString(), user, repos, openPrs: openPrs.items, mergedPrs: mergedPrs.items, issues: issues.items, ...(reviews ? { reviews: reviews.items } : {}), totals, ...(days ? { calendar: days } : {}) };
-  try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot)); } catch { /* full storage only loses the offline copy */ }
   return snapshot;
 }

@@ -8,7 +8,7 @@ import { Page } from "@/components/shell/Page";
 import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field, Input, Segmented, Stagger } from "@/components/ui/primitives";
 import { formatNumber, formatRelativeTime, formatShortDay, formatWeekday } from "@/lib/format";
 import { ageDays, calendarWeeks, contributionStats, languageColor, languageShare, type ContributionDay, type GithubItem, type GithubSnapshot } from "@/lib/github";
-import { cachedSnapshot, clearSnapshot, fetchSnapshot, GITHUB_FRESH_MS, GithubError, githubToken, setGithubToken } from "@/lib/github-client";
+import { cachedSnapshot, clearSnapshot, fetchSnapshot, GITHUB_FRESH_MS, saveSnapshot, GithubError, githubToken, setGithubToken } from "@/lib/github-client";
 import { useOnline, useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
@@ -252,6 +252,7 @@ export function GithubView() {
     try {
       const next = await fetchSnapshot(name, token);
       if (run !== generation.current) return;
+      saveSnapshot(next);
       setSnap(next);
       if (next.login !== useStore.getState().settings.githubLogin) useStore.getState().setSettings({ githubLogin: next.login });
     } catch (e) {
