@@ -219,7 +219,7 @@ function GoalCard({ goal, today, onEdit }: { goal: Goal; today: DayKey; onEdit: 
             <span className="tabular shrink-0 text-xs font-medium text-fg-muted" aria-live="polite">
               {t("goals.milestones", { done: milestonesDone, total: goal.milestones.length })}
             </span>
-            <ProgressBar label={goal.title} value={milestonesDone / goal.milestones.length} color={goal.color} />
+            <ProgressBar label={`${goal.title}: ${t("goals.milestones", { done: milestonesDone, total: goal.milestones.length })}`} value={milestonesDone / goal.milestones.length} color={goal.color} />
           </li>
         )}
         {goal.milestones.map((m) => (
