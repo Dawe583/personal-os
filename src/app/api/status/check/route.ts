@@ -1,15 +1,12 @@
-import { lookup, type LookupAddress } from "node:dns";
 import http from "node:http";
 import https from "node:https";
-import type { LookupFunction } from "node:net";
 import { connection } from "next/server";
-import { normalizeUrl, privateHost } from "@/lib/sites";
+import { PRIVATE, publicLookup } from "@/lib/public-lookup";
+import { normalizeUrl } from "@/lib/sites";
 
 export const maxDuration = 15;
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-
-const PRIVATE = "EPRIVATE";
 
 /** Per-caller cap on probes; "Check all" for the 50-site maximum stays well under it. */
 const LIMIT = 120;
@@ -27,16 +24,6 @@ function limited(key: string, now = Date.now(), limit = LIMIT, map = hits): bool
   map.set(key, recent);
   return over;
 }
-
-/** Resolves for the connection itself and refuses private addresses, so a DNS answer can't change between the check and the request. */
-const publicLookup = ((hostname: string, options: { all?: boolean }, callback: (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void) => {
-  lookup(hostname, { ...options, all: true }, (err, addresses) => {
-    if (err) return callback(err, "");
-    if (!addresses.length || addresses.some((a) => privateHost(a.address))) return callback(Object.assign(new Error("private address"), { code: PRIVATE }), "");
-    if (options.all) callback(null, addresses);
-    else callback(null, addresses[0].address, addresses[0].family);
-  });
-}) as unknown as LookupFunction;
 
 /** Status code and response time, timed from after the DNS lookup like the browser's own measurements. */
 function request(url: string): Promise<{ status: number; ms: number }> {

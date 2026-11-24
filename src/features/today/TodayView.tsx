@@ -34,6 +34,7 @@ import { navigateOffline } from "@/lib/pwa";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { DayTimeline } from "./DayTimeline";
 import { WeeklyAgenda } from "./WeeklyAgenda";
 import { jobBudget } from "@/lib/jobs";
 import { useJobFormat } from "@/features/jobs/ui";
@@ -265,6 +266,8 @@ export function TodayView() {
         <FocusCard compact className="lg:col-span-4 lg:col-start-9 lg:row-start-1" />
 
         <WeeklyAgenda tasks={tasks} today={today} overdue={agenda.filter((task) => task.due! < today)} onStartFocus={startTaskFocus} />
+
+        <DayTimeline tasks={tasks} meetings={meetings} today={today} />
 
         <Card className="lg:col-span-4">
           <CardHeader

@@ -18,7 +18,7 @@ export {
   DownloadSimple, Export, Eye, FileCsv, FileMd, FileText, Flag, Flame,
   FolderPlus, FunnelSimple, FunnelX, Gauge, GearSix, Graph, GridFour,
   HardDrives, Kanban, Lock, Keyboard, LinkBreak, LinkSimple,
-  ListBullets, ListChecks, MagnifyingGlass, MagnifyingGlassMinus,
+  ListBullets, ListChecks, MapPinSimple, MagnifyingGlass, MagnifyingGlassMinus,
   MagnifyingGlassPlus, Minus, Moon, NotePencil, Notebook, Palette,
   Pause, PencilSimple, Play, Plugs, Plus, PlusCircle, Printer, Pulse, PushPin,
   Repeat, Rocket, SidebarSimple, Sparkle, Stack, Star, Sun, SunHorizon,
