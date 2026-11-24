@@ -109,9 +109,9 @@ test("exports the ledger in a backup and restores it on a fresh device", async (
   const restore = page.getByRole("dialog", { name: "Restore from backup?" });
   await expect(restore.getByRole("row", { name: /Finance: trades/ })).toContainText("1");
   await restore.getByRole("button", { name: "Replace data" }).click();
-  await expect(page.getByText("Workspace saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Data imported", { exact: true })).toBeVisible();
   await page.goto("/finance?tab=portfolio");
-  await expect(page.getByRole("list", { name: "Trade ledger" }).getByRole("listitem")).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.getByRole("list", { name: "Trade ledger" }).getByRole("listitem")).toHaveCount(1);
 });
 
 test("turns positions from an older backup into opening buys", async ({ page }) => {
@@ -121,9 +121,9 @@ test("turns positions from an older backup into opening buys", async ({ page }) 
   await page.getByRole("button", { name: "Start empty" }).click();
   await page.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
   await page.getByRole("dialog", { name: "Restore from backup?" }).getByRole("button", { name: "Replace data" }).click();
-  await expect(page.getByText("Workspace saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Data imported", { exact: true })).toBeVisible();
   await page.goto("/finance?tab=portfolio");
   const ledger = page.getByRole("list", { name: "Trade ledger" });
-  await expect(ledger.getByRole("listitem")).toHaveCount(1, { timeout: 15_000 });
+  await expect(ledger.getByRole("listitem")).toHaveCount(1);
   await expect(ledger).toContainText("2 × 120.00 USD");
 });
