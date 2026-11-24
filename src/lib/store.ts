@@ -335,18 +335,18 @@ export const useStore = create<Store>()((set_, get_) => ({
   hydrate: async () => {
     if (get_().hydrated) return;
     set_({ saveStatus: "loading" });
+    // Before reading, so no other tab's save can land between the read and hydration.
+    await loadLocale(lastLocale());
     let stored: unknown;
     try {
       stored = await readWorkspace();
       if (stored !== undefined && !isAppData(stored)) throw new Error("Invalid saved workspace");
     } catch {
-      await loadLocale(lastLocale());
       if (!get_().hydrated) set_((state) => ({
         saveStatus: "readError", needsWorkspaceChoice: false, settings: { ...state.settings, locale: lastLocale() },
       }));
       return;
     }
-    await loadLocale((isAppData(stored) && stored.settings?.locale) || detectLocale());
     if (get_().hydrated) return;
     let data: AppData | undefined;
     pending = false;
