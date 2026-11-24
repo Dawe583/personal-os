@@ -16,13 +16,15 @@ const LIMIT = 120;
 const TOTAL_LIMIT = 600;
 const WINDOW_MS = 60_000;
 const hits = new Map<string, number[]>();
+// Kept apart from `hits` so evicting callers never resets the global budget.
+const totals = new Map<string, number[]>();
 
-function limited(key: string, now = Date.now(), limit = LIMIT): boolean {
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
+function limited(key: string, now = Date.now(), limit = LIMIT, map = hits): boolean {
+  const recent = (map.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
   const over = recent.length >= limit;
   if (!over) recent.push(now);
-  if (hits.size > 10_000) hits.clear();
-  hits.set(key, recent);
+  if (map.size > 10_000) map.clear();
+  map.set(key, recent);
   return over;
 }
 
@@ -67,7 +69,7 @@ export async function GET(request_: Request) {
   await connection();
   const caller = request_.headers.get("x-forwarded-for")?.split(",")[0].trim() || request_.headers.get("x-real-ip") || "local";
   // Forwarding headers can be spoofed where no proxy rewrites them, so a global cap also bounds total probes.
-  if (limited(caller) || limited("*", Date.now(), TOTAL_LIMIT)) return json({ error: "rate limited" }, 429);
+  if (limited(caller) || limited("*", Date.now(), TOTAL_LIMIT, totals)) return json({ error: "rate limited" }, 429);
   const url = normalizeUrl(new URL(request_.url).searchParams.get("url") ?? "");
   if (!url) return json({ error: "invalid url" }, 400);
   const started = performance.now();
