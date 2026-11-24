@@ -11,7 +11,7 @@ import { AXIS_TICK, ChartTooltip } from "@/components/ui/charts";
 import { Badge, Card, CardHeader, EmptyState, Input, Stagger, Stat } from "@/components/ui/primitives";
 import { useJobFormat } from "@/features/jobs/ui";
 import { clientDirectory, clientHref, clientHub, clientKey, clientMonths, clientTimeline, clientTotals, mainCurrency, type ClientData, type ClientEvent, type ClientEventKind, type MoneyByCurrency } from "@/lib/clients";
-import { formatMonthShort, formatShortDay } from "@/lib/format";
+import { formatMonthShort, formatNumber, formatShortDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { avatarHue, initials } from "@/lib/people";
@@ -43,11 +43,13 @@ function useClientData(): ClientData {
   return useMemo(() => ({ people, jobs, offers, invoices, contracts, timeEntries, timesheets, meetings, notes }), [people, jobs, offers, invoices, contracts, timeEntries, timesheets, meetings, notes]);
 }
 
+/** Totals per currency, whole amounts without decimals; `zero` names the currency for an empty total. */
 function useMoney() {
-  const { money } = useJobFormat();
-  return (m: MoneyByCurrency) => {
+  const locale = useLocale();
+  const one = (minor: number, currency: string) => formatNumber(locale, minor / 100, { style: "currency", currency, minimumFractionDigits: minor % 100 ? 2 : 0, maximumFractionDigits: 2 });
+  return (m: MoneyByCurrency, zero?: string) => {
     const parts = Object.entries(m).filter(([, v]) => v !== 0);
-    return parts.length ? parts.map(([c, v]) => money(v, c)).join(" · ") : "—";
+    return parts.length ? parts.map(([c, v]) => one(v, c)).join(" · ") : zero ? one(0, zero) : "—";
   };
 }
 
@@ -158,10 +160,10 @@ function ClientPage({ name }: { name: string }) {
                 </div>
               </div>
             </div>
-            <div className="relative grid grid-cols-2 gap-4 border-t border-hairline p-5 sm:grid-cols-4">
-              <Stat label={t("clients.outstanding")} value={sum(totals.outstanding)} sub={Object.keys(totals.paid).length ? t("clients.paid", { amount: sum(totals.paid) }) : undefined} />
-              <Stat label={t("clients.overdue")} value={<span className={cn(totals.overdueCount > 0 && "text-danger")}>{sum(totals.overdue)}</span>} sub={totals.overdueCount ? t("clients.overdueCount", { count: totals.overdueCount }) : undefined} />
-              <Stat label={t("clients.activeWork")} value={sum(totals.activeWork)} sub={t("clients.count", { count: totals.activeJobs })} />
+            <div className="relative grid grid-cols-2 gap-x-6 gap-y-4 border-t border-hairline p-5 sm:grid-cols-4">
+              <Stat label={t("clients.outstanding")} value={sum(totals.outstanding, currency)} sub={Object.keys(totals.paid).length ? t("clients.paid", { amount: sum(totals.paid) }) : undefined} />
+              <Stat label={t("clients.overdue")} value={<span className={cn(totals.overdueCount > 0 && "text-danger")}>{sum(totals.overdue, currency)}</span>} sub={totals.overdueCount ? t("clients.overdueCount", { count: totals.overdueCount }) : undefined} />
+              <Stat label={t("clients.activeWork")} value={sum(totals.activeWork, currency)} sub={t("clients.count", { count: totals.activeJobs })} />
               <Stat label={t("clients.tracked")} value={hours(totals.minutes)} sub={totals.unbilledMinutes ? t("clients.unbilled", { hours: hours(totals.unbilledMinutes) }) : undefined} />
             </div>
           </Card>
@@ -169,7 +171,9 @@ function ClientPage({ name }: { name: string }) {
           {hasChart && (
             <Card>
               <CardHeader title={t("clients.chart")} icon={<ReceiptText />} />
-              <div className="h-48" data-testid="client-chart">
+              {/* The absolute box gives the chart a definite size to measure, so it never pushes the grid wider. */}
+              <div className="relative h-48 min-w-0 overflow-hidden" data-testid="client-chart">
+                <div className="absolute inset-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={chartData} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
                     <CartesianGrid vertical={false} stroke="var(--hairline)" />
@@ -178,9 +182,10 @@ function ClientPage({ name }: { name: string }) {
                     <YAxis yAxisId="h" hide orientation="right" />
                     <Tooltip cursor={{ fill: "var(--fill)" }} animationDuration={160} content={<ChartTooltip formatValue={(v, key) => key === "hours" ? hours(v * 60) : money(Math.round(v * 100), currency ?? "CZK")} />} />
                     {currency && <Bar yAxisId="m" dataKey="invoiced" name={t("clients.invoiced")} fill="var(--accent)" radius={[6, 6, 2, 2]} maxBarSize={28} />}
-                    <Line yAxisId="h" dataKey="hours" name={t("clients.hours")} type="monotone" stroke="#8b5cf6" strokeWidth={2} dot={false} />
+                    <Line yAxisId="h" dataKey="hours" name={t("clients.hours")} type="monotone" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 2.5, fill: "#8b5cf6", strokeWidth: 0 }} activeDot={{ r: 4 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
+                </div>
               </div>
             </Card>
           )}
@@ -235,9 +240,10 @@ function ClientPage({ name }: { name: string }) {
 function EventRow({ event }: { event: ClientEvent }) {
   const t = useT();
   const locale = useLocale();
-  const { money, hours } = useJobFormat();
+  const sum = useMoney();
+  const { hours } = useJobFormat();
   const { icon: I, color } = KIND[event.kind];
-  const detail: ReactNode = event.amount ? money(event.amount.minor, event.amount.currency) : event.minutes ? hours(event.minutes) : null;
+  const detail: ReactNode = event.amount ? sum({ [event.amount.currency]: event.amount.minor }, event.amount.currency) : event.minutes ? hours(event.minutes) : null;
   return (
     <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
       <Link href={event.href} className="relative flex items-center gap-3 rounded-xl px-1 py-2 hover:bg-fill" data-testid="client-event">

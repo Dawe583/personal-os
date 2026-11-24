@@ -109,7 +109,7 @@ export function clientHub(data: ClientData, name: string): ClientHub | undefined
   const linked = (id: string | undefined) => !!contact && id === contact.id;
   const jobs = data.jobs.filter((j) => named(j.client));
   const jobIds = new Set(jobs.map((j) => j.id));
-  const meetings = data.meetings.filter((m) => linked(m.clientId) || (!m.clientId && !!m.jobId && jobIds.has(m.jobId)));
+  const meetings = data.meetings.filter((m) => linked(m.clientId) || (!!m.jobId && jobIds.has(m.jobId)));
   const noteIds = new Set(meetings.flatMap((m) => (m.noteId ? [m.noteId] : [])));
   const hub: ClientHub = {
     key,
