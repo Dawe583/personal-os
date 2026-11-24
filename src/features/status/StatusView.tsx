@@ -226,6 +226,7 @@ export function StatusView() {
   const selected = sorted.find((s) => s.id === selectedId) ?? sorted[0];
 
   const check = useCallback(async (ids: string[]) => {
+    if (!navigator.onLine) return;
     const todo = ids.filter((id) => !busy.current.has(id));
     if (!todo.length) return;
     todo.forEach((id) => busy.current.add(id));
@@ -235,6 +236,7 @@ export function StatusView() {
       if (!site) return;
       const before = siteState(site);
       const result = await probe(site.url);
+      if (!result) return;
       recordCheck(id, result);
       if (!result.ok && before !== "down") toast.error(t("st.down.toast", { name: site.name }));
     }));

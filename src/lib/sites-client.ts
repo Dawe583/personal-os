@@ -6,15 +6,17 @@ import { toDeploy, type Deploy, type SiteCheck } from "./sites";
 const DEPLOYS_KEY = "personal-os:deploys:v1";
 const DEPLOYS_TTL = 10 * 60_000;
 
-export async function probe(url: string): Promise<SiteCheck> {
+/** One uptime check, or undefined when our own API could not be reached (offline, rate-limited, server error) so no outage is recorded for the site. */
+export async function probe(url: string): Promise<SiteCheck | undefined> {
   const at = new Date().toISOString();
   try {
     const res = await fetch(`/api/status/check?url=${encodeURIComponent(url)}`, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+    if (res.status === 400) return { at, ok: false, status: 0, ms: 0 };
+    if (!res.ok) return;
     const body = (await res.json()) as { ok?: boolean; status?: number; ms?: number };
-    if (!res.ok) return { at, ok: false, status: 0, ms: 0 };
     return { at, ok: !!body.ok, status: Number(body.status) || 0, ms: Math.max(0, Number(body.ms) || 0) };
   } catch {
-    return { at, ok: false, status: 0, ms: 0 };
+    return;
   }
 }
 
