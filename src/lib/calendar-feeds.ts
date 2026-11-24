@@ -1,6 +1,6 @@
 "use client";
 
-import { get, set } from "idb-keyval";
+import { get, update } from "idb-keyval";
 import { create } from "zustand";
 import { feedUrl, occurrences, parseFeed, type FeedEvent, type ParsedEvent } from "./ics-feed";
 import { uid } from "./utils";
@@ -31,9 +31,11 @@ export interface DayFeedEvent extends FeedEvent {
 interface FeedState { feeds: CalendarFeed[]; loaded: boolean; refreshing: boolean }
 export const useCalendarFeeds = create<FeedState>(() => ({ feeds: [], loaded: false, refreshing: false }));
 
-async function save(feeds: CalendarFeed[]) {
-  useCalendarFeeds.setState({ feeds });
-  await set(KEY, feeds);
+/** Applies `change` to the stored list in one IndexedDB transaction, so another tab's edits since this one loaded are kept. */
+async function save(change: (feeds: CalendarFeed[]) => CalendarFeed[]) {
+  let next: CalendarFeed[] = [];
+  await update<CalendarFeed[]>(KEY, (stored) => (next = change(Array.isArray(stored) ? stored : useCalendarFeeds.getState().feeds)));
+  useCalendarFeeds.setState({ feeds: next });
 }
 
 export async function loadCalendarFeeds() {
@@ -60,13 +62,12 @@ export async function addCalendarFeed(input: string, name: string): Promise<Cale
   if (!url) return "invalid";
   const events = await download(url);
   if (typeof events === "string" || !events) return events ?? "unreachable";
-  const { feeds } = useCalendarFeeds.getState();
   const fallback = name.trim() || new URL(url).hostname.replace(/^www\./, "");
-  await save([...feeds, { id: uid(), name: fallback, url, color: FEED_COLORS[feeds.length % FEED_COLORS.length], fetchedAt: new Date().toISOString(), events }]);
+  await save((feeds) => [...feeds, { id: uid(), name: fallback, url, color: FEED_COLORS[feeds.length % FEED_COLORS.length], fetchedAt: new Date().toISOString(), events }]);
 }
 
 export async function removeCalendarFeed(id: string) {
-  await save(useCalendarFeeds.getState().feeds.filter((f) => f.id !== id));
+  await save((feeds) => feeds.filter((f) => f.id !== id));
 }
 
 /** Refreshes stale feeds (all of them with `force`); a failed fetch keeps the cached events and records the error. */
@@ -79,8 +80,7 @@ export async function refreshCalendarFeeds(force = false) {
   useCalendarFeeds.setState({ refreshing: true });
   try {
     const results = new Map(await Promise.all(stale.map(async (f) => [f.id, await download(f.url)] as const)));
-    // Re-read: a feed may have been added or removed while fetching.
-    await save(useCalendarFeeds.getState().feeds.map((f) => {
+    await save((feeds) => feeds.map((f) => {
       const result = results.get(f.id);
       if (result === undefined) return f;
       return Array.isArray(result) ? { ...f, events: result, fetchedAt: new Date().toISOString(), error: undefined } : { ...f, error: result };
