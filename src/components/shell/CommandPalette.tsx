@@ -49,8 +49,11 @@ import { spring } from "@/lib/motion";
 import { navigateOffline, promptInstall, useInstallState } from "@/lib/pwa";
 import { resolveCapture } from "@/lib/capture";
 import { parseCapture, parseSpotlight, searchMarkets, SPOTLIGHT_PREFIXES, type SpotlightMode, type SpotlightPrefix } from "@/lib/spotlight";
+import { searchEverywhere, SEARCH_HOME, type SearchHit } from "@/lib/search";
+import { copyText, missingValues } from "@/lib/snippets";
 import { resolveTheme, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
+import { writeClipboard } from "@/lib/utils";
 import { NAV, SETTINGS_NAV } from "./nav";
 
 const itemCls =
@@ -139,6 +142,32 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
       run: go(`/finance?symbol=${m.symbol}`),
     }));
 
+  const moduleNav = (href: string) => NAV.find((n) => n.href === href)!;
+  // Snippets act in place: Enter copies one that needs no blanks filled; the rest jump to their record.
+  const copySnippet = (id: string, href: string) => close(async () => {
+    const snippet = useStore.getState().snippets.find((x) => x.id === id);
+    if (!snippet) return;
+    if (missingValues(snippet.body, {}).length > 0) {
+      if (!navigateOffline(href)) router.push(href);
+      toast(t("snip.fillFirst"));
+      return;
+    }
+    if (!(await writeClipboard(copyText(snippet)))) return void toast.error(t("snip.copyFailed"));
+    useStore.getState().useSnippet(id);
+    toast.success(t("snip.copied"), { description: snippet.title, action: { label: t("common.open"), onClick: () => router.push(href) } });
+  });
+  const hitRows = (hits: SearchHit[]): Row[] =>
+    hits.map((h) => {
+      const HitIcon = moduleNav(SEARCH_HOME[h.kind]).icon;
+      return {
+        key: `${h.kind}-${h.id}`,
+        icon: <HitIcon />,
+        label: <span className="truncate">{h.title}</span>,
+        meta: h.kind === "snippet" ? <Badge className="bg-accent-soft text-accent-text">{t("palette.copy")}</Badge> : h.sub && <span className="block max-w-[180px] truncate">{h.sub}</span>,
+        run: h.kind === "snippet" ? copySnippet(h.id, h.href) : go(h.href),
+      };
+    });
+
   const templateRows = (): Row[] =>
     TEMPLATE_IDS.map((id) => {
       const TemplateIcon = TEMPLATE_ICONS[id];
@@ -221,11 +250,15 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
   const navRows = (): Row[] => [...NAV, SETTINGS_NAV].map((n) => ({ key: `nav-${n.href}`, icon: <n.icon />, label: t(n.label), run: go(n.href) }));
   const byLabel = (rows: Row[]) => rows.filter((r) => typeof r.label !== "string" || show(r.keywords ? `${r.label} ${r.keywords}` : r.label));
 
-  const groups: { heading: string; rows: Row[] }[] = [];
+  const groups: { id?: string; heading: string; rows: Row[] }[] = [];
   if (mode === "search") {
     if (q) {
       groups.push({ heading: t("nav.tasks"), rows: taskRows(tasks.filter((x) => matches(x.title, q)).slice(0, 6)) });
       groups.push({ heading: t("nav.notes"), rows: noteRows(searchNotes(notes, q).slice(0, 6)) });
+      // Read once per keystroke rather than subscribing to every module while the palette is open.
+      for (const hits of searchEverywhere(useStore.getState(), q).slice(0, 8)) {
+        groups.push({ id: hits[0].kind, heading: t(moduleNav(SEARCH_HOME[hits[0].kind]).label), rows: hitRows(hits) });
+      }
       groups.push({ heading: t("palette.markets"), rows: marketRows(q).slice(0, 4) });
     }
     groups.push({ heading: t("palette.actions"), rows: byLabel(commandRows(false)) });
@@ -333,7 +366,7 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
         {groups
           .filter((g) => g.rows.length > 0)
           .map((g) => (
-            <Command.Group key={g.heading} heading={g.heading} className={groupCls}>
+            <Command.Group key={g.id ?? g.heading} heading={g.heading} className={groupCls}>
               {g.rows.map((r) => (
                 <Command.Item key={r.key} value={r.key} onSelect={r.run} className={itemCls}>
                   {r.icon}

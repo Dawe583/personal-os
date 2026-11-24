@@ -146,7 +146,8 @@ export const cs: Record<MessageKey, string> = {
   "capture.hintTask": "Enter uloží · zkus „Zaplatit nájem každý měsíc 1.12. !!“ nebo „Zavolat Anně v pátek #domov“",
   "capture.hintNote": "⌘/Ctrl + Enter uloží",
 
-  "palette.placeholder": "Hledej úkoly, poznámky a akce…",
+  "palette.placeholder": "Hledej ve všem nebo spusť akci…",
+  "palette.copy": "Kopírovat",
   "palette.suggestions": "Návrhy",
   "palette.empty": "Nic nenalezeno.",
   "palette.actions": "Akce",
