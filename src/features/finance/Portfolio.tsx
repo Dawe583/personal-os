@@ -3,8 +3,7 @@
 import { DownloadSimple, PencilSimple, Plus, Trash, Wallet } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Dialog } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, EmptyState, Field, Input, Select } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, EmptyState } from "@/components/ui/primitives";
 import { downloadCsv } from "@/lib/csv";
 import { dayKey } from "@/lib/dates";
 import { useLocale, useT } from "@/lib/i18n";
@@ -13,7 +12,9 @@ import { AllocationDonut } from "./AllocationDonut";
 import { formatMoney, formatPercent, formatPrice, formatQuantity } from "./format";
 import type { Instrument, MarketQuote } from "./market/types";
 import { CLASS_ICON, displaySymbol, instrumentName, Pill, Shimmer, TONE_TEXT, toneOf } from "./parts";
-import { allocationByClass, computePortfolio, holdingsCsv, MAX_POSITIONS, parseAmount, type Position, type PositionRow } from "./portfolio";
+import { allocationByClass, computePortfolio, holdingsCsv, type PositionRow } from "./portfolio";
+import { useFxRates } from "./fx";
+import { TradeDialog, type TradeDraft } from "./TradeDialog";
 import { usePortfolio } from "./portfolioState";
 import { useFinance } from "./state";
 
@@ -30,7 +31,9 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
   const t = useT();
   const locale = useLocale();
   const positions = usePortfolio((s) => s.positions);
-  const [editing, setEditing] = useState<Position | "new" | null>(null);
+  const [editing, setEditing] = useState<TradeDraft | null>(null);
+  const selected = usePortfolioDefault(instruments);
+  const fx = useFxRates();
 
   const summary = useMemo(() => computePortfolio(positions, quotes), [positions, quotes]);
   const currency = useMemo(() => {
@@ -48,10 +51,9 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
   const colorOf = (symbol: string) => slices.find((s) => s.key === symbol)?.color ?? "var(--fg-subtle)";
 
   const remove = (row: PositionRow) => {
-    const { id, symbol, quantity, avgCost } = row;
-    usePortfolio.getState().removePosition(id);
-    toast(t("finance.portfolio.removed", { name: displaySymbol(lookupInstrument(instruments, symbol, quotes[symbol])) }), {
-      action: { label: t("common.undo"), onClick: () => usePortfolio.getState().restorePosition({ id, symbol, quantity, avgCost }) },
+    const gone = usePortfolio.getState().removeSymbol(row.symbol);
+    toast(t("finance.portfolio.removed", { name: displaySymbol(lookupInstrument(instruments, row.symbol, quotes[row.symbol])) }), {
+      action: { label: t("common.undo"), onClick: () => usePortfolio.getState().restoreTrades(gone) },
     });
   };
 
@@ -79,7 +81,7 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
                 <DownloadSimple />
               </Button>
             )}
-            <Button variant="ghost" size="sm" onClick={() => setEditing("new")} disabled={positions.length >= MAX_POSITIONS}>
+            <Button variant="ghost" size="sm" onClick={() => setEditing({ kind: "buy", symbol: selected })}>
               <Plus />
               {t("finance.portfolio.add")}
             </Button>
@@ -93,7 +95,7 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
           title={t("finance.portfolio.empty")}
           hint={t("finance.portfolio.emptyHint")}
           action={
-            <Button variant="primary" size="sm" onClick={() => setEditing("new")}>
+            <Button variant="primary" size="sm" onClick={() => setEditing({ kind: "buy", symbol: selected })}>
               <Plus />
               {t("finance.portfolio.add")}
             </Button>
@@ -195,7 +197,7 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
                       <span className="shrink-0 text-xs font-medium text-fg-subtle">{t("finance.noQuote")}</span>
                     )}
                   </button>
-                  <RowButton label={t("finance.portfolio.editOf", { name })} onClick={() => setEditing({ id: row.id, symbol: row.symbol, quantity: row.quantity, avgCost: row.avgCost })}>
+                  <RowButton label={t("finance.portfolio.tradeOf", { name })} onClick={() => setEditing({ kind: "buy", symbol: row.symbol })}>
                     <PencilSimple className="size-4" />
                   </RowButton>
                   <RowButton label={t("finance.portfolio.removeOf", { name })} onClick={() => remove(row)} danger>
@@ -208,7 +210,7 @@ export function PortfolioCard({ instruments, quotes, loading, onSelect, classNam
         </>
       )}
 
-      {editing && <PositionDialog key={editing === "new" ? "new" : editing.id} position={editing === "new" ? null : editing} instruments={instruments} quotes={quotes} onClose={() => setEditing(null)} />}
+      {editing && <TradeDialog draft={editing} instruments={instruments} quotes={quotes} fxRates={fx.rates} onClose={() => setEditing(null)} />}
     </Card>
   );
 }
@@ -231,66 +233,6 @@ export function RowButton({ label, danger, className, ...props }: React.Componen
       className={cn("grid size-9 shrink-0 place-items-center rounded-full max-[480px]:size-8 text-fg-subtle transition-colors hover:bg-fill-strong", danger ? "hover:text-danger" : "hover:text-fg", className)}
       {...props}
     />
-  );
-}
-
-function PositionDialog({ position, instruments, quotes, onClose }: { position: Position | null; instruments: Instrument[]; quotes: Record<string, MarketQuote>; onClose: () => void }) {
-  const t = useT();
-  const locale = useLocale();
-  const selected = usePortfolioDefault(instruments);
-  const [symbol, setSymbol] = useState(position?.symbol ?? selected);
-  const [quantity, setQuantity] = useState(position ? String(position.quantity) : "");
-  const [avgCost, setAvgCost] = useState(position ? String(position.avgCost) : "");
-  const [error, setError] = useState<string | null>(null);
-
-  const quote = quotes[symbol];
-  const options = instruments.some((x) => x.id === symbol) ? instruments : [...instruments, lookupInstrument(instruments, symbol, quote)];
-  const held = !position && usePortfolio.getState().positions.some((p) => p.symbol === symbol);
-
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const q = parseAmount(quantity);
-    const c = parseAmount(avgCost);
-    if (q === null) return setError(t("finance.portfolio.badQuantity"));
-    if (c === null) return setError(t("finance.portfolio.badCost"));
-    if (!usePortfolio.getState().savePosition({ id: position?.id, symbol, quantity: q, avgCost: c })) return setError(t("finance.portfolio.full", { max: MAX_POSITIONS }));
-    toast.success(t(position ? "finance.portfolio.updated" : "finance.portfolio.saved", { name: displaySymbol(lookupInstrument(instruments, symbol, quote)) }));
-    onClose();
-  };
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()} title={t(position ? "finance.portfolio.editTitle" : "finance.portfolio.addTitle")} description={t("finance.portfolio.dialogHint")}>
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <Field label={t("finance.portfolio.instrument")}>
-          <Select value={symbol} onChange={(e) => setSymbol(e.target.value)} disabled={position !== null}>
-            {options.map((x) => (
-              <option key={x.id} value={x.id}>
-                {instrumentName(t, x)} ({displaySymbol(x)})
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("finance.portfolio.quantity")}>
-            <Input inputMode="decimal" autoComplete="off" value={quantity} onChange={(e) => (setQuantity(e.target.value.slice(0, 24)), setError(null))} placeholder="10" autoFocus />
-          </Field>
-          <Field label={t("finance.portfolio.avgCost")}>
-            <Input inputMode="decimal" autoComplete="off" value={avgCost} onChange={(e) => (setAvgCost(e.target.value.slice(0, 24)), setError(null))} placeholder={quote ? formatPrice(locale, quote.price) : "100"} />
-          </Field>
-        </div>
-        <p className="min-h-4 text-xs text-fg-muted" aria-live="polite">
-          {error ? <span className="text-danger">{error}</span> : held ? t("finance.portfolio.heldHint") : quote ? t("finance.portfolio.lastPrice", { price: formatPrice(locale, quote.price), currency: quote.currency }) : null}
-        </p>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <Button variant="primary" type="submit">
-            {t("common.save")}
-          </Button>
-        </div>
-      </form>
-    </Dialog>
   );
 }
 
