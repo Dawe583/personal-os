@@ -1,6 +1,6 @@
 "use client";
 
-import { Bank, Browsers, ChartLineUp } from "@/components/icons";
+import { Bank, Browsers, ChartLineUp, Wallet } from "@/components/icons";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { Page } from "@/components/shell/Page";
@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 import { Benchmarks } from "./Benchmarks";
 import { EmbedPanel } from "./EmbedPanel";
 import { MacroDashboard } from "./MacroDashboard";
+import { PortfolioView } from "./PortfolioView";
 import { Markets } from "./Markets";
 import { normalizeId } from "./market/instruments";
 import { SectorDashboard } from "./SectorDashboard";
@@ -16,7 +17,9 @@ import { useFinance, useInstruments, type FinanceMode } from "./state";
 
 /** `/finance?symbol=BTCUSD` (used by Spotlight) opens the markets tab on that instrument when it is in the watchlist. */
 function SymbolFromUrl() {
-  const requested = useSearchParams().get("symbol");
+  const params = useSearchParams();
+  const requested = params.get("symbol");
+  const tab = params.get("tab");
   const instruments = useInstruments();
   const select = useFinance((s) => s.select);
   const setMode = useFinance((s) => s.setMode);
@@ -30,6 +33,12 @@ function SymbolFromUrl() {
     // Runs when the address changes, not on every watchlist edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requested]);
+  useEffect(() => {
+    if (tab !== "portfolio") return;
+    setMode("portfolio");
+    // Saved preferences load after the first render and would switch back to the last tab.
+    return useFinance.persist.onFinishHydration(() => setMode("portfolio"));
+  }, [tab, setMode]);
   return null;
 }
 
@@ -45,6 +54,7 @@ export function FinanceView() {
       onChange={setMode}
       options={[
         { value: "markets", label: t("finance.tab.markets"), icon: <ChartLineUp /> },
+        { value: "portfolio", label: t("finance.tab.portfolio"), icon: <Wallet /> },
         { value: "overview", label: t("finance.tab.overview"), icon: <Bank /> },
         { value: "embed", label: t("finance.tab.embed"), icon: <Browsers /> },
       ]}
@@ -59,7 +69,7 @@ export function FinanceView() {
       <Suspense fallback={null}>
         <SymbolFromUrl />
       </Suspense>
-      {mode === "markets" ? <Markets /> : mode === "embed" ? <EmbedPanel /> : (
+      {mode === "markets" ? <Markets /> : mode === "portfolio" ? <PortfolioView /> : mode === "embed" ? <EmbedPanel /> : (
         <div className="flex flex-col gap-4">
           <Benchmarks />
           <SectorDashboard />

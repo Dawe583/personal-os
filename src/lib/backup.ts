@@ -2,6 +2,7 @@ import { ACCENTS } from "./accents";
 import { cleanAlerts, cleanPositions, MAX_ALERTS, MAX_POSITIONS, type Position, type PriceAlert } from "@/features/finance/portfolio";
 import { cleanTodayPins, DEFAULT_INSTRUMENTS, normalizeId, unitFor, proxyTarget } from "@/features/finance/market/instruments";
 import type { Instrument } from "@/features/finance/market/types";
+import { cleanTrades, ledgerIsConsistent, MAX_TRADES, type PortfolioTrade } from "@/features/finance/ledger";
 import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning } from "./seed";
@@ -34,9 +35,9 @@ import type { Invoice, Doc, Contact, Touch, Article, Book, Flashcard, Learning, 
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 28;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets, 28 sites. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, BACKUP_VERSION];
+export const BACKUP_VERSION = 29;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets, 28 sites, 29 finance trades. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -44,6 +45,8 @@ export interface FinanceBackup {
   alerts: PriceAlert[];
   customTickers: Instrument[];
   todayPins?: string[];
+  /** The investment ledger; `positions` are derived from it. Older backups leave it out. */
+  trades?: PortfolioTrade[];
 }
 
 export interface Backup {
@@ -91,6 +94,7 @@ export interface BackupSummary {
   snippets: number;
   sites: number;
   positions: number;
+  trades: number;
   alerts: number;
   customTickers: number;
   focusDays: number;
@@ -162,6 +166,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
     snippets: data.snippets?.length ?? 0,
     sites: data.sites?.length ?? 0,
     positions: finance?.positions.length ?? 0,
+    trades: finance?.trades?.length ?? 0,
     alerts: finance?.alerts.length ?? 0,
     customTickers: finance?.customTickers.length ?? 0,
     focusDays: focusDays.length,
@@ -762,5 +767,11 @@ function validateFinance(value: unknown): FinanceBackup {
   expectField(customTickers.length <= 28, "finance.customTickers");
   const todayPins = cleanTodayPins(value.todayPins, [...DEFAULT_INSTRUMENTS, ...customTickers]);
   expectField(value.todayPins === undefined || Array.isArray(value.todayPins) && todayPins.length === value.todayPins.length, "finance.todayPins");
-  return { positions, alerts, customTickers, ...(value.todayPins === undefined ? {} : { todayPins }) };
+  const trades = value.trades === undefined ? undefined : cleanTrades(value.trades);
+  if (trades) {
+    const byId = new Map(trades.map((t) => [t.id, t]));
+    const raw = value.trades as unknown[];
+    expectField(Array.isArray(raw) && raw.length <= MAX_TRADES && raw.length === trades.length && raw.every((r) => isObj(r) && isStr(r.id) && sameFields(r, { ...byId.get(r.id) }) && Object.keys(r).length === Object.keys(byId.get(r.id) ?? {}).length) && ledgerIsConsistent(trades), "finance.trades");
+  }
+  return { positions, alerts, customTickers, ...(value.todayPins === undefined ? {} : { todayPins }), ...(trades ? { trades } : {}) };
 }
