@@ -54,8 +54,8 @@ async function calendar(login: string): Promise<ContributionDay[] | undefined> {
   }
 }
 
-type Search = { items: Record<string, unknown>[] };
-const search = (q: string, token: string) => api<Search>(`/search/issues?q=${encodeURIComponent(q)}&sort=updated&order=desc&per_page=30`, token).then((r) => r.items.map(toItem));
+type Search = { total_count: number; items: Record<string, unknown>[] };
+const search = (q: string, token: string) => api<Search>(`/search/issues?q=${encodeURIComponent(q)}&sort=updated&order=desc&per_page=50`, token).then((r) => ({ items: r.items.map(toItem), total: r.total_count ?? r.items.length }));
 
 /** Own repositories by latest push, up to 300; with the owner's token this includes private ones. */
 async function repositories(login: string, token: string, own: boolean): Promise<GithubRepo[]> {
@@ -83,7 +83,8 @@ export async function fetchSnapshot(login: string, token = githubToken()): Promi
     token ? search(`is:pr is:open review-requested:${user.login}`, token) : Promise.resolve(undefined),
     calendar(user.login),
   ]);
-  const snapshot: GithubSnapshot = { login: user.login, fetchedAt: new Date().toISOString(), user, repos, openPrs, mergedPrs, issues, ...(reviews ? { reviews } : {}), ...(days ? { calendar: days } : {}) };
+  const totals = { openPrs: openPrs.total, mergedPrs: mergedPrs.total, issues: issues.total, ...(reviews ? { reviews: reviews.total } : {}) };
+  const snapshot: GithubSnapshot = { login: user.login, fetchedAt: new Date().toISOString(), user, repos, openPrs: openPrs.items, mergedPrs: mergedPrs.items, issues: issues.items, ...(reviews ? { reviews: reviews.items } : {}), totals, ...(days ? { calendar: days } : {}) };
   try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot)); } catch { /* full storage only loses the offline copy */ }
   return snapshot;
 }

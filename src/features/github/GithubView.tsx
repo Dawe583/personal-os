@@ -79,8 +79,8 @@ function Metrics({ snap, today }: { snap: GithubSnapshot; today: DayKey }) {
   const items = [
     { label: t("gh.contributions"), value: stats?.total ?? 0, sub: stats?.best ? t("gh.best", { count: stats.best.count, date: formatShortDay(useStore.getState().settings.locale, stats.best.date) }) : undefined, icon: <GithubLogo /> },
     { label: t("gh.streak"), value: stats?.current ?? 0, suffix: " d", sub: stats ? t("gh.streakHint", { count: stats.longest }) : undefined, icon: <Flame weight="fill" />, hot: (stats?.current ?? 0) >= 3 },
-    { label: t("gh.openPrs"), value: snap.openPrs.length, sub: t("gh.openPrsHint", { count: snap.openPrs.filter((p) => p.draft).length }), icon: <GitPullRequest /> },
-    { label: t("gh.merged"), value: snap.mergedPrs.length, sub: t("gh.mergedHint", { count: snap.issues.length }), icon: <GitMerge /> },
+    { label: t("gh.openPrs"), value: snap.totals?.openPrs ?? snap.openPrs.length, sub: t("gh.openPrsHint", { count: snap.openPrs.filter((p) => p.draft).length }), icon: <GitPullRequest /> },
+    { label: t("gh.merged"), value: snap.totals?.mergedPrs ?? snap.mergedPrs.length, sub: t("gh.mergedHint", { count: snap.totals?.issues ?? snap.issues.length }), icon: <GitMerge /> },
   ];
   return (
     <Stagger className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="gh-metrics">
@@ -163,7 +163,7 @@ function Items({ snap, today }: { snap: GithubSnapshot; today: DayKey }) {
   const items = lists[tab] ?? [];
   return (
     <Card data-testid="gh-items">
-      <CardHeader title={t("gh.prs")} icon={<GitPullRequest />} action={<Segmented value={tab} onChange={setTab} label={t("gh.prs")} options={tabs.map((k) => ({ value: k, label: `${t(`gh.tab.${k}`)} ${lists[k]!.length}` }))} />} />
+      <CardHeader title={t("gh.prs")} icon={<GitPullRequest />} action={<Segmented value={tab} onChange={setTab} label={t("gh.prs")} options={tabs.map((k) => ({ value: k, label: `${t(`gh.tab.${k}`)} ${snap.totals?.[k] ?? lists[k]!.length}` }))} />} />
       {items.length === 0 ? <EmptyState icon={<GitPullRequest />} title={t("gh.emptyList")} /> : (
         <ul className="-mx-2 space-y-1">
           <AnimatePresence initial={false} mode="popLayout">

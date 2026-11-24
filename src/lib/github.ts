@@ -21,6 +21,8 @@ export interface GithubSnapshot {
   issues: GithubItem[];
   /** Only with a token: PRs waiting for the user's review. */
   reviews?: GithubItem[];
+  /** Full search counts; the lists hold only the most recent matches. */
+  totals?: Partial<Record<"openPrs" | "mergedPrs" | "issues" | "reviews", number>>;
   /** Missing when github.com could not be reached for the calendar. */
   calendar?: ContributionDay[];
 }
