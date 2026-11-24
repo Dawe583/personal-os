@@ -39,7 +39,7 @@ export function ChangePill({ percent, basis, className }: { percent: number; bas
   return (
     <Pill tone={toneOf(percent)} className={className} title={t(`finance.basisHint.${basis}`)}>
       {formatPercent(locale, percent)}
-      <span className="text-[10px] font-medium opacity-70">{t(`finance.basis.${basis}`)}</span>
+      <span className="text-[10px] font-medium opacity-90">{t(`finance.basis.${basis}`)}</span>
     </Pill>
   );
 }
