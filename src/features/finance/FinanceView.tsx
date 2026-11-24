@@ -27,13 +27,18 @@ function SymbolFromUrl() {
     const id = requested ? normalizeId(requested) : null;
     // `BTC` and `XAU` are accepted as short forms of the USD pairs.
     const match = id ? instruments.find((x) => x.id === id || x.id === `${id}USD`) : undefined;
-    if (tab === "portfolio") setMode("portfolio");
     if (!match) return;
     setMode("markets");
     select(match.id);
     // Runs when the address changes, not on every watchlist edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requested, tab]);
+  }, [requested]);
+  useEffect(() => {
+    if (tab !== "portfolio") return;
+    setMode("portfolio");
+    // Saved preferences load after the first render and would switch back to the last tab.
+    return useFinance.persist.onFinishHydration(() => setMode("portfolio"));
+  }, [tab, setMode]);
   return null;
 }
 
