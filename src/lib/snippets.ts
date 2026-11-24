@@ -53,7 +53,7 @@ export function normalizeTags(input: string | string[]): string[] {
   return out.slice(0, MAX_SNIPPET_TAGS);
 }
 
-const PLACEHOLDER = /\{\{\s*([\p{L}\p{N}_ -]{1,40}?)\s*(?:=\s*([^}]*?)\s*)?\}\}/gu;
+const PLACEHOLDER = /\{\{\s*([\p{L}\p{N}_-][\p{L}\p{N}_ -]{0,39}?)\s*(?:=\s*([^}]*?)\s*)?\}\}/gu;
 
 export interface Placeholder { name: string; fallback?: string }
 

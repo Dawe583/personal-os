@@ -78,6 +78,12 @@ describe("review edge cases", () => {
     expect(fillPlaceholders("{{constructor=Widget}} {{__proto__=x}}", {})).toBe("Widget x");
     expect(missingValues("{{toString}}", {})).toEqual(["toString"]);
   });
+  it("ignores blank placeholder names", () => {
+    expect(placeholders("{{ }} {{name}}")).toEqual([{ name: "name" }]);
+    expect(missingValues("{{ }} {{name}}", {})).toEqual(["name"]);
+    expect(fillPlaceholders("{{ }} {{name}}", { name: "x" })).toBe("{{ }} x");
+  });
+
   it("lists blank fields without a default", () => {
     expect(missingValues("{{a}} {{b=1}} {{c}}", { a: "x", c: "  " })).toEqual(["c"]);
   });
