@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { DOCK_SLOTS, isNavPrefs, moveToSpace, navLayout, reorder, resolvePrefs, staleModules, toggleDock, toggleFolded, toggleHidden, togglePin, type NavModule } from "./nav-prefs";
+
+const MODS: NavModule[] = [
+  { href: "/", space: "life", primary: true },
+  { href: "/tasks", space: "work", primary: true },
+  { href: "/journal", space: "life" },
+  { href: "/jobs", space: "work" },
+  { href: "/budget", space: "money" },
+  { href: "/taxes", space: "money" },
+];
+
+describe("nav prefs", () => {
+  it("defaults to primary modules pinned and docked, the rest in their spaces", () => {
+    const l = navLayout(MODS);
+    expect(l.pinned.map((m) => m.href)).toEqual(["/", "/tasks"]);
+    expect(l.dock.map((m) => m.href)).toEqual(["/", "/tasks"]);
+    expect(l.spaces.map((s) => [s.id, s.items.map((m) => m.href)])).toEqual([["life", ["/journal"]], ["work", ["/jobs"]], ["money", ["/budget", "/taxes"]]]);
+    expect(l.hidden).toEqual([]);
+  });
+
+  it("drops removed modules and appends new ones", () => {
+    const p = resolvePrefs(MODS, { order: ["/gone", "/taxes"], pinned: ["/gone"], hidden: [], dock: ["/gone", "/taxes"], spaces: { "/gone": "life" }, folded: [] });
+    expect(p.order).toEqual(["/taxes", "/", "/tasks", "/journal", "/jobs", "/budget"]);
+    expect(p.pinned).toEqual([]);
+    expect(p.dock).toEqual(["/taxes"]);
+    expect(p.spaces["/gone"]).toBeUndefined();
+  });
+
+  it("hiding unpins and undocks; pinning or docking unhides", () => {
+    let p = toggleHidden(resolvePrefs(MODS), "/tasks");
+    expect(p.pinned).toEqual(["/"]);
+    expect(p.dock).toEqual(["/"]);
+    expect(navLayout(MODS, p).hidden.map((m) => m.href)).toEqual(["/tasks"]);
+    p = togglePin(p, "/tasks");
+    expect(p.hidden).toEqual([]);
+    p = toggleDock(toggleHidden(p, "/jobs"), "/jobs");
+    expect(p.hidden).toEqual([]);
+    expect(p.dock).toEqual(["/", "/jobs"]);
+  });
+
+  it("keeps the dock at most four slots", () => {
+    let p = resolvePrefs(MODS);
+    for (const h of ["/journal", "/jobs", "/budget"]) p = toggleDock(p, h);
+    expect(p.dock).toHaveLength(DOCK_SLOTS);
+    expect(p.dock).not.toContain("/budget");
+  });
+
+  it("moves modules between spaces and reorders within lists", () => {
+    let p = moveToSpace(resolvePrefs(MODS), "/budget", "life");
+    expect(navLayout(MODS, p).spaces[0].items.map((m) => m.href)).toEqual(["/journal", "/budget"]);
+    p = reorder(p, "order", "/budget", "/journal");
+    expect(navLayout(MODS, p).spaces[0].items.map((m) => m.href)).toEqual(["/budget", "/journal"]);
+    expect(reorder(p, "dock", "/tasks", "/").dock).toEqual(["/tasks", "/"]);
+    expect(toggleFolded(toggleFolded(p, "work"), "work").folded).toEqual([]);
+  });
+
+  it("suggests only visible, unpinned modules unused for the stale window", () => {
+    const p = resolvePrefs(MODS);
+    const now = new Date("2026-11-24T12:00:00Z");
+    expect(staleModules(p, null, now)).toEqual([]);
+    expect(staleModules(p, { since: "2026-11-10T00:00:00Z", last: {} }, now)).toEqual([]);
+    const usage = { since: "2026-09-01T00:00:00Z", last: { "/journal": "2026-11-20T00:00:00Z", "/jobs": "2026-10-01T00:00:00Z" } };
+    expect(staleModules(p, usage, now)).toEqual(["/jobs", "/budget", "/taxes"]);
+    expect(staleModules(toggleHidden(p, "/taxes"), usage, now)).toEqual(["/jobs", "/budget"]);
+  });
+
+  it("validates the stored shape", () => {
+    expect(isNavPrefs(resolvePrefs(MODS))).toBe(true);
+    expect(isNavPrefs({ ...resolvePrefs(MODS), spaces: { "/": "mars" } })).toBe(false);
+    expect(isNavPrefs({ ...resolvePrefs(MODS), dock: "nope" })).toBe(false);
+    expect(isNavPrefs([])).toBe(false);
+  });
+});
