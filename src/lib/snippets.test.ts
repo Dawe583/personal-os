@@ -78,6 +78,11 @@ describe("review edge cases", () => {
     expect(fillPlaceholders("{{constructor=Widget}} {{__proto__=x}}", {})).toBe("Widget x");
     expect(missingValues("{{toString}}", {})).toEqual(["toString"]);
   });
+  it("leaves JSX object braces alone", () => {
+    const body = "<p style={{ color }}>{{label}}</p>";
+    expect(placeholders(body)).toEqual([{ name: "label" }]);
+    expect(copyText({ kind: "code", body }, { label: "Hi" })).toBe("<p style={{ color }}>Hi</p>");
+  });
   it("ignores blank placeholder names", () => {
     expect(placeholders("{{ }} {{name}}")).toEqual([{ name: "name" }]);
     expect(missingValues("{{ }} {{name}}", {})).toEqual(["name"]);
