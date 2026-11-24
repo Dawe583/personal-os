@@ -87,7 +87,8 @@ export function NetWorthView() {
   const now = points[points.length - 1];
   const from = RANGE_DAYS[range] === null ? "" : addDays(today, -RANGE_DAYS[range]!);
   const shown = points.filter((p) => p.date >= from);
-  const start = shown[0] ?? now;
+  // The change counts from the last point at or before the cutoff, so nothing between it and the first shown sample is skipped.
+  const start = points.findLast((p) => p.date <= from) ?? shown[0] ?? now;
   const change = now.total - start.total;
   const changePct = start.total > 0 ? (change / start.total) * 100 : null;
   const tone = toneOf(change);
