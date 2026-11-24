@@ -19,7 +19,7 @@ import { MAX_LAUNCHES, validLaunch, type LaunchRun } from "./launches";
 import { validVoiceProfile, type VoiceProfile } from "./voice";
 import { validGithubLogin } from "./github";
 import { MAX_SNIPPETS, validSnippet, type Snippet } from "./snippets";
-import { MAX_SITES, validSite, type Site } from "./sites";
+import { MAX_CHECKS, MAX_SITES, validSite, type Site } from "./sites";
 import { MAX_AI_EXAMPLES, validAiExample, type AiExample } from "./ai/evals";
 import { MAX_ASSETS, validAsset, type Asset } from "./assets";
 import { MAX_TIME_ENTRIES, MAX_TIMESHEETS, validTimeEntry, validTimesheet, type TimeEntry, type TimesheetPeriod } from "./time";
@@ -482,7 +482,8 @@ export function parseBackup(text: string): Backup {
       expectField(Array.isArray(raw.sites) && raw.sites.length <= MAX_SITES, "sites");
       const items = list(raw.sites, "sites", (value, at): Site => {
         expectField(validSite(value), at);
-        return value as unknown as Site;
+        const site = value as unknown as Site;
+        return { ...site, checks: site.checks.slice(-MAX_CHECKS) };
       });
       expectField(new Set(items.map((s) => s.id)).size === items.length, "sites");
       return items;

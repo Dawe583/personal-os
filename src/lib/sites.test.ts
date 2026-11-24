@@ -26,6 +26,7 @@ describe("privateHost", () => {
 describe("validSite", () => {
   it("accepts a site and rejects bad urls, repos and checks", () => {
     expect(validSite(site([check(0)]))).toBe(true);
+    expect(validSite(site(Array.from({ length: MAX_CHECKS + 100 }, (_, i) => check(i))))).toBe(true);
     expect(validSite({ ...site(), repo: "Dawe583/personal-os" })).toBe(true);
     expect(validSite({ ...site(), url: "example.com" })).toBe(false);
     expect(validSite({ ...site(), repo: "nope" })).toBe(false);

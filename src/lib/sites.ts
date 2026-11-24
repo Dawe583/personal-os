@@ -90,7 +90,7 @@ export function validSite(v: unknown): v is Site {
   const s = v as Record<string, unknown>;
   return filled(s.id, 100) && filled(s.name, 80) && typeof s.url === "string" && s.url.length <= 500 && normalizeUrl(s.url) === s.url
     && (s.repo === undefined || validRepo(s.repo)) && typeof s.pinned === "boolean"
-    && Array.isArray(s.checks) && s.checks.length <= MAX_CHECKS && s.checks.every(validCheck)
+    && Array.isArray(s.checks) && s.checks.every(validCheck)
     && timestamp(s.createdAt) && timestamp(s.updatedAt);
 }
 
