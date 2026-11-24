@@ -153,6 +153,14 @@ describe("backup", () => {
     expect(s.tasks).toBe(data.tasks.length);
   });
 
+  it("round-trips the navigation layout and rejects a malformed one", () => {
+    const nav = { order: ["/jobs", "/"], pinned: ["/"], hidden: ["/omp"], dock: ["/", "/jobs"], spaces: { "/jobs": "money" as const }, folded: ["work" as const] };
+    const data = emptyData();
+    data.settings = { ...data.settings, nav };
+    expect(parseBackup(JSON.stringify(createBackup(data, NOW))).data.settings.nav).toEqual(nav);
+    expect(reason(JSON.stringify({ ...emptyData(), settings: { nav: { ...nav, spaces: { "/jobs": "mars" } } } }))).toEqual(["shape", "settings.nav"]);
+  });
+
   it("accepts a bare workspace and fills missing settings and chat", () => {
     const bare: Record<string, unknown> = { ...emptyData(), settings: { locale: "cs" } };
     delete bare.chat;

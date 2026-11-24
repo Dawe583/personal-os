@@ -1,50 +1,58 @@
 import { FileSignature, Bank, BookOpen, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
+import { navLayout, type SpaceId } from "@/lib/nav-prefs";
+import { useStore } from "@/lib/store";
 
 export interface NavItem {
   href: string;
   label: MessageKey;
   icon: Icon;
   tone: "blue" | "violet" | "rose" | "green" | "amber" | "slate";
-  /** Shown in the phone dock; the rest live under "More". */
+  /** Default space in the sidebar and More menu. */
+  space: SpaceId;
+  /** Pinned and in the phone dock until the user changes the layout. */
   primary?: boolean;
 }
 
 export const NAV: NavItem[] = [
-  { href: "/", label: "nav.today", icon: SunHorizon, tone: "blue", primary: true },
-  { href: "/tasks", label: "nav.tasks", icon: CheckSquareOffset, tone: "blue", primary: true },
-  { href: "/notes", label: "nav.notes", icon: Notebook, tone: "amber", primary: true },
-  { href: "/habits", label: "nav.habits", icon: Target, tone: "green", primary: true },
-  { href: "/journal", label: "nav.journal", icon: BookOpen, tone: "amber" },
-  { href: "/health", label: "nav.health", icon: HeartPulse, tone: "rose" },
-  { href: "/learning", label: "nav.learning", icon: Brain, tone: "violet" },
-  { href: "/people", label: "nav.people", icon: UsersThree, tone: "rose" },
-  { href: "/documents", label: "nav.documents", icon: CalendarClock, tone: "blue" },
-  { href: "/invoices", label: "nav.invoices", icon: ReceiptText, tone: "green" },
-  { href: "/cashflow", label: "nav.cashflow", icon: ChartLineUp, tone: "green" },
-  { href: "/taxes", label: "nav.taxes", icon: Bank, tone: "amber" },
-  { href: "/records", label: "nav.records", icon: IdCard, tone: "blue" },
-  { href: "/offers", label: "nav.offers", icon: Tray, tone: "amber" },
-  { href: "/jobs", label: "nav.jobs", icon: Stack, tone: "amber" },
-  { href: "/time", label: "nav.time", icon: Timer, tone: "violet" },
-  { href: "/expenses", label: "nav.expenses", icon: PiggyBank, tone: "green" },
-  { href: "/contracts", label: "nav.contracts", icon: FileSignature, tone: "blue" },
-  { href: "/trips", label: "nav.trips", icon: Car, tone: "blue" },
-  { href: "/meet", label: "nav.meet", icon: CalendarClock, tone: "blue" },
-  { href: "/assets", label: "nav.assets", icon: Desktop, tone: "slate" },
-  { href: "/github", label: "nav.github", icon: GithubLogo, tone: "slate" },
-  { href: "/snippets", label: "nav.snippets", icon: Code, tone: "violet" },
-  { href: "/status", label: "nav.status", icon: Pulse, tone: "green" },
-  { href: "/launches", label: "nav.launches", icon: Rocket, tone: "violet" },
-  { href: "/assistant", label: "nav.assistant", icon: Sparkle, tone: "violet" },
-  { href: "/finance", label: "nav.finance", icon: ChartLineUp, tone: "green" },
-  { href: "/market-calendar", label: "nav.marketCalendar", icon: CalendarDots, tone: "blue" },
-  { href: "/omp", label: "nav.omp", icon: TerminalWindow, tone: "slate" },
-  { href: "/budget", label: "nav.budget", icon: Wallet, tone: "green" },
-  { href: "/subscriptions", label: "nav.subscriptions", icon: Repeat, tone: "violet" },
+  { href: "/", space: "life", label: "nav.today", icon: SunHorizon, tone: "blue", primary: true },
+  { href: "/tasks", space: "work", label: "nav.tasks", icon: CheckSquareOffset, tone: "blue", primary: true },
+  { href: "/notes", space: "work", label: "nav.notes", icon: Notebook, tone: "amber", primary: true },
+  { href: "/habits", space: "life", label: "nav.habits", icon: Target, tone: "green", primary: true },
+  { href: "/journal", space: "life", label: "nav.journal", icon: BookOpen, tone: "amber" },
+  { href: "/health", space: "life", label: "nav.health", icon: HeartPulse, tone: "rose" },
+  { href: "/learning", space: "life", label: "nav.learning", icon: Brain, tone: "violet" },
+  { href: "/people", space: "life", label: "nav.people", icon: UsersThree, tone: "rose" },
+  { href: "/documents", space: "life", label: "nav.documents", icon: CalendarClock, tone: "blue" },
+  { href: "/invoices", space: "money", label: "nav.invoices", icon: ReceiptText, tone: "green" },
+  { href: "/cashflow", space: "money", label: "nav.cashflow", icon: ChartLineUp, tone: "green" },
+  { href: "/taxes", space: "money", label: "nav.taxes", icon: Bank, tone: "amber" },
+  { href: "/records", space: "money", label: "nav.records", icon: IdCard, tone: "blue" },
+  { href: "/offers", space: "work", label: "nav.offers", icon: Tray, tone: "amber" },
+  { href: "/jobs", space: "work", label: "nav.jobs", icon: Stack, tone: "amber" },
+  { href: "/time", space: "work", label: "nav.time", icon: Timer, tone: "violet" },
+  { href: "/expenses", space: "money", label: "nav.expenses", icon: PiggyBank, tone: "green" },
+  { href: "/contracts", space: "work", label: "nav.contracts", icon: FileSignature, tone: "blue" },
+  { href: "/trips", space: "work", label: "nav.trips", icon: Car, tone: "blue" },
+  { href: "/meet", space: "work", label: "nav.meet", icon: CalendarClock, tone: "blue" },
+  { href: "/assets", space: "money", label: "nav.assets", icon: Desktop, tone: "slate" },
+  { href: "/github", space: "work", label: "nav.github", icon: GithubLogo, tone: "slate" },
+  { href: "/snippets", space: "work", label: "nav.snippets", icon: Code, tone: "violet" },
+  { href: "/status", space: "work", label: "nav.status", icon: Pulse, tone: "green" },
+  { href: "/launches", space: "work", label: "nav.launches", icon: Rocket, tone: "violet" },
+  { href: "/assistant", space: "life", label: "nav.assistant", icon: Sparkle, tone: "violet" },
+  { href: "/finance", space: "money", label: "nav.finance", icon: ChartLineUp, tone: "green" },
+  { href: "/market-calendar", space: "money", label: "nav.marketCalendar", icon: CalendarDots, tone: "blue" },
+  { href: "/omp", space: "work", label: "nav.omp", icon: TerminalWindow, tone: "slate" },
+  { href: "/budget", space: "money", label: "nav.budget", icon: Wallet, tone: "green" },
+  { href: "/subscriptions", space: "money", label: "nav.subscriptions", icon: Repeat, tone: "violet" },
 ];
 
-export const SETTINGS_NAV: NavItem = { href: "/settings", label: "nav.settings", icon: GearSix, tone: "slate" };
+export const SETTINGS_NAV: NavItem = { href: "/settings", label: "nav.settings", icon: GearSix, tone: "slate", space: "work" };
+
+export function useNavLayout() {
+  return navLayout(NAV, useStore((s) => s.settings.nav));
+}
 
 export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
