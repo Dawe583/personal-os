@@ -92,7 +92,7 @@ export async function runAutoBackup(force = false): Promise<AutoBackupResult> {
   const { hydrated, saveStatus } = useStore.getState();
   if (!hydrated || saveStatus === "readError" || saveStatus === "conflict") return "skipped";
   if (!force && !autoBackupDue(useBackupHealth.getState().autoAt)) return "skipped";
-  if ((await config.folder.queryPermission?.({ mode: "readwrite" })) !== "granted") {
+  if (((await config.folder.queryPermission?.({ mode: "readwrite" })) ?? "granted") !== "granted") {
     useBackupHealth.setState({ needsPermission: true });
     return "permission";
   }
