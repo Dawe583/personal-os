@@ -60,7 +60,7 @@ function Budget({ job }: { job: Job }) {
     </div>
     <Card className="mt-4" data-testid="job-progress">
       <div className="mb-3 flex flex-wrap justify-between gap-2 text-sm"><span>{t("jobs.used")}: <strong className="tabular">{hours(b.actualMinutes)}</strong> / {hours(b.plannedMinutes)}</span>{(b.overMinutes ?? 0) > 0 && <span className="text-danger">{t("jobs.over", { hours: (b.overMinutes! / 60).toLocaleString(locale, { maximumFractionDigits: 2 }) })}</span>}</div>
-      <ProgressBar value={Math.min(1, b.actualMinutes / b.plannedMinutes)} color={b.atRisk ? "var(--danger)" : "var(--accent)"} />
+      <ProgressBar label={t("jobs.used")} value={Math.min(1, b.actualMinutes / b.plannedMinutes)} color={b.atRisk ? "var(--danger)" : "var(--accent)"} />
       {tracked > 0 && <p className="mt-3 text-sm text-fg-muted">{t("time.jobTracked")}: <strong className="tabular">{hours(tracked)}</strong> / {hours(job.baselineMinutes)}{tracked > job.baselineMinutes && <span className="text-danger"> · {t("time.jobTrackedOver")}</span>}</p>}
       {drive.km > 0 && <p className="mt-2 text-sm text-fg-muted" data-testid="job-drive">{t("jobs.drive", { km: drive.km, cost: money(drive.minor, "CZK") })}</p>}
       <p className="mt-3 text-xs text-fg-muted">{t("jobs.marginHint")}</p>

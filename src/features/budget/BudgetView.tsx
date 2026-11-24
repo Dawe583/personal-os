@@ -110,7 +110,7 @@ export function BudgetView() {
                     </span>
                     <Button size="icon" variant="ghost" className="size-7 opacity-60 group-hover:opacity-100" aria-label={t("common.edit")} onClick={() => setEditing(category)}><PencilSimple /></Button>
                   </div>
-                  {category.limit ? <ProgressBar value={share ?? 0} color={share !== undefined && share > 1 ? "var(--color-danger)" : category.color} /> : null}
+                  {category.limit ? <ProgressBar label={category.name} value={share ?? 0} color={share !== undefined && share > 1 ? "var(--color-danger)" : category.color} /> : null}
                 </li>
               ))}
               {summary.uncategorized > 0 && (

@@ -124,7 +124,7 @@ function Session({ client, onReconnect }: { client: CollabClient; onReconnect: (
         {snap.loading && (
           <div className="flex flex-col gap-2 text-sm text-fg-muted">
             {t("omp.loading", snap.loading)}
-            <ProgressBar value={snap.loading.total ? snap.loading.received / snap.loading.total : 0} />
+            <ProgressBar label={t("omp.loading", snap.loading)} value={snap.loading.total ? snap.loading.received / snap.loading.total : 0} />
           </div>
         )}
         <Transcript snap={snap} />
@@ -141,7 +141,7 @@ function Session({ client, onReconnect }: { client: CollabClient; onReconnect: (
           {typeof percent === "number" && (
             <div className="flex flex-col gap-1.5 text-[12px] text-fg-muted">
               {t("omp.context", { percent: Math.round(percent) })}
-              <ProgressBar value={percent / 100} />
+              <ProgressBar label={t("omp.context", { percent: Math.round(percent) })} value={percent / 100} />
             </div>
           )}
         </Card>

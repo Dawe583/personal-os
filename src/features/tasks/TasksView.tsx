@@ -257,7 +257,7 @@ export function TasksView() {
                 {scoped.length - scopedOpen}/{scoped.length}
               </span>
             </div>
-            <ProgressBar value={scoped.length ? (scoped.length - scopedOpen) / scoped.length : 0} color={activeProject.color} />
+            <ProgressBar label={activeProject.name} value={scoped.length ? (scoped.length - scopedOpen) / scoped.length : 0} color={activeProject.color} />
           </div>
           <Menu>
             <MenuTrigger asChild>

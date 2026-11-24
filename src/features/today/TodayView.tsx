@@ -407,7 +407,7 @@ export function TodayView() {
                       {g.current}/{g.target} {g.unit}
                     </span>
                   </div>
-                  <ProgressBar value={g.target ? g.current / g.target : 0} color={g.color} />
+                  <ProgressBar label={g.title} value={g.target ? g.current / g.target : 0} color={g.color} />
                 </li>
               ))}
             </ul>
