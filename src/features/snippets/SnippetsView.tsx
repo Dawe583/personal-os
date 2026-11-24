@@ -223,6 +223,11 @@ export function SnippetsView() {
 
   const tags = useMemo(() => snippetTags(snippets), [snippets]);
   const activeTag = tag && tags.some((x) => x.tag === tag) ? tag : undefined;
+  const shownTags = useMemo(() => {
+    const first = tags.slice(0, 18);
+    const active = tags.find((x) => x.tag === activeTag);
+    return active && !first.includes(active) ? [...first, active] : first;
+  }, [tags, activeTag]);
   const results = useMemo(() => searchSnippets(snippets, { query, ...(kind !== "all" ? { kind } : {}), ...(activeTag ? { tag: activeTag } : {}) }), [snippets, query, kind, activeTag]);
   const counts = useMemo(() => Object.fromEntries(SNIPPET_KINDS.map((k) => [k, snippets.filter((s) => s.kind === k).length])) as Record<SnippetKind, number>, [snippets]);
   const totalUses = snippets.reduce((n, s) => n + s.uses, 0);
@@ -295,7 +300,7 @@ export function SnippetsView() {
           </div>
           {tags.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5" data-testid="snippet-tags">
-              {tags.slice(0, 18).map(({ tag: name, count }) => (
+              {shownTags.map(({ tag: name, count }) => (
                 <motion.button key={name} type="button" whileTap={{ scale: 0.94 }} onClick={() => setTag(activeTag === name ? undefined : name)} aria-pressed={activeTag === name} className={cn("inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors", activeTag === name ? "bg-accent text-white" : "bg-fill text-fg-muted hover:bg-fill-strong hover:text-fg")}>
                   <Hash className="size-3" />{name}<span className="opacity-60 tabular-nums">{count}</span>
                 </motion.button>
