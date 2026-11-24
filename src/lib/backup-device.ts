@@ -4,10 +4,11 @@ import { PORTFOLIO_KEY, readFinanceBackup, usePortfolio } from "@/features/finan
 import { FINANCE_KEY, financePreferences, useFinance } from "@/features/finance/state";
 import { FOCUS_KEY, holdFocusCompletion, readFocusHistory, timerOf, useFocus } from "@/features/focus/state";
 import { readAiSettings } from "./ai/policy";
-import { backupFileName, createBackup, type Backup } from "./backup";
+import { backupFileName, createBackup, type Backup, type FinanceBackup } from "./backup";
 import { encryptBackup } from "./backup-crypto";
 import { markBackup } from "./backup-health";
 import { replaceSavedWorkspace, snapshot, useStore } from "./store";
+import type { FocusHistory } from "./focus";
 import type { AppData } from "./types";
 
 function saveFile(text: string, name: string) {
@@ -19,16 +20,18 @@ function saveFile(text: string, name: string) {
 }
 
 /** AI eval examples may hold client text, so they travel in backups only with the opt-in from Settings → AI. */
-export const deviceBackup = (data: AppData = snapshot(useStore.getState()), now: Date = new Date()) => {
+export const deviceBackup = (
+  data: AppData = snapshot(useStore.getState()), now: Date = new Date(), finance = readFinanceBackup(), focus = readFocusHistory(),
+) => {
   const shareExamples = readAiSettings().backupExamples;
   const stripped = shareExamples ? data : { ...data, aiExamples: [] };
-  return createBackup(stripped, now, readFinanceBackup(), readFocusHistory());
+  return createBackup(stripped, now, finance, focus);
 };
 
 /** A partial `data` (a rescue of recovered edits) is not a full backup, so it does not reset the reminder. */
-export function downloadDeviceBackup(data?: AppData) {
+export function downloadDeviceBackup(data?: AppData, finance?: FinanceBackup, focus?: FocusHistory) {
   const now = new Date();
-  saveFile(JSON.stringify(deviceBackup(data, now), null, 2), backupFileName(now));
+  saveFile(JSON.stringify(deviceBackup(data, now, finance, focus), null, 2), backupFileName(now));
   if (!data) markBackup();
 }
 
