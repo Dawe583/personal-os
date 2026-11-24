@@ -166,8 +166,8 @@ describe("series", () => {
       fxOn: () => 20,
       benchmark: { symbol: "SPX", currency: "USD" },
     });
-    expect(points[0]).toEqual({ date: "2024-12-31", portfolio: null, benchmark: null, invested: 0 });
-    expect(points[1]).toEqual({ date: "2025-01-01", portfolio: 2000, benchmark: 2000, invested: 2000 });
+    expect(points[0]).toEqual({ date: "2024-12-31", portfolio: null, benchmark: null, invested: 0, holdings: null });
+    expect(points[1]).toEqual({ date: "2025-01-01", portfolio: 2000, benchmark: 2000, invested: 2000, holdings: 2000 });
     expect(points[2].portfolio).toBe(2400);
     expect(points[2].benchmark).toBeCloseTo(2200);
   });

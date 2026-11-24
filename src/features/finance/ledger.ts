@@ -358,6 +358,8 @@ export interface SeriesPoint {
   benchmark: number | null;
   /** Cumulative buy outlays. */
   invested: number;
+  /** Market value of what is still held, without the cash it paid back. */
+  holdings: number | null;
 }
 
 export interface SeriesInput {
@@ -421,7 +423,8 @@ export function portfolioSeries({ trades, days, bars, fxOn, benchmark }: SeriesI
       const fx = rateOn(benchmark.currency, day);
       bench = close === undefined || fx === undefined ? null : units * close * fx;
     }
-    out.push({ date: day, portfolio: complete && (invested > 0 || held.size > 0) ? value : null, benchmark: bench, invested });
+    const known = complete && (invested > 0 || held.size > 0);
+    out.push({ date: day, portfolio: known ? value : null, benchmark: bench, invested, holdings: known ? value - withdrawn : null });
   }
   return out;
 }
