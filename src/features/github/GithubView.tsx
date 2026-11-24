@@ -153,6 +153,7 @@ function Heatmap({ days, today }: { days: ContributionDay[]; today: DayKey }) {
 }
 
 type Tab = "open" | "merged" | "reviews" | "issues";
+const TOTAL_KEY = { open: "openPrs", merged: "mergedPrs", reviews: "reviews", issues: "issues" } as const;
 
 function Items({ snap, today }: { snap: GithubSnapshot; today: DayKey }) {
   const t = useT();
@@ -163,7 +164,7 @@ function Items({ snap, today }: { snap: GithubSnapshot; today: DayKey }) {
   const items = lists[tab] ?? [];
   return (
     <Card data-testid="gh-items">
-      <CardHeader title={t("gh.prs")} icon={<GitPullRequest />} action={<Segmented value={tab} onChange={setTab} label={t("gh.prs")} options={tabs.map((k) => ({ value: k, label: `${t(`gh.tab.${k}`)} ${snap.totals?.[k] ?? lists[k]!.length}` }))} />} />
+      <CardHeader title={t("gh.prs")} icon={<GitPullRequest />} action={<Segmented value={tab} onChange={setTab} label={t("gh.prs")} options={tabs.map((k) => ({ value: k, label: `${t(`gh.tab.${k}`)} ${snap.totals?.[TOTAL_KEY[k]] ?? lists[k]!.length}` }))} />} />
       {items.length === 0 ? <EmptyState icon={<GitPullRequest />} title={t("gh.emptyList")} /> : (
         <ul className="-mx-2 space-y-1">
           <AnimatePresence initial={false} mode="popLayout">

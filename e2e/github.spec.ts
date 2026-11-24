@@ -25,7 +25,7 @@ async function mockGithub(page: Page) {
   });
 }
 
-test("connects a GitHub account and shows PRs, contributions and repositories", async ({ page }) => {
+test("connects a GitHub account and shows PRs, contributions and repositories", async ({ page, context }) => {
   await mockGithub(page);
   await page.goto("/github");
   await page.getByRole("button", { name: "Start empty" }).click();
@@ -57,8 +57,15 @@ test("connects a GitHub account and shows PRs, contributions and repositories", 
   await expect(repos).not.toContainText("Personal site");
   await expect(repos).toContainText("CLI helper");
 
+  await page.waitForFunction(async () => { await navigator.serviceWorker.ready; return !!navigator.serviceWorker.controller; });
+  // Re-visit under the active service worker so the route is cached for offline.
+  await page.goto("/github");
+  await expect(page.getByTestId("gh-profile")).toContainText("Octo Cat");
+  await context.setOffline(true);
   await page.reload();
   await expect(page.getByTestId("gh-profile")).toContainText("Octo Cat");
+  await expect(page.getByTestId("gh-profile")).toContainText("Offline");
+  await context.setOffline(false);
   await page.getByRole("button", { name: "Change account" }).click();
   await expect(page.getByTestId("gh-connect")).toBeVisible();
 });
