@@ -64,7 +64,7 @@ function MeetingDialog({ meeting, onClose }: { meeting?: Meeting; onClose: () =>
             <Field label={t("meet.kind")}><AppleSelect label={t("meet.kind")} hideLabel placeholder={t("meet.kind")} value={kind} onChange={(v) => setKind(v as MeetingKind)} options={MEETING_KINDS.map((k) => ({ id: k, label: t(`meet.kind.${k}`) }))} /></Field>
             {meeting && <Field label={t("meet.status")}><AppleSelect label={t("meet.status")} hideLabel placeholder={t("meet.status")} value={status} onChange={(v) => setStatus(v as Meeting["status"])} options={MEETING_STATUSES.map((s) => ({ id: s, label: t(`meet.status.${s}`) }))} /></Field>}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("meet.date")}><CalendarPicker value={date} onChange={setDate} required aria-label={t("meet.date")} /></Field>
             <Field label={t("meet.time")}><TimeInput value={time} onChange={setTime} required aria-label={t("meet.time")} /></Field>
           </div>
