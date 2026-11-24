@@ -10,7 +10,7 @@ import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field, Inp
 import { formatRelativeTime } from "@/lib/format";
 import { isTypingTarget, useMediaQuery } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
-import { bodyParts, copyText, guessKind, MAX_SNIPPET_BODY, normalizeTags, placeholders, searchSnippets, snippetTags, SNIPPET_KINDS, type Snippet, type SnippetKind } from "@/lib/snippets";
+import { bodyParts, copyText, guessKind, MAX_SNIPPET_BODY, missingValues, normalizeTags, placeholders, searchSnippets, snippetTags, SNIPPET_KINDS, type Snippet, type SnippetKind } from "@/lib/snippets";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -37,13 +37,15 @@ async function writeClipboard(text: string): Promise<boolean> {
 function Body({ s, values, className }: { s: Snippet; values?: Record<string, string>; className?: string }) {
   const mono = s.kind === "command" || s.kind === "code";
   const lines = s.body.split("\n").length;
+  const fallbacks = new Map(placeholders(s.body).map((p) => [p.name, p.fallback]));
+  const valueOf = (name: string) => (values && Object.hasOwn(values, name) ? values[name] : "");
   return (
     <div className={cn("relative overflow-hidden rounded-2xl border border-hairline bg-fill/70", className)}>
       <pre className={cn("max-h-[420px] overflow-auto p-4 text-[13px] leading-relaxed whitespace-pre-wrap wrap-anywhere", mono ? "font-mono" : "font-sans", mono && lines > 1 && "pl-11")} data-testid="snippet-body">
         {mono && lines > 1 && <span aria-hidden className="pointer-events-none absolute top-4 left-0 w-8 text-right font-mono text-[11px] leading-[1.625rem] text-fg-subtle select-none">{Array.from({ length: lines }, (_, i) => <span key={i} className="block">{i + 1}</span>)}</span>}
         {s.kind === "command" && <span aria-hidden className="mr-2 text-fg-subtle select-none">$</span>}
         {bodyParts(s.body).map((p, i) => "text" in p ? <span key={i}>{p.text}</span> : (
-          <span key={i} className={cn("mx-px rounded-md px-1 py-px font-sans text-[12px] font-medium", values?.[p.name] ? "bg-success/15 text-success" : "bg-accent/15 text-accent-text")}>{values?.[p.name] || p.fallback || p.name}</span>
+          <span key={i} className={cn("mx-px rounded-md px-1 py-px font-sans text-[12px] font-medium", valueOf(p.name) ? "bg-success/15 text-success" : "bg-accent/15 text-accent-text")}>{valueOf(p.name) || fallbacks.get(p.name) || p.name}</span>
         ))}
       </pre>
     </div>
@@ -122,6 +124,12 @@ function Detail({ s, onEdit }: { s: Snippet; onEdit: () => void }) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
+    const missing = missingValues(s.body, values)[0];
+    if (missing) {
+      toast(t("snip.fillFirst"));
+      document.querySelector<HTMLElement>(`[data-fill="${CSS.escape(missing)}"]`)?.focus();
+      return;
+    }
     if (!(await writeClipboard(copyText(s, values)))) { toast.error(t("snip.copyFailed")); return; }
     markUsed(s.id);
     setCopied(true);
@@ -158,7 +166,7 @@ function Detail({ s, onEdit }: { s: Snippet; onEdit: () => void }) {
           <div className="grid gap-3 sm:grid-cols-2">
             {fields.map((p, i) => (
               <Field key={p.name} label={p.name}>
-                <Input value={values[p.name] ?? ""} placeholder={p.fallback ?? ""} autoFocus={i === 0} onChange={(e) => setValues((v) => ({ ...v, [p.name]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey || i === fields.length - 1)) { e.preventDefault(); void copy(); } }} />
+                <Textarea rows={1} data-fill={p.name} value={Object.hasOwn(values, p.name) ? values[p.name] : ""} placeholder={p.fallback ?? ""} autoFocus={i === 0} onChange={(e) => setValues((v) => ({ ...v, [p.name]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.metaKey || e.ctrlKey || i === fields.length - 1)) { e.preventDefault(); void copy(); } }} className="min-h-10 resize-none py-2 [field-sizing:content]" />
               </Field>
             ))}
           </div>
@@ -213,8 +221,9 @@ export function SnippetsView() {
   const [editing, setEditing] = useState<{ snippet?: Snippet; key: number }>();
   const search = useRef<HTMLInputElement>(null);
 
-  const results = useMemo(() => searchSnippets(snippets, { query, ...(kind !== "all" ? { kind } : {}), ...(tag ? { tag } : {}) }), [snippets, query, kind, tag]);
   const tags = useMemo(() => snippetTags(snippets), [snippets]);
+  const activeTag = tag && tags.some((x) => x.tag === tag) ? tag : undefined;
+  const results = useMemo(() => searchSnippets(snippets, { query, ...(kind !== "all" ? { kind } : {}), ...(activeTag ? { tag: activeTag } : {}) }), [snippets, query, kind, activeTag]);
   const counts = useMemo(() => Object.fromEntries(SNIPPET_KINDS.map((k) => [k, snippets.filter((s) => s.kind === k).length])) as Record<SnippetKind, number>, [snippets]);
   const totalUses = snippets.reduce((n, s) => n + s.uses, 0);
   const top = useMemo(() => [...snippets].sort((a, b) => b.uses - a.uses)[0], [snippets]);
@@ -231,15 +240,18 @@ export function SnippetsView() {
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.isComposing || isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
       if (e.key === "/") { e.preventDefault(); search.current?.focus(); }
       else if (e.key === "n") { e.preventDefault(); openEditor(); }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Capture phase: runs before the app-wide shortcuts, which skip prevented events.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
   const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
     const i = results.findIndex((s) => s.id === selected?.id);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -283,7 +295,7 @@ export function SnippetsView() {
           {tags.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5" data-testid="snippet-tags">
               {tags.slice(0, 18).map(({ tag: name, count }) => (
-                <motion.button key={name} type="button" whileTap={{ scale: 0.94 }} onClick={() => setTag(tag === name ? undefined : name)} aria-pressed={tag === name} className={cn("inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors", tag === name ? "bg-accent text-white" : "bg-fill text-fg-muted hover:bg-fill-strong hover:text-fg")}>
+                <motion.button key={name} type="button" whileTap={{ scale: 0.94 }} onClick={() => setTag(activeTag === name ? undefined : name)} aria-pressed={activeTag === name} className={cn("inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors", activeTag === name ? "bg-accent text-white" : "bg-fill text-fg-muted hover:bg-fill-strong hover:text-fg")}>
                   <Hash className="size-3" />{name}<span className="opacity-60 tabular-nums">{count}</span>
                 </motion.button>
               ))}
