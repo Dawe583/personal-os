@@ -1,4 +1,5 @@
 /** Pure reader for subscribed iCalendar feeds (RFC 5545): parses VEVENTs and expands their recurrences for a time window. */
+import { normalizeUrl } from "./sites";
 
 export interface FeedEvent {
   uid: string;
@@ -33,6 +34,9 @@ export const MAX_FEED_BYTES = 5_000_000;
 const MAX_EVENTS = 20_000;
 const MAX_STEPS = 20_000;
 const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+
+/** A public http(s) feed address, with `webcal://` read as https; undefined for anything else. */
+export const feedUrl = (input: string) => normalizeUrl(input.trim().replace(/^webcals?:\/\//i, "https://"));
 
 export const isCalendarText = (text: string) => /^\uFEFF?\s*BEGIN:VCALENDAR/i.test(text);
 
