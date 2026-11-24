@@ -29,24 +29,39 @@ export class EncryptedBackupError extends Error {
 const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
 const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-async function deriveKey(password: string, salt: Uint8Array<ArrayBuffer>, iterations: number) {
+async function deriveKey(password: string, salt: Uint8Array<ArrayBuffer>, iterations: number, usages: KeyUsage[] = ["encrypt", "decrypt"]) {
   const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, material, { name: "AES-GCM", length: 256 }, false, usages);
 }
 
-export async function encryptBackup(plain: string, password: string, iterations: number = ITERATIONS): Promise<EncryptedBackup> {
+/** A derived, non-extractable, encrypt-only key that automatic backups reuse, so the password itself is never stored. */
+export interface BackupKey {
+  key: CryptoKey;
+  salt: string;
+  iterations: number;
+}
+
+export async function createBackupKey(password: string, iterations: number = ITERATIONS): Promise<BackupKey> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { key: await deriveKey(password, salt, iterations, ["encrypt"]), salt: toBase64(salt), iterations };
+}
+
+/** Same envelope as `encryptBackup` under a prepared key; every call gets a fresh random nonce. */
+export async function encryptWithKey(plain: string, { key, salt, iterations }: BackupKey): Promise<EncryptedBackup> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(password, salt, iterations);
   const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(plain)));
   return {
     app: BACKUP_APP,
     format: ENCRYPTED_FORMAT,
     version: ENCRYPTED_VERSION,
-    kdf: { name: "PBKDF2", hash: "SHA-256", iterations, salt: toBase64(salt) },
+    kdf: { name: "PBKDF2", hash: "SHA-256", iterations, salt },
     cipher: { name: "AES-GCM", iv: toBase64(iv) },
     data: toBase64(data),
   };
+}
+
+export async function encryptBackup(plain: string, password: string, iterations: number = ITERATIONS): Promise<EncryptedBackup> {
+  return encryptWithKey(plain, await createBackupKey(password, iterations));
 }
 
 /** True for the envelope `encryptBackup` writes, checked without the password. */

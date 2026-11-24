@@ -12,7 +12,7 @@ import { CalendarExportButton } from "@/components/ui/CalendarExportButton";
 import { ACCENTS } from "@/lib/accents";
 import { clearAttachments } from "@/lib/attachments";
 import { BackupParseError, parseBackup, summarizeBackup, type Backup, type BackupSummary } from "@/lib/backup";
-import { decryptBackup, EncryptedBackupError, MIN_PASSWORD_LENGTH, readEncryptedBackup, type EncryptedBackup } from "@/lib/backup-crypto";
+import { decryptBackup, EncryptedBackupError, readEncryptedBackup, type EncryptedBackup } from "@/lib/backup-crypto";
 import { downloadDeviceBackup, downloadEncryptedDeviceBackup, restoreDeviceBackup } from "@/lib/backup-device";
 import { useOnline } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
@@ -24,6 +24,8 @@ import type { AccentId, Locale, LookMode, ThemeMode } from "@/lib/types";
 import type { MessageKey } from "@/lib/locales/en";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { PasswordDialog } from "./PasswordDialog";
+import { BackupCard } from "./BackupCard";
 import { SyncCard } from "./SyncCard";
 import { RemindersCard } from "./RemindersCard";
 import { VoiceCard } from "@/features/voice/VoiceSettings";
@@ -209,6 +211,8 @@ export function SettingsView() {
         <VoiceCard />
         <AiCard />
 
+        <BackupCard />
+
         <Card>
           <CardHeader icon={<Database />} title={t("settings.data")} />
           <Row label={t("storage.workspace")}>
@@ -336,99 +340,6 @@ export function SettingsView() {
         )}
       </Dialog>
     </Page>
-  );
-}
-
-function PasswordDialog({
-  open,
-  onClose,
-  title,
-  description,
-  confirmLabel,
-  withRepeat = false,
-  onSubmit,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  description?: string;
-  confirmLabel: string;
-  withRepeat?: boolean;
-  /** Resolves false when the password is wrong, keeping the dialog open. */
-  onSubmit: (password: string) => Promise<boolean>;
-}) {
-  const t = useT();
-  const [password, setPassword] = useState("");
-  const [repeat, setRepeat] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [wrong, setWrong] = useState(false);
-  const reset = () => {
-    setPassword("");
-    setRepeat("");
-    setWrong(false);
-  };
-  const tooShort = withRepeat && password.length < MIN_PASSWORD_LENGTH;
-  const mismatch = withRepeat && repeat.length > 0 && repeat !== password;
-  const ready = password.length > 0 && !tooShort && (!withRepeat || repeat === password);
-  const error = wrong ? t("settings.passwordWrong") : mismatch ? t("settings.passwordMismatch") : undefined;
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        if (o || busy) return;
-        reset();
-        onClose();
-      }}
-      title={title}
-      description={description}
-    >
-      <form
-        className="space-y-3"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!ready || busy) return;
-          setBusy(true);
-          const ok = await onSubmit(password).catch(() => false);
-          setBusy(false);
-          if (ok) reset();
-          else setWrong(true);
-        }}
-      >
-        <Input
-          type="password"
-          autoComplete={withRepeat ? "new-password" : "current-password"}
-          aria-label={t("settings.password")}
-          placeholder={t("settings.password")}
-          value={password}
-          autoFocus
-          onChange={(e) => {
-            setPassword(e.target.value);
-            setWrong(false);
-          }}
-        />
-        {withRepeat && (
-          <Input
-            type="password"
-            autoComplete="new-password"
-            aria-label={t("settings.passwordRepeat")}
-            placeholder={t("settings.passwordRepeat")}
-            value={repeat}
-            onChange={(e) => setRepeat(e.target.value)}
-          />
-        )}
-        <p role={error ? "alert" : undefined} className={cn("text-[13px]", error ? "text-danger" : "text-fg-muted")}>
-          {error ?? (withRepeat ? t("settings.passwordRule", { n: MIN_PASSWORD_LENGTH }) : t("settings.unlockNote"))}
-        </p>
-        <div className="flex justify-end gap-2">
-          <Button type="button" onClick={() => { reset(); onClose(); }} disabled={busy}>{t("common.cancel")}</Button>
-          <Button type="submit" variant="primary" disabled={!ready || busy}>
-            <Lock />
-            {busy ? t("settings.passwordWorking") : confirmLabel}
-          </Button>
-        </div>
-      </form>
-    </Dialog>
   );
 }
 

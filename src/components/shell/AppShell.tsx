@@ -9,6 +9,7 @@ import { useOnline } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { saveWorkspace, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { BackupAgent, BackupNudge } from "./BackupNudge";
 import { Dock } from "./Dock";
 import { Sidebar } from "./Sidebar";
 import { ReminderAgent } from "./ReminderAgent";
@@ -88,6 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         <StorageIssue />
+        {hydrated && <BackupNudge />}
         {hydrated && <OfflineStatus />}
         {hydrated ? children : needsWorkspaceChoice ? (
           <div className="mx-auto max-w-lg px-4 pt-16 sm:pt-28">
@@ -105,6 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       {hydrated && <FocusPill />}
       {hydrated && <ReminderAgent />}
+      {hydrated && <BackupAgent />}
       {hydrated && <Dock />}
     </div>
   );

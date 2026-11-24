@@ -6,6 +6,7 @@ import { FOCUS_KEY, holdFocusCompletion, readFocusHistory, timerOf, useFocus } f
 import { readAiSettings } from "./ai/policy";
 import { backupFileName, createBackup, type Backup } from "./backup";
 import { encryptBackup } from "./backup-crypto";
+import { markBackup } from "./backup-health";
 import { replaceSavedWorkspace, snapshot, useStore } from "./store";
 import type { AppData } from "./types";
 
@@ -18,21 +19,24 @@ function saveFile(text: string, name: string) {
 }
 
 /** AI eval examples may hold client text, so they travel in backups only with the opt-in from Settings → AI. */
-const deviceBackup = (data: AppData, now: Date) => {
+export const deviceBackup = (data: AppData = snapshot(useStore.getState()), now: Date = new Date()) => {
   const shareExamples = readAiSettings().backupExamples;
   const stripped = shareExamples ? data : { ...data, aiExamples: [] };
   return createBackup(stripped, now, readFinanceBackup(), readFocusHistory());
 };
 
-export function downloadDeviceBackup(data: AppData = snapshot(useStore.getState())) {
+/** A partial `data` (a rescue of recovered edits) is not a full backup, so it does not reset the reminder. */
+export function downloadDeviceBackup(data?: AppData) {
   const now = new Date();
   saveFile(JSON.stringify(deviceBackup(data, now), null, 2), backupFileName(now));
+  if (!data) markBackup();
 }
 
 export async function downloadEncryptedDeviceBackup(password: string, data: AppData = snapshot(useStore.getState())) {
   const now = new Date();
   const envelope = await encryptBackup(JSON.stringify(deviceBackup(data, now)), password);
   saveFile(JSON.stringify(envelope, null, 2), backupFileName(now).replace(/\.json$/, "-encrypted.json"));
+  markBackup();
 }
 
 function stageBackup({ finance, focus }: Backup) {
