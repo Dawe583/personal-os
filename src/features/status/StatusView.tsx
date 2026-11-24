@@ -276,7 +276,7 @@ export function StatusView() {
   const dayAgo = now.getTime() - DAY;
   const day = uptime(all, new Date(dayAgo));
   const lat = latency(all.filter((c) => Date.parse(c.at) >= dayAgo));
-  const dayIncidents = sites.reduce((n, s) => n + incidents(s.checks).filter((x) => Date.parse(x.start) >= dayAgo).length, 0);
+  const dayIncidents = sites.reduce((n, s) => n + incidents(s.checks).filter((x) => !x.end || Date.parse(x.end) >= dayAgo).length, 0);
   const lastAt = all.reduce<string | undefined>((m, c) => (!m || c.at > m ? c.at : m), undefined);
   const { count, hours } = RANGES[range];
   const pct = (v?: number) => (v === undefined ? "—" : formatNumber(locale, v, { style: "percent", maximumFractionDigits: 2 }));
