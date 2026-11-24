@@ -51,6 +51,7 @@ function Passphrase() {
   const wrongAware = async (task: () => Promise<unknown>) => {
     try {
       await task();
+      close();
       return true;
     } catch (error) {
       if (error instanceof EncryptedBackupError && error.reason === "password") return false;
