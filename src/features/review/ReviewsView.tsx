@@ -9,6 +9,7 @@ import { Page } from "@/components/shell/Page";
 import { ShellLink } from "@/components/shell/ShellLink";
 import { AXIS_TICK, ChartTooltip } from "@/components/ui/charts";
 import { AnimatedNumber, Button, Card, CardHeader, Segmented, Stagger, Textarea } from "@/components/ui/primitives";
+import { HabitIcon } from "@/features/habits/HabitIcon";
 import { MoodPicker } from "@/features/journal/JournalView";
 import { formatMoney, localeTag } from "@/features/finance/format";
 import { BASE_CURRENCY } from "@/features/finance/ledger";
@@ -17,7 +18,7 @@ import { useFocus } from "@/features/focus/state";
 import { MAX_DIARY_TEXT } from "@/lib/backup";
 import { formatDayMonth, formatMonth, formatNumber, formatShortDay, formatWeekday } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
-import { useLocale, useT, type TFunction } from "@/lib/i18n";
+import { plural, useLocale, useT, type TFunction } from "@/lib/i18n";
 import { change, headline, mergeReflection, netWorthMove, previousPeriod, REFLECTION_PROMPTS, reflectionBlock, REVIEW_METRICS, reviewPeriod, savedReflection, shiftAnchor, summarize, type ReviewKind, type ReviewMetric, type ReviewPeriod, type ReviewSummary } from "@/lib/review";
 import { useStore } from "@/lib/store";
 import type { Locale, Mood } from "@/lib/types";
@@ -44,7 +45,7 @@ function Delta({ metric, current, previous, currency }: { metric: ReviewMetric; 
   const t = useT();
   const locale = useLocale();
   const c = change(current, previous);
-  if (!c || c.diff === 0) return <span className="text-[11.5px] text-fg-subtle">{previous === null ? t("reviews.noData") : t("reviews.was", { value: formatMetric(metric, previous, locale, t, currency) })}</span>;
+  if (!c || c.diff === 0) return <span className="text-[11.5px] text-fg-subtle">{previous === null ? t("reviews.noEarlier") : t("reviews.was", { value: formatMetric(metric, previous, locale, t, currency) })}</span>;
   const good = (c.diff > 0) !== LESS_IS_BETTER.has(metric);
   const sign = c.diff > 0 ? "+" : "−";
   const abs = Math.abs(c.diff);
@@ -105,16 +106,21 @@ export function ReviewsView() {
     return [summarize(data, period.days, focus), summarize(data, prev.days, focus)];
   }, [budget, invoices, tasks, habits, diary, health, timeEntries, focus, period, prev]);
   const points = netWorth.result?.points;
-  const worth = points ? { now: netWorthMove(points, period), before: netWorthMove(points, prev) } : null;
+  const worth = points ? netWorthMove(points, period) : null;
 
   const isCurrent = period.days.at(-1) === today;
   const complete = period.days.at(-1) === period.to;
   const label = kind === "month" ? formatMonth(locale, period.from.slice(0, 7)) : `${formatShortDay(locale, period.from)} – ${formatShortDay(locale, period.to)}`;
   const total = kind === "week" ? 7 : Number(period.to.slice(8));
   const currency = cur.money.currency;
+  // Net worth is kept in crowns; show it in the budget's currency when a rate is known, else label it as crowns.
+  const rate = currency === BASE_CURRENCY ? 1 : netWorth.fx.rates[currency];
+  const worthMoney = (n: number, signed = false) => (rate ? formatMoney(locale, n / rate, currency, signed) : formatMoney(locale, n, BASE_CURRENCY, signed));
   const money = (n: number, c = currency) => formatMoney(locale, n, c);
   const byCurrency = (m: Record<string, number>) => Object.entries(m).map(([c, n]) => money(n, c)).join(" · ") || "—";
 
+  const weightChange = cur.health.weight && Math.round((cur.health.weight.last - cur.health.weight.first) * 10) / 10;
+  const count = (n: number, key: "pages" | "workouts" | "sessions" | "checks") => plural(locale, n, [t(`reviews.${key}.one`, { count: n }), t(`reviews.${key}.few`, { count: n }), t(`reviews.${key}.many`, { count: n })]);
   const chart = cur.daily[metric].map((value, i) => ({
     day: period.days[i],
     current: value,
@@ -200,15 +206,15 @@ export function ReviewsView() {
                 </ul>
               </div>
             )}
-            <Row label={t("reviews.netWorth")} value={worth?.now ? formatMoney(locale, worth.now.end, BASE_CURRENCY) : "—"} sub={worth?.now ? formatMoney(locale, worth.now.end - worth.now.start, BASE_CURRENCY, true) : t("reviews.netWorthNone")} />
+            <Row label={rate ? t("reviews.netWorth") : `${t("reviews.netWorth")} · ${BASE_CURRENCY}`} value={worth ? worthMoney(worth.end) : "—"} sub={worth ? worthMoney(worth.end - worth.start, true) : t("reviews.netWorthNone")} />
             <Row label={`${t("reviews.invoices")} · ${t("reviews.issued")}`} value={byCurrency(cur.invoices.issuedBy)} sub={last.invoices.issued ? t("reviews.was", { value: byCurrency(last.invoices.issuedBy) }) : undefined} />
             <Row label={`${t("reviews.invoices")} · ${t("reviews.paid")}`} value={byCurrency(cur.invoices.paidBy)} sub={cur.invoices.overdue ? t("reviews.overdue", { count: cur.invoices.overdue }) : undefined} />
           </ModuleCard>
 
           <ModuleCard title={t("reviews.health")} icon={<HeartPulse />} href="/health">
             <Row label={t("reviews.sleepAvg")} value={cur.health.sleep === null ? "—" : `${formatNumber(locale, cur.health.sleep)} h`} sub={last.health.sleep === null ? undefined : t("reviews.was", { value: `${formatNumber(locale, last.health.sleep)} h` })} />
-            <Row label={t("reviews.active")} value={duration(t, cur.health.active)} sub={t("reviews.workouts", { count: cur.health.workouts })} />
-            <Row label={t("reviews.weight")} value={cur.health.weight ? `${formatNumber(locale, cur.health.weight.last)} kg` : "—"} sub={cur.health.weight ? `${cur.health.weight.last - cur.health.weight.first > 0 ? "+" : ""}${formatNumber(locale, Math.round((cur.health.weight.last - cur.health.weight.first) * 10) / 10)} kg` : undefined} />
+            <Row label={t("reviews.active")} value={duration(t, cur.health.active)} sub={count(cur.health.workouts, "workouts")} />
+            <Row label={t("reviews.weight")} value={cur.health.weight ? `${formatNumber(locale, cur.health.weight.last)} kg` : "—"} sub={weightChange ? `${weightChange > 0 ? "+" : "−"}${formatNumber(locale, Math.abs(weightChange))} kg` : undefined} />
           </ModuleCard>
 
           <ModuleCard title={t("reviews.tasksHabits")} icon={<CheckSquareOffset />} href="/tasks">
@@ -218,19 +224,19 @@ export function ReviewsView() {
                 {cur.tasks.titles.map((title, i) => <li key={i} className="flex gap-2 truncate text-fg-muted"><span className="text-success">✓</span><span className="truncate">{title}</span></li>)}
               </ul>
             )}
-            <Row label={t("reviews.metric.habits")} value={cur.habits.rate === null ? "—" : `${cur.habits.rate} %`} sub={t("reviews.checks", { count: cur.habits.checks })} />
-            {cur.habits.best && <Row label={t("reviews.bestHabit")} value={`${cur.habits.best.emoji} ${cur.habits.best.name}`} sub={`${cur.habits.best.rate} %`} />}
+            <Row label={t("reviews.metric.habits")} value={cur.habits.rate === null ? "—" : `${cur.habits.rate} %`} sub={count(cur.habits.checks, "checks")} />
+            {cur.habits.best && <Row label={t("reviews.bestHabit")} value={<span className="inline-flex items-center gap-1.5"><HabitIcon value={cur.habits.best.emoji} className="size-4" />{cur.habits.best.name}</span>} sub={`${cur.habits.best.rate} %`} />}
           </ModuleCard>
 
           <ModuleCard title={t("reviews.moodTime")} icon={<Smiley />} href="/journal">
             <div className="py-2">
-              <div className="flex items-baseline justify-between"><span className="text-sm text-fg-muted">{t("reviews.metric.mood")}</span><span className="text-[11.5px] text-fg-subtle">{t("reviews.pages", { count: cur.mood.written })}</span></div>
+              <div className="flex items-baseline justify-between"><span className="text-sm text-fg-muted">{t("reviews.metric.mood")}</span><span className="text-[11.5px] text-fg-subtle">{count(cur.mood.written, "pages")}</span></div>
               <div className="mt-2 flex gap-1" aria-hidden>
                 {cur.daily.mood.map((m, i) => <span key={i} title={period.days[i]} className={cn("h-6 flex-1 rounded-md", m === null ? "bg-fill" : ["", "bg-danger", "bg-warning", "bg-fg-subtle", "bg-accent", "bg-success"][m])} style={m === null ? undefined : { opacity: 0.35 + m * 0.13 }} />)}
               </div>
             </div>
             <Row label={t("reviews.tracked")} value={duration(t, cur.time.tracked)} sub={t("reviews.billable", { duration: duration(t, cur.time.billable) })} />
-            <Row label={t("reviews.focus")} value={duration(t, cur.time.focus)} sub={t("reviews.sessions", { count: cur.time.sessions })} />
+            <Row label={t("reviews.focus")} value={duration(t, cur.time.focus)} sub={count(cur.time.sessions, "sessions")} />
           </ModuleCard>
         </div>
 
