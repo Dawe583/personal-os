@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowsClockwise, Bank, CalendarDots, ChartLineUp } from "@/components/icons";
+import { motion } from "motion/react";
 import { Page } from "@/components/shell/Page";
 import { Button, Card, CardHeader, EmptyState } from "@/components/ui/primitives";
 import type { CalendarEvent } from "@/features/finance/market/calendar";
@@ -12,6 +13,7 @@ import { dayKey } from "@/lib/dates";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
+import { rise, stagger } from "@/lib/motion";
 import type { DayKey } from "@/lib/types";
 
 /** The user's stocks and funds: watchlist first, then holdings. */
@@ -47,7 +49,7 @@ export function MarketCalendarView() {
       {byDay(events).map(([day, list]) => (
         <section key={day}>
           <h3 className="mb-1.5 text-[11.5px] font-semibold tracking-wide text-fg-subtle uppercase">{formatDue(locale, day, today)}</h3>
-          <ul className="divide-y divide-hairline">{list.map((e) => <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">{row(e)}</li>)}</ul>
+          <motion.ul variants={stagger} initial="hidden" animate="show" className="divide-y divide-hairline">{list.map((e) => <motion.li key={e.id} variants={rise} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">{row(e)}</motion.li>)}</motion.ul>
         </section>
       ))}
     </div>
