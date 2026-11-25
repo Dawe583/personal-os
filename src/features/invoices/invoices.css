@@ -56,7 +56,11 @@
 .invoice-theme .invoice-segments { display: flex; flex-flow: row nowrap; gap: 2px; max-width: 100%; overflow-x: auto; padding: 3px; border: 1px solid var(--hairline); border-radius: 11px; background: var(--fill); }
 .invoice-theme .invoice-segments .radio { flex: 1 0 auto; min-width: max-content; align-items: stretch; }
 .invoice-theme .invoice-segments .radio__content { display: flex; justify-content: center; min-height: 30px; padding: 5px 10px; border-radius: 8px; white-space: nowrap; }
-.invoice-theme .invoice-segments .radio[data-selected="true"] .radio__content { background: var(--bg-elevated); box-shadow: var(--shadow-pill); }
+.invoice-theme .invoice-segments .radio__content { position: relative; color: var(--fg-muted); transition: color 160ms; }
+.invoice-theme .invoice-segments .radio:hover .radio__content,
+.invoice-theme .invoice-segments .radio[data-selected="true"] .radio__content { color: var(--fg); }
+.invoice-theme .invoice-segments .segment-indicator { position: absolute; inset: 0; border-radius: inherit; background: var(--bg-elevated); box-shadow: var(--shadow-pill); }
+.invoice-theme .invoice-segments .radio__content .label { position: relative; }
 .invoice-theme .invoice-segments .radio__content[data-focus-visible="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
 .invoice-theme .invoice-segments .label { color: inherit; }
 

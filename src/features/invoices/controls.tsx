@@ -7,6 +7,9 @@ import { ListBox } from "@heroui/react/list-box";
 import { Radio } from "@heroui/react/radio";
 import { RadioGroup } from "@heroui/react/radio-group";
 import { Select } from "@heroui/react/select";
+import { motion } from "motion/react";
+import { useId } from "react";
+import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 // Portaled controls need the same semantic tokens as the Invoices page.
@@ -65,9 +68,10 @@ export function InvoiceSegments<T extends string>({ label, value, onChange, opti
   onChange: (value: T) => void;
   options: { value: T; label: string }[];
 }) {
+  const id = useId();
   return (
     <RadioGroup aria-label={label} orientation="horizontal" value={value} onChange={(next) => { const option = options.find((option) => option.value === next); if (option) onChange(option.value); }} className="invoice-segments">
-      {options.map((option) => <Radio key={option.value} value={option.value} onFocus={(event) => event.currentTarget.closest(".radio")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" })}><Radio.Content><Label>{option.label}</Label></Radio.Content></Radio>)}
+      {options.map((option) => <Radio key={option.value} value={option.value} onFocus={(event) => event.currentTarget.closest(".radio")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" })}><Radio.Content>{option.value === value && <motion.span aria-hidden layoutId={`segments-${id}`} className="segment-indicator" transition={spring.indicator} />}<Label>{option.label}</Label></Radio.Content></Radio>)}
     </RadioGroup>
   );
 }
