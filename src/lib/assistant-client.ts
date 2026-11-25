@@ -1,3 +1,4 @@
+import type { ScopeSection } from "./assistant-scope";
 import type { ChatAction, ChatMessage, Locale, Note } from "./types";
 import { REPORT_BODY_LIMIT, REPORT_TASK_LIMIT, REPORT_TITLE_LIMIT, type ReportDraft, type ReportTask } from "./client-reports";
 
@@ -38,10 +39,12 @@ async function postAssistant(body: unknown, access: string, signal: AbortSignal)
   return res.json();
 }
 
-export async function askModel(chat: ChatMessage[], locale: Locale, access: string, signal: AbortSignal, notes: CloudNotes = []) {
+/** `context` must already be limited to modules opted in to cloud; see `cloudModules`. */
+export async function askModel(chat: ChatMessage[], locale: Locale, access: string, signal: AbortSignal, notes: CloudNotes = [], context: ScopeSection[] = []) {
   const result = await postAssistant({
     locale,
     ...selectedNotesPayload(notes),
+    ...(context.length ? { context } : {}),
     messages: chat.filter((message) => message.source === "model").slice(-CLOUD_HISTORY_LIMIT).map(({ role, content }) => ({
       role, content: content.slice(0, CLOUD_MESSAGE_LIMIT),
     })),

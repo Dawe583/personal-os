@@ -3,7 +3,7 @@ import { readFinanceBackup, usePortfolio } from "@/features/finance/portfolioSta
 import { useQuotes } from "@/features/finance/useMarket";
 import { readFocusHistory } from "@/features/focus/state";
 
-import { ArrowUp, CalendarCheck, Check, CheckSquareOffset, Cpu, FileText, Sparkle, Trash, Tray, TreeStructure, Trophy, X } from "@/components/icons";
+import { ArrowUp, CalendarCheck, Check, CheckSquareOffset, Cpu, FileText, ReceiptText, Sparkle, Trash, Tray, TreeStructure, Trophy, X } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -11,10 +11,12 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, Field, Input, Textarea } from "@/components/ui/primitives";
-import { localReply } from "@/lib/assistant";
+import { detectIntent, localReply } from "@/lib/assistant";
+import { buildScope, cloudModules, isExpenseCategory, loadScope, readable, scopedReply, useScope } from "@/lib/assistant-scope";
 import { noteContextReply } from "@/lib/note-context";
 import { askModel, CLOUD_MESSAGE_LIMIT, isAssistantConfigured } from "@/lib/assistant-client";
-import { formatDue } from "@/lib/format";
+import { dayKey } from "@/lib/dates";
+import { formatDue, formatNumber } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
@@ -24,6 +26,7 @@ import type { ChatAction, ChatMessage, Note } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
 import { CloudWeeklyReview } from "./CloudWeeklyReview";
 import { NotesContextPicker } from "./NotesContextPicker";
+import { ScopePicker } from "./ScopePicker";
 
 const PROMPTS: { label: MessageKey; prompt: MessageKey; icon: typeof Sparkle }[] = [
   { label: "assistant.prompt.finance", prompt: "assistant.prompt.finance.text", icon: Sparkle },
@@ -39,14 +42,18 @@ function ActionCard({ action, onApply, onDismiss }: { action: ChatAction; onAppl
   const today = useToday();
   const status = action.status ?? "proposed";
   const project = useStore((s) => s.projects.find((p) => p.id === action.projectId));
-  const Icon = action.type === "add_note" ? FileText : CheckSquareOffset;
+  const expense = action.type === "add_expense";
+  const Icon = action.type === "add_note" ? FileText : expense ? ReceiptText : CheckSquareOffset;
   return (
     <div className={cn("glass-soft flex flex-wrap items-center gap-3 rounded-2xl py-2 pr-2 pl-3.5", status === "dismissed" && "opacity-50")}>
       <Icon className="size-4 shrink-0 text-fg-muted" />
       <div className="min-w-0 flex-1">
-        <p className={cn("text-[14px] font-medium [overflow-wrap:anywhere]", status === "dismissed" && "line-through")}>{action.title}</p>
+        <p className={cn("text-[14px] font-medium [overflow-wrap:anywhere]", status === "dismissed" && "line-through")}>
+          {expense ? <><span className="tabular-nums">{formatNumber(locale, (action.amountMinor ?? 0) / 100, { style: "currency", currency: action.currency ?? "EUR" })}</span>{action.title && <span className="text-fg-muted"> · {action.title}</span>}</> : action.title}
+        </p>
         <p className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-          {action.type === "add_note" ? t("assistant.action.note") : t("assistant.action.task")}
+          {t(action.type === "add_note" ? "assistant.action.note" : expense ? "assistant.action.expense" : "assistant.action.task")}
+          {expense && action.category && isExpenseCategory(action.category) && <span>· {t(`exp.category.${action.category}`)}</span>}
           {action.due && <span>· {formatDue(locale, action.due, today)}</span>}
           {action.priority ? <span>· {t(`priority.${action.priority}`)}</span> : null}
         </p>
@@ -78,12 +85,19 @@ function ActionCard({ action, onApply, onDismiss }: { action: ChatAction; onAppl
 }
 
 function changedActions(message: ChatMessage, index: number | null, status: "applied" | "dismissed") {
-  const { addTask, addNote } = useStore.getState();
+  const { addTask, addNote, saveExpense } = useStore.getState();
   return message.actions?.map((action, i) => {
     if (action.status !== "proposed" || (index !== null && i !== index)) return action;
     if (status === "applied") {
       if (action.type === "add_task" && action.title) addTask({ title: action.title, note: action.body, due: action.due, priority: action.priority, projectId: action.projectId });
       if (action.type === "add_note" && action.title) addNote({ title: action.title, body: action.body ?? "" });
+      if (action.type === "add_expense" && action.amountMinor && action.currency) {
+        const saved = saveExpense({
+          date: action.due ?? dayKey(), vendor: action.title, totalMinor: action.amountMinor, currency: action.currency,
+          category: isExpenseCategory(action.category) ? action.category : "other", paidBy: "card", deductible: false,
+        });
+        if (!saved) return action;
+      }
     }
     return { ...action, status };
   });
@@ -127,7 +141,7 @@ function Transcript({ chat, onAction, busy = false }: {
         ),
       )}
       {busy && <p className="text-sm text-fg-muted">{t("assistant.thinking")}…</p>}
-      <div ref={endRef} />
+      <div ref={endRef} className="scroll-mb-[calc(var(--dock-h)+env(safe-area-inset-bottom)+9.5rem)] lg:scroll-mb-36" />
     </div>
   );
 }
@@ -197,7 +211,8 @@ function CloudConversation({ notes, access, setAccess }: { notes: Note[]; access
     setBusy(true);
     setError(undefined);
     try {
-      const response = await askModel(next, locale, access.trim(), controller.signal, notes);
+      const context = buildScope(useStore.getState(), cloudModules(useScope.getState()), dayKey());
+      const response = await askModel(next, locale, access.trim(), controller.signal, notes, context);
       if (controller.signal.aborted) return;
       setChat([...next, makeMessage({ role: "assistant", content: response.content, actions: response.actions?.map((a) => ({ ...a, status: "proposed" })) })]);
       setInput("");
@@ -268,6 +283,7 @@ function AssistantContent({ preselectedId }: { preselectedId: string | null }) {
   const [cloud, setCloud] = useState(false);
 
   useEffect(() => {
+    loadScope();
     const controller = new AbortController();
     void isAssistantConfigured(controller.signal).then((configured) => {
       if (!controller.signal.aborted) setCloudAvailable(configured);
@@ -282,7 +298,14 @@ function AssistantContent({ preselectedId }: { preselectedId: string | null }) {
     setInput("");
     pushChat({ role: "user", content: prompt });
     const state = useStore.getState();
-    const reply = selectedNotes.length ? noteContextReply(selectedNotes, prompt, locale) : localReply(prompt, { ...state, finance: readFinanceBackup(), focus: readFocusHistory(), quotes }, today, locale);
+    const { read } = useScope.getState();
+    const sections = buildScope(state, readable(useScope.getState()), today);
+    const workspace = {
+      ...state, tasks: read.tasks ? state.tasks : [], notes: read.notes ? state.notes : [], habits: read.habits ? state.habits : [],
+      finance: read.finance ? readFinanceBackup() : undefined, focus: readFocusHistory(), quotes,
+    };
+    const reply = selectedNotes.length ? noteContextReply(selectedNotes, prompt, locale)
+      : scopedReply(prompt, sections, today, locale, state.budget.currency, detectIntent(prompt).intent !== "help") ?? localReply(prompt, workspace, today, locale);
     pushChat({ role: "assistant", content: reply.content, actions: reply.actions?.map((a) => ({ ...a, status: "proposed" })), source: "local" });
   };
 
@@ -318,6 +341,7 @@ function AssistantContent({ preselectedId }: { preselectedId: string | null }) {
           {cloudAvailable && <Button aria-pressed={cloud} onClick={() => setCloud(!cloud)}>{t("assistant.cloud.mode")}</Button>}
           <Link className="text-sm font-medium text-accent-text underline underline-offset-4" href="/assistant/client-reports" prefetch={false}>{t("reports.title")}</Link>
         </div>
+        <ScopePicker cloud={cloud} />
         <NotesContextPicker notes={notes} selected={selectedNotes} onChange={setSelectedIds} cloud={cloud} />
         {cloud ? <CloudChat notes={selectedNotes} /> : <>
         {chat.length === 0 && (
