@@ -141,7 +141,7 @@ function Transcript({ chat, onAction, busy = false }: {
         ),
       )}
       {busy && <p className="text-sm text-fg-muted">{t("assistant.thinking")}…</p>}
-      <div ref={endRef} />
+      <div ref={endRef} className="scroll-mb-[calc(var(--dock-h)+env(safe-area-inset-bottom)+9.5rem)] lg:scroll-mb-36" />
     </div>
   );
 }
