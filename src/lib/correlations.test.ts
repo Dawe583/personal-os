@@ -76,6 +76,10 @@ describe("findings", () => {
     expect(top.split!.high.days).toHaveLength(10);
   });
 
+  it("treats identical inexact values as flat", () => {
+    expect(pearson(Array(10).fill(7.2), [1, 2, 3, 4, 5, 1, 2, 3, 4, 5])).toBeNull();
+  });
+
   it("labels the high group by its smallest value when the median is the maximum", () => {
     const metrics = Array.from({ length: 10 }, (_, i) => ({ date: addDays("2026-11-01", i), sleep: i < 3 ? 6 : 8, mood: i < 3 ? 2 : 4 }));
     const f = findingFor({ id: "sleep-mood", x: "sleep", y: "mood", lag: 0 }, metrics);

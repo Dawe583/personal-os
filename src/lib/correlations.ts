@@ -100,6 +100,8 @@ const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
 export function pearson(xs: number[], ys: number[]): number | null {
   if (xs.length < 2 || xs.length !== ys.length) return null;
+  // Identical values can still leave float noise around an inexact mean.
+  if (xs.every((x) => x === xs[0]) || ys.every((y) => y === ys[0])) return null;
   const mx = mean(xs);
   const my = mean(ys);
   let sxy = 0;
