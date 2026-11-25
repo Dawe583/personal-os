@@ -78,7 +78,7 @@ test("says honestly when there are too few days, then finds a link and drills in
   await expect(page.getByTestId("correlation-detail")).toContainText("· 30 days");
   const days = page.getByTestId("correlation-days").getByRole("button");
   await expect(days).toHaveCount(30);
-  await page.getByRole("radio", { name: /^Days with sleep above/ }).click();
+  await page.getByRole("radio", { name: /^Days with sleep at least/ }).click();
   expect(await days.count()).toBeLessThan(30);
   await days.first().click();
   const whole = page.getByTestId("correlation-day");

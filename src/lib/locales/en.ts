@@ -3185,7 +3185,7 @@ export const en = {
   "insights.headline.flat": "{metric} barely changed over these days, so there is nothing to compare yet.",
   "insights.headline.insufficient": "Only {count} of {min} days have both {x} and {y}.",
   "insights.split": "{high} averaged {highValue}; the other days {lowValue}.",
-  "insights.split.above": "Days with {x} above {threshold}",
+  "insights.split.atLeast": "Days with {x} at least {threshold}",
   "insights.split.any": "Days with any {x}",
   "insights.split.rest": "Other days",
   "insights.stats": "r = {r} · likely between {low} and {high} · {count} days",

@@ -3186,7 +3186,7 @@ export const cs: Record<MessageKey, string> = {
   "insights.headline.flat": "{metric}: v těchto dnech skoro beze změny, takže zatím není co srovnávat.",
   "insights.headline.insufficient": "Jen {count} z {min} dní má zapsané obojí: {x} i {y}.",
   "insights.split": "{high}: průměr {highValue}; ostatní dny {lowValue}.",
-  "insights.split.above": "Dny, kdy {x} přes {threshold}",
+  "insights.split.atLeast": "Dny, kdy {x} aspoň {threshold}",
   "insights.split.any": "Dny, kdy {x} aspoň trochu",
   "insights.split.rest": "Ostatní dny",
   "insights.stats": "r = {r} · nejspíš mezi {low} a {high} · {count} dní",

@@ -72,8 +72,15 @@ describe("findings", () => {
     expect(top.r).toBe(1);
     expect(top.confident).toBe(true);
     expect(top.strength).toBe("strong");
-    expect(top.split).toMatchObject({ threshold: 7, high: { mean: 4 }, low: { mean: 2 } });
+    expect(top.split).toMatchObject({ threshold: 8, any: false, high: { mean: 4 }, low: { mean: 2 } });
     expect(top.split!.high.days).toHaveLength(10);
+  });
+
+  it("labels the high group by its smallest value when the median is the maximum", () => {
+    const metrics = Array.from({ length: 10 }, (_, i) => ({ date: addDays("2026-11-01", i), sleep: i < 3 ? 6 : 8, mood: i < 3 ? 2 : 4 }));
+    const f = findingFor({ id: "sleep-mood", x: "sleep", y: "mood", lag: 0 }, metrics);
+    expect(f.split).toMatchObject({ threshold: 8, any: false, high: { mean: 4 }, low: { mean: 2 } });
+    expect(f.split!.high.days).toHaveLength(7);
   });
 
   it("does not claim a link the interval cannot rule out", () => {

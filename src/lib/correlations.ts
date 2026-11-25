@@ -91,8 +91,8 @@ export interface Finding {
   confident: boolean;
   /** Least-squares line `y = slope·x + intercept` for the chart. */
   fit: { slope: number; intercept: number } | null;
-  /** Days with `x` above its median against the rest. */
-  split: { threshold: number; high: Group; low: Group } | null;
+  /** Days with `x` at or above its median against the rest; `threshold` is the smallest x in `high`; `any` when every `low` day has x = 0. */
+  split: { threshold: number; any: boolean; high: Group; low: Group } | null;
 }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -141,7 +141,7 @@ function splitOf(points: PairPoint[]): Finding["split"] {
   }
   if (!high.length || !low.length) return null;
   const group = (ps: PairPoint[]): Group => ({ mean: round(mean(ps.map((p) => p.y))), days: ps.map((p) => p.date) });
-  return { threshold, high: group(high), low: group(low) };
+  return { threshold: Math.min(...high.map((p) => p.x)), any: low.every((p) => p.x === 0), high: group(high), low: group(low) };
 }
 
 /** The link between `pair.x` on each of `days` and `pair.y` `lag` days later, from `metrics` covering both. */

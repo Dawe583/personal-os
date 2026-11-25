@@ -142,7 +142,7 @@ function Detail({ f, day, setDay, metrics, today }: { f: Finding; day: DayKey | 
   const xs = f.points.map((p) => p.x);
   const [lo, hi] = [Math.min(...xs), Math.max(...xs)];
   const badge = badgeOf(t, f);
-  const highLabel = f.split && (f.split.threshold === 0 ? t("insights.split.any", { x: lower(t, x) }) : t("insights.split.above", { x: lower(t, x), threshold: fx(f.split.threshold) }));
+  const highLabel = f.split && (f.split.any ? t("insights.split.any", { x: lower(t, x) }) : t("insights.split.atLeast", { x: lower(t, x), threshold: fx(f.split.threshold) }));
 
   return (
     <Card strong data-testid="correlation-detail" className="min-w-0">
