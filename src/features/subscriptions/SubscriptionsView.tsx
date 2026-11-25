@@ -2,7 +2,7 @@
 
 import { ArrowSquareOut, CalendarCheck, CalendarDots, PencilSimple, Plus, Repeat, Trash } from "@/components/icons";
 import { SubscriptionIcon } from "@/features/budget/CategoryIcon";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -31,6 +31,7 @@ export function SubscriptionsView() {
   const budget = useStore((s) => s.budget);
   const [editing, setEditing] = useState<Subscription | "new" | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
   const subs = [...budget.subscriptions].sort((a, b) => Number(!!a.cancelled) - Number(!!b.cancelled) || nextCharge(a, today).localeCompare(nextCharge(b, today)));
   const totals = costTotals(budget.subscriptions);
   const soon = upcomingCharges(budget.subscriptions, today, 30);
@@ -76,16 +77,16 @@ export function SubscriptionsView() {
                 onClick={() => setEditing(sub)}
                 onPointerEnter={() => setHovered(sub.id)}
                 onPointerLeave={() => setHovered(null)}
-                initial={{ width: 0 }}
+                initial={reduceMotion ? false : { width: 0 }}
                 animate={{ width: `${(monthly / shareTotal.monthly) * 100}%`, opacity: hovered && hovered !== sub.id ? 0.35 : 1 }}
-                transition={{ ...spring.gentle, delay: Math.min(i * 0.04, 0.3) }}
+                transition={reduceMotion ? { duration: 0 } : { ...spring.gentle, delay: Math.min(i * 0.04, 0.3) }}
                 className="h-full min-w-[3px] first:rounded-l-full last:rounded-r-full"
                 style={{ background: (sub.categoryId && categories.get(sub.categoryId)?.color) || `color-mix(in oklab, var(--accent) ${Math.max(30, 100 - i * 14)}%, var(--bg-elevated))` }}
               />
             ))}
           </div>
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-fg-muted">
-            {shares.slice(0, 5).map(({ sub, monthly }) => (
+            {shares.map(({ sub, monthly }) => (
               <li key={sub.id} onPointerEnter={() => setHovered(sub.id)} onPointerLeave={() => setHovered(null)} className={cn("transition-colors", hovered === sub.id && "text-fg")}>
                 <span className="font-medium">{sub.name}</span> <span className="tabular-nums">{formatNumber(locale, monthly / shareTotal.monthly, { style: "percent", maximumFractionDigits: 0 })}</span>
               </li>
