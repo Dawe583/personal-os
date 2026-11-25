@@ -22,7 +22,7 @@ test("answers across allowed modules offline and logs an expense only after appr
   await expect(answer.getByText(/Send invoice to Acme · due/).first()).toBeVisible();
 
   await ask(page, "expense 12.50 EUR taxi to airport");
-  const card = page.locator("div").filter({ hasText: /^€12\.50 · taxi to airportNew expense/ }).last();
+  const card = page.getByText("€12.50").locator("xpath=../../..");
   await expect(card.getByText("Travel")).toBeVisible();
   await context.setOffline(false);
   const expenses = await context.newPage();
