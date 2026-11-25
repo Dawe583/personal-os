@@ -91,7 +91,7 @@ export interface Finding {
   confident: boolean;
   /** Least-squares line `y = slope·x + intercept` for the chart. */
   fit: { slope: number; intercept: number } | null;
-  /** Days with `x` at or above its median against the rest; `threshold` is the smallest x in `high`; `any` when every `low` day has x = 0. */
+  /** Days with `x` above its median (at or above it when none is above) against the rest; `threshold` is the smallest x in `high`; `any` when every `low` day has x = 0. */
   split: { threshold: number; any: boolean; high: Group; low: Group } | null;
 }
 
