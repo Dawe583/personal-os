@@ -559,7 +559,7 @@ export const en = {
   "assistant.scope.online": "{count} shared online",
   "assistant.scope.hint": "Pick the modules the assistant may read. Answers stay on this device and work offline; changes are only proposed until you approve them.",
   "assistant.scope.cloudHint": "Tap the lock to share a module with the online model. Everything stays local until you do. Tokens, calendar feed addresses, account numbers, document numbers and contact details are never sent.",
-  "assistant.scope.sendOnline": "Send {module} to the online model",
+  "assistant.scope.sendOnline": "Share {module} online",
   "assistant.scope.isOnline": "Shared with the online model",
   "assistant.scope.isLocal": "Stays on this device",
   "assistant.scope.module.tasks": "Tasks",

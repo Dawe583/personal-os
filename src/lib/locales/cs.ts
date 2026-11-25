@@ -625,7 +625,7 @@ export const cs: Record<MessageKey, string> = {
   "assistant.scope.online": "{count} sdíleno online",
   "assistant.scope.hint": "Vyber moduly, které asistent smí číst. Odpovědi zůstávají v zařízení a fungují offline; změny jen navrhuje, dokud je neschválíš.",
   "assistant.scope.cloudHint": "Klepnutím na zámek sdílíš modul s online modelem. Dokud to neuděláš, vše zůstává v zařízení. Tokeny, adresy kalendářů, čísla účtů, čísla dokladů ani kontakty se nikdy neodesílají.",
-  "assistant.scope.sendOnline": "Odeslat {module} online modelu",
+  "assistant.scope.sendOnline": "Sdílet {module} online",
   "assistant.scope.isOnline": "Sdíleno s online modelem",
   "assistant.scope.isLocal": "Zůstává v zařízení",
   "assistant.scope.module.tasks": "Úkoly",

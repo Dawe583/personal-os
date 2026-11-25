@@ -59,7 +59,7 @@ test("sends only the modules shared online to the cloud model", async ({ page })
   await expect(page.getByText("Your calendar is clear.")).toBeVisible();
   expect(submitted[0]).not.toHaveProperty("context");
 
-  await page.getByRole("button", { name: "Send Tasks to the online model" }).click();
+  await page.getByRole("button", { name: "Share Tasks online" }).click();
   await expect(page.getByText("1 shared online")).toBeVisible();
   await ask(page, "And now?");
   await expect.poll(() => submitted.length).toBe(2);
