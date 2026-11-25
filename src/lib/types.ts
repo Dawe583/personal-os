@@ -95,8 +95,12 @@ export interface Goal {
 }
 
 export interface ChatAction {
-  type: "add_task" | "add_note" | "complete_task" | "check_habit";
+  type: "add_task" | "add_note" | "add_expense" | "complete_task" | "check_habit";
   projectId?: ID;
+  /** `add_expense` only; `title` is the vendor and `due` the expense date. */
+  amountMinor?: number;
+  currency?: string;
+  category?: string;
   title?: string;
   body?: string;
   due?: DayKey;
