@@ -2,14 +2,16 @@
 
 import { ArrowSquareOut, CalendarCheck, CalendarDots, PencilSimple, Plus, Repeat, Trash } from "@/components/icons";
 import { SubscriptionIcon } from "@/features/budget/CategoryIcon";
+import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, EmptyState, Field, Input, Select, Stat } from "@/components/ui/primitives";
+import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, Select, Stat } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { formatDue, formatNumber } from "@/lib/format";
+import { spring } from "@/lib/motion";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
@@ -28,10 +30,13 @@ export function SubscriptionsView() {
   const today = useToday();
   const budget = useStore((s) => s.budget);
   const [editing, setEditing] = useState<Subscription | "new" | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
   const subs = [...budget.subscriptions].sort((a, b) => Number(!!a.cancelled) - Number(!!b.cancelled) || nextCharge(a, today).localeCompare(nextCharge(b, today)));
   const totals = costTotals(budget.subscriptions);
   const soon = upcomingCharges(budget.subscriptions, today, 30);
   const categories = new Map(budget.categories.map((c) => [c.id, c]));
+  const shareTotal = totals.find((x) => x.currency === budget.currency) ?? totals[0];
+  const shares = shareTotal ? subs.filter((sub) => !sub.cancelled && sub.currency === shareTotal.currency).map((sub) => ({ sub, monthly: monthlyCost(sub) })).sort((a, b) => b.monthly - a.monthly) : [];
 
   const book = (sub: Subscription, date: DayKey) => {
     useStore.getState().addTransactions([chargeTransaction(sub, date, new Date().toISOString())]);
@@ -49,8 +54,8 @@ export function SubscriptionsView() {
           <Stat icon={<Repeat />} label={t("subs.monthly")} value="—" />
         ) : (
           totals.flatMap((total) => [
-            <Stat icon={<Repeat />} key={`${total.currency}-m`} label={t("subs.monthly")} value={money(locale, total.currency, total.monthly)} sub={t("subs.active", { count: String(total.count) })} />,
-            <Stat icon={<CalendarDots />} key={`${total.currency}-y`} label={t("subs.yearly")} value={money(locale, total.currency, total.yearly)} />,
+            <Stat icon={<Repeat />} key={`${total.currency}-m`} label={t("subs.monthly")} value={<AnimatedNumber value={total.monthly} format={(n) => money(locale, total.currency, Math.round(n * 100) / 100)} />} sub={t("subs.active", { count: String(total.count) })} />,
+            <Stat icon={<CalendarDots />} key={`${total.currency}-y`} label={t("subs.yearly")} value={<AnimatedNumber value={total.yearly} format={(n) => money(locale, total.currency, Math.round(n * 100) / 100)} />} />,
           ])
         )}
         {totals.length % 2 === 0 ? null : (
@@ -58,19 +63,61 @@ export function SubscriptionsView() {
         )}
       </Card>
 
+      {shareTotal && shares.length > 1 && (
+        <Card className="mb-4 p-5" data-testid="subs-share">
+          <CardHeader title={t("subs.share")} icon={<CalendarDots />} />
+          <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-fill" aria-hidden>
+            {shares.map(({ sub, monthly }, i) => (
+              <motion.button
+                key={sub.id}
+                type="button"
+                tabIndex={-1}
+                title={`${sub.name} · ${money(locale, sub.currency, Math.round(monthly * 100) / 100)}`}
+                onClick={() => setEditing(sub)}
+                onPointerEnter={() => setHovered(sub.id)}
+                onPointerLeave={() => setHovered(null)}
+                initial={{ width: 0 }}
+                animate={{ width: `${(monthly / shareTotal.monthly) * 100}%`, opacity: hovered && hovered !== sub.id ? 0.35 : 1 }}
+                transition={{ ...spring.gentle, delay: Math.min(i * 0.04, 0.3) }}
+                className="h-full min-w-[3px] first:rounded-l-full last:rounded-r-full"
+                style={{ background: (sub.categoryId && categories.get(sub.categoryId)?.color) || `color-mix(in oklab, var(--accent) ${Math.max(30, 100 - i * 14)}%, var(--bg-elevated))` }}
+              />
+            ))}
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-fg-muted">
+            {shares.slice(0, 5).map(({ sub, monthly }) => (
+              <li key={sub.id} onPointerEnter={() => setHovered(sub.id)} onPointerLeave={() => setHovered(null)} className={cn("transition-colors", hovered === sub.id && "text-fg")}>
+                <span className="font-medium">{sub.name}</span> <span className="tabular-nums">{formatNumber(locale, monthly / shareTotal.monthly, { style: "percent", maximumFractionDigits: 0 })}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card className="p-5">
         <CardHeader title={t("subs.all")} icon={<Repeat />} />
         {subs.length === 0 ? (
           <EmptyState icon={<Repeat />} title={t("subs.empty")} hint={t("subs.emptyHint")} />
         ) : (
-          <ul className="divide-y divide-hairline" data-testid="subs-list">
+          <ul className="relative divide-y divide-hairline" data-testid="subs-list">
+            <AnimatePresence mode="popLayout" initial={false}>
             {subs.map((sub) => {
               const next = nextCharge(sub, today);
               const last = lastCharge(sub, today);
               const canBook = !sub.cancelled && last && sub.currency === budget.currency && !isBooked(sub, last, budget.transactions);
               const category = sub.categoryId ? categories.get(sub.categoryId) : undefined;
               return (
-                <li key={sub.id} className={cn("group flex flex-col gap-3 py-4 text-sm sm:flex-row sm:items-center", sub.cancelled && "opacity-55")}>
+                <motion.li
+                  key={sub.id}
+                  layout
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: sub.cancelled ? 0.55 : 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }}
+                  transition={spring.gentle}
+                  onPointerEnter={() => setHovered(sub.id)}
+                  onPointerLeave={() => setHovered(null)}
+                  className={cn("group -mx-2 flex flex-col gap-3 rounded-xl px-2 py-4 text-sm transition-colors sm:flex-row sm:items-center", hovered === sub.id && "bg-fill")}
+                >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                   <SubscriptionIcon name={sub.name} />
                   <div className="min-w-0 flex-1">
@@ -99,9 +146,10 @@ export function SubscriptionsView() {
                   </span>
                   <Button size="icon" variant="ghost" className="size-8" aria-label={t("common.edit")} onClick={() => setEditing(sub)}><PencilSimple /></Button>
                   </div>
-                </li>
+                </motion.li>
               );
             })}
+            </AnimatePresence>
           </ul>
         )}
       </Card>

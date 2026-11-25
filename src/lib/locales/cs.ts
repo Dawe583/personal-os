@@ -1470,6 +1470,7 @@ export const cs: Record<MessageKey, string> = {
   "subs.active": "Aktivních: {count}",
   "subs.next": "Další platba",
   "subs.all": "Předplatné",
+  "subs.share": "Kam jdou měsíční peníze",
   "subs.empty": "Zatím žádné předplatné",
   "subs.emptyHint": "Přidej streaming, cloudové úložiště nebo domény a uvidíš, kolik stojí za rok, a dostanete připomínku před obnovením.",
   "subs.openSite": "Otevřít {name}",

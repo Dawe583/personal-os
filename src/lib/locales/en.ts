@@ -1404,6 +1404,7 @@ export const en = {
   "subs.active": "{count} active",
   "subs.next": "Next charge",
   "subs.all": "Subscriptions",
+  "subs.share": "Where the monthly money goes",
   "subs.empty": "No subscriptions yet",
   "subs.emptyHint": "Add streaming, cloud storage or domains to see what they cost a year and get a reminder before they renew.",
   "subs.openSite": "Open {name}",
