@@ -1,15 +1,17 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowUp, Eye, LinkBreak, LinkSimple, Play, Stop, TerminalWindow, UsersThree, Warning } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, ProgressBar, Textarea } from "@/components/ui/primitives";
+import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, ProgressBar, ProgressRing, Textarea } from "@/components/ui/primitives";
 import { useT, type TFunction } from "@/lib/i18n";
 import { CollabClient, type CollabPhase, type CollabSnapshot } from "@/lib/omp/client";
 import { parseCollabLink } from "@/lib/omp/link";
 import type { AssistantContent, CollabUiRequest, SessionEntry, WireMessage } from "@/lib/omp/wire";
+import { rise, spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { readOmpPrefs, writeOmpPrefs, type OmpPrefs } from "./storage";
 
@@ -23,6 +25,27 @@ const PHASE_COLORS: Record<CollabPhase, string> = {
 };
 
 const subscribeNever = () => () => {};
+const fade = { initial: { opacity: 0, y: -4 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -4 }, transition: spring.gentle } as const;
+
+function PhaseDot({ phase }: { phase: CollabPhase }) {
+  const reduce = useReducedMotion();
+  const busy = phase !== "ended" && phase !== "live";
+  return (
+    <span aria-hidden className="relative inline-flex size-2">
+      {phase !== "ended" && !reduce && <motion.span className="absolute inset-0 rounded-full" style={{ background: PHASE_COLORS[phase] }} animate={{ scale: [1, 2.4], opacity: [0.6, 0] }} transition={{ duration: busy ? 0.9 : 1.8, repeat: Infinity, ease: "easeOut" }} />}
+      <span className="relative size-2 rounded-full" style={{ background: PHASE_COLORS[phase] }} />
+    </span>
+  );
+}
+
+function WorkingDots() {
+  const reduce = useReducedMotion();
+  return (
+    <span aria-hidden className="inline-flex gap-1">
+      {[0, 1, 2].map((i) => <motion.span key={i} className="size-1.5 rounded-full bg-fg-muted" animate={reduce ? undefined : { y: [0, -3, 0], opacity: [0.4, 1, 0.4] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />)}
+    </span>
+  );
+}
 
 export function OmpView() {
   const t = useT();
@@ -73,13 +96,15 @@ function ConnectForm({ onConnect }: { onConnect: (prefs: OmpPrefs) => void }) {
             className="font-mono text-[13px] [overflow-wrap:anywhere]"
           />
         </Field>
-        {invalid && <p role="alert" className="flex items-center gap-1.5 text-sm text-danger"><Warning />{t("omp.linkInvalid")}</p>}
+        <AnimatePresence initial={false}>
+        {invalid && <motion.p key="invalid" {...fade} role="alert" className="flex items-center gap-1.5 text-sm text-danger"><Warning />{t("omp.linkInvalid")}</motion.p>}
         {parsed && (
-          <div className="flex flex-wrap items-center gap-2">
+          <motion.div key="parsed" {...fade} className="flex flex-wrap items-center gap-2">
             <Badge>{parsed.writeToken ? <TerminalWindow /> : <Eye />}{t(parsed.writeToken ? "omp.access.full" : "omp.access.view")}</Badge>
             <Badge className="font-mono">{new URL(parsed.wsUrl).host}</Badge>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
         <Field label={t("omp.name")}>
           <Input value={prefs.name} onChange={(e) => setPrefs({ ...prefs, name: e.target.value })} placeholder="Personal OS" maxLength={40} />
         </Field>
@@ -110,7 +135,7 @@ function Session({ client, onReconnect }: { client: CollabClient; onReconnect: (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge color={PHASE_COLORS[snap.phase]}>{t(`omp.phase.${snap.phase}`)}</Badge>
+          <Badge color={PHASE_COLORS[snap.phase]}><PhaseDot phase={snap.phase} />{t(`omp.phase.${snap.phase}`)}</Badge>
           <Badge>{snap.readOnly ? <Eye /> : <TerminalWindow />}{t(snap.readOnly ? "omp.access.view" : "omp.access.full")}</Badge>
           {snap.state?.model && <Badge>{snap.state.model.name}</Badge>}
           {snap.state && snap.state.queuedMessageCount > 0 && <Badge>{t("omp.queued", { count: snap.state.queuedMessageCount })}</Badge>}
@@ -139,9 +164,11 @@ function Session({ client, onReconnect }: { client: CollabClient; onReconnect: (
           <CardHeader title={snap.state?.sessionName ?? snap.header?.title ?? t("omp.title")} icon={<TerminalWindow />} />
           {snap.state?.cwd && <p className="font-mono text-[12px] text-fg-muted [overflow-wrap:anywhere]">{snap.state.cwd}</p>}
           {typeof percent === "number" && (
-            <div className="flex flex-col gap-1.5 text-[12px] text-fg-muted">
+            <div className="flex items-center gap-3 text-[12px] text-fg-muted" data-testid="omp-context">
+              <ProgressRing size={44} stroke={5} value={percent / 100} color={percent >= 90 ? "var(--danger)" : percent >= 70 ? "var(--warning)" : "var(--accent)"} label={t("omp.context", { percent: Math.round(percent) })}>
+                <span className="tabular text-[11px] font-semibold text-fg">{Math.round(percent)}</span>
+              </ProgressRing>
               {t("omp.context", { percent: Math.round(percent) })}
-              <ProgressBar label={t("omp.context", { percent: Math.round(percent) })} value={percent / 100} />
             </div>
           )}
         </Card>
@@ -229,10 +256,12 @@ function Transcript({ snap }: { snap: CollabSnapshot }) {
   }
   return (
     <div className="flex flex-col gap-3" aria-live="polite">
-      {entries.map((entry) => <EntryView key={entry.id} entry={entry} t={t} />)}
+      <AnimatePresence initial={false}>
+        {entries.map((entry) => <motion.div key={entry.id} variants={rise} initial="hidden" animate="show" className="flex flex-col empty:hidden"><EntryView entry={entry} t={t} /></motion.div>)}
+        {snap.tools.map((tool) => <motion.div key={tool.id} {...fade} className="self-start"><Badge className="font-mono">{t("omp.tool", { name: tool.intent ?? tool.name })}…</Badge></motion.div>)}
+      </AnimatePresence>
       {snap.stream && <MessageView message={snap.stream} t={t} />}
-      {snap.tools.map((tool) => <Badge key={tool.id} className="self-start font-mono">{t("omp.tool", { name: tool.intent ?? tool.name })}…</Badge>)}
-      {snap.working && <p className="text-sm text-fg-muted">{t("omp.working")}</p>}
+      {snap.working && <p className="flex items-center gap-2 text-sm text-fg-muted"><WorkingDots />{t("omp.working")}</p>}
       <div ref={endRef} />
     </div>
   );
