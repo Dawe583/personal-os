@@ -5,6 +5,7 @@ import type { Instrument } from "@/features/finance/market/types";
 import { cleanTrades, ledgerIsConsistent, MAX_TRADES, type PortfolioTrade } from "@/features/finance/ledger";
 import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
+import { isEstimate } from "./planning";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning } from "./seed";
 import { isBirthday, MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
 import { MAX_DOC_TEXT } from "./documents";
@@ -232,6 +233,7 @@ const task = (t: Obj, at: string): Task => {
   expectField(optional(t.projectId, isStr), `${at}.projectId`);
   expectField(optional(t.note, isStr), `${at}.note`);
   expectField(optional(t.recurrence, oneOf(["none", "daily", "weekdays", "weekly", "monthly"] as const)), `${at}.recurrence`);
+  expectField(optional(t.estimateMin, isEstimate), `${at}.estimateMin`);
   // Backups older than version 4 have neither field. An empty checklist and "none" are dropped, as the app stores them.
   const { subtasks: rawSubtasks, recurrence, ...rest } = t;
   const subtasks = rawSubtasks === undefined || rawSubtasks === null ? [] : list(rawSubtasks, `${at}.subtasks`, subtask);
@@ -304,8 +306,11 @@ function settings(value: unknown): Settings {
   check("timeZone", isStr);
   check("githubLogin", validGithubLogin);
   check("nav", isNavPrefs);
+  check("workdayEnd", isClockTime);
+  check("plannedOn", isDay);
+  check("shutdownOn", isDay);
   check("healthImportMaps", (v) => isObj(v) && Object.values(v as Obj).every((m) => isObj(m)));
-  const known = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), "timeZone", "healthImportMaps", "githubLogin", "nav"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
+  const known = Object.fromEntries([...Object.keys(DEFAULT_SETTINGS), "timeZone", "healthImportMaps", "githubLogin", "nav", "workdayEnd", "plannedOn", "shutdownOn"].filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
   // A zone this browser doesn't know would crash every Intl call on the booking pages; drop it.
   try { if (typeof known.timeZone === "string") new Intl.DateTimeFormat("en-US", { timeZone: known.timeZone }); } catch { delete known.timeZone; }
   return { ...DEFAULT_SETTINGS, ...known };
