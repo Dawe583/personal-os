@@ -1,10 +1,11 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import "./taxes.css";
-import { Bank, CalendarCheck, ListChecks, PiggyBank, ShieldCheck, Warning, Check, X } from "@/components/icons";
+import { Bank, CalendarCheck, ListChecks, PiggyBank, ShieldCheck, Warning, X } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Button, Card, CardHeader, Field } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircleMark, Field, ProgressBar } from "@/components/ui/primitives";
 import { Input } from "@heroui/react/input";
 import { AppleSegments, AppleSelect, JobFrame, Metric } from "@/features/jobs/ui";
 import { compareRegimes, obligations, reserveShare, vatWatch, yearExpenses, yearIncome } from "@/lib/taxes/calc";
@@ -15,6 +16,7 @@ import { deductionAmount, vehicleExpenseMinor, vehiclePrivateMinor } from "@/lib
 import type { TaxYear } from "@/lib/taxes/types";
 import { dayKey } from "@/lib/dates";
 import { formatNumber } from "@/lib/format";
+import { spring } from "@/lib/motion";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { MessageKey } from "@/lib/locales/en";
@@ -153,21 +155,22 @@ export function TaxesView() {
           <span>{t("tax.pastMonths", { count: pastMonthly.length })}</span>
           <span className="flex gap-2"><Button size="sm" variant="glass" onPress={() => setShowPast((v) => !v)}>{showPast ? t("tax.hidePast") : t("tax.showPast")}</Button><Button size="sm" onPress={markPastFiled}>{t("tax.markAllFiled")}</Button></span>
         </div>}
-        <ul className="divide-y divide-hairline" data-testid="tax-obligations">{visibleDues.map((o) => <li key={o.filingId} className="flex items-center justify-between gap-3 py-3">
+        <ul className="divide-y divide-hairline" data-testid="tax-obligations">{visibleDues.map((o) => <motion.li key={o.filingId} layout="position" transition={spring.gentle} animate={{ opacity: o.filed ? 0.6 : 1 }} className="flex items-center justify-between gap-3 py-3">
           <div className="min-w-0"><p className="truncate text-sm font-medium">{t(o.labelKey)}{o.monthly ? ` · ${o.date.slice(5, 7)}` : ""}</p>
             <p className={`text-xs ${o.filed ? "text-fg-subtle" : o.date < today ? "text-danger" : "text-fg-muted"}`}>{o.filed ? t("tax.filed", { date: o.filed }) : o.date < today ? t("tax.overdue") : t("tax.dueIn", { date: date(o.date) })}</p></div>
           <Button size="sm" variant={o.filed ? "glass" : "primary"} onPress={() => toggleFiled(o.filingId)}>{o.filed ? t("tax.unfile") : t("tax.markFiled")}</Button>
-        </li>)}</ul>
+        </motion.li>)}</ul>
       </Card>}
 
       {tab === "guide" && <div className="space-y-5">{GUIDE_FILINGS.map((f) => {
         const done = f.steps.filter((s) => taxYear.steps.some((x) => x.filingId === f.filingId && x.stepId === s));
         return <Card key={f.filingId}><CardHeader title={t(f.titleKey)} icon={<ListChecks />} action={<span className="tabular text-xs text-fg-subtle">{t("tax.guide.done", { done: done.length, total: f.steps.length })}</span>} />
+          <ProgressBar className="mb-4" value={done.length / f.steps.length} label={t("tax.guide.done", { done: done.length, total: f.steps.length })} color={done.length === f.steps.length ? "var(--success)" : undefined} />
           <ul className="space-y-2">{f.steps.map((s, i) => {
             const checked = taxYear.steps.some((x) => x.filingId === f.filingId && x.stepId === s);
             return <li key={s}><Button className="h-auto min-h-11 w-full justify-start gap-3 whitespace-normal py-2 text-left" aria-pressed={checked} onPress={() => toggleStep(f.filingId, s)}>
-              <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full border ${checked ? "border-accent bg-accent text-white" : "border-hairline"}`}>{checked && <Check className="size-3" />}</span>
-              <span className={`text-sm ${checked ? "text-fg-subtle line-through" : ""}`}>{i + 1}. {t(s)}</span>
+              <span aria-hidden className="shrink-0"><CheckCircleMark checked={checked} size={20} /></span>
+              <span className={`text-sm transition-colors duration-200 ${checked ? "text-fg-subtle line-through" : ""}`}>{i + 1}. {t(s)}</span>
             </Button></li>;
           })}</ul>
           {done.length > 0 && <Button size="sm" className="mt-3" onPress={() => patch({ steps: taxYear.steps.filter((s) => s.filingId !== f.filingId) })}><X className="size-3.5" />{t("tax.guide.reset")}</Button>}
@@ -177,6 +180,7 @@ export function TaxesView() {
       {tab === "reserve" && <Card><CardHeader title={t("tax.tab.reserve")} icon={<PiggyBank />} />
         {share.percent > 0 ? <>
           <p className="text-3xl font-semibold tracking-tight" data-testid="tax-reserve-share">{t("tax.reserve.share", { percent: formatNumber(locale, share.percent * 100, { maximumFractionDigits: 1 }) })}</p>
+          <ProgressBar className="mt-4 h-2" value={share.percent} label={t("tax.tab.reserve")} />
           <p className="mt-3 text-sm text-fg-muted">{t("tax.reserve.soFar", { amount: money(share.toSetAsideMinor) })}</p>
           <p className="mt-2 text-xs text-fg-subtle">{t("tax.reserve.hint")}</p>
         </> : <p className="text-sm text-fg-muted">{cs ? "Přidej uhrazené faktury pro odhad rezervy." : "Add paid invoices to estimate the reserve."}</p>}

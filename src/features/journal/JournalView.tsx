@@ -1,13 +1,15 @@
 "use client";
 
 import { BookOpen, MagnifyingGlass, Smiley, SmileyMeh, SmileySad, SmileyWink, SmileyXEyes, Trash, type Icon } from "@/components/icons";
-import { useState, type FormEvent } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Button, Card, CardHeader, EmptyState, Field, Input, Stat, Textarea } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { MAX_DIARY_TEXT } from "@/lib/backup";
+import { spring } from "@/lib/motion";
 import { formatDue, formatNumber } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -21,22 +23,28 @@ const MOOD_ICON: Record<Mood, Icon> = { 1: SmileyXEyes, 2: SmileySad, 3: SmileyM
 
 export function MoodPicker({ value, onChange }: { value: Mood | null; onChange: (mood: Mood) => void }) {
   const t = useT();
+  const id = useId();
   return (
     <div role="radiogroup" aria-label={t("journal.mood")} className="flex flex-wrap gap-2">
       {MOODS.map((mood) => {
         const MoodIcon = MOOD_ICON[mood];
         return (
-        <button
+        <motion.button
           key={mood}
           type="button"
           role="radio"
           aria-checked={value === mood}
           onClick={() => onChange(mood)}
-          className={cn("flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors", value === mood ? "border-accent bg-accent/12 text-fg" : "border-separator text-fg-muted hover:text-fg")}
+          whileTap={{ scale: 0.95 }}
+          transition={spring.snappy}
+          className={cn("relative flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors", value === mood ? "border-accent text-fg" : "border-separator text-fg-muted hover:text-fg")}
         >
-          <MoodIcon aria-hidden weight={value === mood ? "fill" : "duotone"} className="size-5 shrink-0" />
-          {t(`journal.mood.${mood}`)}
-        </button>
+          {value === mood && <motion.span aria-hidden layoutId={`mood-${id}`} className="absolute inset-0 rounded-full bg-accent/12" transition={spring.indicator} />}
+          <motion.span aria-hidden className="relative" initial={false} animate={value === mood ? { scale: [1, 1.25, 1], rotate: [0, -12, 0] } : { scale: 1, rotate: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
+            <MoodIcon weight={value === mood ? "fill" : "duotone"} className="size-5 shrink-0" />
+          </motion.span>
+          <span className="relative">{t(`journal.mood.${mood}`)}</span>
+        </motion.button>
         );
       })}
     </div>
@@ -104,9 +112,21 @@ export function JournalView() {
             <Stat label={t("journal.average")} value={average === null ? "—" : formatNumber(locale, average, { maximumFractionDigits: 1 })} sub={t("journal.outOf5")} />
             <div className="col-span-2">
               <p className="mb-2 text-xs text-fg-muted">{t("journal.last30")}</p>
-              <div className="flex gap-[3px]" aria-hidden>
-                {series.map((d) => (
-                  <button key={d.date} type="button" tabIndex={-1} title={d.date} onClick={() => setPicked(d.date)} className={cn("h-7 flex-1 rounded-[3px]", d.mood ? MOOD_COLOR[d.mood] : "bg-fill")} />
+              <div className="flex h-9 items-end gap-[3px]" aria-hidden>
+                {series.map((d, i) => (
+                  <motion.button
+                    key={d.date}
+                    type="button"
+                    tabIndex={-1}
+                    title={d.date}
+                    onClick={() => setPicked(d.date)}
+                    initial={{ scaleY: 0 }}
+                    animate={{ scaleY: 1 }}
+                    whileHover={{ scaleY: 1.18, transition: spring.snappy }}
+                    transition={{ ...spring.gentle, delay: Math.min(i * 0.012, 0.36) }}
+                    style={{ height: d.mood ? `${40 + d.mood * 12}%` : "40%" }}
+                    className={cn("flex-1 origin-bottom rounded-[3px] transition-[filter,box-shadow] hover:brightness-110", d.mood ? MOOD_COLOR[d.mood] : "bg-fill", d.date === date && "ring-2 ring-fg/60")}
+                  />
                 ))}
               </div>
             </div>
@@ -143,17 +163,19 @@ export function JournalView() {
         {past.length === 0 ? (
           <EmptyState icon={<BookOpen />} title={diary.length ? t("journal.noMatch") : t("journal.empty")} />
         ) : (
-          <ul className="divide-y divide-hairline" data-testid="journal-pages">
+          <ul className="relative divide-y divide-hairline" data-testid="journal-pages">
+            <AnimatePresence mode="popLayout" initial={false}>
             {past.map((e) => (
-              <li key={e.id} className="group flex items-start gap-3 py-3">
+              <motion.li key={e.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -16, transition: { duration: 0.15 } }} transition={spring.gentle} className="group flex items-start gap-3 py-3">
                 <span className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", MOOD_COLOR[e.mood])} title={t(`journal.mood.${e.mood}`)} />
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { setPicked(e.date); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
                   <span className="text-xs text-fg-muted">{formatDue(locale, e.date, today)} · {t(`journal.mood.${e.mood}`)}</span>
                   <p className="line-clamp-3 text-sm whitespace-pre-line text-fg">{e.text}</p>
                 </button>
                 <Button size="icon" variant="ghost" aria-label={t("common.delete")} onClick={() => remove(e)} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"><Trash /></Button>
-              </li>
+              </motion.li>
             ))}
+            </AnimatePresence>
           </ul>
         )}
       </Card>
