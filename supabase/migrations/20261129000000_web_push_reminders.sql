@@ -8,14 +8,15 @@ alter table public.web_push_subscriptions
   add constraint web_push_quiet_pair check ((quiet_start is null and quiet_end is null)
     or (quiet_start is not null and quiet_end is not null and quiet_start <> quiet_end));
 
+-- Keyed by device so that unsubscribing or switching a device to private drops its counts.
 create table public.web_push_digests (
-  owner uuid not null references auth.users(id) on delete cascade,
+  endpoint text not null references public.web_push_subscriptions(endpoint) on delete cascade,
   day date not null,
   tasks smallint not null check (tasks between 0 and 999),
   habits smallint not null check (habits between 0 and 999),
   meetings smallint not null check (meetings between 0 and 999),
   updated_at timestamptz not null default now(),
-  primary key (owner, day)
+  primary key (endpoint, day)
 );
 
 alter table public.web_push_digests enable row level security;

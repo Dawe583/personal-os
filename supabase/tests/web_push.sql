@@ -90,10 +90,12 @@ begin
   exception when check_violation then null;
   end;
   begin
-    insert into public.web_push_digests (owner, day, tasks, habits, meetings) values (pilot, today, 1000, 0, 0);
+    insert into public.web_push_digests (endpoint, day, tasks, habits, meetings) values (address || '/quiet', today, 1000, 0, 0);
     raise exception 'accepted an out-of-range digest count';
   exception when check_violation then null;
   end;
+  insert into public.web_push_digests (endpoint, day, tasks, habits, meetings) values (address || '/quiet', today, 3, 2, 1);
   delete from public.web_push_subscriptions where endpoint = address || '/quiet';
+  if exists (select 1 from public.web_push_digests) then raise exception 'digest outlived its subscription'; end if;
 end $$;
 rollback;
