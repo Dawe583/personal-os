@@ -77,5 +77,23 @@ begin
   if exists (select 1 from public.web_push_claim(pilot)) then raise exception 'claimed expired subscription'; end if;
   if exists (select 1 from public.web_push_subscriptions where endpoint = address)
     then raise exception 'expired subscription not deleted'; end if;
+  if has_table_privilege('anon', 'public.web_push_digests', 'select')
+    or has_table_privilege('authenticated', 'public.web_push_digests', 'select')
+    or not has_table_privilege('service_role', 'public.web_push_digests', 'insert')
+  then raise exception 'digests exposed to browser roles'; end if;
+  perform public.web_push_register(pilot, address || '/quiet', 'key', 'auth', time '09:00', 'Europe/Prague');
+  if not (select private_payload from public.web_push_subscriptions where endpoint = address || '/quiet')
+    then raise exception 'new subscriptions must default to private payloads'; end if;
+  begin
+    update public.web_push_subscriptions set quiet_start = time '22:00' where endpoint = address || '/quiet';
+    raise exception 'accepted half a quiet-hours range';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.web_push_digests (owner, day, tasks, habits, meetings) values (pilot, today, 1000, 0, 0);
+    raise exception 'accepted an out-of-range digest count';
+  exception when check_violation then null;
+  end;
+  delete from public.web_push_subscriptions where endpoint = address || '/quiet';
 end $$;
 rollback;
