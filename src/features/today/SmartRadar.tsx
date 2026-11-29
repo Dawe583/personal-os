@@ -30,11 +30,8 @@ function moduleNav(module: RadarModule): { icon: Icon; tone: string; label: Mess
   return { icon: item.icon, tone: item.tone, label: item.label };
 }
 
-/** Cross-module radar: what is overdue, due this week or coming up in the next month, with one-tap actions. */
-export function SmartRadar({ today }: { today: DayKey }) {
-  const t = useT();
-  const locale = useLocale();
-  const reduce = useReducedMotion();
+/** Radar items not hidden or snoozed for `today`, from the live store. */
+export function useRadarItems(today: DayKey): RadarItem[] {
   const invoices = useStore((s) => s.invoices);
   const budget = useStore((s) => s.budget);
   const documents = useStore((s) => s.documents);
@@ -46,14 +43,23 @@ export function SmartRadar({ today }: { today: DayKey }) {
   const offers = useStore((s) => s.offers);
   const sites = useStore((s) => s.sites);
   const hidden = useRadarHidden((s) => s.hidden);
+
+  return useMemo(
+    () => radarItems({ invoices, budget, documents, taxYears, paperwork, assets, people, contracts, offers, sites }, today).filter((item) => !isHidden(hidden, item.id, today)),
+    [invoices, budget, documents, taxYears, paperwork, assets, people, contracts, offers, sites, today, hidden],
+  );
+}
+
+/** Cross-module radar: what is overdue, due this week or coming up in the next month, with one-tap actions. */
+export function SmartRadar({ today }: { today: DayKey }) {
+  const t = useT();
+  const locale = useLocale();
+  const reduce = useReducedMotion();
+  const visible = useRadarItems(today);
   const [filter, setFilter] = useState<Filter>("all");
   const [expanded, setExpanded] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
 
-  const visible = useMemo(
-    () => radarItems({ invoices, budget, documents, taxYears, paperwork, assets, people, contracts, offers, sites }, today).filter((item) => !isHidden(hidden, item.id, today)),
-    [invoices, budget, documents, taxYears, paperwork, assets, people, contracts, offers, sites, today, hidden],
-  );
   const counts = radarCounts(visible);
   const filtered = filter === "all" ? visible : visible.filter((item) => item.urgency === filter);
   const shown = expanded ? filtered : filtered.slice(0, COLLAPSED);
