@@ -61,6 +61,12 @@ describe("focus timer", () => {
     expect(complete(done.timer, T0 + 26 * MIN, "2026-11-20")).toBeNull();
   });
 
+  it("credits finished focus to the linked task and keeps it through a reload", () => {
+    const done = complete(start({ ...initialTimer(), taskId: "t1" }, T0), T0 + 25 * MIN, "2026-11-20")!;
+    expect(done.timer.taskMinutes).toEqual({ t1: 25 });
+    expect(sanitizeTimer({ ...done.timer, taskMinutes: { ...done.timer.taskMinutes, bad: -1, worse: "x" } }, T0 + 26 * MIN).taskMinutes).toEqual({ t1: 25 });
+  });
+
   it("offers a long break after every fourth session and does not count breaks", () => {
     const three = { ...initialTimer(), log: { "2026-11-20": { sessions: 3, minutes: 75 } } };
     const fourth = complete(start(three, T0), T0 + 25 * MIN, "2026-11-20")!;

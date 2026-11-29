@@ -41,3 +41,34 @@ export function reflectionDraft(review: ReturnType<typeof reviewSnapshot>, local
     ].join("\n"),
   };
 }
+
+const escape = (title: string) => title.replace(/\s+/g, " ").replace(/[\\`*_{}\[\]<>#]/g, "\\$&");
+
+/** The Evening shutdown's entry in the weekly reflection: one `###` section per day. */
+export function shutdownSection(day: DayKey, input: { done: string[]; carried: string[]; win: string; next: string }, locale: Locale) {
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(locale, key, vars);
+  const list = (items: string[]) => (items.length ? items.map((title) => `  - ${escape(title)}`) : []);
+  return [
+    `### ${t("ritual.shutdownHeading", { day })}`,
+    "",
+    `- ${t("ritual.doneToday")}: ${input.done.length}`,
+    ...list(input.done),
+    `- ${t("ritual.carried")}: ${input.carried.length}`,
+    ...list(input.carried),
+    ...(input.win.trim() ? [`- ${t("ritual.win")}: ${input.win.trim().replace(/\s+/g, " ")}`] : []),
+    ...(input.next.trim() ? [`- ${t("ritual.next")}: ${input.next.trim().replace(/\s+/g, " ")}`] : []),
+  ].join("\n");
+}
+
+/** Puts `section` into the reflection body; a rerun the same day adds its entries under that day's heading, keeping what is already there. */
+export function withShutdown(body: string, section: string) {
+  const [heading, ...entry] = section.split("\n");
+  const lines = body.split("\n");
+  const at = lines.indexOf(heading);
+  if (at < 0) return `${body.replace(/\s*$/, "")}\n\n${section}\n`;
+  let end = lines.findIndex((line, i) => i > at && /^#{2,3} /.test(line));
+  if (end < 0) end = lines.length;
+  while (end > at + 1 && !lines[end - 1].trim()) end--;
+  const rest = lines.slice(end).join("\n").trimStart();
+  return [...lines.slice(0, end), ...entry, "", ...(rest ? [rest] : [])].join("\n");
+}

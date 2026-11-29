@@ -17,3 +17,15 @@ it("builds a localized weekly snapshot from dated tasks, scheduled habits and co
   expect(reflectionDraft(snapshot, "cs").body).toContain("Relace Focusu: 2 · 50 min");
   expect(nextMonday("2026-11-22")).toBe("2026-11-23");
 });
+
+it("writes one shutdown section per day into the reflection and adds to it on a rerun", async () => {
+  const { shutdownSection, withShutdown } = await import("./reflection");
+  const first = shutdownSection("2026-11-24", { done: ["Ship *it*"], carried: [], win: " Shipped ", next: "" }, "en");
+  expect(first).toBe("### Shutdown · 2026-11-24\n\n- Done today: 1\n  - Ship \\*it\\*\n- Moved to tomorrow: 0\n- Today's win: Shipped");
+  const body = withShutdown("Intro\n\n## What went well?\n", first);
+  expect(body).toBe(`Intro\n\n## What went well?\n\n${first}\n`);
+  const again = withShutdown(`${body}My own words\n\n### Shutdown · 2026-11-25\n\n- later`, shutdownSection("2026-11-24", { done: [], carried: ["Call"], win: "", next: "Plan" }, "en"));
+  expect(again.match(/### Shutdown · 2026-11-24/g)).toHaveLength(1);
+  expect(again).toContain("Ship \\*it\\*");
+  expect(again).toContain("My own words\n\n- Done today: 0\n- Moved to tomorrow: 1\n  - Call\n- First step tomorrow: Plan\n\n### Shutdown · 2026-11-25\n\n- later");
+});

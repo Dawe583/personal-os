@@ -4,7 +4,7 @@ import { CaretDown, ListChecks, Repeat, Star, Trash } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
-import { Button, Field, ProgressBar, Segmented, Select, Textarea } from "@/components/ui/primitives";
+import { Button, Field, Input, ProgressBar, Segmented, Select, Textarea } from "@/components/ui/primitives";
 import { TimeInput } from "@/components/ui/date-fields";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { addDays, nextDue } from "@/lib/dates";
@@ -12,7 +12,9 @@ import { isRecurring, subtaskProgress } from "@/lib/domain";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
+import { cleanEstimate, formatEstimate, suggestEstimate } from "@/lib/planning";
 import { useStore } from "@/lib/store";
+import { useFocus } from "@/features/focus/state";
 import type { Priority, Recurrence, TaskStatus } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -29,8 +31,12 @@ export function TaskDialog() {
   const openTask = useUI((s) => s.openTask);
   const task = useStore((s) => s.tasks.find((x) => x.id === taskId));
   const projects = useStore((s) => s.projects);
+  const tasks = useStore((s) => s.tasks);
+  const entries = useStore((s) => s.timeEntries);
+  const focusMinutes = useFocus((s) => s.taskMinutes);
   const { updateTask, setStatus, deleteTask, toggleFocus, restoreTask } = useStore.getState();
   const progress = task && subtaskProgress(task);
+  const suggestion = task && suggestEstimate(task, tasks, entries, focusMinutes);
   const upcoming = task && task.status !== "done" ? nextDue(task.recurrence, task.due, today) : undefined;
 
   return (
@@ -85,6 +91,28 @@ export function TaskDialog() {
               </Select>
             </Field>
           </div>
+          <Field label={t("plan.estimate")}>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={5}
+                step={5}
+                className="w-28"
+                data-testid="task-estimate"
+                defaultValue={task.estimateMin ?? ""}
+                key={`${task.id}:${task.estimateMin ?? ""}`}
+                placeholder="30"
+                onBlur={(e) => { const v = cleanEstimate(e.target.value); if (v !== task.estimateMin) updateTask(task.id, { estimateMin: v }); }}
+              />
+              <span className="text-sm text-fg-muted">min</span>
+              {suggestion !== undefined && suggestion !== task.estimateMin && (
+                <Button size="sm" variant="ghost" title={t("plan.suggested")} onClick={() => updateTask(task.id, { estimateMin: suggestion })} data-testid="task-estimate-suggest">
+                  {t("plan.suggest", { time: formatEstimate(suggestion) })}
+                </Button>
+              )}
+            </div>
+          </Field>
           <div className="flex flex-wrap gap-1.5">
             {(
               [

@@ -25,7 +25,7 @@ interface FocusState extends FocusTimer {
   finish: () => Completion | null;
 }
 
-export const timerOf = ({ mode, status, endsAt, remainingMs, taskId, log }: FocusTimer): FocusTimer => ({ mode, status, endsAt, remainingMs, taskId, log });
+export const timerOf = ({ mode, status, endsAt, remainingMs, taskId, log, taskMinutes }: FocusTimer): FocusTimer => ({ mode, status, endsAt, remainingMs, taskId, log, ...(taskMinutes ? { taskMinutes } : {}) });
 
 /**
  * Focus timer and the daily session count. Lives in `localStorage`, apart from the workspace: a running clock is

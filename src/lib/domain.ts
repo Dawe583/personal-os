@@ -29,6 +29,7 @@ export interface NewTask {
   focus?: DayKey;
   subtasks?: Subtask[];
   recurrence?: Recurrence;
+  estimateMin?: number;
 }
 
 export function createTask(tasks: Task[], input: NewTask, now: Date = new Date()): Task {
@@ -48,6 +49,7 @@ export function createTask(tasks: Task[], input: NewTask, now: Date = new Date()
     order: nextOrder(tasks, status),
     ...(input.subtasks?.length ? { subtasks: input.subtasks } : {}),
     ...(isRecurring(input) ? { recurrence: input.recurrence } : {}),
+    ...(input.estimateMin ? { estimateMin: input.estimateMin } : {}),
   };
 }
 
@@ -90,6 +92,7 @@ export function nextOccurrence(tasks: Task[], task: Task, now: Date = new Date()
       due: nextDue(task.recurrence, task.due, dayKey(now)),
       time: task.time,
       recurrence: task.recurrence,
+      estimateMin: task.estimateMin,
       subtasks: task.subtasks?.map((s) => ({ id: derivedId(`${id}:${s.id}`), title: s.title, done: false })),
     },
     now,
