@@ -17,7 +17,7 @@ import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
 import { getAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
 import { formatDayMonth } from "@/lib/format";
-import { CONTRACT_KINDS, CONTRACT_STATUSES, contractDeadlines, contractValue, OBLIGATION_EVERY, obligationDone, obligationsDue, type Contract, type ContractFile, type ContractKind, type ContractObligation, type ContractStatus, type ObligationEvery } from "@/lib/contracts";
+import { CONTRACT_KINDS, CONTRACT_STATUSES, contractDeadlines, contractValue, OBLIGATION_EVERY, obligationDone, obligationsDue, RETAINER_EVERY, type Contract, type ContractFile, type ContractKind, type ContractObligation, type ContractStatus, type ObligationEvery, type RetainerEvery } from "@/lib/contracts";
 import { useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
@@ -60,6 +60,9 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
   const [value, setValue] = useState(contract?.valueMinor !== undefined ? String(contract.valueMinor / 100) : "");
   const currency = contract?.currency ?? currency0;
   const [valueKind, setValueKind] = useState<"total" | "monthly">(contract?.valueKind ?? "total");
+  const [every, setEvery] = useState<RetainerEvery | "">(contract?.retainer?.every ?? "");
+  const [retainerAmount, setRetainerAmount] = useState(contract?.retainer ? String(contract.retainer.amountMinor / 100) : "");
+  const [retainerStart, setRetainerStart] = useState(contract?.retainer?.startsOn ?? "");
   const [obligations, setObligations] = useState<ContractObligation[]>(contract?.obligations ?? []);
   const [file, setFile] = useState<ContractFile | undefined>(contract?.file);
   const staged = useRef<string[]>([]);
@@ -76,6 +79,7 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
       signedOn: signedOn || undefined, startsOn: startsOn || undefined, endsOn: endsOn || undefined,
       autoRenew, noticeDays: noticeDays ? Number(noticeDays) : undefined,
       valueMinor: value.trim() ? minor(value) : undefined, currency, valueKind,
+      retainer: every && (minor(retainerAmount) ?? 0) > 0 ? { every, amountMinor: minor(retainerAmount)!, startsOn: retainerStart || undefined } : undefined,
       file,
       obligations: obligations.map((o) => ({ ...o, title: o.title.trim() })).filter((o) => o.title),
       jobIds: contract?.jobIds ?? [], offerIds: contract?.offerIds ?? [], docIds: contract?.docIds ?? [],
@@ -115,6 +119,14 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
             <Field label={t("ctr.value")}><Input value={value} onChange={(e) => setValue(e.target.value)} inputMode="decimal" /></Field>
             <Field label={t("ctr.valueKind")}><AppleSelect label={t("ctr.valueKind")} hideLabel placeholder={t("ctr.valueKind.ph")} value={valueKind} onChange={(v) => setValueKind(v as "total" | "monthly")} options={[{ id: "total", label: t("ctr.valueKind.total") }, { id: "monthly", label: t("ctr.valueKind.monthly") }]} /></Field>
           </div>
+          <fieldset className="space-y-3 rounded-2xl border border-hairline p-3" data-testid="contract-retainer">
+            <legend className="px-1 text-xs font-medium text-fg-muted">{t("ctr.retainer")}</legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Field label={t("ctr.retainer.every")}><AppleSelect label={t("ctr.retainer.every")} hideLabel placeholder={t("ctr.retainer.none")} value={every} onChange={(v) => { setEvery(v as RetainerEvery | ""); if (v && !retainerAmount && valueKind === "monthly" && value) setRetainerAmount(value); }} options={[{ id: "", label: t("ctr.retainer.none") }, ...RETAINER_EVERY.map((r) => ({ id: r, label: t(`ctr.retainer.${r}`) }))]} /></Field>
+              <Field label={t("ctr.retainer.amount")}><Input value={retainerAmount} onChange={(e) => setRetainerAmount(e.target.value)} inputMode="decimal" disabled={!every} /></Field>
+              <Field label={t("ctr.retainer.from")}><CalendarPicker value={retainerStart || startsOn} onChange={setRetainerStart} /></Field>
+            </div>
+          </fieldset>
           <div className="flex flex-wrap items-center gap-4">
             <Checkbox isSelected={autoRenew} onChange={setAutoRenew}><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><Label>{t("ctr.autoRenew")}</Label></Checkbox.Content></Checkbox>
             <Field label={t("ctr.noticeDays")} className="w-28"><Input value={noticeDays} onChange={(e) => setNoticeDays(e.target.value)} inputMode="numeric" /></Field>
