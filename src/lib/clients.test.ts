@@ -70,6 +70,7 @@ describe("client hub", () => {
   it("charts months in the main currency", () => {
     const hub = clientHub(data, "Studio Nova")!;
     expect(mainCurrency(hub)).toBe("CZK");
+    expect(mainCurrency({ ...hub, invoices: [], jobs: [], offers: [], timeEntries: [{ id: "t", date: today, minutes: 60, billable: true, currency: "EUR", createdAt: "", updatedAt: "" }] })).toBe("EUR");
     const months = clientMonths(hub, today, 3, "CZK");
     expect(months.map((m) => m.month)).toEqual(["2026-01", "2026-02", "2026-03"]);
     expect(months[2]).toEqual({ month: "2026-03", invoiced: 330_050, minutes: 90 });

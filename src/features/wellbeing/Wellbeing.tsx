@@ -56,7 +56,7 @@ export function WellbeingCard({ today, period, className }: { today: DayKey; per
   const { money } = useJobFormat();
   const { run, worked, rest, reviews, priced } = useWellbeing(today);
   if (!run && !rest && !reviews.length && !period) return null;
-  const months = (n: number) => t("wellbeing.months", { n: formatNumber(locale, n, { maximumFractionDigits: n < 10 ? 1 : 0 }) });
+  const months = (n: number) => t("wellbeing.months", { n: n >= 100 ? "99+" : formatNumber(locale, n, { maximumFractionDigits: n < 10 ? 1 : 0 }) });
   const runTone = !run ? undefined : run.months < 3 ? "text-danger" : run.months < 6 ? "text-warning" : "text-success";
   const tired = !!rest && rest.days > REST_WARNING_DAYS;
   const offDays = period?.filter((d) => d <= today && !worked.has(d));

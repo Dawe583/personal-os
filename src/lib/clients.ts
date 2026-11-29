@@ -187,7 +187,7 @@ export function clientMonths(hub: ClientHub, today: DayKey, months: number, curr
 export function mainCurrency(hub: ClientHub): string | undefined {
   const counts = new Map<string, number>();
   for (const x of [...hub.invoices, ...hub.jobs, ...hub.offers]) counts.set(x.currency, (counts.get(x.currency) ?? 0) + 1);
-  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? hub.timeEntries.find((e) => e.currency)?.currency;
 }
 
 /** Wiki links in a note body that name a known client or person. */
