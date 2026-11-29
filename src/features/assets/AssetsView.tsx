@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Modal } from "@heroui/react/modal";
 import { Input } from "@heroui/react/input";
@@ -7,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@heroui/react/button";
 import { Desktop, Plus, Trash, Wallet, WarningCircle } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Card, CardHeader, EmptyState, Field } from "@/components/ui/primitives";
+import { Card, CardHeader, EmptyState, Field, ProgressBar } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSegments, AppleSelect, JobFrame, Metric, NumberField, minor, numeric, useJobFormat } from "@/features/jobs/ui";
@@ -16,7 +17,8 @@ import { dayKey, diffDays } from "@/lib/dates";
 import { useLocale, useT } from "@/lib/i18n";
 import { ruleFor } from "@/lib/taxes/rules";
 import { useStore } from "@/lib/store";
-import { uid } from "@/lib/utils";
+import { spring } from "@/lib/motion";
+import { cn, uid } from "@/lib/utils";
 import { JOB_CURRENCIES } from "@/lib/jobs";
 import type { DayKey } from "@/lib/types";
 
@@ -157,6 +159,28 @@ function BookButton({ asset, charge }: { asset: Asset; charge: AssetCharge }) {
   return <Button variant="tertiary" onPress={() => useStore.getState().bookAssetCharge(asset.id, charge.id)}><Wallet />{t("assets.book")} · {charge.date.slice(5)}{charge.kind === "residual" ? ` (${t("assets.residual")})` : ""}</Button>;
 }
 
+function AssetBars({ asset, today }: { asset: Asset; today: DayKey }) {
+  const t = useT();
+  const fmt = useJobFormat();
+  const rows: { label: string; detail: string; value: number; color: string }[] = [];
+  if (asset.warrantyUntil) {
+    const span = Math.max(1, diffDays(asset.warrantyUntil, asset.purchasedOn));
+    const left = diffDays(asset.warrantyUntil, today);
+    rows.push({ label: t("assets.warrantyUntil"), detail: left < 0 ? t("assets.expired", { days: -left }) : t("assets.endsIn", { days: left }), value: 1 - left / span, color: left < 0 ? "var(--danger)" : left <= 60 ? "var(--warning)" : "var(--success)" });
+  }
+  if (asset.financing) {
+    const inst = instalments(asset, today);
+    rows.push({ label: t("assets.financing"), detail: `${inst.paidCount}/${asset.financing.count} · ${fmt.money(inst.remainingMinor, asset.currency)}`, value: inst.paidCount / Math.max(1, asset.financing.count), color: "var(--accent)" });
+  }
+  if (!rows.length) return null;
+  return <div className="mt-3 grid gap-2.5">
+    {rows.map((row) => <div key={row.label} className="grid gap-1">
+      <div className="flex items-center justify-between gap-3 text-xs"><span className="text-fg-muted">{row.label}</span><span className="tabular text-fg-subtle">{row.detail}</span></div>
+      <ProgressBar label={`${row.label} · ${row.detail}`} value={row.value} color={row.color} />
+    </div>)}
+  </div>;
+}
+
 export function AssetsView() {
   const t = useT();
   const locale = useLocale();
@@ -168,6 +192,7 @@ export function AssetsView() {
   const [tab, setTab] = useState<Tab>("list");
   const [editing, setEditing] = useState<Asset | undefined>();
   const [adding, setAdding] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState("");
   const today = dayKey();
   const totalTco = useMemo(() => {
     const byCurrency = new Map<string, number>();
@@ -188,8 +213,20 @@ export function AssetsView() {
           <Metric label={t("assets.tco")} value={totalTco} icon={<Wallet />} />
           <Metric label={t("assets.due.title")} value={ending} icon={<WarningCircle />} danger={ending > 0} />
         </div>
+        {new Set(assets.map((a) => a.category)).size > 1 && <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={t("assets.category")}>
+          {(["", ...ASSET_CATEGORIES.filter((c) => assets.some((a) => a.category === c))] as const).map((c) => {
+            const active = categoryFilter === c;
+            return <motion.button key={c || "all"} type="button" aria-pressed={active} onClick={() => setCategoryFilter(c)} whileTap={{ scale: 0.95 }} transition={spring.snappy}
+              className={cn("relative inline-flex items-center gap-1.5 rounded-full border border-hairline px-3 py-1 text-xs transition-colors", active ? "text-fg" : "text-fg-muted hover:text-fg")}>
+              {active && <motion.span layoutId="asset-category-pill" className="glass-pill absolute inset-0 rounded-full" transition={spring.indicator} />}
+              <span className="relative font-medium">{c ? t(`assets.category.${c}`) : t("assets.category.all")}</span>
+              <span className="tabular relative">{c ? assets.filter((a) => a.category === c).length : assets.length}</span>
+            </motion.button>;
+          })}
+        </div>}
         <div className="grid gap-4 lg:grid-cols-2">
-          {assets.map((asset) => <Card key={asset.id}>
+          <AnimatePresence mode="popLayout" initial={false}>
+          {assets.filter((a) => !categoryFilter || a.category === categoryFilter).map((asset) => <Card key={asset.id} layout initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }} transition={spring.gentle} data-testid="asset-card">
             <CardHeader title={asset.name} icon={<Desktop />} />
             <p className="-mt-3 mb-2 text-xs text-fg-muted">{`${t(`assets.category.${asset.category}`)} · ${dateFmt(asset.purchasedOn)}${asset.disposedOn ? ` · ${t("assets.disposed")}` : ""}`}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -197,12 +234,14 @@ export function AssetsView() {
               {asset.supplier && <span className="text-fg-muted">{asset.supplier}</span>}
               <ExpiryBadge asset={asset} today={today} />
             </div>
+            <AssetBars asset={asset} today={today} />
             <div className="mt-3 flex flex-wrap gap-2">
               {assetCharges(asset).filter((c: AssetCharge) => c.date <= today && !isAssetChargeBooked(asset, c, transactions)).slice(0, 2).map((c) => <BookButton key={c.id} asset={asset} charge={c} />)}
               <Button variant="tertiary" onPress={() => setEditing(asset)}>{t("assets.edit")}</Button>
               <Button variant="tertiary" onPress={() => { const keep = asset; useStore.getState().deleteAsset(asset.id); toast(t("jobs.removed"), { action: { label: t("common.undo"), onClick: () => useStore.getState().restoreAsset(keep) } }); }}><Trash />{t("assets.delete")}</Button>
             </div>
           </Card>)}
+          </AnimatePresence>
         </div>
       </>}
 
@@ -247,6 +286,7 @@ export function AssetsView() {
               <Metric label={t("assets.recovered")} value={fmt.money(r.recoveredMinor, asset.currency)} />
               <Metric label={t("assets.returnPercent")} value={`${fmt.percent(r.percent)}`} />
             </div>
+            {r.costMinor > 0 && <ProgressBar className="mt-3" color={r.recoveredMinor >= r.costMinor ? "var(--success)" : "var(--accent)"} label={`${t("assets.recovered")} ${fmt.percent(r.percent)}`} value={r.recoveredMinor / r.costMinor} />}
             <div className="mt-3 text-sm text-fg-muted">
               {r.paybackOn && <p>{t("assets.payback")}: {dateFmt(r.paybackOn)}</p>}
               {r.unknownShares.map((s) => <p key={s.jobId}>{jobs.find((j) => j.id === s.jobId)?.title ?? s.jobId} — {s.percent} % · {t("assets.unknown")}</p>)}

@@ -5,12 +5,13 @@ import { ClientLink } from "@/features/clients/ClientLink";
 import { Label } from "@heroui/react/label";
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { FileSignature, FileText, Plus, Trash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, CardHeader, CheckCircleMark, EmptyState, Field, Stagger } from "@/components/ui/primitives";
+import { Badge, Button, Card, CardHeader, CheckCircleMark, EmptyState, Field, ProgressBar, Stagger } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
@@ -20,7 +21,8 @@ import { CONTRACT_KINDS, CONTRACT_STATUSES, contractDeadlines, contractValue, OB
 import { useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
-import { uid } from "@/lib/utils";
+import { spring } from "@/lib/motion";
+import { cn, uid } from "@/lib/utils";
 
 // Only images and PDFs open inline: an HTML or script-bearing file would run under
 // the app's origin and could read the workspace. Anything else is downloaded.
@@ -145,7 +147,7 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
   );
 }
 
-const STATUS_TONE: Record<ContractStatus, string> = { draft: "var(--muted)", sent: "var(--blue)", signed: "var(--violet)", active: "var(--green)", ended: "var(--muted)", terminated: "var(--rose)" };
+const STATUS_TONE: Record<ContractStatus, string> = { draft: "var(--muted)", sent: "var(--accent)", signed: "color-mix(in oklab, var(--accent) 50%, var(--success))", active: "var(--success)", ended: "var(--muted)", terminated: "var(--danger)" };
 
 export function ContractsView() {
   const t = useT();
@@ -160,6 +162,9 @@ export function ContractsView() {
   const restoreContract = useStore((s) => s.restoreContract);
   const saveContract = useStore((s) => s.saveContract);
   const [dialog, setDialog] = useState<Contract | "new" | null>(null);
+  const [statusFilter, setStatusFilter] = useState<ContractStatus | "">("");
+  const byStatus = CONTRACT_STATUSES.map((st) => ({ st, count: contracts.filter((c) => c.status === st).length })).filter((x) => x.count > 0);
+  const shown = statusFilter ? contracts.filter((c) => c.status === statusFilter) : contracts;
   const clientName = (c: Contract) => (c.clientId ? people.find((p) => p.id === c.clientId)?.name : undefined) || c.client || "—";
   const due = obligationsDue({ contracts, people }, today);
 
@@ -190,14 +195,39 @@ export function ContractsView() {
             </div>
           ))}
         </Card>
+        {contracts.length > 1 && (
+          <Card data-testid="contract-status-summary">
+            <CardHeader title={t("ctr.status")} icon={<FileSignature size={18} />} />
+            <div className="flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full bg-fill">
+              {byStatus.map(({ st, count }) => (
+                <motion.span key={st} className="h-full" style={{ background: STATUS_TONE[st] }} initial={false} animate={{ flexGrow: count, opacity: statusFilter && statusFilter !== st ? 0.3 : 1 }} transition={spring.gentle} />
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={t("ctr.status")}>
+              {byStatus.map(({ st, count }) => {
+                const active = statusFilter === st;
+                return (
+                  <motion.button key={st} type="button" aria-pressed={active} onClick={() => setStatusFilter(active ? "" : st)} whileTap={{ scale: 0.95 }} transition={spring.snappy}
+                    className={cn("relative inline-flex items-center gap-1.5 rounded-full border border-hairline px-2.5 py-1 text-xs transition-colors", active ? "text-fg" : "text-fg-muted hover:text-fg")}>
+                    {active && <motion.span layoutId="contract-status-pill" className="glass-pill absolute inset-0 rounded-full" transition={spring.indicator} />}
+                    <span aria-hidden className="relative size-2 rounded-full" style={{ background: STATUS_TONE[st] }} />
+                    <span className="relative font-medium">{t(`ctr.status.${st}`)}</span>
+                    <span className="tabular relative">{count}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </Card>
+        )}
         {contracts.length === 0 && <EmptyState icon={<FileSignature size={28} />} title={t("ctr.empty.title")} hint={t("ctr.empty.sub")} action={<Button onPress={() => setDialog("new")}><Plus />{t("ctr.add")}</Button>} />}
-        {contracts.map((c) => {
+        <AnimatePresence mode="popLayout" initial={false}>
+        {shown.map((c) => {
           const deadlines = contractDeadlines(c, today);
           const monthly = contractValue(c);
           const linkedJobs = jobs.filter((j) => c.jobIds.includes(j.id));
           const linkedOffers = offers.filter((o) => c.offerIds.includes(o.id));
           return (
-            <Card key={c.id} data-testid={`contract-${c.id}`}>
+            <Card key={c.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }} transition={spring.gentle} data-testid={`contract-${c.id}`}>
               <CardHeader
                 title={<button type="button" className="text-left font-semibold" onClick={() => setDialog(c)}>{c.title}</button>}
                 icon={<FileSignature size={18} />}
@@ -219,11 +249,12 @@ export function ContractsView() {
               )}
               {c.obligations.length > 0 && (
                 <div className="mt-2 flex flex-col gap-1">
+                  <ProgressBar className="mb-1" color="var(--success)" label={t("ctr.obligations")} value={c.obligations.filter((o) => obligationDone(o, today)).length / c.obligations.length} />
                   {c.obligations.map((o) => {
                     const done = obligationDone(o, today);
                     return (
                       <button key={o.id} type="button" onClick={() => toggleObligation(c, o, done)} className="flex items-center gap-2 text-left text-sm">
-                        <CheckCircleMark checked={done} color="var(--green)" size={18} />
+                        <CheckCircleMark checked={done} color="var(--success)" size={18} />
                         <span className={done ? "text-fg-muted line-through" : ""}>{o.title}</span>
                         {o.every && o.every !== "once" && <Badge>{t(`ctr.obligation.${o.every}`)}</Badge>}
                       </button>
@@ -245,6 +276,7 @@ export function ContractsView() {
             </Card>
           );
         })}
+        </AnimatePresence>
       </Stagger>
       <Modal isOpen={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
         <Modal.Backdrop className={APPLE_THEME}><Modal.Container>{dialog && <ContractDialog contract={dialog === "new" ? undefined : dialog} onClose={() => setDialog(null)} />}</Modal.Container></Modal.Backdrop>
