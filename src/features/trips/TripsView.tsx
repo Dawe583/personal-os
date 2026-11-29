@@ -2,18 +2,21 @@
 
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
+import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { Car, DownloadSimple, PencilSimple, Plus, Trash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, CardHeader, EmptyState, Field, Stagger } from "@/components/ui/primitives";
+import { Badge, Button, Card, CardHeader, EmptyState, Field, ProgressBar, Stagger } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, Metric, numeric, useJobFormat } from "@/features/jobs/ui";
 import { toCsv, downloadCsv } from "@/lib/csv";
 import { formatDayMonth, formatMonth, formatNumber } from "@/lib/format";
 import { useLocale, useT, plural } from "@/lib/i18n";
+import { press, spring } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import { ruleFor } from "@/lib/taxes/rules";
@@ -172,10 +175,14 @@ export function TripsView() {
   const months = tripMonths(trips);
   const [month, setMonth] = useState(months[0] ?? today.slice(0, 7));
   const [vehicleFilter, setVehicleFilter] = useState("");
+  const [purposeFilter, setPurposeFilter] = useState<TripPurpose | "">("");
   const [year, setYear] = useState(tripYears(trips)[0] ?? Number(today.slice(0, 4)));
   const mileage = ruleFor(year)?.mileage;
 
   const monthTrips = trips.filter((tr) => tr.date.startsWith(`${month}-`) && (!vehicleFilter || tr.vehicleId === vehicleFilter));
+  const kmByPurpose = TRIP_PURPOSES.map((p) => ({ p, km: monthTrips.filter((tr) => tr.purpose === p).reduce((a, tr) => a + tr.km, 0) }));
+  const monthKm = kmByPurpose.reduce((a, x) => a + x.km, 0);
+  const shownTrips = purposeFilter ? monthTrips.filter((tr) => tr.purpose === purposeFilter) : monthTrips;
   const vehicleById = new Map(vehicles.map((v) => [v.id, v]));
   const stats = yearStats(trips, vehicles, mileage, year);
   const totalDeduct = deductionTotal(stats);
@@ -205,7 +212,7 @@ export function TripsView() {
           {vehicles.length === 0 && <p className="text-sm text-fg-muted">{t("trip.vehicle.none")}</p>}
           <div className="flex flex-wrap gap-2">
             {vehicles.map((v) => (
-              <button key={v.id} type="button" onClick={() => setVehicleDialog(v)} className="flex items-start gap-2 rounded-xl border border-hairline px-3 py-2 text-left text-sm" data-testid={`vehicle-${v.id}`}>
+              <motion.button key={v.id} type="button" {...press} onClick={() => setVehicleDialog(v)} className="flex items-start gap-2 rounded-xl border border-hairline px-3 py-2 text-left text-sm transition-colors hover:bg-fill" data-testid={`vehicle-${v.id}`}>
                 <Car className="mt-0.5 size-4 shrink-0 text-fg-muted" />
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="flex items-center gap-1.5 font-medium">{v.name}<PencilSimple className="size-3.5 shrink-0 text-fg-subtle" /></span>
@@ -215,7 +222,7 @@ export function TripsView() {
                     <Badge color="var(--green)">{fmt.percent(shareFor(v))}</Badge>
                   </span>
                 </span>
-              </button>
+              </motion.button>
             ))}
           </div>
         </Card>
@@ -232,6 +239,7 @@ export function TripsView() {
                 <Badge color="var(--green)">{fmt.percent(s.share)}</Badge>
                 {s.deductMinor !== undefined && <Badge color="var(--blue)">{fmt.money(s.deductMinor, "CZK")}</Badge>}
               </div>
+              <ProgressBar className="basis-full" color="var(--green)" label={`${s.vehicle.name} · ${t("trip.businessKm")} ${fmt.percent(s.share)}`} value={s.share / 100} />
             </div>
           ))}
           {mileage === undefined && stats.length > 0 && <p className="mt-2 text-xs text-fg-muted">{t("trip.noRules", { year })}</p>}
@@ -255,12 +263,36 @@ export function TripsView() {
               </div>
             }
           />
+          {monthKm > 0 && (
+            <div className="mb-3" data-testid="trip-purpose-split">
+              <div className="flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full bg-fill">
+                {kmByPurpose.filter((x) => x.km > 0).map(({ p, km }) => (
+                  <motion.span key={p} className="h-full" style={{ background: PURPOSE_TONE[p] }} initial={false} animate={{ flexGrow: km, opacity: purposeFilter && purposeFilter !== p ? 0.3 : 1 }} transition={spring.gentle} />
+                ))}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={t("trip.purpose")}>
+                {kmByPurpose.map(({ p, km }) => {
+                  const active = purposeFilter === p;
+                  return (
+                    <motion.button key={p} type="button" aria-pressed={active} disabled={km === 0} onClick={() => setPurposeFilter(active ? "" : p)} whileTap={{ scale: 0.95 }} transition={spring.snappy}
+                      className={cn("relative inline-flex items-center gap-1.5 rounded-full border border-hairline px-2.5 py-1 text-xs transition-colors disabled:opacity-40", active ? "text-fg" : "text-fg-muted hover:text-fg")}>
+                      {active && <motion.span layoutId="trip-purpose-pill" className="glass-pill absolute inset-0 rounded-full" transition={spring.indicator} />}
+                      <span aria-hidden className="relative size-2 rounded-full" style={{ background: PURPOSE_TONE[p] }} />
+                      <span className="relative font-medium">{t(`trip.purpose.${p}`)}</span>
+                      <span className="tabular relative">{formatNumber(locale, km)} km</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {monthTrips.length === 0 && <EmptyState icon={<Car size={28} />} title={t("trip.logbook.empty")} hint={vehicles.length === 0 ? t("trip.vehicle.none") : t("trip.logbook.emptySub")} action={vehicles.length > 0 ? <Button onPress={() => setTripDialog("new")}><Plus />{t("trip.add")}</Button> : undefined} />}
-          {monthTrips.map((tr) => {
+          <AnimatePresence mode="popLayout" initial={false}>
+          {shownTrips.map((tr) => {
             const vehicle = vehicleById.get(tr.vehicleId);
             const linked = jobLabel(tr);
             return (
-              <div key={tr.id} className="flex items-center justify-between gap-3 border-b border-hairline py-2 last:border-0" data-testid={`trip-${tr.id}`}>
+              <motion.div key={tr.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -12, transition: { duration: 0.15 } }} transition={spring.gentle} className="flex items-center justify-between gap-3 border-b border-hairline py-2 last:border-0" data-testid={`trip-${tr.id}`}>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{tr.from} → {tr.to}</p>
                   <p className="text-xs text-fg-muted">
@@ -275,9 +307,10 @@ export function TripsView() {
                   <Button size="sm" variant="glass" onPress={() => setTripDialog(tr)}>{t("trip.edit")}</Button>
                   <Button size="sm" variant="glass" onPress={() => remove(tr)} aria-label={t("trip.delete")}><Trash /></Button>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
+          </AnimatePresence>
         </Card>
       </Stagger>
       <Modal isOpen={tripDialog !== null} onOpenChange={(open) => { if (!open) setTripDialog(null); }}>
