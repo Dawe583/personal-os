@@ -64,3 +64,14 @@ describe("accountant packet", () => {
     expect(lockOn([lock], undefined)).toBeUndefined();
   });
 });
+
+describe("bank account currency", () => {
+  it("labels synced movements with their account's currency", () => {
+    const eur = { id: "a1", name: "EUR účet", provider: "fio" as const, currency: "EUR", balance: 0, balanceOn: "2026-01-01", createdAt: at };
+    const packet = accountantPacket({ ...input, accounts: [eur], transactions: [{ ...tx("t3", "2026-02-01", 40), accountId: "a1" }, tx("t4", "2026-02-02", -5)], period: { year: 2026, quarter: 1 } });
+    const csv = packet.files["csv/bank-transactions-2026-Q1.csv"];
+    expect(csv).toMatch(/2026-02-01,40.00,EUR,.*EUR účet/);
+    expect(csv).toMatch(/2026-02-02,.-5.00,CZK/);
+    expect(packet.files["pohoda-2026-Q1.xml"]).toContain("<typ:ids>EUR</typ:ids>");
+  });
+});

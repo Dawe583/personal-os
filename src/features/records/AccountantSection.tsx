@@ -57,7 +57,8 @@ export function AccountantSection({ today }: { today: string }) {
   const locks = locksOf(paperwork).sort((a, b) => b.from.localeCompare(a.from));
   const lock = locks.find((l) => l.id === periodLockId(period));
   const covering = lock ?? locks.find((l) => l.from <= range.from && range.to <= l.to);
-  const years = Array.from({ length: 6 }, (_, i) => thisYear - i);
+  const oldest = Math.min(thisYear - 5, ...[...invoices.map((i) => i.issued), ...expenses.map((e) => e.date), ...budget.transactions.map((t) => t.date)].map((d) => Number(d.slice(0, 4))).filter((y) => y > 1900));
+  const years = Array.from({ length: thisYear - oldest + 1 }, (_, i) => thisYear - i);
   const empty = !packet.invoices.length && !packet.expenses.length && !packet.transactions.length;
   const files = Object.keys(packet.files);
 

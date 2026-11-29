@@ -66,7 +66,7 @@ function pohodaAmounts(prefix: "inv" | "bnk", total: number, currency: string, v
 const partner = (prefix: "inv" | "bnk", company: string) => company.trim() ? `<${prefix}:partnerIdentity><typ:address><typ:company>${xml(company.trim().slice(0, 255))}</typ:company></typ:address></${prefix}:partnerIdentity>` : "";
 
 /** Stormware Pohoda XML data pack (schema version 2): issued invoices, received documents from expenses and bank movements. */
-export function pohodaXml(packet: Pick<AccountantPacket, "invoices" | "expenses" | "transactions">, period: AccountingPeriod, currency: string, businessId = ""): string {
+export function pohodaXml(packet: Pick<AccountantPacket, "invoices" | "expenses" | "transactions">, period: AccountingPeriod, currencyOf: (t: Transaction) => string, businessId = ""): string {
   const items: string[] = [];
   for (const inv of packet.invoices) {
     items.push(`<dat:dataPackItem version="2.0" id="inv-${xml(inv.id)}"><inv:invoice version="2.0"><inv:invoiceHeader>`
@@ -88,7 +88,7 @@ export function pohodaXml(packet: Pick<AccountantPacket, "invoices" | "expenses"
     items.push(`<dat:dataPackItem version="2.0" id="bnk-${xml(t.id)}"><bnk:bank version="2.0"><bnk:bankHeader>`
       + `<bnk:bankType>${t.amount < 0 ? "expense" : "receipt"}</bnk:bankType><bnk:datePayment>${t.date}</bnk:datePayment>`
       + `<bnk:text>${xml(t.description.slice(0, 240) || "-")}</bnk:text></bnk:bankHeader>`
-      + `${pohodaAmounts("bnk", Math.abs(t.amount), currency)}</bnk:bank></dat:dataPackItem>`);
+      + `${pohodaAmounts("bnk", Math.abs(t.amount), currencyOf(t))}</bnk:bank></dat:dataPackItem>`);
   }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <dat:dataPack xmlns:dat="http://www.stormware.cz/schema/version_2/data.xsd" xmlns:inv="http://www.stormware.cz/schema/version_2/invoice.xsd" xmlns:bnk="http://www.stormware.cz/schema/version_2/bank.xsd" xmlns:typ="http://www.stormware.cz/schema/version_2/type.xsd" version="2.0" id="personal-os-${periodSlug(period)}" ico="${xml(businessId)}" application="Personal OS" note="${xml(periodLabel(period))}">
@@ -110,15 +110,17 @@ export function accountantPacket(input: AccountantInput): AccountantPacket {
   const invoices = input.invoices.filter((i) => inRange(i.issued, range)).sort((a, b) => a.issued.localeCompare(b.issued) || a.number.localeCompare(b.number));
   const transactions = input.transactions.filter((t) => inRange(t.date, range)).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
   const category = new Map(input.categories.map((c) => [c.id, c.name]));
-  const account = new Map(input.accounts.map((a) => [a.id, a.name]));
+  const account = new Map(input.accounts.map((a) => [a.id, a]));
+  // Bank-synced movements keep their account's currency; manual and CSV ones are in the budget currency.
+  const currencyOf = (t: Transaction) => (t.accountId && account.get(t.accountId)?.currency) || input.currency;
 
   const files: Record<string, string> = {
-    [`pohoda-${slug}.xml`]: pohodaXml({ invoices, expenses, transactions }, period, input.currency, input.supplier.profile?.businessId),
+    [`pohoda-${slug}.xml`]: pohodaXml({ invoices, expenses, transactions }, period, currencyOf, input.supplier.profile?.businessId),
     [`csv/invoices-${slug}.csv`]: "\ufeff" + invoicesCsv(invoices, period.year).csv,
     [`csv/expenses-${slug}.csv`]: "\ufeff" + expenseRows.map((r) => r.join(";")).join("\r\n") + "\r\n",
     [`csv/bank-transactions-${slug}.csv`]: "\ufeff" + toCsv([
       ["date", "amount", "currency", "description", "category", "account", "bank_ref"],
-      ...transactions.map((t) => [t.date, money(t.amount), input.currency, t.description, t.categoryId ? category.get(t.categoryId) : "", t.accountId ? account.get(t.accountId) : "", t.bankRef]),
+      ...transactions.map((t) => [t.date, money(t.amount), currencyOf(t), t.description, t.categoryId ? category.get(t.categoryId) : "", t.accountId ? account.get(t.accountId)?.name : "", t.bankRef]),
     ]),
   };
   let skippedIsdoc = 0;
