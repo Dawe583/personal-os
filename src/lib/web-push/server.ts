@@ -1,9 +1,11 @@
 import { createECDH, createHash, ECDH, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import webPush from "web-push";
+import { isClockTime } from "@/lib/dates";
 import { SYNC_KEY, SYNC_URL } from "@/lib/sync/supabase";
 
 export const PUSH_WINDOW_MS = 15 * 60_000;
+export const TEST_COOLDOWN_MS = 30_000;
 const MAX_BODY_BYTES = 4096;
 
 export function validEndpoint(endpoint: unknown): endpoint is string {
@@ -49,6 +51,45 @@ export function parseSchedule(value: unknown) {
 
 export function parseRemove(value: unknown) {
   return object(value, ["endpoint"]) && validEndpoint(value.endpoint) ? value.endpoint : null;
+}
+
+export type Digest = { day: string; tasks: number; habits: number; meetings: number };
+const count = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 999;
+const validDay = (day: unknown): day is string => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)
+  && !Number.isNaN(Date.parse(`${day}T00:00:00Z`)) && new Date(`${day}T00:00:00Z`).toISOString().startsWith(day);
+
+/** Device preferences plus up to two daily digests of bare counts; a private device may not send any. */
+export function parsePreferences(value: unknown) {
+  if (!object(value, ["endpoint", "quietStart", "quietEnd", "privatePayload", "digests"]) || !validEndpoint(value.endpoint)) return null;
+  const { endpoint, quietStart, quietEnd, privatePayload, digests } = value;
+  const quiet = quietStart === null && quietEnd === null ? null
+    : isClockTime(quietStart) && isClockTime(quietEnd) && quietStart !== quietEnd ? { start: quietStart, end: quietEnd } : undefined;
+  if (quiet === undefined || typeof privatePayload !== "boolean" || !Array.isArray(digests) || digests.length > 2
+    || (privatePayload && digests.length > 0)) return null;
+  const parsed: Digest[] = [];
+  for (const digest of digests) {
+    if (!object(digest, ["day", "tasks", "habits", "meetings"]) || !validDay(digest.day)
+      || !count(digest.tasks) || !count(digest.habits) || !count(digest.meetings)
+      || parsed.some((item) => item.day === digest.day)) return null;
+    parsed.push({ day: digest.day, tasks: digest.tasks, habits: digest.habits, meetings: digest.meetings });
+  }
+  return { endpoint, quiet, privatePayload, digests: parsed };
+}
+
+/** Wall-clock day and time of an instant in a named zone. */
+export function localClock(at: Date, zone: string) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  }).formatToParts(at).map((part) => [part.type, part.value]));
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+
+export type PushPayload = { type: "test" } | { type: "daily" } | ({ type: "daily" } & Omit<Digest, "day">);
+
+/** The only shapes a push may carry: a message type and, when the device opted out of private mode, three counts. */
+export function dailyPayload(privatePayload: boolean, digest?: Digest): PushPayload {
+  return privatePayload || !digest ? { type: "daily" }
+    : { type: "daily", tasks: digest.tasks, habits: digest.habits, meetings: digest.meetings };
 }
 
 export async function readPushBody(request: Request): Promise<unknown> {
@@ -101,6 +142,17 @@ export function dispatchConfigured() {
   return cronSecret() !== null;
 }
 
+/** Which server pieces are configured, as booleans only, for the Settings status panel. */
+export function pushStatus() {
+  return {
+    publicKey: /^[A-Za-z0-9_-]{87}$/.test(process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_KEY ?? ""),
+    vapid: vapidDetails() !== null,
+    database: !!SYNC_URL && !!process.env.WEB_PUSH_SUPABASE_SECRET,
+    pilot: pilotOwner() !== null,
+    scheduler: dispatchConfigured(),
+  };
+}
+
 export function dispatchAuthorized(request: Request) {
   const secret = cronSecret();
   const auth = request.headers.get("authorization");
@@ -125,8 +177,9 @@ export function vapidDetails() {
   }
 }
 
-export async function sendDaily(
+export async function sendPush(
   subscription: { endpoint: string; p256dh: string; auth_key: string },
+  payload: PushPayload,
   ttl: number,
   vapid: NonNullable<ReturnType<typeof vapidDetails>>,
 ): Promise<"accepted" | "gone" | "failed"> {
@@ -135,8 +188,8 @@ export async function sendDaily(
     await webPush.sendNotification({
       endpoint: subscription.endpoint,
       keys: { p256dh: subscription.p256dh, auth: subscription.auth_key },
-    }, JSON.stringify({ type: "daily" }), {
-      TTL: ttl, timeout: 5000, vapidDetails: vapid, topic: "personal-os-daily",
+    }, JSON.stringify(payload), {
+      TTL: ttl, timeout: 5000, vapidDetails: vapid, topic: `personal-os-${payload.type}`,
     });
     return "accepted";
   } catch (error) {

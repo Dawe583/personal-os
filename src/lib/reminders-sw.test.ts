@@ -72,6 +72,24 @@ describe("closed-app reminder push events", () => {
     expect(putUnderLock).toHaveBeenCalledExactlyOnceWith(true);
   });
 
+  it("shows only validated counts from a non-private digest", async () => {
+    const { push, showNotification } = worker();
+    await push({ type: "daily", tasks: 3, habits: 2, meetings: 1, titles: ["Pay rent"] });
+    expect(showNotification).toHaveBeenLastCalledWith("Personal OS", expect.objectContaining({ body: "Today: 3 tasks, 2 habits, 1 meetings." }));
+    await push({ type: "daily", tasks: "Pay rent", habits: 2, meetings: 1 });
+    expect(showNotification).toHaveBeenLastCalledWith("Personal OS", expect.objectContaining({ body: "Open Personal OS to check today's plan." }));
+    expect(JSON.stringify(showNotification.mock.calls)).not.toContain("Pay rent");
+  });
+
+  it("shows a test push without claiming the daily slot", async () => {
+    const { push, put, showNotification } = worker();
+    await push({ type: "test", body: "Private" });
+    expect(showNotification).toHaveBeenCalledExactlyOnceWith("Personal OS", expect.objectContaining({
+      body: "Test notification works.", tag: "personal-os-test", data: { url: "/settings#reminders" },
+    }));
+    expect(put).not.toHaveBeenCalled();
+  });
+
   it("ignores unrelated pushes", async () => {
     const { push, showNotification } = worker();
     await push({ type: "other" });

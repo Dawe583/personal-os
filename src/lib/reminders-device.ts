@@ -1,12 +1,12 @@
 "use client";
 
 import { create } from "zustand";
-import { dayKey } from "./dates";
+import { addDays, dayKey } from "./dates";
 import { translate } from "./i18n";
 import { DEFAULT_REMINDERS, dueMeetingReminders, dueTaskReminders, isDailyReminderDue, meetingReminderKey, reminderContent, taskReminderKey, validReminderTime, type ReminderContent, type ReminderPreferences } from "./reminders";
 import { useStore } from "./store";
 import type { Locale } from "./types";
-import { pushDeliveredToday, pushOwnsDaily } from "./web-push/device";
+import { pushDeliveredToday, pushOwnsDaily, type PushDigest } from "./web-push/device";
 
 export const REMINDERS_KEY = "personal-os:reminders:v1";
 
@@ -103,5 +103,17 @@ export async function checkDailyReminder(): Promise<void> {
     if (timed.length) await showReminder(timed.map((task) => `${task.time} ${task.title}`).join("\n"), locale, `personal-os-task:${taskReminderKey(timed[0])}`);
     if (meetings.length) await showReminder(meetings.map((m) => { const d = new Date(m.startsAt); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")} ${m.title}`; }).join("\n"), locale, `personal-os-meeting:${meetingReminderKey(meetings[0])}`);
     if (daily) await showReminder(reminderBody(content, locale), locale);
+  });
+}
+
+/** Today's and tomorrow's bare counts for an opted-in closed-app push; no titles leave the device. */
+export function pushDigests(now = new Date()): PushDigest[] {
+  const workspace = useStore.getState();
+  if (!workspace.hydrated) return [];
+  const today = dayKey(now);
+  return [today, addDays(today, 1)].map((day) => {
+    const content = reminderContent(workspace.tasks, workspace.habits, day, [], [], [], [], [], [], [], [], undefined, [], workspace.meetings);
+    const cap = (count: number) => Math.min(count, 999);
+    return { day, tasks: cap(content.taskCount), habits: cap(content.habitCount), meetings: cap(content.meetingCount) };
   });
 }
