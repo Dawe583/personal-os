@@ -11,7 +11,7 @@ import { AppleSegments, AppleSelect, JobFrame, Metric } from "@/features/jobs/ui
 import { compareRegimes, obligations, reserveShare, vatWatch, yearExpenses, yearIncome } from "@/lib/taxes/calc";
 import { deductibleTotal } from "@/lib/expenses";
 import { newTaxYear, validTaxYear } from "@/lib/taxes";
-import { ruleFor } from "@/lib/taxes/rules";
+import { ruleFor, ruleYears } from "@/lib/taxes/rules";
 import { deductionAmount, vehicleExpenseMinor, vehiclePrivateMinor } from "@/lib/trips";
 import type { TaxYear } from "@/lib/taxes/types";
 import { dayKey } from "@/lib/dates";
@@ -39,7 +39,7 @@ export function TaxesView() {
   const [selection, setSelection] = useState<number | undefined>();
   const invoiceYears = useMemo(() => [...new Set(invoices.filter((i) => i.paidOn).map((i) => Number(i.paidOn!.slice(0, 4))))], [invoices]);
   const year = selection ?? Math.max(Number(today.slice(0, 4)), ...invoiceYears, ...years.map((y) => y.year), 0);
-  const yearOptions = useMemo(() => [...new Set([year, Number(today.slice(0, 4)), ...invoiceYears, ...years.map((y) => y.year)])].sort((a, b) => b - a).map(String), [year, today, invoiceYears, years]);
+  const yearOptions = useMemo(() => [...new Set([year, Number(today.slice(0, 4)), ...ruleYears(), ...invoiceYears, ...years.map((y) => y.year)])].sort((a, b) => b - a).map(String), [year, today, invoiceYears, years]);
   const taxYear = years.find((y) => y.year === year) ?? newTaxYear(year);
   const rules = ruleFor(year);
 

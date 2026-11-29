@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { compareRegimes, obligations, reserveShare, taxEvents, vatWatch, yearExpenses, yearIncome } from "./calc";
 import { newTaxYear } from "./index";
 import { cz2026 } from "./rules/cz-2026";
-import { ruleFor } from "./rules";
+import { cz2027 } from "./rules/cz-2027";
+import { ruleFor, ruleYears } from "./rules";
 import type { Budget, Invoice } from "../types";
 
 const invoice = (n: number, paidOn: string, amount: number, currency = "CZK"): Invoice => ({
@@ -146,5 +147,27 @@ describe("taxEvents and ruleFor", () => {
   it("returns undefined for a year without verified rules", () => {
     expect(ruleFor(2025)).toBeUndefined();
     expect(ruleFor(2026)).toBe(cz2026);
+    expect(ruleFor(2027)).toBe(cz2027);
+    expect(ruleYears()).toContain(2027);
+  });
+});
+
+describe("cz-2027 rules", () => {
+  it("uses the 2027 statutory minimum advances and flat-tax bands", () => {
+    expect(cz2027.social.minMonthlyAdvanceMinor).toBe(528_100); // 5 281 Kč
+    expect(cz2027.health.minMonthlyAdvanceMinor).toBe(348_800); // 3 488 Kč
+    expect(cz2027.flatTax.bands.map((b) => b.monthlyMinor)).toEqual([966_100, 1_674_500, 2_713_900]);
+    expect(cz2027.incomeTax.upperThresholdMinor).toBe(185_986_800); // 36 × 51 663 Kč
+  });
+
+  it("schedules 2027 advances at the new amounts and files deadlines in 2028", () => {
+    const year = newTaxYear(2027);
+    const events = taxEvents(cz2027, year, "2027-01-05");
+    expect(events.find((e) => e.id === "tax-advance_social-2027-01")?.amountMinor).toBe(-528_100);
+    expect(events.find((e) => e.id === "tax-advance_health-2027-02")?.amountMinor).toBe(-348_800);
+    const dues = obligations(cz2027, year, "2027-01-05");
+    expect(dues.find((o) => o.filingId === "return")?.date).toBe("2028-05-02");
+    // Flat tax band 1: 9 661 Kč monthly for flat_tax regime.
+    expect(taxEvents(cz2027, newTaxYear(2027, "flat_tax"), "2027-01-05").find((e) => e.id.startsWith("tax-flat_tax"))?.amountMinor).toBe(-966_100);
   });
 });

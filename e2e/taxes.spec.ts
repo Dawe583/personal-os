@@ -59,3 +59,14 @@ test("taxes module: compare regimes, obligations persist and legacy writes canno
   await page.getByRole("radiogroup", { name: "Taxes and contributions" }).getByText("Obligations", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Unmark" }).first()).toBeVisible();
 });
+
+test("taxes module: 2027 rules appear in the year selector at the new amounts", async ({ page }) => {
+  await page.goto("/taxes");
+  await page.getByRole("button", { name: "Start empty" }).click();
+  await page.getByRole("button", { name: "Tax year" }).click();
+  await page.getByRole("option", { name: "2027" }).click();
+  const flatTax = page.getByTestId("tax-regime-flat_tax");
+  await expect(flatTax).toBeVisible();
+  // Band 1 at the 2027 amount: 9 661 Kč × 12 months.
+  await expect(flatTax).toContainText(/9.?661/);
+});

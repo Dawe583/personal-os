@@ -2246,6 +2246,7 @@ export const cs: Record<MessageKey, string> = {
   "tax.deadline.advanceSocial": "Záloha na sociální pojištění",
   "tax.deadline.advanceHealth": "Záloha na zdravotní pojištění",
   "tax.deadline.flatTaxMonthly": "Záloha paušální daně",
+  "tax.radar.standingOrders": "Nové částky záloh na tento rok — uprav trvalé příkazy",
   "tax.markFiled": "Označit jako podané",
   "tax.filed": "Podáno {date}",
   "tax.unfile": "Zrušit označení",

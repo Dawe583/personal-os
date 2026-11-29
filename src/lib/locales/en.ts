@@ -2244,6 +2244,7 @@ export const en = {
   "tax.deadline.advanceSocial": "Social insurance advance",
   "tax.deadline.advanceHealth": "Health insurance advance",
   "tax.deadline.flatTaxMonthly": "Flat-tax advance",
+  "tax.radar.standingOrders": "New advance amounts this year — update your standing orders",
   "tax.markFiled": "Mark as filed",
   "tax.filed": "Filed {date}",
   "tax.unfile": "Unmark",

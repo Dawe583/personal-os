@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RADAR_DONE, isHidden, pruneHidden, radarCounts, radarItems, radarUrgency } from "./radar";
 import { emptyData, seedData } from "./seed";
 import { MAX_CHECKS } from "./sites";
+import { newTaxYear } from "./taxes";
 import type { AppData } from "./types";
 
 const today = "2026-11-29";
@@ -48,6 +49,17 @@ describe("radar", () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
     expect(new Set(items.map((i) => i.module)).size).toBeGreaterThanOrEqual(4);
     expect(radarCounts(items).all).toBe(items.length);
+  });
+
+  it("reminds to update standing orders only in January of a year with rules", () => {
+    const ty = newTaxYear(2026);
+    const items = radarItems(data({ taxYears: [ty] }), "2027-01-10");
+    const notice = items.find((i) => i.id === "tax:standing-orders:2027");
+    expect(notice?.titleKey).toBe("tax.radar.standingOrders");
+    expect(notice?.urgency).toBe("now");
+    expect(radarItems(data({ taxYears: [ty] }), "2027-02-10").some((i) => i.id.startsWith("tax:standing-orders"))).toBe(false);
+    // No tax tracking yet -> no tax reminders.
+    expect(radarItems(data(), "2027-01-10").some((i) => i.module === "taxes")).toBe(false);
   });
 
   it("hides done items for good and snoozed ones until the day comes", () => {

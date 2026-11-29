@@ -18,7 +18,8 @@ import { AppleSegments, AppleSelect, JobFrame, Metric } from "@/features/jobs/ui
 import { forecastCashflow, newCashflowPlan, validCashflowPlan } from "@/lib/cashflow";
 import { taxEvents } from "@/lib/taxes/calc";
 import { assetEvents } from "@/lib/assets";
-import { ruleFor } from "@/lib/taxes/rules";
+import { newTaxYear } from "@/lib/taxes";
+import { ruleFor, ruleYears } from "@/lib/taxes/rules";
 import { dayKey, diffDays } from "@/lib/dates";
 import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
@@ -82,7 +83,11 @@ export function CashflowView() {
   const taxYears = useStore((s) => s.taxYears);
   const assets = useStore((s) => s.assets);
   const extra = useMemo(() => [
-    ...(currency === "CZK" ? taxYears.flatMap((ty) => { const rules = ruleFor(ty.year); return rules ? taxEvents(rules, ty, today) : []; }) : []),
+    // Tax users get advances for every year with verified rules, even before that TaxYear is saved.
+    ...(currency === "CZK" && taxYears.length > 0 ? [...new Set([...taxYears.map((ty) => ty.year), ...ruleYears()])].flatMap((year) => {
+      const rules = ruleFor(year);
+      return rules ? taxEvents(rules, taxYears.find((ty) => ty.year === year) ?? newTaxYear(year), today) : [];
+    }) : []),
     ...assetEvents(assets.filter((a) => a.currency === currency), today),
   ], [currency, taxYears, assets, today]);
   const base = useMemo(() => forecastCashflow(data, plan, false, extra), [data, plan, extra]);
