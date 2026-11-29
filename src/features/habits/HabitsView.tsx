@@ -1,15 +1,17 @@
 "use client";
 
-import { ChartLine, DotsThree, Flame, GridFour, Minus, PencilSimple, Plus, Target, Trash, Trophy } from "@/components/icons";
+import { ChartLine, DotsThree, Flame, GridFour, Minus, PencilSimple, PiggyBank, Plus, Target, Trash, Trophy } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Page } from "@/components/shell/Page";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressBar, ProgressRing, Stagger, Stat, Textarea } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressBar, ProgressRing, Select, Stagger, Stat, Textarea } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { ColorPicker } from "@/features/tasks/TasksView";
+import { money } from "@/features/budget/BankPanel";
+import { useNetWorth } from "@/features/finance/useNetWorth";
 import { ACTIVITY_WEEKS, ActivityHeatmap } from "./ActivityHeatmap";
 import { HABIT_ICONS, HabitIcon } from "./HabitIcon";
 import { PALETTE } from "@/lib/accents";
@@ -18,8 +20,9 @@ import { completedPerDay } from "@/lib/domain";
 import { formatDue, formatShortDay, formatWeekday, weekDays } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
+import { monthlyNeeded, sourceProgress } from "@/lib/goalProgress";
 import { useStore } from "@/lib/store";
-import type { DayKey, Goal, Habit } from "@/lib/types";
+import type { DayKey, Goal, GoalSource, Habit } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
 
 const WEEKS = 15;
@@ -123,8 +126,12 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
   const [unit, setUnit] = useState(goal?.unit ?? "");
   const [due, setDue] = useState(goal?.due ?? "");
   const [color, setColor] = useState(goal?.color ?? PALETTE[3]);
+  const [sourceKind, setSourceKind] = useState<GoalSource["kind"] | "">(goal?.source?.kind ?? "");
+  const [refId, setRefId] = useState(goal?.source?.refId ?? "");
+  const [sinking, setSinking] = useState(!!goal?.sinking);
+  const budget = useStore((s) => s.budget);
   const n = Number(target);
-  const valid = title.trim() && Number.isFinite(n) && n > 0;
+  const valid = title.trim() && Number.isFinite(n) && n > 0 && (sourceKind === "" || sourceKind === "netWorth" || refId !== "");
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={goal ? t("goals.edit") : t("goals.new")}>
       <form
@@ -132,7 +139,8 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!valid) return;
-          const input = { title: title.trim(), why: why.trim() || undefined, target: n, unit: unit.trim(), due: due || undefined, color };
+          const source: GoalSource | undefined = !sourceKind ? undefined : sourceKind === "netWorth" ? { kind: "netWorth" } : { kind: sourceKind, refId };
+          const input = { title: title.trim(), why: why.trim() || undefined, target: n, unit: unit.trim(), due: due || undefined, color, source, sinking };
           if (goal) updateGoal(goal.id, input);
           else addGoal(input);
           onClose();
@@ -155,6 +163,43 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
             <CalendarPicker value={due} onChange={setDue} />
           </Field>
         </div>
+        <Field label={t("goals.source")}>
+          <Select
+            aria-label={t("goals.source")}
+            value={sourceKind}
+            onChange={(e) => {
+              const kind = e.target.value as GoalSource["kind"] | "";
+              setSourceKind(kind);
+              setRefId("");
+              if (kind && !unit.trim()) setUnit(budget.currency);
+            }}
+          >
+            <option value="">{t("goals.sourceNone")}</option>
+            <option value="netWorth">{t("goals.sourceNetWorth")}</option>
+            <option value="budgetCategory">{t("goals.sourceCategory")}</option>
+            <option value="account">{t("goals.sourceAccount")}</option>
+          </Select>
+        </Field>
+        {sourceKind === "budgetCategory" && (
+          <Field label={t("goals.sourceCategory")}>
+            <Select aria-label={t("goals.sourceCategory")} value={refId} onChange={(e) => setRefId(e.target.value)}>
+              <option value="">—</option>
+              {budget.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </Field>
+        )}
+        {sourceKind === "account" && (
+          <Field label={t("goals.sourceAccount")}>
+            <Select aria-label={t("goals.sourceAccount")} value={refId} onChange={(e) => setRefId(e.target.value)}>
+              <option value="">—</option>
+              {(budget.accounts ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </Select>
+          </Field>
+        )}
+        <label className="flex items-center gap-2.5 text-sm">
+          <input type="checkbox" checked={sinking} onChange={(e) => setSinking(e.target.checked)} className="size-4 accent-accent" />
+          {t("goals.sinkingHint")}
+        </label>
         <ColorPicker value={color} onChange={setColor} label={t("common.color")} />
         <Button type="submit" variant="primary" disabled={!valid} className="self-end">
           {t("common.save")}
@@ -164,14 +209,30 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
   );
 }
 
-function GoalCard({ goal, today, onEdit }: { goal: Goal; today: DayKey; onEdit: () => void }) {
+/** Wrapper that prices net worth only when a goal actually reads it. */
+function NetWorthGoalCard(props: { goal: Goal; today: DayKey; onEdit: () => void }) {
+  const { result } = useNetWorth();
+  return <GoalCard {...props} netWorth={result?.points.at(-1)?.total ?? null} />;
+}
+
+function GoalCardAny({ goal, ...rest }: { goal: Goal; today: DayKey; onEdit: () => void }) {
+  return goal.source?.kind === "netWorth" ? <NetWorthGoalCard goal={goal} {...rest} /> : <GoalCard goal={goal} {...rest} />;
+}
+
+function GoalCard({ goal, today, onEdit, netWorth }: { goal: Goal; today: DayKey; onEdit: () => void; netWorth?: number | null }) {
   const t = useT();
   const locale = useLocale();
   const { updateGoal, deleteGoal } = useStore.getState();
+  const budget = useStore((s) => s.budget);
   const [draft, setDraft] = useState("");
-  const pct = goal.target ? goal.current / goal.target : 0;
+  const live = goal.source ? sourceProgress(goal.source, { budget, netWorth }, today) : null;
+  const current = live ?? goal.current;
+  const pct = goal.target ? Math.min(1, current / goal.target) : 0;
   const step = (d: number) => updateGoal(goal.id, { current: Math.max(0, Math.min(goal.target, goal.current + d)) });
   const milestonesDone = goal.milestones.filter((m) => m.done).length;
+  const needed = monthlyNeeded(goal, current, today);
+  const fmt = (n: number) => (goal.source ? money(locale, budget.currency, n) : `${n} ${goal.unit}`.trim());
+  const sourceLabel = !goal.source ? null : t(goal.source.kind === "netWorth" ? "goals.sourceNetWorth" : goal.source.kind === "budgetCategory" ? "goals.sourceCategory" : "goals.sourceAccount");
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-start gap-4">
@@ -182,9 +243,13 @@ function GoalCard({ goal, today, onEdit }: { goal: Goal; today: DayKey; onEdit: 
           <h3 className="text-[16px] leading-snug font-semibold tracking-tight">{goal.title}</h3>
           {goal.why && <p className="mt-0.5 text-[13px] text-fg-muted">{goal.why}</p>}
           <p className="tabular mt-1.5 text-xs text-fg-subtle">
-            {goal.current}/{goal.target} {goal.unit}
+            {live === null && goal.source ? `—/${fmt(goal.target)}` : `${fmt(current)}/${fmt(goal.target)}`}
             {goal.due && ` · ${t("goals.by", { date: formatDue(locale, goal.due, today) })}`}
           </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {sourceLabel && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-text">{t("goals.live", { source: sourceLabel })}</span>}
+            {needed !== null && needed > 0 && <span className="rounded-full bg-fill px-2 py-0.5 text-[11px] font-medium text-fg-muted">{t("goals.monthly", { amount: fmt(needed) })}</span>}
+          </div>
         </div>
         <Menu>
           <MenuTrigger asChild>
@@ -204,15 +269,17 @@ function GoalCard({ goal, today, onEdit }: { goal: Goal; today: DayKey; onEdit: 
           </MenuContent>
         </Menu>
       </div>
-      <div className="flex items-center gap-2">
-        <Button size="icon-sm" onClick={() => step(-1)} aria-label={t("goals.decrease")} disabled={goal.current <= 0}>
-          <Minus />
-        </Button>
-        <Button size="sm" onClick={() => step(1)} disabled={goal.current >= goal.target} className="flex-1">
-          <Plus />
-          {t("goals.logProgress")}
-        </Button>
-      </div>
+      {!goal.source && (
+        <div className="flex items-center gap-2">
+          <Button size="icon-sm" onClick={() => step(-1)} aria-label={t("goals.decrease")} disabled={goal.current <= 0}>
+            <Minus />
+          </Button>
+          <Button size="sm" onClick={() => step(1)} disabled={goal.current >= goal.target} className="flex-1">
+            <Plus />
+            {t("goals.logProgress")}
+          </Button>
+        </div>
+      )}
       <ul className="flex flex-col gap-0.5 border-t border-hairline pt-3">
         {goal.milestones.length > 0 && (
           <li className="mb-1.5 flex items-center gap-3">
@@ -460,11 +527,19 @@ export function HabitsView() {
           <EmptyState icon={<Trophy />} title={t("goals.empty")} hint={t("goals.emptyHint")} />
         </Card>
       ) : (
-        <div className="grid items-start gap-4 md:grid-cols-2">
-          {goals.map((g) => (
-            <GoalCard key={g.id} goal={g} today={today} onEdit={() => setGoalDialog({ goal: g })} />
-          ))}
-        </div>
+        <>
+          <div className="grid items-start gap-4 md:grid-cols-2">
+            {goals.filter((g) => !g.sinking).map((g) => <GoalCardAny key={g.id} goal={g} today={today} onEdit={() => setGoalDialog({ goal: g })} />)}
+          </div>
+          {goals.some((g) => g.sinking) && (
+            <>
+              <h3 className="mt-6 mb-3 flex items-center gap-2 text-[15px] font-semibold tracking-tight"><PiggyBank className="size-4 text-accent-text" /> {t("goals.sinkingHeading")}</h3>
+              <div className="grid items-start gap-4 md:grid-cols-2" data-testid="sinking-goals">
+                {goals.filter((g) => g.sinking).map((g) => <GoalCardAny key={g.id} goal={g} today={today} onEdit={() => setGoalDialog({ goal: g })} />)}
+              </div>
+            </>
+          )}
+        </>
       )}
 
       {habitDialog && <HabitDialog key={habitDialog.habit?.id ?? "new"} habit={habitDialog.habit} onClose={() => setHabitDialog(null)} />}

@@ -83,6 +83,15 @@ export interface Milestone {
   done: boolean;
 }
 
+export type GoalSourceKind = "netWorth" | "budgetCategory" | "account";
+
+/** Where a money goal reads its live progress from instead of manual logging. */
+export interface GoalSource {
+  kind: GoalSourceKind;
+  /** The category or account id; `netWorth` needs none. */
+  refId?: ID;
+}
+
 export interface Goal {
   id: ID;
   title: string;
@@ -93,6 +102,10 @@ export interface Goal {
   due?: DayKey;
   color: string;
   milestones: Milestone[];
+  /** Live progress source; `current` is ignored while it resolves. */
+  source?: GoalSource;
+  /** A yearly cost (insurance, car, taxes) saved toward monthly. */
+  sinking?: boolean;
   createdAt: string;
 }
 
