@@ -70,3 +70,16 @@ test("expenses survive a backup export and restore", async ({ page, browser }) =
   await fresh.goto("/expenses");
   await expect(fresh.getByText("Adobe")).toBeVisible();
 });
+
+test("spend breakdown chips filter the list by category", async ({ page }) => {
+  await openSample(page, "/expenses");
+  const breakdown = page.getByTestId("expense-breakdown");
+  const equipment = breakdown.getByRole("button", { name: /Equipment/ });
+  await equipment.click();
+  await expect(equipment).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("expense-row")).toHaveCount(1);
+  await expect(page.getByTestId("expense-row")).toContainText("IKEA");
+  await equipment.click();
+  await expect(equipment).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("expense-row")).not.toHaveCount(1);
+});
