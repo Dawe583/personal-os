@@ -40,7 +40,7 @@ test("shows subscribed events and blocks time by dragging a task onto the timeli
   await expect(timeline.getByTestId("timeline-all-day")).toContainText("Offsite");
 
   const chip = timeline.getByTestId("timeline-tray-task").first();
-  const title = (await chip.innerText()).trim();
+  const title = (await chip.innerText()).split("\n")[0].trim();
   const before = await timeline.getByTestId("timeline-task").count();
   const grid = timeline.getByTestId("timeline-grid");
   await grid.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 300));
