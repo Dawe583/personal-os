@@ -1726,6 +1726,7 @@ export const cs: Record<MessageKey, string> = {
   "inv.vs.copied": "Variabilní symbol zkopírován",
   "inv.instant": "Preferovat okamžitou platbu",
   "inv.pdf": "PDF",
+  "inv.isdoc.czk": "ISDOC export je jen pro faktury v CZK.",
   "inv.isdoc.done": "ISDOC exportován",
   "inv.recurring": "Opakované faktury k vystavení: {count}",
   "inv.recurring.generate": "Vystavit",

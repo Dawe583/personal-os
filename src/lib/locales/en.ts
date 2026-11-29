@@ -1660,6 +1660,7 @@ export const en = {
   "inv.vs.copied": "Variable symbol copied",
   "inv.instant": "Prefer instant payment",
   "inv.pdf": "PDF",
+  "inv.isdoc.czk": "ISDOC export needs a CZK invoice.",
   "inv.isdoc.done": "ISDOC exported",
   "inv.recurring": "{count} recurring invoices ready",
   "inv.recurring.generate": "Create",

@@ -10,6 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { contractClient } from "@/lib/contracts";
 import { addDays } from "@/lib/dates";
 import { formatNumber, formatShortDay } from "@/lib/format";
 import { invoiceHtml, invoiceQr, qrPath } from "@/lib/invoice-print";
@@ -18,7 +19,7 @@ import { useLocale, useT } from "@/lib/i18n";
 import { profileOf } from "@/lib/paperwork";
 import { useStore } from "@/lib/store";
 import type { DayKey, Invoice, InvoiceItem, Offer } from "@/lib/types";
-import { uid } from "@/lib/utils";
+import { cn, uid } from "@/lib/utils";
 import { InvoiceSelect } from "./controls";
 
 const INSTANT_KEY = "personal-os:invoice-instant";
@@ -43,10 +44,8 @@ export function useSupplier(): InvoiceSupplier {
 const parse = (v: string) => Number(v.replace(/\s/g, "").replace(",", "."));
 type Row = { id: string; title: string; quantity: string; unit: string; unitPrice: string };
 const toRow = (i: InvoiceItem): Row => ({ id: i.id, title: i.title, quantity: String(i.quantity), unit: i.unit ?? "", unitPrice: String(i.unitPrice) });
-const toItems = (rows: Row[]): InvoiceItem[] => rows.flatMap((r) => {
-  const quantity = parse(r.quantity), unitPrice = parse(r.unitPrice);
-  return r.title.trim() && quantity > 0 && Number.isFinite(unitPrice) ? [{ id: r.id, title: r.title.trim(), quantity, ...(r.unit.trim() ? { unit: r.unit.trim() } : {}), unitPrice }] : [];
-});
+const rowOk = (r: Row) => Boolean(r.title.trim()) && parse(r.quantity) > 0 && Number.isFinite(parse(r.unitPrice));
+const toItems = (rows: Row[]): InvoiceItem[] => rows.filter(rowOk).map((r) => ({ id: r.id, title: r.title.trim(), quantity: parse(r.quantity), ...(r.unit.trim() ? { unit: r.unit.trim() } : {}), unitPrice: parse(r.unitPrice) }));
 
 /** Line editor; commits parsed lines on blur so half-typed numbers never reach the store. */
 export function LineItems({ items, currency, onChange }: { items: InvoiceItem[]; currency: string; onChange: (items: InvoiceItem[]) => void }) {
@@ -58,16 +57,21 @@ export function LineItems({ items, currency, onChange }: { items: InvoiceItem[];
   const [seen, setSeen] = useState(key);
   if (seen !== key) { setSeen(key); setRows(items.map(toRow)); }
   const money = (n: number) => formatNumber(locale, n, { style: "currency", currency, maximumFractionDigits: 2, minimumFractionDigits: n % 1 ? 2 : 0 });
-  const commit = (next = rows) => { const out = toItems(next); if (JSON.stringify(out) !== key) onChange(out); };
+  // Hold back while a saved line is invalid or the total is not positive, so a typo never deletes a line or zeroes the invoice.
+  const commit = (next = rows) => {
+    const out = toItems(next);
+    if (next.some((r) => !rowOk(r) && (r.title.trim() || items.some((i) => i.id === r.id))) || (out.length && itemsTotal(out) <= 0)) return;
+    if (JSON.stringify(out) !== key) onChange(out);
+  };
   const edit = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   const total = itemsTotal(toItems(rows));
   return (
     <div className="inv-lines space-y-2" data-testid="inv-lines">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-fg-muted">{t("inv.items")}</p>
-        {rows.length > 0 && <p className="tabular text-sm font-semibold" data-testid="inv-lines-total">{money(total)}</p>}
+        {rows.length > 0 && <p className={cn("tabular text-sm font-semibold", total <= 0 && "text-danger")} data-testid="inv-lines-total">{money(total)}</p>}
       </div>
-      <ul className="space-y-2">
+      <ul className="space-y-2" onKeyDown={(e) => { if (e.key === "Enter" && e.target instanceof HTMLInputElement) { e.preventDefault(); commit(); } }}>
         <AnimatePresence initial={false}>
           {rows.map((r, i) => {
             const q = parse(r.quantity), p = parse(r.unitPrice);
@@ -163,7 +167,8 @@ export function PaymentPanel({ invoice }: { invoice: Invoice }) {
         <Checkbox isSelected={instant} onChange={setInstant}><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><Label className="flex items-center gap-1.5 text-sm"><Lightning weight="fill" className="size-4 shrink-0 text-warning" />{t("inv.instant")}</Label></Checkbox.Content></Checkbox>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onPress={exportPdf}><FilePdf />{t("inv.pdf")}</Button>
-          <Button size="sm" variant="secondary" onPress={exportIsdoc}><FileCode />ISDOC</Button>
+          <Button size="sm" variant="secondary" onPress={exportIsdoc} isDisabled={invoice.currency !== "CZK"} aria-describedby={invoice.currency !== "CZK" ? "inv-isdoc-czk" : undefined}><FileCode />ISDOC</Button>
+          {invoice.currency !== "CZK" && <p id="inv-isdoc-czk" className="basis-full text-xs text-fg-subtle">{t("inv.isdoc.czk")}</p>}
         </div>
       </div>
     </section>
@@ -176,6 +181,7 @@ export function RecurringCard({ today, onCreated }: { today: DayKey; onCreated: 
   const locale = useLocale();
   const contracts = useStore((s) => s.contracts);
   const invoices = useStore((s) => s.invoices);
+  const people = useStore((s) => s.people);
   const due = useMemo(() => dueRetainers(contracts, invoices, today), [contracts, invoices, today]);
   if (!due.length) return null;
   const money = (minor: number, currency: string) => formatNumber(locale, minor / 100, { style: "currency", currency, maximumFractionDigits: minor % 100 ? 2 : 0 });
@@ -185,7 +191,7 @@ export function RecurringCard({ today, onCreated }: { today: DayKey; onCreated: 
     for (const { contract, period, next } of due) {
       const r = contract.retainer!;
       const inv = addInvoice({
-        client: contract.client || contract.title, issued: period, due: addDays(period, r.terms ?? DEFAULT_TERMS),
+        client: contractClient({ people }, contract) || contract.title, issued: period, due: addDays(period, r.terms ?? DEFAULT_TERMS),
         amount: r.amountMinor / 100, currency: contract.currency ?? "CZK",
         items: [{ id: uid(), title: `${contract.title} · ${formatShortDay(locale, period)} – ${formatShortDay(locale, addDays(next, -1))}`, quantity: 1, unitPrice: r.amountMinor / 100 }],
         recurring: { contractId: contract.id, period },
