@@ -80,7 +80,7 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
       signedOn: signedOn || undefined, startsOn: startsOn || undefined, endsOn: endsOn || undefined,
       autoRenew, noticeDays: noticeDays ? Number(noticeDays) : undefined,
       valueMinor: value.trim() ? minor(value) : undefined, currency, valueKind,
-      retainer: every && (minor(retainerAmount) ?? 0) > 0 ? { every, amountMinor: minor(retainerAmount)!, startsOn: retainerStart || startsOn || dayKey() } : undefined,
+      retainer: every && (minor(retainerAmount) ?? 0) > 0 ? { every, amountMinor: minor(retainerAmount)!, startsOn: retainerStart || (startsOn ? undefined : dayKey()) } : undefined,
       file,
       obligations: obligations.map((o) => ({ ...o, title: o.title.trim() })).filter((o) => o.title),
       jobIds: contract?.jobIds ?? [], offerIds: contract?.offerIds ?? [], docIds: contract?.docIds ?? [],
