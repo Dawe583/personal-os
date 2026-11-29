@@ -124,7 +124,7 @@ function ClientPage({ name }: { name: string }) {
   const view = useMemo(() => {
     if (!hub) return undefined;
     const currency = mainCurrency(hub);
-    return { totals: clientTotals(hub, today), events: clientTimeline(hub), currency, months: clientMonths(hub, today, 12, currency), rate: effectiveRate(hub, currency), review: rateReviews(hub.jobs, hub.timeEntries, today).find((r) => r.currency === currency) };
+    return { totals: clientTotals(hub, today), events: clientTimeline(hub), currency, months: clientMonths(hub, today, 12, currency), rate: effectiveRate(hub, currency), review: rateReviews(hub.jobs, hub.timeEntries, today).sort((a, b) => Number(b.currency === currency) - Number(a.currency === currency))[0] };
   }, [hub, today]);
   if (!hub || !view) return <Page title={name}>{back}<Card><EmptyState icon={<Handshake />} title={t("clients.notFound")} hint={t("clients.empty")} /></Card></Page>;
   const { totals, events, months, currency, rate, review } = view;
@@ -209,9 +209,10 @@ function ClientPage({ name }: { name: string }) {
         </div>
 
         <div className="min-w-0 space-y-4">
-          {rate && (
+          {(rate || review) && (
             <Card data-testid="client-rate">
               <CardHeader title={t("clients.effectiveRate")} icon={<Hourglass />} />
+              {rate && <>
               <p className="tabular text-3xl font-semibold tracking-tight">{money(rate.rateMinor, rate.currency)}<span className="ml-1 text-base font-medium text-fg-subtle">/h</span></p>
               <p className="mt-1 text-xs text-fg-subtle">{t("clients.effectiveSub", { hours: hours(rate.minutes) })}</p>
               {rate.listMinor !== undefined && (
@@ -222,6 +223,7 @@ function ClientPage({ name }: { name: string }) {
                   <p className="mt-2 text-sm text-fg-muted">{t("clients.effectiveList", { pct: `${formatNumber(locale, Math.round((rate.rateMinor / rate.listMinor) * 100))} %`, rate: money(rate.listMinor, rate.currency) })}</p>
                 </div>
               )}
+              </>}
               {review && <p className="mt-3 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-text" data-testid="client-rate-review">{t("clients.rateReview", { day: formatShortDay(locale, review.since) })}</p>}
             </Card>
           )}
