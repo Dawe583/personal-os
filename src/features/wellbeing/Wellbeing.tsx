@@ -22,17 +22,20 @@ const RUNWAY_SCALE = 12;
 export function useWellbeing(today: DayKey) {
   const plans = useStore((s) => s.cashflow), invoices = useStore((s) => s.invoices), jobs = useStore((s) => s.jobs), offers = useStore((s) => s.offers), budget = useStore((s) => s.budget), contracts = useStore((s) => s.contracts), timeEntries = useStore((s) => s.timeEntries);
   const focus = useFocus((s) => s.log);
+  const run = useMemo(() => {
+    const runs = plans.map((p) => runway(p, forecastCashflow({ invoices, jobs, offers, budget, contracts }, p).monthlyBurnMinor)).filter((r) => !!r);
+    return runs.find((r) => r.currency === budget.currency) ?? runs[0];
+  }, [plans, invoices, jobs, offers, budget, contracts]);
   return useMemo(() => {
-    const plan = plans.find((p) => p.currency === budget.currency) ?? plans[0];
     const worked = workedDays(timeEntries, focus);
     return {
-      run: plan && runway(plan, forecastCashflow({ invoices, jobs, offers, budget, contracts }, plan).monthlyBurnMinor),
+      run,
       worked,
       rest: sinceDayOff(worked, today),
       reviews: rateReviews(jobs, timeEntries, today),
       priced: jobs.length > 0 || timeEntries.some((e) => e.rateMinorPerHour !== undefined)
     };
-  }, [plans, invoices, jobs, offers, budget, contracts, timeEntries, focus, today]);
+  }, [run, jobs, timeEntries, focus, today]);
 }
 
 function Tile({ href, icon, label, value, detail, meter, tone, testId }: { href: string; icon: ReactNode; label: string; value: ReactNode; detail: ReactNode; meter?: ReactNode; tone?: string; testId: string }) {
@@ -59,7 +62,7 @@ export function WellbeingCard({ today, period, className }: { today: DayKey; per
   const months = (n: number) => t("wellbeing.months", { n: n >= 100 ? "99+" : formatNumber(locale, n, { maximumFractionDigits: n < 10 ? 1 : 0 }) });
   const runTone = !run ? undefined : run.months < 3 ? "text-danger" : run.months < 6 ? "text-warning" : "text-success";
   const tired = !!rest && rest.days > REST_WARNING_DAYS;
-  const offDays = period?.filter((d) => d <= today && !worked.has(d));
+  const offDays = period?.filter((d) => d < today && !worked.has(d));
   const [first] = reviews;
   return (
     <Card className={className} data-testid="wellbeing">
@@ -114,7 +117,7 @@ export function WellbeingCard({ today, period, className }: { today: DayKey; per
             icon={<Leaf />}
             label={t("wellbeing.daysOff")}
             value={offDays.length}
-            detail={t("wellbeing.daysOffSub", { n: offDays.length, total: period!.filter((d) => d <= today).length })}
+            detail={t("wellbeing.daysOffSub", { n: offDays.length, total: period!.filter((d) => d < today).length })}
           />
         )}
       </div>
