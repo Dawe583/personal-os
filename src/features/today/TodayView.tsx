@@ -39,6 +39,7 @@ import { jobBudget } from "@/lib/jobs";
 import { useJobFormat } from "@/features/jobs/ui";
 import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
 import { ReserveWarning } from "@/features/cashflow/ReserveWarning";
+import { Rituals } from "./Rituals";
 import { SmartRadar } from "./SmartRadar";
 
 function greetingKey(hour: number) {
@@ -198,6 +199,8 @@ export function TodayView() {
             </div>
           </div>
         </Card>
+
+        <Rituals today={today} />
 
         <SmartRadar today={today} />
 
