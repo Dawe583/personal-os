@@ -52,20 +52,7 @@ These repeat what the existing Jobs, Offers and Cashflow domains already do, so 
 
 ## Studio overview on Today
 
-One card on Today instead of six modules competing for attention. `src/lib/studio.ts` exports `studioSignals(data, today): StudioSignal[]`; each module contributes a pure selector and the card shows the most urgent few.
-
-```ts
-type StudioSignal = {
-  module: "cashflow" | "taxes" | "records" | "voice" | "assets" | "offers";
-  severity: "info" | "soon" | "now";
-  due?: DayKey;
-  title: MessageKey;     // localized, with params
-  params?: Record<string, string | number>;
-  href: string;          // deep link, e.g. /taxes?deadline=<id>
-};
-```
-
-Examples: "Below your reserve in 3 weeks" (Cashflow), "Income tax return due in 12 days" (Taxes), "Proof of address expires before your mortgage packet is complete" (Records), "2 quotes waiting for a reply" (Offers), "Laptop warranty ends next month" (Assets). Cashflow's existing `ReserveWarning` on Today moves into this card when Taxes adds the second signal source. The card ships with the first module after #65 that adds a signal.
+Shipped as the Smart Today radar: one card on Today instead of a stack of one-line module banners. `src/lib/radar.ts` exports `radarItems(data, today): RadarItem[]`, built from the modules' own pure selectors (invoices, subscriptions, documents, taxes, records, assets, people, contracts, offers, Project status). Items sort into `now` (overdue, due today, site down), `soon` (this week) and `later` (next 30 days). Done marks the invoice paid or logs a touch where that is the real action; otherwise done and snooze are stored on the device only (`personal-os:radar-hidden:v1`), keyed per occurrence so the next due date comes back. Cashflow's `ReserveWarning` and the banners without a date (unbilled time, meetings, expenses, at-risk jobs) stay as they are.
 
 ## Tickets and delivery
 

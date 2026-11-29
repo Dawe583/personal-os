@@ -6,7 +6,7 @@ Merged code is listed here even when it needs deployment configuration. See [rem
 
 | Area | What works today |
 | --- | --- |
-| Daily planning | Installable offline-first PWA with Today priorities and week agenda, Tasks list/board/calendar, subtasks and repeating tasks, linked Markdown notes, habits and goals, Focus timer, and daily and weekly reflection notes. |
+| Daily planning | Installable offline-first PWA with Today priorities, week agenda and a cross-module radar of due bills, renewals, expirations, birthdays, follow-ups and site outages, Tasks list/board/calendar, subtasks and repeating tasks, linked Markdown notes, habits and goals, Focus timer, and daily and weekly reflection notes. |
 | Markets | Finance supports custom watchlist tickers, live quotes, charts and indicators, portfolio tracking and price alerts. Today can pin up to four instruments, including custom tickers, and labels cached quotes as last known. Market Calendar shows upcoming earnings and dividends for covered tickers and this week's U.S. and euro-area economic releases. |
 | Personal finance | Budget has monthly category limits and bank CSV import. Subscriptions show upcoming charges that can be booked into Budget. Invoices track issued invoices, due dates and payments, with income by currency and CSV export. |
 | Personal records | Journal tracks daily entries and mood; Health tracks sleep, weight and workouts; Learning tracks books, articles and spaced flashcard review; People tracks contacts, birthdays and reach-outs; Documents tracks expiry and renewal dates. |

@@ -1,6 +1,5 @@
 "use client";
 
-import type { Offer } from "@/lib/types";
 import { HabitIcon } from "@/features/habits/HabitIcon";
 
 import { ArrowRight, CalendarCheck, ChartBar, Flame, Notebook, Plus, Sparkle, Star, SunHorizon, Target, Trophy } from "@/components/icons";
@@ -27,9 +26,9 @@ import { useToday } from "@/lib/hooks";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import { unbilled } from "@/lib/time";
 import { quarterOf, reimbursable, uncategorized } from "@/lib/expenses";
-import { contractDeadlines, obligationsDue, uncontractedJobs } from "@/lib/contracts";
+import { uncontractedJobs } from "@/lib/contracts";
 import { isUnconfirmed, meetingsOn } from "@/lib/meetings";
-import { unloggedOdometer, vehicleReminders } from "@/lib/trips";
+import { unloggedOdometer } from "@/lib/trips";
 import { navigateOffline } from "@/lib/pwa";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
@@ -38,12 +37,9 @@ import { DayTimeline } from "./DayTimeline";
 import { WeeklyAgenda } from "./WeeklyAgenda";
 import { jobBudget } from "@/lib/jobs";
 import { useJobFormat } from "@/features/jobs/ui";
-import { needsFollowUp } from "@/features/offers/followUp";
 import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
 import { ReserveWarning } from "@/features/cashflow/ReserveWarning";
-import { TaxDeadline } from "@/features/taxes/TaxDeadline";
-import { RecordsDue } from "@/features/records/RecordsDue";
-import { AssetsDue } from "@/features/assets/AssetsDue";
+import { SmartRadar } from "./SmartRadar";
 
 function greetingKey(hour: number) {
   return hour < 5 ? "today.greeting.night" : hour < 11 ? "today.greeting.morning" : hour < 18 ? "today.greeting.afternoon" : "today.greeting.evening";
@@ -61,7 +57,6 @@ export function TodayView() {
   const goals = useStore((s) => s.goals);
   const jobs = useStore((s) => s.jobs);
   const riskJob = jobs.find((job) => job.status === "active" && jobBudget(job).atRisk);
-  const followUp = useStore((s) => s.offers.filter((offer) => needsFollowUp(offer, dayKey())).reduce<Offer | undefined>((oldest, offer) => !oldest || offer.sentAt! < oldest.sentAt! ? offer : oldest, undefined));
   const name = useStore((s) => s.settings.name);
   const focusLog = useFocus((s) => s.log);
   const review = reviewSnapshot(tasks, habits, focusLog, today);
@@ -113,21 +108,12 @@ export function TodayView() {
     return undefined;
   }, [expenses, today, t, locale]);
   const contracts = useStore((s) => s.contracts);
-  const people = useStore((s) => s.people);
   const ctrSignal = useMemo(() => {
-    const notices = contracts.flatMap((c) => contractDeadlines(c, today).filter((d) => d.kind === "notice").map((d) => ({ ...d, title: c.title }))).sort((a, b) => a.date.localeCompare(b.date));
-    if (notices.length === 1) return t("ctr.today.notice.one", { title: notices[0].title });
-    if (notices.length > 1) return t("ctr.today.notice.many", { n: notices.length });
-    const due = obligationsDue({ contracts, people }, today);
-    if (due.length === 1) return t("ctr.today.obligation.one", { title: due[0].obligation.title });
-    if (due.length > 1) return t("ctr.today.obligation.many", { n: due.length });
     const bare = uncontractedJobs({ contracts, jobs });
     if (bare.length === 1) return t("ctr.today.jobs.one");
     if (bare.length > 1) return t("ctr.today.jobs.many", { n: bare.length });
     return undefined;
-  }, [contracts, people, jobs, today, t]);
-  const documents = useStore((s) => s.documents);
-  const vehicles = useStore((s) => s.vehicles);
+  }, [contracts, jobs, t]);
   const trips = useStore((s) => s.trips);
   const meetings = useStore((s) => s.meetings);
   const meetSignal = useMemo(() => {
@@ -142,13 +128,10 @@ export function TodayView() {
   const unconfirmed = meetings.filter(isUnconfirmed).length;
   const unconfirmedSignal = unconfirmed > 0 ? plural(locale, unconfirmed, [t("meet.unconfirmed.one", { n: unconfirmed }), t("meet.unconfirmed.few", { n: unconfirmed }), t("meet.unconfirmed.many", { n: unconfirmed })]) : undefined;
   const tripSignal = useMemo(() => {
-    const docs = vehicleReminders(documents, vehicles, today);
-    if (docs.length === 1) return t("trip.today.doc.one", { title: docs[0].doc.title, date: docs[0].doc.expires! });
-    if (docs.length > 1) return t("trip.today.doc.many", { n: docs.length });
     const missing = unloggedOdometer(trips).length;
     if (missing > 0) return plural(locale, missing, [t("trip.today.odometer.one", { n: missing }), t("trip.today.odometer.few", { n: missing }), t("trip.today.odometer.many", { n: missing })]);
     return undefined;
-  }, [documents, vehicles, trips, today, t, locale]);
+  }, [trips, t, locale]);
   const todaysHabits = useMemo(() => habits.filter((h) => !h.archived && isScheduled(h, today)), [habits, today]);
   const habitsDone = todaysHabits.filter((h) => h.log.includes(today)).length;
 
@@ -178,7 +161,6 @@ export function TodayView() {
       subtitle={formatLongDate(locale)}
       actions={<Button variant="primary" onClick={() => openCapture()}><Plus />{t("capture.title")}</Button>}
     >
-      {followUp && <Link href={`/offers?offer=${encodeURIComponent(followUp.id)}`} onNavigate={(e) => { if (navigateOffline(`/offers?offer=${encodeURIComponent(followUp.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("offers.todayFollowUp", { title: followUp.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {unbilledMinutes > 0 && <Link href="/time?tab=invoice" onNavigate={(e) => { if (navigateOffline("/time?tab=invoice")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("time.todayUnbilled", { hours: hours(unbilledMinutes) })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {ctrSignal && <Link href="/contracts" onNavigate={(e) => { if (navigateOffline("/contracts")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{ctrSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {meetSignal && <Link href="/meet" onNavigate={(e) => { if (navigateOffline("/meet")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{meetSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
@@ -187,9 +169,6 @@ export function TodayView() {
       {expSignal && <Link href="/expenses" onNavigate={(e) => { if (navigateOffline("/expenses")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{expSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {riskJob && <Link href={`/jobs?job=${encodeURIComponent(riskJob.id)}`} onNavigate={(e) => { if (navigateOffline(`/jobs?job=${encodeURIComponent(riskJob.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("jobs.todayRisk", { title: riskJob.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-danger" /></Link>}
       <ReserveWarning today={today} />
-      <TaxDeadline today={today} />
-      <RecordsDue today={today} />
-      <AssetsDue today={today} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-72 lg:p-7">
           <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />
@@ -219,6 +198,8 @@ export function TodayView() {
             </div>
           </div>
         </Card>
+
+        <SmartRadar today={today} />
 
         <Card className="lg:col-span-7">
           <CardHeader icon={<Star />} title={t("today.top3")} action={<span className="tabular text-xs text-fg-subtle">{focus.length}/{MAX_FOCUS}</span>} />
