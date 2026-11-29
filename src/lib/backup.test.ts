@@ -108,6 +108,13 @@ describe("backup", () => {
     expect(bad({ amount: 0 })).toThrow();
     expect(bad({ paidOn: "2026-13-01" })).toThrow();
     expect(bad({ currency: "Kč" })).toThrow();
+    const items = [{ id: "l1", title: "Design", quantity: 2, unit: "h", unitPrice: 500 }, { id: "l2", title: "Sleva", quantity: 1, unitPrice: -100 }];
+    const recurring = { contractId: "c1", period: "2026-11-01" };
+    const rich = { ...data.invoices[0], items, recurring };
+    expect(parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, invoices: [{ ...rich, extra: 1 }] } })).data.invoices).toEqual([rich]);
+    expect(bad({ items: [{ ...items[0], quantity: 0 }] })).toThrow();
+    expect(bad({ items: [{ ...items[0], title: "" }] })).toThrow();
+    expect(bad({ recurring: { contractId: "c1", period: "2026-02-30" } })).toThrow();
   });
 
   it("restores documents, reads older backups without them and rejects broken dates and costs", () => {

@@ -8,7 +8,7 @@ import { isClockTime } from "./dates";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning } from "./seed";
 import { isBirthday, MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
 import { MAX_DOC_TEXT } from "./documents";
-import { MAX_INVOICE_TEXT } from "./invoices";
+import { MAX_INVOICE_ITEMS, MAX_INVOICE_TEXT, validInvoiceItem } from "./invoices";
 import { validJob } from "./jobs";
 import { validOffer } from "./offers";
 import { validCashflowPlan } from "./cashflow";
@@ -692,10 +692,12 @@ const invoice = (i: Obj, at: string): Invoice => {
   expectField(isStr(i.currency) && /^[A-Z]{3}$/.test(i.currency), `${at}.currency`);
   expectField(optional(i.paidOn, isRealDay), `${at}.paidOn`);
   expectField(optional(i.description, (v) => isText(v, MAX_INVOICE_TEXT)), `${at}.description`);
+  expectField(optional(i.items, (v) => Array.isArray(v) && v.length <= MAX_INVOICE_ITEMS && v.every(validInvoiceItem)), `${at}.items`);
+  expectField(optional(i.recurring, (v) => isObj(v) && isText(v.contractId, 100) && !!v.contractId && isRealDay(v.period)), `${at}.recurring`);
   expectField(isDate(i.createdAt), `${at}.createdAt`);
   expectField(isDate(i.updatedAt), `${at}.updatedAt`);
-  const { id, number, client, issued, due, amount, currency, paidOn, description, createdAt, updatedAt } = i as unknown as Invoice;
-  return { id, number, client, issued, due, amount, currency, ...(paidOn ? { paidOn } : {}), ...(description ? { description } : {}), createdAt, updatedAt };
+  const { id, number, client, issued, due, amount, currency, paidOn, description, items, recurring, createdAt, updatedAt } = i as unknown as Invoice;
+  return { id, number, client, issued, due, amount, currency, ...(paidOn ? { paidOn } : {}), ...(description ? { description } : {}), ...(items?.length ? { items: items.map(({ id, title, quantity, unit, unitPrice }) => ({ id, title, quantity, ...(unit ? { unit } : {}), unitPrice })) } : {}), ...(recurring ? { recurring: { contractId: recurring.contractId, period: recurring.period } } : {}), createdAt, updatedAt };
 };
 
 const doc = (d: Obj, at: string): Doc => {
