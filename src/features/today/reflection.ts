@@ -60,13 +60,15 @@ export function shutdownSection(day: DayKey, input: { done: string[]; carried: s
   ].join("\n");
 }
 
-/** Puts `section` into the reflection body, replacing that day's earlier shutdown so a second run never duplicates it. */
+/** Puts `section` into the reflection body; a rerun the same day adds its entries under that day's heading, keeping what is already there. */
 export function withShutdown(body: string, section: string) {
-  const heading = section.slice(0, section.indexOf("\n"));
+  const [heading, ...entry] = section.split("\n");
   const lines = body.split("\n");
   const at = lines.indexOf(heading);
   if (at < 0) return `${body.replace(/\s*$/, "")}\n\n${section}\n`;
   let end = lines.findIndex((line, i) => i > at && /^#{2,3} /.test(line));
   if (end < 0) end = lines.length;
-  return [...lines.slice(0, at), ...section.split("\n"), ...(end < lines.length ? ["", ...lines.slice(end)] : [""])].join("\n");
+  while (end > at + 1 && !lines[end - 1].trim()) end--;
+  const rest = lines.slice(end).join("\n").trimStart();
+  return [...lines.slice(0, end), ...entry, "", ...(rest ? [rest] : [])].join("\n");
 }
