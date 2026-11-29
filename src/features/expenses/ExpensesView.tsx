@@ -15,7 +15,7 @@ import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field } fr
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
 import { compressReceipt, getAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
-import { formatDayMonth, formatMonth, formatNumber } from "@/lib/format";
+import { formatDayMonth, formatMonth, formatMonthShort, formatNumber } from "@/lib/format";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { EXPENSE_CATEGORIES, expenseMonths, expenseTotals, PAID_BY, quarterOf, quarterPacket, reimbursable, type Expense, type ExpenseCategory, type ExpenseReceipt, type PaidBy, type Quarter } from "@/lib/expenses";
@@ -240,7 +240,7 @@ function SpendBreakdown({ expenses, month, category, onMonth, onCategory }: { ex
                   <button key={m} type="button" aria-pressed={active} aria-label={`${formatMonth(locale, m)} · ${money(v)}`} title={money(v)} onClick={() => onMonth(active ? "" : m)} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
                     <motion.span className={cn("w-full rounded-lg transition-colors", active ? "bg-accent" : month ? "bg-fill-strong group-hover:bg-accent/50" : "bg-accent/45 group-hover:bg-accent/70")}
                       style={{ height: `${Math.max(6, (v / peak) * 100)}%`, originY: 1 }} initial={reduce ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={reduce ? { duration: 0 } : { ...spring.gentle, delay: i * 0.05 }} />
-                    <span className={cn("text-[11px] tabular", active ? "font-semibold text-fg" : "text-fg-subtle")}>{m.slice(5)}</span>
+                    <span className={cn("text-[11px] tabular", active ? "font-semibold text-fg" : "text-fg-subtle")}>{formatMonthShort(locale, m)}</span>
                   </button>
                 );
               })}

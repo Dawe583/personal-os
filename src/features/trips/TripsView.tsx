@@ -23,7 +23,7 @@ import { ruleFor } from "@/lib/taxes/rules";
 import { businessShare, exportLogbook, suggestRoute, tripMonths, tripYears, VEHICLE_FUELS, TRIP_PURPOSES, yearStats, type Trip, type TripPurpose, type Vehicle, type VehicleFuel } from "@/lib/trips";
 import type { DayKey } from "@/lib/types";
 
-const PURPOSE_TONE: Record<TripPurpose, string> = { business: "var(--green)", private: "var(--muted)", commute: "var(--blue)" };
+const PURPOSE_TONE: Record<TripPurpose, string> = { business: "var(--success)", private: "var(--muted)", commute: "var(--accent)" };
 
 function VehicleDialog({ vehicle, hasTrips, onClose }: { vehicle?: Vehicle; hasTrips?: boolean; onClose: () => void }) {
   const t = useT();
@@ -219,7 +219,7 @@ export function TripsView() {
                   <span className="flex flex-wrap items-center gap-2">
                     {v.plate && <span className="whitespace-nowrap text-fg-muted">{v.plate}</span>}
                     <Badge>{t(`trip.fuel.${v.fuel}`)}</Badge>
-                    <Badge color="var(--green)">{fmt.percent(shareFor(v))}</Badge>
+                    <Badge color="var(--success)">{fmt.percent(shareFor(v))}</Badge>
                   </span>
                 </span>
               </motion.button>
@@ -236,10 +236,10 @@ export function TripsView() {
               <div className="flex flex-wrap gap-2">
                 <Badge>{s.trips} {plural(locale, s.trips, [t("trip.count.one"), t("trip.count.few"), t("trip.count.many")])}</Badge>
                 <Badge>{formatNumber(locale, s.businessKm)} / {formatNumber(locale, s.totalKm)} km</Badge>
-                <Badge color="var(--green)">{fmt.percent(s.share)}</Badge>
-                {s.deductMinor !== undefined && <Badge color="var(--blue)">{fmt.money(s.deductMinor, "CZK")}</Badge>}
+                <Badge color="var(--success)">{fmt.percent(s.share)}</Badge>
+                {s.deductMinor !== undefined && <Badge color="var(--accent)">{fmt.money(s.deductMinor, "CZK")}</Badge>}
               </div>
-              <ProgressBar className="basis-full" color="var(--green)" label={`${s.vehicle.name} · ${t("trip.businessKm")} ${fmt.percent(s.share)}`} value={s.share / 100} />
+              <ProgressBar className="basis-full" color="var(--success)" label={`${s.vehicle.name} · ${t("trip.businessKm")} ${fmt.percent(s.share)}`} value={s.share / 100} />
             </div>
           ))}
           {mileage === undefined && stats.length > 0 && <p className="mt-2 text-xs text-fg-muted">{t("trip.noRules", { year })}</p>}

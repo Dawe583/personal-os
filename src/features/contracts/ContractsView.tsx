@@ -147,7 +147,7 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
   );
 }
 
-const STATUS_TONE: Record<ContractStatus, string> = { draft: "var(--muted)", sent: "var(--blue)", signed: "var(--violet)", active: "var(--green)", ended: "var(--muted)", terminated: "var(--rose)" };
+const STATUS_TONE: Record<ContractStatus, string> = { draft: "var(--muted)", sent: "var(--accent)", signed: "color-mix(in oklab, var(--accent) 50%, var(--success))", active: "var(--success)", ended: "var(--muted)", terminated: "var(--danger)" };
 
 export function ContractsView() {
   const t = useT();
@@ -249,12 +249,12 @@ export function ContractsView() {
               )}
               {c.obligations.length > 0 && (
                 <div className="mt-2 flex flex-col gap-1">
-                  <ProgressBar className="mb-1" color="var(--green)" label={t("ctr.obligations")} value={c.obligations.filter((o) => obligationDone(o, today)).length / c.obligations.length} />
+                  <ProgressBar className="mb-1" color="var(--success)" label={t("ctr.obligations")} value={c.obligations.filter((o) => obligationDone(o, today)).length / c.obligations.length} />
                   {c.obligations.map((o) => {
                     const done = obligationDone(o, today);
                     return (
                       <button key={o.id} type="button" onClick={() => toggleObligation(c, o, done)} className="flex items-center gap-2 text-left text-sm">
-                        <CheckCircleMark checked={done} color="var(--green)" size={18} />
+                        <CheckCircleMark checked={done} color="var(--success)" size={18} />
                         <span className={done ? "text-fg-muted line-through" : ""}>{o.title}</span>
                         {o.every && o.every !== "once" && <Badge>{t(`ctr.obligation.${o.every}`)}</Badge>}
                       </button>
