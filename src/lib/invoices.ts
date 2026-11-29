@@ -177,7 +177,8 @@ export function itemsFromOffer(offer: Offer, newId: () => ID, discountLabel: str
   const totals = offerTotals(offer);
   // Per-line rounding can drift a few hellers from the quote; settle it on the last work line.
   const drift = round2(totals.workPriceMinor / 100 - itemsTotal(work));
-  if (drift && work.length) { const last = work[work.length - 1]; work[work.length - 1] = { id: last.id, title: last.title, quantity: 1, unitPrice: round2(itemTotal(last) + drift) }; }
+  const at = work.findLastIndex((w) => itemTotal(w) > 0);
+  if (drift && at >= 0) { const w = work[at]; work[at] = { id: w.id, title: w.title, quantity: 1, unitPrice: round2(itemTotal(w) + drift) }; }
   const items = [...work, ...offer.expenses.filter((e) => e.priceMinor > 0).map((e) => ({ id: newId(), title: e.title, quantity: 1, unitPrice: e.priceMinor / 100 }))];
   if (totals.discountMinor > 0) items.push({ id: newId(), title: `${discountLabel} ${offer.discountPercent} %`, quantity: 1, unitPrice: -totals.discountMinor / 100 });
   return items;

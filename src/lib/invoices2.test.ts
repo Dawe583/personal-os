@@ -52,6 +52,8 @@ describe("invoices 2.0", () => {
     expect(itemsTotal(items)).toBe(11210);
     const odd = { ...offer, work: [{ id: "a", title: "A", minutes: 100, rateMinor: 100000 }, { id: "b", title: "B", minutes: 7, rateMinor: 99900 }], discountPercent: 3 } as Offer;
     expect(Math.round(itemsTotal(itemsFromOffer(odd, id, "Sleva")) * 100)).toBe(offerTotals(odd).priceMinor);
+    const free = { ...odd, work: [...odd.work, { id: "c", title: "Free", minutes: 30, rateMinor: 0 }] } as Offer;
+    expect(itemsFromOffer(free, id, "Sleva").find((i) => i.title === "Free")?.unitPrice).toBe(0);
   });
 
   it("lists unbilled retainer periods per cadence until the contract ends", () => {
