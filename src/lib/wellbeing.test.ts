@@ -38,17 +38,20 @@ describe("rateReviews", () => {
   it("restarts the clock on a rate change and skips past clients", () => {
     expect(rateReviews([job()], [entry("2025-12-01", { rateMinorPerHour: 120_000 }), entry("2026-06-01", { rateMinorPerHour: 120_000 })], today)).toEqual([]);
     expect(rateReviews([job()], [entry("2025-02-01")], today)).toEqual([]);
+    expect(rateReviews([job()], [entry("2025-03-01"), entry("2026-06-01", { billable: false, rateMinorPerHour: 1 }), entry("2026-06-02")], today)).toHaveLength(1);
   });
 });
 
 describe("effectiveRate", () => {
   it("divides invoiced and unbilled value by every tracked hour", () => {
-    const hub = { invoices: [invoice(3000), invoice(99, "EUR")], timeEntries: [entry(today, { lockedBy: "inv" }), entry(today), entry(today, { billable: false })] };
+    const sheet = (id: string, status: "draft" | "invoiced") => ({ id, clientId: "Studio", month: "2026-06", entryIds: [], status, createdAt: at, updatedAt: at });
+    const hub = { invoices: [invoice(3000), invoice(99, "EUR")], timesheets: [sheet("inv", "invoiced"), sheet("draft", "draft")], timeEntries: [entry(today, { lockedBy: "inv" }), entry(today, { lockedBy: "draft" }), entry(today, { billable: false })] };
     expect(effectiveRate(hub, "CZK")).toEqual({ currency: "CZK", rateMinor: 83_333, listMinor: 100_000, earnedMinor: 500_000, minutes: 360 });
+    expect(effectiveRate({ ...hub, timeEntries: [entry(today, { rateMinorPerHour: 0 })] }, "CZK")?.listMinor).toBeUndefined();
   });
   it("needs an hour of time and some income", () => {
-    expect(effectiveRate({ invoices: [invoice(100)], timeEntries: [entry(today, { minutes: 30 })] }, "CZK")).toBeUndefined();
-    expect(effectiveRate({ invoices: [], timeEntries: [entry(today, { billable: false })] }, "CZK")).toBeUndefined();
-    expect(effectiveRate({ invoices: [invoice(100)], timeEntries: [entry(today)] }, undefined)).toBeUndefined();
+    expect(effectiveRate({ invoices: [invoice(100)], timesheets: [], timeEntries: [entry(today, { minutes: 30 })] }, "CZK")).toBeUndefined();
+    expect(effectiveRate({ invoices: [], timesheets: [], timeEntries: [entry(today, { billable: false })] }, "CZK")).toBeUndefined();
+    expect(effectiveRate({ invoices: [invoice(100)], timesheets: [], timeEntries: [entry(today)] }, undefined)).toBeUndefined();
   });
 });

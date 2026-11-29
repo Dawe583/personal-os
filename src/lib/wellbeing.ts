@@ -43,7 +43,7 @@ export interface RateReview { client: string; currency: string; rateMinor: numbe
 /** Current clients whose hourly rate (time entries and job baselines) has not changed for a year, stalest first. */
 export function rateReviews(jobs: Job[], entries: TimeEntry[], today: DayKey): RateReview[] {
   const points: { client: string; currency: string; rate: number; date: DayKey }[] = [];
-  for (const e of entries) if (e.rateMinorPerHour && e.currency && e.clientId && e.date <= today) points.push({ client: e.clientId, currency: e.currency, rate: e.rateMinorPerHour, date: e.date });
+  for (const e of entries) if (e.billable && e.rateMinorPerHour && e.currency && e.clientId && e.date <= today) points.push({ client: e.clientId, currency: e.currency, rate: e.rateMinorPerHour, date: e.date });
   for (const j of jobs) { const rate = jobRateMinorPerHour(j); const date = dayKey(new Date(j.createdAt)); if (rate && date <= today) points.push({ client: j.client, currency: j.currency, rate, date }); }
   const groups = new Map<string, typeof points>();
   for (const p of points) { const key = `${clientKey(p.client)}|${p.currency}`; groups.set(key, [...(groups.get(key) ?? []), p]); }
@@ -63,15 +63,16 @@ export function rateReviews(jobs: Job[], entries: TimeEntry[], today: DayKey): R
 export interface EffectiveRate { currency: string; rateMinor: number; listMinor?: number; earnedMinor: number; minutes: number }
 
 /** Invoiced plus still-unbilled billable value per tracked hour (billable or not); `undefined` under an hour or without income. */
-export function effectiveRate(hub: Pick<ClientHub, "invoices" | "timeEntries">, currency: string | undefined): EffectiveRate | undefined {
+export function effectiveRate(hub: Pick<ClientHub, "invoices" | "timeEntries" | "timesheets">, currency: string | undefined): EffectiveRate | undefined {
   if (!currency) return undefined;
   const minutes = hub.timeEntries.reduce((n, e) => n + e.minutes, 0);
   const invoiced = hub.invoices.filter((i) => i.currency === currency).reduce((n, i) => n + Math.round(i.amount * 100), 0);
   const priced = hub.timeEntries.filter((e) => e.billable && e.currency === currency && e.rateMinorPerHour !== undefined);
-  const unbilled = priced.filter((e) => !e.lockedBy).reduce((n, e) => n + (entryAmount(e) ?? 0), 0);
+  const invoicedSheets = new Set(hub.timesheets.filter((s) => s.status === "invoiced").map((s) => s.id));
+  const unbilled = priced.filter((e) => !e.lockedBy || !invoicedSheets.has(e.lockedBy)).reduce((n, e) => n + (entryAmount(e) ?? 0), 0);
   const earnedMinor = invoiced + unbilled;
   if (minutes < 60 || earnedMinor <= 0) return undefined;
   const pricedMinutes = priced.reduce((n, e) => n + e.minutes, 0);
-  const listMinor = pricedMinutes ? Math.round(priced.reduce((n, e) => n + (entryAmount(e) ?? 0), 0) * 60 / pricedMinutes) : undefined;
+  const listMinor = pricedMinutes && priced.some((e) => e.rateMinorPerHour) ? Math.round(priced.reduce((n, e) => n + (entryAmount(e) ?? 0), 0) * 60 / pricedMinutes) : undefined;
   return { currency, rateMinor: Math.round(earnedMinor * 60 / minutes), listMinor, earnedMinor, minutes };
 }
