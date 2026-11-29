@@ -58,7 +58,7 @@ export function radarItems(data: RadarData, today: DayKey, horizon = RADAR_HORIZ
 
   for (const inv of data.invoices) {
     if (invoiceStatus(inv, today) === "paid") continue;
-    dated({ id: `invoice:${inv.id}@${inv.due}`, module: "invoices", kind: "invoice", title: `${inv.number} · ${inv.client}`, date: inv.due, href: `/invoices${q("invoice", inv.id)}`, ref: inv.id, action: "paid" });
+    dated({ id: `invoice:${inv.id}@${inv.due}`, module: "invoices", kind: "invoice", title: `${inv.number} · ${inv.client}`, date: inv.due, href: "/invoices", ref: inv.id, action: "paid" });
   }
   for (const { sub, date } of upcomingCharges(data.budget.subscriptions, today, Math.max(RENEWAL_NOTICE_DAYS, RADAR_SOON))) {
     dated({ id: `charge:${sub.id}@${date}`, module: "subscriptions", kind: "charge", title: sub.name, date, href: "/subscriptions", ref: sub.id });
