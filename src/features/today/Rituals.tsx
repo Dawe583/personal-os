@@ -208,7 +208,7 @@ function EveningShutdown({ open, onOpenChange, today }: { open: boolean; onOpenC
   const save = () => {
     const store = useStore.getState();
     const carried = open_.filter((task) => !skip.has(task.id));
-    for (const task of carried) store.updateTask(task.id, { due: tomorrow, time: undefined, focus: undefined });
+    for (const task of carried) store.updateTask(task.id, { due: tomorrow, focus: undefined });
     const section = shutdownSection(today, { done: done.map((x) => x.title), carried: carried.map((x) => x.title), win, next }, locale);
     const existing = store.notes.find((note) => note.tags.includes(reviewTag(today)));
     const note = existing ?? store.addNote(reflectionDraft(reviewSnapshot(store.tasks, store.habits, useFocus.getState().log, today), locale));
