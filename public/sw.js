@@ -6,18 +6,31 @@ const RUNTIME = `pos-runtime-${VERSION}`;
 const ROUTES = ["/", "/capture", "/tasks", "/notes", "/habits", "/journal", "/reviews", "/health", "/health/import", "/health/correlations", "/learning", "/people", "/clients", "/documents", "/invoices", "/offers", "/jobs", "/time", "/expenses", "/contracts", "/trips", "/assets", "/launches", "/github", "/snippets", "/status", "/cashflow", "/taxes", "/records", "/assistant", "/finance", "/market-calendar", "/omp", "/budget", "/meet", "/subscriptions", "/settings"];
 const MAX_ASSETS = 300;
 
+const count = (value) => Number.isInteger(value) && value >= 0 && value <= 999;
+
+// Pushes carry only a type and, if the device opted out of private mode, three counts; never titles or amounts.
+function pushBody(data, cs) {
+  if (data.type === "test") return cs ? "Testovací oznámení funguje." : "Test notification works.";
+  if (![data.tasks, data.habits, data.meetings].every(count)) {
+    return cs ? "Otevřete Personal OS a zkontrolujte dnešní plán." : "Open Personal OS to check today's plan.";
+  }
+  return cs ? `Dnes: úkoly ${data.tasks}, návyky ${data.habits}, schůzky ${data.meetings}.`
+    : `Today: ${data.tasks} tasks, ${data.habits} habits, ${data.meetings} meetings.`;
+}
+
 self.addEventListener("push", (event) => {
   let data;
   try { data = event.data?.json(); } catch { return; }
-  if (data?.type !== "daily") return;
+  if (data?.type !== "daily" && data?.type !== "test") return;
   const cs = self.navigator.language?.toLowerCase().startsWith("cs");
   const show = async () => {
     await self.registration.showNotification("Personal OS", {
-      body: cs ? "Otevřete Personal OS a zkontrolujte dnešní plán." : "Open Personal OS to check today's plan.",
-      tag: "personal-os-daily",
+      body: pushBody(data, cs),
+      tag: `personal-os-${data.type}`,
       icon: "/icons/icon-192.png",
-      data: { url: "/" },
+      data: { url: data.type === "test" ? "/settings#reminders" : "/" },
     });
+    if (data.type !== "daily") return;
     try {
       const receipts = await caches.open("pos-reminder-receipts");
       await receipts.put("/daily-push-receipt", new Response(String(Date.now())));
@@ -35,6 +48,7 @@ self.addEventListener("notificationclick", (event) => {
     const client = clients.find((client) => new URL(client.url).origin === self.location.origin);
     if (client) {
       await client.focus();
+      if (client.url !== url) await client.navigate?.(url).catch(() => {});
     } else {
       await self.clients.openWindow(url);
     }
