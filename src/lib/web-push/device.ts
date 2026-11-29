@@ -7,6 +7,7 @@ const vapidKey = process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_KEY ?? "";
 export const pushConfigured = syncConfigured && /^[A-Za-z0-9_-]{87}$/.test(vapidKey)
   && process.env.NEXT_PUBLIC_DISABLE_SW !== "1";
 export const PUSH_STATE_KEY = "personal-os:web-push:v1";
+export const PUSH_PREFS_KEY = "personal-os:web-push-prefs:v1";
 const CHANGE = "personal-os:web-push";
 const LEASE_MS = 30 * 86_400_000;
 
@@ -18,6 +19,12 @@ type PushState = {
   expiresAt: number;
   unsubscribed?: boolean;
 };
+
+export type PushPrefs = { quietStart: string | null; quietEnd: string | null; privatePayload: boolean; synced?: string };
+export type PushDigest = { day: string; tasks: number; habits: number; meetings: number };
+export type PushStatus = { publicKey: boolean; vapid: boolean; database: boolean; pilot: boolean; scheduler: boolean };
+const DEFAULT_PREFS: PushPrefs = { quietStart: null, quietEnd: null, privatePayload: true };
+const plainPrefs = ({ quietStart, quietEnd, privatePayload }: PushPrefs) => ({ quietStart, quietEnd, privatePayload });
 
 export function pushSupported() {
   return typeof window !== "undefined" && window.isSecureContext && "serviceWorker" in navigator
@@ -40,9 +47,30 @@ export function parsePushState(raw: string | null): PushState | null {
   }
 }
 
+export function pushPrefsSnapshot() {
+  try { return localStorage.getItem(PUSH_PREFS_KEY); } catch { return null; }
+}
+
+/** Device-only delivery preferences; anything malformed falls back to private with no quiet hours. */
+export function parsePushPrefs(raw: string | null): PushPrefs {
+  try {
+    const value = raw ? JSON.parse(raw) as PushPrefs : null;
+    const quiet = value && ((value.quietStart === null && value.quietEnd === null)
+      || (isClockTime(value.quietStart) && isClockTime(value.quietEnd) && value.quietStart !== value.quietEnd));
+    return quiet && typeof value.privatePayload === "boolean" ? value : DEFAULT_PREFS;
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+export function savePushPrefs(patch: Omit<Partial<PushPrefs>, "synced">) {
+  localStorage.setItem(PUSH_PREFS_KEY, JSON.stringify(plainPrefs({ ...parsePushPrefs(pushPrefsSnapshot()), ...patch })));
+  window.dispatchEvent(new Event(CHANGE));
+}
+
 export function subscribePushState(listener: () => void) {
   function onStorage(event: StorageEvent) {
-    if (event.key === PUSH_STATE_KEY || event.key === null) listener();
+    if (event.key === PUSH_STATE_KEY || event.key === PUSH_PREFS_KEY || event.key === null) listener();
   }
   window.addEventListener(CHANGE, listener);
   window.addEventListener("storage", onStorage);
@@ -86,10 +114,10 @@ export async function pushDeliveredToday(today: string) {
   }
 }
 
-async function api(method: "PUT" | "DELETE", body: object) {
+async function api(method: "PUT" | "PATCH" | "POST" | "DELETE", body: object, path = "/api/web-push") {
   const { data, error } = await (await supabase()).auth.getSession();
   if (error || !data.session) throw new Error("Sign-in is required");
-  return fetch("/api/web-push", {
+  return fetch(path, {
     method, body: JSON.stringify(body), signal: AbortSignal.timeout(8000),
     credentials: "omit", cache: "no-store",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
@@ -144,7 +172,47 @@ export function savePushFromClick(registration: ServiceWorkerRegistration, time:
     const expiry = Date.parse(expiresAt);
     if (!Number.isFinite(first) || !Number.isFinite(expiry) || expiry <= first) throw new Error("Invalid push schedule");
     save({ ...pending, status: "active", startsAt: first, expiresAt: expiry });
+    // A re-created server row starts private with no quiet hours, so the preferences must be sent again.
+    localStorage.setItem(PUSH_PREFS_KEY, JSON.stringify(plainPrefs(parsePushPrefs(pushPrefsSnapshot()))));
   }));
+}
+
+/** Sends preferences, plus count-only digests when the device is not private, if they changed since the last confirmed send. */
+export async function syncPushPrefs(digests: PushDigest[]): Promise<boolean> {
+  const state = parsePushState(pushSnapshot());
+  if (!pushConfigured || state?.status !== "active" || !navigator.locks) return false;
+  return lock(async () => {
+    const stored = parsePushPrefs(pushPrefsSnapshot());
+    const prefs = plainPrefs(stored);
+    const body = { endpoint: state.endpoint, ...prefs, digests: prefs.privatePayload ? [] : digests };
+    const key = JSON.stringify(body);
+    if (stored.synced === key) return true;
+    const result = await api("PATCH", body).catch(() => null);
+    if (!result?.ok) return false;
+    // Another tab may have edited the preferences mid-request; only then is the send stale.
+    if (JSON.stringify(plainPrefs(parsePushPrefs(pushPrefsSnapshot()))) === JSON.stringify(prefs)) {
+      localStorage.setItem(PUSH_PREFS_KEY, JSON.stringify({ ...prefs, synced: key }));
+    }
+    return true;
+  });
+}
+
+export async function sendTestPush(): Promise<"sent" | "tryLater" | "failed"> {
+  const state = parsePushState(pushSnapshot());
+  if (state?.status !== "active") return "failed";
+  const result = await api("POST", { endpoint: state.endpoint }, "/api/web-push/test").catch(() => null);
+  return result?.status === 202 ? "sent" : result?.status === 429 ? "tryLater" : "failed";
+}
+
+/** Server configuration as booleans; null when offline or the server cannot answer. */
+export async function fetchPushStatus(): Promise<PushStatus | null> {
+  try {
+    const result = await fetch("/api/web-push", { credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(8000) });
+    const value = result.ok ? await result.json() as PushStatus : null;
+    return value && ["publicKey", "vapid", "database", "pilot", "scheduler"].every((key) => typeof value[key as keyof PushStatus] === "boolean") ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function stopPush(): Promise<boolean> {

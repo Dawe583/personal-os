@@ -113,3 +113,65 @@ describe("closed-app reminder consent", () => {
     expect(device.pushSnapshot()).toBeNull();
   });
 });
+
+describe("closed-app delivery preferences", () => {
+  const digest = { day: "2026-03-02", tasks: 2, habits: 1, meetings: 0 };
+  const activate = () => storage.set(device.PUSH_STATE_KEY, JSON.stringify({
+    status: "active", endpoint, time: "08:30", startsAt: Date.parse("2026-03-03T00:00:00Z"), expiresAt: Date.parse("2026-04-02T00:00:00Z"),
+  }));
+
+  it("defaults to private and rejects malformed or half-set quiet hours", () => {
+    expect(device.parsePushPrefs(null)).toEqual({ quietStart: null, quietEnd: null, privatePayload: true });
+    expect(device.parsePushPrefs("{bad")).toMatchObject({ privatePayload: true });
+    expect(device.parsePushPrefs(JSON.stringify({ quietStart: "22:00", quietEnd: null, privatePayload: false }))).toMatchObject({ privatePayload: true });
+  });
+
+  it("keeps preferences on the device until a subscription is active", async () => {
+    device.savePushPrefs({ quietStart: "22:00", quietEnd: "07:00" });
+    expect(await device.syncPushPrefs([digest])).toBe(false);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(device.parsePushPrefs(device.pushPrefsSnapshot())).toMatchObject({ quietStart: "22:00", quietEnd: "07:00" });
+  });
+
+  it("never sends counts from a private device and skips unchanged sends", async () => {
+    activate();
+    device.savePushPrefs({ quietStart: "22:00", quietEnd: "07:00" });
+    fetcher.mockResolvedValue(new Response(null, { status: 204 }));
+    expect(await device.syncPushPrefs([digest])).toBe(true);
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ endpoint, quietStart: "22:00", quietEnd: "07:00", privatePayload: true, digests: [] });
+    expect(await device.syncPushPrefs([digest])).toBe(true);
+    expect(fetcher).toHaveBeenCalledOnce();
+
+    device.savePushPrefs({ privatePayload: false });
+    await device.syncPushPrefs([digest]);
+    expect(fetcher.mock.calls[1][1].method).toBe("PATCH");
+    expect(JSON.parse(fetcher.mock.calls[1][1].body)).toMatchObject({ privatePayload: false, digests: [digest] });
+  });
+
+  it("retries a send the server did not confirm", async () => {
+    activate();
+    fetcher.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect(await device.syncPushPrefs([])).toBe(false);
+    expect(await device.syncPushPrefs([])).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends a test push only to the active endpoint and reports rate limits", async () => {
+    expect(await device.sendTestPush()).toBe("failed");
+    activate();
+    fetcher.mockResolvedValueOnce(new Response(null, { status: 202 })).mockResolvedValueOnce(Response.json({}, { status: 429 }));
+    expect(await device.sendTestPush()).toBe("sent");
+    expect(fetcher.mock.calls[0][0]).toBe("/api/web-push/test");
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ endpoint });
+    expect(await device.sendTestPush()).toBe("tryLater");
+  });
+
+  it("accepts only boolean server status", async () => {
+    fetcher.mockResolvedValueOnce(Response.json({ publicKey: true, vapid: false, database: true, pilot: true, scheduler: false }));
+    expect(await device.fetchPushStatus()).toMatchObject({ publicKey: true, vapid: false });
+    fetcher.mockResolvedValueOnce(Response.json({ publicKey: "key" }));
+    expect(await device.fetchPushStatus()).toBeNull();
+    fetcher.mockRejectedValueOnce(new Error("offline"));
+    expect(await device.fetchPushStatus()).toBeNull();
+  });
+});
