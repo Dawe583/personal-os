@@ -4,8 +4,11 @@ import { dayKey, isClockTime } from "@/lib/dates";
 import { supabase, syncConfigured } from "@/lib/sync/supabase";
 
 const vapidKey = process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_KEY ?? "";
-export const pushConfigured = syncConfigured && /^[A-Za-z0-9_-]{87}$/.test(vapidKey)
-  && process.env.NEXT_PUBLIC_DISABLE_SW !== "1";
+/** Which build-time pieces this client has, shown in the Settings status panel. */
+export const pushClientStatus = {
+  publicKey: /^[A-Za-z0-9_-]{87}$/.test(vapidKey), sync: syncConfigured, worker: process.env.NEXT_PUBLIC_DISABLE_SW !== "1",
+};
+export const pushConfigured = pushClientStatus.publicKey && pushClientStatus.sync && pushClientStatus.worker;
 export const PUSH_STATE_KEY = "personal-os:web-push:v1";
 export const PUSH_PREFS_KEY = "personal-os:web-push-prefs:v1";
 const CHANGE = "personal-os:web-push";
