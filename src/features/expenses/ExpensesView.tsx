@@ -5,22 +5,26 @@ import { Label } from "@heroui/react/label";
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
 import { strToU8, zipSync } from "fflate";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ArrowDownToLine, DownloadSimple, FunnelX, PiggyBank, Plus, ReceiptText, Trash, Wallet } from "@/components/icons";
+import { ArrowDownToLine, ChartBar, DownloadSimple, FunnelX, PiggyBank, Plus, ReceiptText, Trash, Wallet } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, CardHeader, EmptyState, Field } from "@/components/ui/primitives";
+import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
 import { compressReceipt, getAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
-import { formatDayMonth } from "@/lib/format";
+import { formatDayMonth, formatMonth, formatNumber } from "@/lib/format";
+import { spring } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 import { EXPENSE_CATEGORIES, expenseMonths, expenseTotals, PAID_BY, quarterOf, quarterPacket, reimbursable, type Expense, type ExpenseCategory, type ExpenseReceipt, type PaidBy, type Quarter } from "@/lib/expenses";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import type { ID } from "@/lib/types";
 
+const tone = (i: number) => `color-mix(in oklab, var(--accent) ${Math.max(28, 100 - i * 13)}%, var(--bg-elevated))`;
 const quarterLabel = (q: Quarter) => `Q${q.quarter} ${q.year}`;
 
 async function openReceipt(receipt: ExpenseReceipt) {
@@ -179,6 +183,75 @@ function QuarterCard() {
   );
 }
 
+function SpendBreakdown({ expenses, month, category, onMonth, onCategory }: { expenses: Expense[]; month: string; category: ExpenseCategory | ""; onMonth: (m: string) => void; onCategory: (c: ExpenseCategory | "") => void }) {
+  const t = useT();
+  const locale = useLocale();
+  const fmt = useJobFormat();
+  const reduce = useReducedMotion();
+  const budgetCurrency = useStore((s) => s.budget.currency);
+  const currency = expenses.some((e) => e.currency === budgetCurrency) ? budgetCurrency : expenses[0]?.currency;
+  if (!currency) return null;
+  const same = expenses.filter((e) => e.currency === currency);
+  const sum = (list: Expense[]) => list.reduce((a, e) => a + e.totalMinor, 0);
+  const inMonth = same.filter((e) => !month || e.date.startsWith(`${month}-`));
+  const byCategory = EXPENSE_CATEGORIES.map((c) => ({ c, minor: sum(inMonth.filter((e) => e.category === c)) })).filter((x) => x.minor > 0).sort((a, b) => b.minor - a.minor);
+  const total = byCategory.reduce((a, x) => a + x.minor, 0);
+  const shown = category ? byCategory.find((x) => x.c === category)?.minor ?? 0 : total;
+  const recent = expenseMonths(same).slice(0, 6).reverse().map((m) => ({ m, minor: sum(same.filter((e) => e.date.startsWith(`${m}-`) && (!category || e.category === category))) }));
+  const peak = Math.max(1, ...recent.map((x) => x.minor));
+  const money = (n: number) => fmt.money(Math.round(n), currency);
+  return (
+    <Card data-testid="expense-breakdown">
+      <CardHeader icon={<ChartBar />} title={t("exp.breakdown")} />
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <p className="text-xs text-fg-muted">{category ? t(`exp.category.${category}`) : t("exp.filters.all")} · {month ? formatMonth(locale, month) : t("exp.filters.monthAll")}</p>
+          <p className="tabular mt-1 text-3xl font-semibold tracking-tight"><AnimatedNumber value={shown} format={money} /></p>
+          <div className="mt-4 flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-fill">
+            {byCategory.map(({ c, minor: m }, i) => (
+              <motion.button key={c} type="button" tabIndex={-1} aria-hidden title={`${t(`exp.category.${c}`)} · ${money(m)}`} onClick={() => onCategory(category === c ? "" : c)}
+                initial={reduce ? false : { width: 0 }} animate={{ width: `${(m / total) * 100}%`, opacity: category && category !== c ? 0.3 : 1 }}
+                transition={reduce ? { duration: 0 } : { ...spring.gentle, delay: Math.min(i * 0.04, 0.3) }}
+                className="h-full min-w-[3px] first:rounded-l-full last:rounded-r-full" style={{ background: tone(i) }} />
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={t("exp.category")}>
+            {byCategory.map(({ c, minor: m }, i) => {
+              const active = category === c;
+              return (
+                <motion.button key={c} type="button" aria-pressed={active} onClick={() => onCategory(active ? "" : c)} whileTap={{ scale: 0.95 }} transition={spring.snappy}
+                  className={cn("relative inline-flex items-center gap-1.5 rounded-full border border-hairline px-2.5 py-1 text-xs transition-colors", active ? "text-fg" : "text-fg-muted hover:text-fg")}>
+                  {active && <motion.span layoutId="expense-category-pill" className="glass-pill absolute inset-0 rounded-full" transition={spring.indicator} />}
+                  <span aria-hidden className="relative size-2 rounded-full" style={{ background: tone(i) }} />
+                  <span className="relative font-medium">{t(`exp.category.${c}`)}</span>
+                  <span className="tabular relative">{formatNumber(locale, m / total, { style: "percent", maximumFractionDigits: 0 })}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </div>
+        {recent.length > 1 && (
+          <div className="min-w-0">
+            <p className="text-xs text-fg-muted">{t("exp.breakdown.months")}</p>
+            <div className="mt-3 flex h-28 items-end gap-2" role="group" aria-label={t("exp.filters.month")}>
+              {recent.map(({ m, minor: v }, i) => {
+                const active = month === m;
+                return (
+                  <button key={m} type="button" aria-pressed={active} aria-label={`${formatMonth(locale, m)} · ${money(v)}`} title={money(v)} onClick={() => onMonth(active ? "" : m)} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+                    <motion.span className={cn("w-full rounded-lg transition-colors", active ? "bg-accent" : month ? "bg-fill-strong group-hover:bg-accent/50" : "bg-accent/45 group-hover:bg-accent/70")}
+                      style={{ height: `${Math.max(6, (v / peak) * 100)}%`, originY: 1 }} initial={reduce ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={reduce ? { duration: 0 } : { ...spring.gentle, delay: i * 0.05 }} />
+                    <span className={cn("text-[11px] tabular", active ? "font-semibold text-fg" : "text-fg-subtle")}>{m.slice(5)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 export function ExpensesView() {
   const t = useT();
   const locale = useLocale();
@@ -236,8 +309,10 @@ export function ExpensesView() {
             {toReimburse > 0 && <Badge color="#e8a33d"><Wallet />{plural(locale, toReimburse, [t("exp.today.reimbursable.one", { n: toReimburse }), t("exp.today.reimbursable.few", { n: toReimburse }), t("exp.today.reimbursable.many", { n: toReimburse })])}</Badge>}
           </div>
         </Card>
+        <SpendBreakdown expenses={expenses} month={month} category={category} onMonth={setMonth} onCategory={setCategory} />
+        <AnimatePresence mode="popLayout" initial={false}>
         {filtered.map((e) => (
-          <Card key={e.id} interactive>
+          <Card key={e.id} interactive layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }} transition={spring.gentle} data-testid="expense-row">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <button type="button" onClick={() => setEditing(e)} aria-label={t("exp.edit")} className="min-w-0 basis-full rounded-md text-left focus-visible:outline-2 focus-visible:outline-primary sm:flex-1 sm:basis-0">
                 <p className="truncate text-sm font-medium text-fg">{e.vendor ?? e.note ?? t(`exp.category.${e.category}`)}</p>
@@ -255,6 +330,7 @@ export function ExpensesView() {
             </div>
           </Card>
         ))}
+        </AnimatePresence>
         {filtered.length === 0 && <Card><EmptyState icon={<PiggyBank />} title={expenses.length === 0 ? t("exp.empty") : t("exp.emptyFiltered")} /></Card>}
         <QuarterCard />
       </div>
