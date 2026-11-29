@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DayFeedEvent } from "@/lib/calendar-feeds";
 import type { Meeting } from "@/lib/meetings";
 import type { Task } from "@/lib/types";
-import { clock, dayTimeline, hourRange, layoutColumns, snap, type TimelineItem } from "./timeline";
+import { clock, dayLoad, dayTimeline, hourRange, layoutColumns, snap, type TimelineItem } from "./timeline";
 
 const task = (id: string, extra: Partial<Task>): Task => ({ id, title: id, status: "todo", priority: 0, order: 0, createdAt: "2026-11-01T00:00:00Z", ...extra });
 const meeting = (id: string, startsAt: Date, minutes: number, extra: Partial<Meeting> = {}): Meeting => ({ id, title: id, startsAt: startsAt.toISOString(), minutes, kind: "call", status: "booked", source: "manual", createdAt: "", updatedAt: "", ...extra });
@@ -51,5 +51,26 @@ describe("snap and hourRange", () => {
   it("widens the default window to fit the day", () => {
     expect(hourRange([])).toEqual([7, 21]);
     expect(hourRange([item("x", 330, 360), item("y", 1380, 1440)])).toEqual([5, 24]);
+  });
+});
+
+describe("estimates and day load", () => {
+  it("blocks a timed task for its estimate", () => {
+    const { items } = dayTimeline("2026-11-24", [task("long", { due: "2026-11-24", time: "09:00", estimateMin: 90 })], [], []);
+    expect([clock(items[0].start), clock(items[0].end)]).toEqual(["09:00", "10:30"]);
+    expect(snap(1430, 90)).toBe(1350);
+  });
+
+  it("counts free time before the workday end against what is still unscheduled", () => {
+    const busy = [item("a", 9 * 60, 10 * 60), { ...item("m", 9 * 60 + 30, 11 * 60), kind: "meeting" as const }];
+    expect(dayLoad(busy, [{ estimateMin: 60 }, {}], 0, 12 * 60)).toEqual({ free: 120, demand: 90, late: 0, over: 0, unestimated: 1 });
+    expect(dayLoad(busy, [{ estimateMin: 120 }], 0, 12 * 60).over).toBe(0);
+    expect(dayLoad(busy, [{ estimateMin: 150 }], 10 * 60, 12 * 60)).toMatchObject({ free: 60, over: 90 });
+  });
+
+  it("adds task blocks placed after the workday end to the overload", () => {
+    const late = [item("t", 17 * 60 + 30, 18 * 60 + 30), { ...item("e", 18 * 60, 20 * 60), kind: "event" as const }];
+    expect(dayLoad(late, [], 0, 18 * 60)).toMatchObject({ late: 30, over: 30 });
+    expect(dayLoad([], [{}], 23 * 60, 17 * 60)).toMatchObject({ free: 0, over: 30 });
   });
 });
