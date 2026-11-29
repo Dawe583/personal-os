@@ -220,6 +220,12 @@ describe("repeating tasks", () => {
     expect(next).toMatchObject({ due: "2026-11-26", time: "18:00" });
   });
 
+  it("carries the estimate to the next occurrence", () => {
+    const { next } = changeStatus([{ ...repeating, estimateMin: 45 }], "r", "done", NOW);
+    expect(next?.estimateMin).toBe(45);
+    expect("estimateMin" in createTask([], { title: "Call" })).toBe(false);
+  });
+
   it("treats a missing recurrence and \"none\" the same", () => {
     expect(isRecurring(task("a"))).toBe(false);
     expect(isRecurring(task("a", { recurrence: "none" }))).toBe(false);
