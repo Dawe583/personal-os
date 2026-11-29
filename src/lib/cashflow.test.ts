@@ -40,6 +40,7 @@ describe("local cashflow", () => {
     expect(f.offerRows).toEqual([]);
     expect(f.months.at(-1)?.balance).toBe(150000);
     expect(forecastCashflow({ ...data, invoices: [invoice({ amount: 9999, issued: "2025-01-01" })] }, plan()).jobRows[0].remainingMinor).toBe(200000);
+    expect(forecastCashflow({ ...data, invoices: [invoice({ amount: 2500, recurring: { contractId: "c", period: today } })] }, plan()).jobRows[0].remainingMinor).toBe(200000);
   });
 
   it("keeps the original month-end subscription anchor and separates currencies", () => {

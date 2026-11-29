@@ -76,7 +76,7 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
     const budget = jobBudget(job);
     let remaining = budget.priceMinor;
     for (const invoice of invoices) {
-      if (clientKey(invoice.client) !== clientKey(job.client) || invoice.issued < dayKey(new Date(job.createdAt))) continue;
+      if (invoice.recurring || clientKey(invoice.client) !== clientKey(job.client) || invoice.issued < dayKey(new Date(job.createdAt))) continue;
       const used = Math.min(remaining, unallocated.get(invoice.id) ?? 0);
       remaining -= used;
       unallocated.set(invoice.id, (unallocated.get(invoice.id) ?? 0) - used);
