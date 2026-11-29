@@ -206,6 +206,10 @@ function NewInvoice({ today, currency, onAdded, onCancel }: { today: DayKey; cur
     e.preventDefault();
     if (!ok) return;
     const inv = addInvoice({ client, amount: value, currency: cur, issued, due, description, items });
+    if (!inv) {
+      toast.error(t("acct.lockedDate"));
+      return;
+    }
     toast.success(t("inv.created", { number: inv.number }));
     setClient("");
     setAmount("");

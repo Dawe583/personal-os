@@ -2410,6 +2410,7 @@ export const cs: Record<MessageKey, string> = {
   "acct.keepLocked": "Nechat uzamčené",
   "acct.unlockConfirm": "Odemknout {period}",
   "acct.unlocked": "{period} odemčeno",
+  "acct.lockedDate": "Toto datum je v uzamčeném období. Nejdřív ho odemkněte v Úřední složka → Pro účetní.",
   "records.submission.new": "Nové podání",
   "records.submission.title": "Co bylo podáno",
   "records.submission.authority": "Úřad nebo banka",

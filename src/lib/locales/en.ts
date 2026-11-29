@@ -2409,6 +2409,7 @@ export const en = {
   "acct.keepLocked": "Keep locked",
   "acct.unlockConfirm": "Unlock {period}",
   "acct.unlocked": "{period} unlocked",
+  "acct.lockedDate": "That date is in a locked period. Unlock it in Records → For accountant first.",
   "records.submission.new": "New submission",
   "records.submission.title": "What was filed",
   "records.submission.authority": "Authority or bank",
