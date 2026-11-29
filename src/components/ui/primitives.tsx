@@ -6,7 +6,7 @@ import { Input as HeroInput } from "@heroui/react/input";
 import { TextArea as HeroTextarea } from "@heroui/react/textarea";
 import { Tooltip as HeroTooltip } from "@heroui/react/tooltip";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type HTMLMotionProps } from "motion/react";
-import { Children, cloneElement, isValidElement, useEffect, useId, type ComponentProps, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { rise, spring, stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -353,7 +353,12 @@ export function AnimatedNumber({ value, format = (n) => String(Math.round(n)) }:
     const controls = animate(mv, value, { type: "spring", stiffness: 140, damping: 24 });
     return () => controls.stop();
   }, [mv, value, reduce]);
-  return <motion.span>{text}</motion.span>;
+  const ref = useRef<HTMLSpanElement>(null);
+  // A route kept in <Activity> can re-render while hidden (e.g. a language switch) and reveal a stale span.
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.textContent = text.get();
+  });
+  return <motion.span ref={ref}>{text}</motion.span>;
 }
 
 /** `wrapSub` lets the line under the number run onto a second line instead of ending in an ellipsis. */
