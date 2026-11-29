@@ -78,6 +78,12 @@ export function radarItems(data: RadarData, today: DayKey, horizon = RADAR_HORIZ
       dated({ id: `tax:${year.year}:${o.filingId}@${o.date}`, module: "taxes", kind: "tax", title: o.labelKey, titleKey: o.labelKey, date: o.date, href: "/taxes" });
     }
   }
+  // January of a year with verified rules: advance amounts changed, so standing
+  // orders need updating — shown when the user tracks taxes at all.
+  const currentYear = Number(today.slice(0, 4));
+  if (today.slice(5, 7) === "01" && ruleFor(currentYear) && data.taxYears.some((y) => y.year === currentYear || y.year === currentYear - 1)) {
+    items.push({ id: `tax:standing-orders:${currentYear}`, module: "taxes", kind: "notice", title: "tax.radar.standingOrders", titleKey: "tax.radar.standingOrders", date: today, urgency: "now", href: "/taxes" });
+  }
   for (const s of dueSubmissions(submissionsOf(data.paperwork), today)) {
     dated({ id: `submission:${s.id}@${s.responseDue}`, module: "records", kind: "submission", title: s.title, date: s.responseDue!, href: "/records", ref: s.id });
   }
