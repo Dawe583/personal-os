@@ -8,7 +8,7 @@ import { invoiceStatus } from "./invoices";
 import type { MessageKey } from "./locales/en";
 import { dueSubmissions, submissionsOf } from "./paperwork";
 import { dueToReachOut, upcomingBirthdays } from "./people";
-import { SLOW_MS, siteState, type SiteCheck } from "./sites";
+import { MAX_CHECKS, SLOW_MS, siteState, type SiteCheck } from "./sites";
 import { obligations } from "./taxes/calc";
 import { vehicleReminders } from "./trips";
 import { ruleFor } from "./taxes/rules";
@@ -104,9 +104,9 @@ export function radarItems(data: RadarData, today: DayKey, horizon = RADAR_HORIZ
     const state = siteState(site);
     if (state !== "down" && state !== "slow") continue;
     // Keyed by the check that started the problem, so a dismissed outage comes back when it happens again;
-    // a streak older than the kept history has no visible start and keeps an empty, stable key.
+    // a streak that fills the capped history may have started before it and keeps an empty, stable key.
     const bad = (c: SiteCheck) => state === "down" ? !c.ok : c.ok && c.ms > SLOW_MS;
-    const since = site.checks.findLast((c, i, all) => i > 0 && bad(c) && !bad(all[i - 1]))?.at ?? "";
+    const since = site.checks.findLast((c, i, all) => bad(c) && (i > 0 ? !bad(all[i - 1]) : all.length < MAX_CHECKS))?.at ?? "";
     items.push({ id: `site:${site.id}:${state}@${since}`, module: "sites", kind: state === "down" ? "siteDown" : "siteSlow", title: site.name, urgency: state === "down" ? "now" : "soon", href: "/status", ref: site.id });
   }
   return items.sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || (a.date ?? "").localeCompare(b.date ?? "") || a.title.localeCompare(b.title));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RADAR_DONE, isHidden, pruneHidden, radarCounts, radarItems, radarUrgency } from "./radar";
 import { emptyData, seedData } from "./seed";
+import { MAX_CHECKS } from "./sites";
 import type { AppData } from "./types";
 
 const today = "2026-11-29";
@@ -31,7 +32,9 @@ describe("radar", () => {
     const later = radarItems(data({ sites: [{ ...down, checks: [...down.checks, check(4, false)] }] }), today);
     expect(later[0].id).toBe(items[0].id);
     const allDown = (checks: ReturnType<typeof check>[]) => radarItems(data({ sites: [site("down", checks)] }), today)[0].id;
-    expect(allDown([check(1, false), check(2, false)])).toBe(allDown([check(2, false), check(3, false)]));
+    expect(allDown([check(1, false)])).not.toBe(allDown([check(2, false)]));
+    const full = (from: number) => Array.from({ length: MAX_CHECKS }, (_, i) => ({ at: new Date(Date.UTC(2026, 10, 1) + (from + i) * 60_000).toISOString(), ok: false, status: 0, ms: 100 }));
+    expect(allDown(full(0))).toBe(allDown(full(1)));
   });
 
   it("keeps vehicle papers inside the horizon even with a short notice period", () => {
