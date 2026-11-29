@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
 import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type Active, type Announcements, type DragEndEvent, type KeyboardCoordinateGetter } from "@dnd-kit/core";
 import { ArrowsClockwise, CalendarDots, CaretLeft, CaretRight, DotsSixVertical, MapPinSimple, UsersThree, WifiSlash } from "@/components/icons";
 import Link from "next/link";
@@ -17,7 +18,10 @@ import type { DayKey, Task } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { CalendarFeedsDialog } from "./CalendarFeedsDialog";
-import { clock, dayTimeline, hourRange, layoutColumns, SLOT, snap, type TimelineItem } from "./timeline";
+import { TimeInput } from "@/components/ui/date-fields";
+import { spring } from "@/lib/motion";
+import { DEFAULT_WORKDAY_END, formatEstimate } from "@/lib/planning";
+import { clock, dayLoad, dayTimeline, hourRange, layoutColumns, minutesOf, SLOT, snap, taskLength, type TimelineItem } from "./timeline";
 
 const HOUR = 52;
 const PX_PER_MIN = HOUR / 60;
@@ -48,7 +52,7 @@ function TaskChip({ task, time, dragging }: { task: Task; time?: string; draggin
     <span className={cn("flex min-w-0 items-center gap-2 rounded-xl border border-hairline bg-glass px-2.5 py-2 text-[13.5px] shadow-[inset_0_1px_0_var(--specular),0_1px_2px_rgb(0_0_0/0.05)]", dragging && "scale-[1.03] border-accent shadow-xl ring-4 ring-accent/15")}>
       <DotsSixVertical className="size-4 shrink-0 text-fg-subtle" />
       <span className="min-w-0 flex-1 truncate">{task.title}</span>
-      {time && <span className="tabular text-xs text-fg-muted">{time}</span>}
+      {time ? <span className="tabular text-xs text-fg-muted">{time}</span> : <span className={cn("tabular shrink-0 rounded-md px-1.5 py-0.5 text-[11px]", task.estimateMin ? "bg-accent/10 text-accent" : "bg-fill text-fg-subtle")}>{formatEstimate(taskLength(task))}</span>}
     </span>
   );
 }
@@ -124,6 +128,7 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
   const locale = useLocale();
   const online = useOnline();
   const updateTask = useStore((s) => s.updateTask);
+  const workdayEnd = useStore((s) => s.settings.workdayEnd) ?? DEFAULT_WORKDAY_END;
   const { feeds, refreshing } = useCalendarFeeds();
   // An offset from today, so the view follows midnight rollover.
   const [offset, setOffset] = useState(0);
@@ -159,7 +164,7 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
     const card = active.rect.current.translated;
     const grid = gridRef.current?.querySelector("[data-testid=timeline-grid]")?.getBoundingClientRect();
     if (!card || !grid) return;
-    return snap(startHour * 60 + (card.top - grid.top) / PX_PER_MIN);
+    return snap(startHour * 60 + (card.top - grid.top) / PX_PER_MIN, taskLength(active.data.current?.task ?? {}));
   };
 
   const end = ({ active, over }: DragEndEvent) => {
@@ -185,6 +190,8 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
   };
 
   const failing = feeds.some((f) => f.error);
+  const endMinute = minutesOf(workdayEnd);
+  const load = useMemo(() => dayLoad(items, unscheduled, day === today ? (now ?? 0) : day < today ? 24 * 60 : 0, endMinute), [items, unscheduled, day, today, now, endMinute]);
 
   return (
     <Card className="lg:col-span-12" aria-label={t("today.timeline")} data-testid="day-timeline">
@@ -211,6 +218,8 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
         )}
       </div>
 
+      <LoadMeter load={load} workdayEnd={workdayEnd} past={day < today} />
+
       <DndContext
         sensors={sensors}
         accessibility={{ announcements, screenReaderInstructions: { draggable: t("today.dragInstructions") } }}
@@ -233,8 +242,13 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
             <Grid startHour={startHour} endHour={endHour}>
               {placed.map((p) => <Block key={p.item.key} placed={p} startHour={startHour} task={byId.get(p.item.id)} />)}
               {preview !== undefined && dragged && (
-                <div className="pointer-events-none absolute inset-x-1 rounded-lg border-2 border-dashed border-accent bg-accent/10" style={{ top: (preview - startHour * 60) * PX_PER_MIN, height: 30 * PX_PER_MIN }}>
+                <div className="pointer-events-none absolute inset-x-1 rounded-lg border-2 border-dashed border-accent bg-accent/10" style={{ top: (preview - startHour * 60) * PX_PER_MIN, height: taskLength(dragged) * PX_PER_MIN }}>
                   <span className="tabular absolute -top-2.5 left-2 rounded-md bg-accent px-1.5 text-[11px] font-semibold text-accent-fg shadow">{clock(preview)}</span>
+                </div>
+              )}
+              {endMinute > startHour * 60 && endMinute < endHour * 60 && (
+                <div data-testid="timeline-workday-end" aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 bg-[repeating-linear-gradient(135deg,transparent_0_6px,color-mix(in_oklab,var(--fg)_4%,transparent)_6px_7px)]" style={{ top: (endMinute - startHour * 60) * PX_PER_MIN }}>
+                  <span className="absolute inset-x-0 top-0 border-t border-dashed border-warning/60" />
                 </div>
               )}
               {day === today && now !== undefined && now >= startHour * 60 && now <= endHour * 60 && (
@@ -252,6 +266,36 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
       </DndContext>
       <CalendarFeedsDialog open={feedsOpen} onOpenChange={setFeedsOpen} />
     </Card>
+  );
+}
+
+/** How the plan fits before the chosen end of the workday, with that end editable in place. */
+function LoadMeter({ load, workdayEnd, past }: { load: ReturnType<typeof dayLoad>; workdayEnd: string; past: boolean }) {
+  const t = useT();
+  const reduce = useReducedMotion();
+  const setSettings = useStore((s) => s.setSettings);
+  const over = !past && load.over > 0;
+  const fill = over ? 1 : load.free > 0 ? Math.min(1, load.demand / load.free) : 0;
+  return (
+    <div data-testid="day-load" data-over={over || undefined} className={cn("mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border px-3 py-2.5 transition-colors", over ? "border-danger/30 bg-danger/[0.06]" : "border-hairline bg-fill/60")}>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px]">
+          <motion.span key={over ? "over" : "fits"} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={spring.gentle} className={cn("font-semibold", over ? "text-danger" : "text-fg")} aria-live="polite" data-testid="day-load-status">
+            {past ? t("plan.pastDay") : over ? t("plan.over", { time: formatEstimate(load.over) }) : t("plan.fits", { time: formatEstimate(Math.max(0, load.free - load.demand)) })}
+          </motion.span>
+          <span className="tabular text-fg-muted">{t("plan.load", { need: formatEstimate(load.demand), free: formatEstimate(load.free) })}</span>
+          {load.late > 0 && <span className="tabular text-warning">{t("plan.late", { time: formatEstimate(load.late) })}</span>}
+          {load.unestimated > 0 && <span className="text-fg-subtle">{t("plan.unestimated", { n: load.unestimated })}</span>}
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-hairline" aria-hidden>
+          <motion.div className={cn("h-full rounded-full", over ? "bg-danger" : fill > 0.85 ? "bg-warning" : "bg-accent")} initial={false} animate={{ width: `${Math.round(fill * 100)}%` }} transition={reduce ? { duration: 0 } : spring.gentle} />
+        </div>
+      </div>
+      <label className="flex items-center gap-2 text-xs text-fg-muted">
+        {t("plan.workdayEnd")}
+        <TimeInput className="w-24" aria-label={t("plan.workdayEnd")} value={workdayEnd} onChange={(v) => v && setSettings({ workdayEnd: v })} />
+      </label>
+    </div>
   );
 }
 
