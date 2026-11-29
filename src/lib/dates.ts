@@ -10,6 +10,10 @@ export function dayKey(d: Date = new Date()): DayKey {
 /** A local clock time, `HH:MM` on a 24-hour clock. */
 export const isClockTime = (value: unknown): value is string => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
+/** Whether a clock time falls in a range that may wrap past midnight; the end is exclusive. */
+export const inClockRange = (start: string, end: string, time: string): boolean =>
+  start <= end ? time >= start && time < end : time >= start || time < end;
+
 export function fromDayKey(key: DayKey): Date {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d);
