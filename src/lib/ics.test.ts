@@ -32,6 +32,7 @@ describe("buildCalendar", () => {
     expect(result).toContain("DTSTART:20260131T090500\r\nDURATION:PT30M\r\nSUMMARY:Plan");
     expect(result).toContain("RRULE:FREQ=WEEKLY");
     expect(result).not.toContain("VALUE=DATE");
+    expect(build({ tasks: [{ ...task, time: "09:05", estimateMin: 90 }] })).toContain("DURATION:PT90M");
   });
 
   it.each([

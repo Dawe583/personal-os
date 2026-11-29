@@ -68,7 +68,7 @@ export function buildCalendar(data: Pick<AppData, "tasks" | "projects" | "habits
       const days = Array.from({ length: dueDay - 27 }, (_, index) => 28 + index);
       rule = `FREQ=MONTHLY;BYMONTHDAY=${days.join(",")};BYSETPOS=-1`;
     }
-    event(`task-${task.id}`, task.title, task.due, description, rule, task.time);
+    event(`task-${task.id}`, task.title, task.due, description, rule, task.time, task.estimateMin);
   }
   if (options.includeHabits !== false) for (const habit of data.habits) {
     const days = [...new Set(habit.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
