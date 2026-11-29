@@ -279,6 +279,10 @@ const goal = (g: Obj, at: string): Goal => {
   expectField(isStr(g.color), `${at}.color`);
   expectField(isDate(g.createdAt), `${at}.createdAt`);
   expectField(optional(g.due, isDay), `${at}.due`);
+  expectField(g.sinking === undefined || typeof g.sinking === "boolean", `${at}.sinking`);
+  if (g.source !== undefined) {
+    expectField(isObj(g.source) && oneOf(["netWorth", "budgetCategory", "account"] as const)((g.source as Obj).kind) && optional((g.source as Obj).refId, isStr), `${at}.source`);
+  }
   return { ...(g as unknown as Goal), milestones: list(g.milestones, `${at}.milestones`, milestone) };
 };
 

@@ -46,11 +46,18 @@ export function decodeExtra(kind: ExtraKind, id: string, value: unknown): Habit 
   if (!text(value.title) || !text(value.unit) || !finite(value.target) || value.target <= 0
       || !finite(value.current) || value.current < 0 || value.current > value.target
       || (value.why != null && !text(value.why)) || (value.due != null && !realDay(value.due))
+      || (value.sinking != null && typeof value.sinking !== "boolean") || (value.source != null && !object(value.source))
       || !Array.isArray(value.milestones)) return;
+  const source = value.source;
+  if (object(source) && (source.kind !== "netWorth" && source.kind !== "budgetCategory" && source.kind !== "account"
+      || (source.refId != null && !text(source.refId)))) return;
+  const goalSource = object(source) ? (source as unknown as NonNullable<Goal["source"]>) : undefined;
   const milestones = value.milestones.map(milestone);
   if (!milestones.every((m): m is Milestone => !!m) || new Set(milestones.map((m) => m.id)).size !== milestones.length) return;
   return { ...common, title: value.title, unit: value.unit, target: value.target, current: value.current, milestones,
-    ...(text(value.why) ? { why: value.why } : {}), ...(realDay(value.due) ? { due: value.due } : {}) };
+    ...(text(value.why) ? { why: value.why } : {}), ...(realDay(value.due) ? { due: value.due } : {}),
+    ...(goalSource ? { source: { kind: goalSource.kind, ...(text(goalSource.refId) ? { refId: goalSource.refId } : {}) } } : {}),
+    ...(typeof value.sinking === "boolean" ? { sinking: value.sinking } : {}) };
 }
 
 export function validExtraPayload(kind: ExtraKind, id: string, data: unknown): data is RecordData {
