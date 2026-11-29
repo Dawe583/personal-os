@@ -6,7 +6,7 @@
 export {
   ArrowBendUpRight, ArrowCounterClockwise, ArrowElbowDownLeft, ArrowLeft,
   ArrowRight, ArrowUp, ArrowSquareOut, ArrowsClockwise, ArrowsLeftRight,
-  Bank, Bell, BellRinging, BookOpen, Heartbeat as HeartPulse,
+  Bank, Bell, BellRinging, BookOpen, Heartbeat as HeartPulse, QrCode, FilePdf, FileCode,
   Bed as BedIcon, Bicycle as BikeIcon, Barbell as DumbbellIcon,
   Footprints as FootprintsIcon, Person as PersonIcon, Scales as ScaleIcon,
   Waves as WavesIcon, BookmarkSimple, BracketsSquare, Brain, Browsers,
