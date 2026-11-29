@@ -11,6 +11,7 @@ export const FOCUS_MINUTES: Record<FocusMode, number> = { focus: 25, short: 5, l
 /** A long break follows every fourth focus session of the day. */
 export const LONG_BREAK_EVERY = 4;
 const LOG_DAYS = 60;
+const MAX_TASK_MINUTES = 300;
 
 export interface FocusDay {
   sessions: number;
@@ -28,6 +29,8 @@ export interface FocusTimer extends FocusHistory {
   remainingMs: number;
   /** Task the session is for. */
   taskId: ID | null;
+  /** Focus minutes finished per task, on this device only; feeds estimate suggestions. */
+  taskMinutes?: Record<ID, number>;
 }
 
 export const durationMs = (mode: FocusMode) => FOCUS_MINUTES[mode] * 60_000;
@@ -113,7 +116,14 @@ export function complete(timer: FocusTimer, now: number, today: DayKey): Complet
   const day = finished === "focus" ? { sessions: before.sessions + 1, minutes: before.minutes + FOCUS_MINUTES.focus } : before;
   const log = finished === "focus" ? pruneLog({ ...timer.log, [today]: day }, today) : timer.log;
   const mode = nextMode(finished, day.sessions);
-  return { finished, sessionsToday: day.sessions, timer: { ...timer, log, mode, status: "idle", endsAt: null, remainingMs: durationMs(mode) } };
+  const taskMinutes = finished === "focus" && timer.taskId ? creditTask(timer.taskMinutes, timer.taskId) : timer.taskMinutes;
+  return { finished, sessionsToday: day.sessions, timer: { ...timer, log, mode, status: "idle", endsAt: null, remainingMs: durationMs(mode), ...(taskMinutes ? { taskMinutes } : {}) } };
+}
+
+/** Adds one focus session to a task, dropping the oldest tasks past the cap. */
+function creditTask(minutes: Record<ID, number> = {}, taskId: ID): Record<ID, number> {
+  const { [taskId]: before = 0, ...rest } = minutes;
+  return Object.fromEntries([...Object.entries(rest), [taskId, before + FOCUS_MINUTES.focus] as const].slice(-MAX_TASK_MINUTES));
 }
 
 /** `mm:ss`, rounded up so a fresh 25-minute clock reads 25:00 and the last second reads 00:01. */
@@ -140,9 +150,11 @@ export function sanitizeTimer(value: unknown, now: number): FocusTimer {
     }
   }
   const taskId = typeof v.taskId === "string" ? v.taskId : null;
+  const minutes = v.taskMinutes && typeof v.taskMinutes === "object" ? Object.entries(v.taskMinutes as Record<string, unknown>).filter((e): e is [string, number] => e[0].length <= 100 && isCount(e[1])).slice(-MAX_TASK_MINUTES) : [];
+  const extra = minutes.length ? { taskMinutes: Object.fromEntries(minutes.map(([id, m]) => [id, Math.floor(m)])) } : {};
   const left = isCount(v.remainingMs) && v.remainingMs > 0 ? Math.min(v.remainingMs, full) : full;
   // A deadline further away than a full session can only come from a changed clock; treat it as a fresh one.
-  if (v.status === "running" && isCount(v.endsAt) && v.endsAt - now <= full) return { mode, status: "running", endsAt: v.endsAt, remainingMs: left, taskId, log };
-  if (v.status === "paused") return { mode, status: "paused", endsAt: null, remainingMs: left, taskId, log };
-  return { mode, status: "idle", endsAt: null, remainingMs: full, taskId, log };
+  if (v.status === "running" && isCount(v.endsAt) && v.endsAt - now <= full) return { mode, status: "running", endsAt: v.endsAt, remainingMs: left, taskId, log, ...extra };
+  if (v.status === "paused") return { mode, status: "paused", endsAt: null, remainingMs: left, taskId, log, ...extra };
+  return { mode, status: "idle", endsAt: null, remainingMs: full, taskId, log, ...extra };
 }
