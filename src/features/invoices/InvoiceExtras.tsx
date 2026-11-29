@@ -139,7 +139,7 @@ export function PaymentPanel({ invoice }: { invoice: Invoice }) {
     <section className="inv-pay grid gap-4 rounded-3xl p-4 sm:grid-cols-[auto_minmax(0,1fr)]" data-testid="inv-pay">
       <AnimatePresence mode="popLayout" initial={false}>
         {code ? (
-          <motion.div key={qr} className="inv-qr relative mx-auto size-40 overflow-hidden rounded-2xl bg-white p-2.5 shadow-sm sm:mx-0" initial={reduce ? false : { opacity: 0, scale: 0.92, filter: "blur(6px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0, scale: 0.96 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}>
+          <motion.div key="qr" className="inv-qr relative mx-auto size-40 overflow-hidden rounded-2xl bg-white p-2.5 shadow-sm sm:mx-0" initial={reduce ? false : { opacity: 0, scale: 0.92, filter: "blur(6px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0, scale: 0.96 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}>
             <svg role="img" aria-label={t("inv.qr")} data-testid="inv-qr" data-spayd={qr} viewBox={`0 0 ${code.size} ${code.size}`} shapeRendering="crispEdges" className="size-full"><path d={code.d} fill="#14141f" /></svg>
             {!reduce && <motion.span aria-hidden className="inv-qr-scan" initial={{ y: "-30%" }} animate={{ y: "130%" }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />}
           </motion.div>
