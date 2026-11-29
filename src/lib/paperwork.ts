@@ -83,7 +83,20 @@ export interface PaperworkSubmission {
   updatedAt: string;
 }
 
-export type PaperworkItem = PaperworkProfile | PaperworkPacket | PaperworkSubmission;
+/** A closed accounting period: invoices, expenses and bank transactions dated inside it are read-only until unlocked. */
+export interface PeriodLock {
+  kind: "lock";
+  id: ID;
+  from: DayKey;
+  to: DayKey;
+  label: string;
+  lockedAt: string;
+  /** When the accountant packet for the period was last downloaded. */
+  exportedAt?: string;
+  updatedAt: string;
+}
+
+export type PaperworkItem = PaperworkProfile | PaperworkPacket | PaperworkSubmission | PeriodLock;
 
 export const MAX_PAPERWORK = 500;
 export const MAX_PACKET_ITEMS = 100;
@@ -147,6 +160,11 @@ export function validPaperwork(v: unknown): v is PaperworkItem {
       && Array.isArray(s.history) && s.history.length <= 500
       && s.history.every((h) => obj(h) && timestamp(h.at) && (SUBMISSION_STATUSES as readonly string[]).includes(h.status) && optional(h.note, (n) => text(n, 500)))
       && timestamp(s.createdAt) && timestamp(s.updatedAt);
+  }
+  if (v.kind === "lock") {
+    const l = v as unknown as PeriodLock;
+    return isId(l.id) && realJobDay(l.from) && realJobDay(l.to) && l.from <= l.to && filled(l.label, 50)
+      && timestamp(l.lockedAt) && optional(l.exportedAt, timestamp) && timestamp(l.updatedAt);
   }
   return false;
 }
@@ -212,6 +230,15 @@ export function packetsOf(items: PaperworkItem[]): PaperworkPacket[] {
 
 export function submissionsOf(items: PaperworkItem[]): PaperworkSubmission[] {
   return items.filter((i): i is PaperworkSubmission => i.kind === "submission");
+}
+
+export function locksOf(items: PaperworkItem[]): PeriodLock[] {
+  return items.filter((i): i is PeriodLock => i.kind === "lock");
+}
+
+/** The lock covering `day`, if any; locked records refuse edits. */
+export function lockOn(items: PaperworkItem[], day: DayKey | undefined): PeriodLock | undefined {
+  return day ? locksOf(items).find((l) => l.from <= day && day <= l.to) : undefined;
 }
 
 export function newPacket(purpose: PacketPurpose, title: string, items: Omit<PacketItem, "id">[], targetDate?: DayKey): PaperworkPacket {
