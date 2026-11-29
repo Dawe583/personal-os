@@ -155,12 +155,12 @@ export function PaymentPanel({ invoice }: { invoice: Invoice }) {
             <dt className="text-[10px] uppercase tracking-widest text-fg-subtle">{t("inv.vs")}</dt>
             <dd className="flex items-center gap-1"><span className="tabular font-semibold" data-testid="inv-vs">{vs || "—"}</span>{vs && <Button isIconOnly size="sm" variant="ghost" aria-label={t("inv.vs.copy")} className="size-6 min-w-0" onPress={() => void navigator.clipboard?.writeText(vs).then(() => toast.success(t("inv.vs.copied")))}><Copy /></Button>}</dd>
           </div>
-          <div className="min-w-0 rounded-2xl bg-fill/60 px-3 py-2">
+          <div className="col-span-2 min-w-0 rounded-2xl bg-fill/60 px-3 py-2">
             <dt className="text-[10px] uppercase tracking-widest text-fg-subtle">IBAN</dt>
-            <dd className="tabular truncate text-xs font-medium" title={iban}>{iban ?? "—"}</dd>
+            <dd className="tabular break-all text-xs font-medium">{iban?.replace(/(.{4})(?=.)/g, "$1 ") ?? "—"}</dd>
           </div>
         </dl>
-        <Checkbox isSelected={instant} onChange={setInstant}><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><Label className="flex items-center gap-1"><Lightning className="text-warning" />{t("inv.instant")}</Label></Checkbox.Content></Checkbox>
+        <Checkbox isSelected={instant} onChange={setInstant}><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><Label className="flex items-center gap-1.5 text-sm"><Lightning weight="fill" className="size-4 shrink-0 text-warning" />{t("inv.instant")}</Label></Checkbox.Content></Checkbox>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onPress={exportPdf}><FilePdf />{t("inv.pdf")}</Button>
           <Button size="sm" variant="secondary" onPress={exportIsdoc}><FileCode />ISDOC</Button>
