@@ -32,6 +32,12 @@ describe("radar", () => {
     expect(later[0].id).toBe(items[0].id);
   });
 
+  it("keeps vehicle papers inside the horizon even with a short notice period", () => {
+    const doc = (id: string, kind: "vehicle" | "id") => ({ id, title: id, kind, expires: "2026-12-20", notice: 7, createdAt: at, updatedAt: at });
+    const items = radarItems(data({ documents: [doc("stk", "vehicle"), doc("passport", "id")] as AppData["documents"] }), today);
+    expect(items.map((i) => i.ref)).toEqual(["stk"]);
+  });
+
   it("gathers signals across modules from the sample data with unique ids", () => {
     const items = radarItems(seedData("en", new Date("2026-11-29T10:00:00")), today);
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);

@@ -10,6 +10,7 @@ import { dueSubmissions, submissionsOf } from "./paperwork";
 import { dueToReachOut, upcomingBirthdays } from "./people";
 import { SLOW_MS, siteState, type SiteCheck } from "./sites";
 import { obligations } from "./taxes/calc";
+import { vehicleReminders } from "./trips";
 import { ruleFor } from "./taxes/rules";
 import type { AppData, DayKey } from "./types";
 
@@ -63,7 +64,10 @@ export function radarItems(data: RadarData, today: DayKey, horizon = RADAR_HORIZ
   for (const { sub, date } of upcomingCharges(data.budget.subscriptions, today, Math.max(RENEWAL_NOTICE_DAYS, RADAR_SOON))) {
     dated({ id: `charge:${sub.id}@${date}`, module: "subscriptions", kind: "charge", title: sub.name, date, href: "/subscriptions", ref: sub.id });
   }
-  for (const doc of needsAttention(data.documents, today)) {
+  // Vehicle papers (STK, insurance) show for the whole horizon, as the old Today reminder did, whatever their notice.
+  const docs = new Map(needsAttention(data.documents, today).map((doc) => [doc.id, doc]));
+  for (const { doc } of vehicleReminders(data.documents, [], today, horizon)) docs.set(doc.id, doc);
+  for (const doc of docs.values()) {
     dated({ id: `document:${doc.id}@${doc.expires}`, module: "documents", kind: "document", title: doc.title, date: doc.expires!, href: `/documents${q("id", doc.id)}`, ref: doc.id });
   }
   for (const year of data.taxYears) {
