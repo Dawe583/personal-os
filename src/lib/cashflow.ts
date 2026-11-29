@@ -76,7 +76,7 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
     const budget = jobBudget(job);
     let remaining = budget.priceMinor;
     for (const invoice of invoices) {
-      if (clientKey(invoice.client) !== clientKey(job.client) || invoice.issued < dayKey(new Date(job.createdAt))) continue;
+      if (invoice.recurring || clientKey(invoice.client) !== clientKey(job.client) || invoice.issued < dayKey(new Date(job.createdAt))) continue;
       const used = Math.min(remaining, unallocated.get(invoice.id) ?? 0);
       remaining -= used;
       unallocated.set(invoice.id, (unallocated.get(invoice.id) ?? 0) - used);
@@ -119,7 +119,7 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
       push(date, -minor(sub.amount), "subscription", sub.id);
     }
   }
-  for (const e of contractCashEvents(data.contracts, currency, today, end)) push(e.date, e.amountMinor, "contract", e.id);
+  for (const e of contractCashEvents(data.contracts, currency, today, end, invoices)) push(e.date, e.amountMinor, "contract", e.id);
   // Net same-day events before checking thresholds; order must not invent a breach.
   const daily = new Map<string, number>();
   for (const e of events) daily.set(e.date, (daily.get(e.date) ?? 0) + e.amountMinor);

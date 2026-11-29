@@ -15,6 +15,7 @@ import { formatMoney, localeTag } from "@/features/finance/format";
 import { BASE_CURRENCY } from "@/features/finance/ledger";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import { useFocus } from "@/features/focus/state";
+import { WellbeingCard } from "@/features/wellbeing/Wellbeing";
 import { MAX_DIARY_TEXT } from "@/lib/backup";
 import { formatDayMonth, formatMonth, formatNumber, formatShortDay, formatWeekday } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -239,6 +240,8 @@ export function ReviewsView() {
             <Row label={t("reviews.focus")} value={duration(t, cur.time.focus)} sub={count(cur.time.sessions, "sessions")} />
           </ModuleCard>
         </div>
+
+        <WellbeingCard today={today} period={period.days} />
 
         <Reflection key={`${kind}-${period.from}`} period={period} summary={cur} title={t(kind === "week" ? "reviews.weekTitle" : "reviews.monthTitle")} currency={currency} />
       </Stagger>

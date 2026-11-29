@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowLeft, CalendarClock, ChatCircle, Envelope, FileSignature, Handshake, MagnifyingGlass, Notebook, Phone, ReceiptText, Stack, Timer, Tray, User, Warning, Wallet, type Icon } from "@/components/icons";
+import { ArrowLeft, CalendarClock, Hourglass, ChatCircle, Envelope, FileSignature, Handshake, MagnifyingGlass, Notebook, Phone, ReceiptText, Stack, Timer, Tray, User, Warning, Wallet, type Icon } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { ShellLink as Link } from "@/components/shell/ShellLink";
 import { AXIS_TICK, ChartTooltip } from "@/components/ui/charts";
@@ -17,6 +17,7 @@ import { useLocale, useT } from "@/lib/i18n";
 import { avatarHue, initials } from "@/lib/people";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { effectiveRate, rateReviews } from "@/lib/wellbeing";
 
 const KIND: Record<ClientEventKind, { icon: Icon; color: string }> = {
   invoice: { icon: ReceiptText, color: "var(--accent)" },
@@ -123,10 +124,10 @@ function ClientPage({ name }: { name: string }) {
   const view = useMemo(() => {
     if (!hub) return undefined;
     const currency = mainCurrency(hub);
-    return { totals: clientTotals(hub, today), events: clientTimeline(hub), currency, months: clientMonths(hub, today, 12, currency) };
+    return { totals: clientTotals(hub, today), events: clientTimeline(hub), currency, months: clientMonths(hub, today, 12, currency), rate: effectiveRate(hub, currency), review: rateReviews(hub.jobs, hub.timeEntries, today).sort((a, b) => Number(b.currency === currency) - Number(a.currency === currency))[0] };
   }, [hub, today]);
   if (!hub || !view) return <Page title={name}>{back}<Card><EmptyState icon={<Handshake />} title={t("clients.notFound")} hint={t("clients.empty")} /></Card></Page>;
-  const { totals, events, months, currency } = view;
+  const { totals, events, months, currency, rate, review } = view;
   const upcoming = events.filter((e) => e.on > today).reverse();
   const past = events.filter((e) => e.on <= today && (kind === "all" || e.kind === kind || (kind === "invoice" && e.kind === "payment")));
   const counts: { kind: ClientEventKind; label: string; count: number; href: string }[] = [
@@ -208,6 +209,24 @@ function ClientPage({ name }: { name: string }) {
         </div>
 
         <div className="min-w-0 space-y-4">
+          {(rate || review) && (
+            <Card data-testid="client-rate">
+              <CardHeader title={t("clients.effectiveRate")} icon={<Hourglass />} />
+              {rate && <>
+              <p className="tabular text-3xl font-semibold tracking-tight">{money(rate.rateMinor, rate.currency)}<span className="ml-1 text-base font-medium text-fg-subtle">/h</span></p>
+              <p className="mt-1 text-xs text-fg-subtle">{t("clients.effectiveSub", { hours: hours(rate.minutes) })}</p>
+              {rate.listMinor !== undefined && (
+                <div className="mt-4">
+                  <div className="relative h-1.5 overflow-hidden rounded-full bg-fill" aria-hidden>
+                    <motion.div className={cn("h-full rounded-full", rate.rateMinor >= rate.listMinor ? "bg-success" : rate.rateMinor >= rate.listMinor * 0.8 ? "bg-accent" : "bg-warning")} initial={{ width: 0 }} animate={{ width: `${Math.min(1, rate.rateMinor / rate.listMinor) * 100}%` }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
+                  </div>
+                  <p className="mt-2 text-sm text-fg-muted">{t("clients.effectiveList", { pct: `${formatNumber(locale, Math.round((rate.rateMinor / rate.listMinor) * 100))} %`, rate: money(rate.listMinor, rate.currency) })}</p>
+                </div>
+              )}
+              </>}
+              {review && <p className="mt-3 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-text" data-testid="client-rate-review">{t("clients.rateReview", { day: formatShortDay(locale, review.since) })}</p>}
+            </Card>
+          )}
           {upcoming.length > 0 && (
             <Card data-testid="client-upcoming">
               <CardHeader title={t("clients.upcoming")} icon={<CalendarClock />} />

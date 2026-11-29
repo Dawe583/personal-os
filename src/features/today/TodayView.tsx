@@ -41,6 +41,7 @@ import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
 import { ReserveWarning } from "@/features/cashflow/ReserveWarning";
 import { Rituals } from "./Rituals";
 import { SmartRadar } from "./SmartRadar";
+import { WellbeingCard } from "@/features/wellbeing/Wellbeing";
 
 function greetingKey(hour: number) {
   return hour < 5 ? "today.greeting.night" : hour < 11 ? "today.greeting.morning" : hour < 18 ? "today.greeting.afternoon" : "today.greeting.evening";
@@ -400,6 +401,8 @@ export function TodayView() {
             </ul>
           )}
         </Card>
+
+        <WellbeingCard today={today} className="lg:col-span-12" />
 
         <Card className="lg:col-span-12">
           <CardHeader

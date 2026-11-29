@@ -1,5 +1,5 @@
 import { addDays, addMonthsClamped, diffDays } from "./dates";
-import type { AppData, DayKey, ID } from "./types";
+import type { AppData, DayKey, ID, Invoice } from "./types";
 
 export const CONTRACT_KINDS = ["work", "nda", "framework", "maintenance", "other"] as const;
 export const CONTRACT_STATUSES = ["draft", "sent", "signed", "active", "ended", "terminated"] as const;
@@ -196,15 +196,16 @@ export function uncontractedJobs(data: Pick<AppData, "contracts" | "jobs">, thre
   return data.jobs.filter((j) => j.status === "active" && !covered.has(j.id) && j.baselinePriceMinor >= thresholdMinor).map((j) => j.id);
 }
 
-/** Recurring income events a monthly contract adds to the cashflow outlook. */
-export function contractCashEvents(contracts: Contract[], currency: string, today: DayKey, end: DayKey): { date: DayKey; amountMinor: number; id: ID }[] {
+/** Recurring income events a monthly contract adds to the cashflow outlook, minus retainer invoices already issued for that month (those are receivables). */
+export function contractCashEvents(contracts: Contract[], currency: string, today: DayKey, end: DayKey, invoices: Pick<Invoice, "recurring" | "amount" | "currency">[] = []): { date: DayKey; amountMinor: number; id: ID }[] {
   const events: { date: DayKey; amountMinor: number; id: ID }[] = [];
   for (const contract of contracts) {
     if ((contract.status !== "active" && contract.status !== "signed") || contract.valueKind !== "monthly" || !contract.valueMinor || contract.currency !== currency) continue;
     if (contract.endsOn && contract.endsOn < today && !contract.autoRenew) continue;
     for (let date = contract.startsOn && contract.startsOn > today ? contract.startsOn : monthStart(today); date <= end; date = addMonthsClamped(date, 1)) {
       if (contract.endsOn && !contract.autoRenew && date > contract.endsOn) break;
-      events.push({ date, amountMinor: contract.valueMinor, id: contract.id });
+      const billed = invoices.reduce((n, i) => i.recurring?.contractId === contract.id && i.currency === currency && i.recurring.period.slice(0, 7) === date.slice(0, 7) ? n + Math.round(i.amount * 100) : n, 0);
+      if (contract.valueMinor > billed) events.push({ date, amountMinor: contract.valueMinor - billed, id: contract.id });
     }
   }
   return events;
