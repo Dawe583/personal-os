@@ -52,6 +52,12 @@ test("builds a line-item invoice with VS, QR Platba, PDF and ISDOC", async ({ pa
   const xml = await readFile((await file.path())!, "utf8");
   expect(xml).toContain("<VariableSymbol>2026001</VariableSymbol>");
   expect(xml).toContain("<PayableAmount>3000.00</PayableAmount>");
+
+  await detail.getByRole("textbox", { name: "Qty 1" }).fill("abc");
+  await detail.getByRole("textbox", { name: "Item 2" }).click();
+  await page.reload();
+  await expect(page.getByTestId("inv-detail").getByRole("textbox", { name: "Item 1" })).toHaveValue("Design");
+  await expect(page.getByTestId("inv-detail").getByRole("textbox", { name: "Qty 1" })).toHaveValue("2.5");
 });
 
 test("creates recurring invoices from a contract retainer once per period", async ({ page }) => {
