@@ -67,6 +67,8 @@ describe("invoices 2.0", () => {
     expect(due.filter((d) => d.contract.id === "m").map((d) => d.period).slice(0, 3)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
     expect(dueRetainers([monthly], [], "2027-06-01").map((d) => d.period).at(-1)).toBe("2027-01-31");
     expect(due.some((d) => d.contract.id === "d")).toBe(false);
+    const moved = { ...weekly, retainer: { ...weekly.retainer!, startsOn: "2026-11-03" } } as Contract;
+    expect(dueRetainers([moved], [{ recurring: { contractId: "c", period: "2026-11-01" } }], "2026-11-12").map((d) => d.period)).toEqual(["2026-11-10"]);
     expect(dueRetainers([{ ...monthly, autoRenew: true }], [], "2027-06-01").map((d) => d.period).at(-1)).toBe("2027-05-31");
   });
 

@@ -192,17 +192,19 @@ function periodStart(r: Retainer, start: DayKey, n: number): DayKey {
   return addDays(start, n * (r.every === "weekly" ? 7 : 14));
 }
 
-/** Retainer period starts up to today that have no invoice yet, oldest first, at most the last `RETAINER_LIMIT` per contract. */
+/** Retainer period starts up to today whose period overlaps no invoiced one (so a moved start never bills days twice), oldest first, at most the last `RETAINER_LIMIT` per contract. */
 export function dueRetainers(contracts: Contract[], invoices: Pick<Invoice, "recurring">[], today: DayKey): { contract: Contract; period: DayKey; next: DayKey }[] {
-  const billed = new Set(invoices.flatMap((i) => i.recurring ? [`${i.recurring.contractId}|${i.recurring.period}`] : []));
+  const billed = invoices.flatMap((i) => i.recurring ? [i.recurring] : []);
   return contracts.flatMap((contract) => {
     const r = contract.retainer;
     const start = r?.startsOn ?? contract.startsOn;
     if (!r || !start || !STATUS_BILLED.has(contract.status)) return [];
     const periods: { contract: Contract; period: DayKey; next: DayKey }[] = [];
     const end = contract.autoRenew ? undefined : contract.endsOn;
+    const done = billed.filter((b) => b.contractId === contract.id).map((b) => [b.period, periodStart(r, b.period, 1)]);
     for (let n = 0, period = start; period <= today && (!end || period <= end); period = periodStart(r, start, ++n)) {
-      if (!billed.has(`${contract.id}|${period}`)) periods.push({ contract, period, next: periodStart(r, start, n + 1) });
+      const next = periodStart(r, start, n + 1);
+      if (!done.some(([from, to]) => period < to && from < next)) periods.push({ contract, period, next });
     }
     return periods.slice(-RETAINER_LIMIT);
   });
