@@ -9,6 +9,16 @@ export type ContractKind = (typeof CONTRACT_KINDS)[number];
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
 export type ObligationEvery = (typeof OBLIGATION_EVERY)[number];
 
+export const RETAINER_EVERY = ["weekly", "biweekly", "monthly"] as const;
+export type RetainerEvery = (typeof RETAINER_EVERY)[number];
+export interface Retainer {
+  every: RetainerEvery;
+  amountMinor: number;
+  startsOn?: DayKey;
+  /** Payment terms in days; default 14. */
+  terms?: number;
+}
+
 export interface ContractFile {
   blobKey: string;
   mime: string;
@@ -42,6 +52,8 @@ export interface Contract {
   currency?: string;
   /** Whether `valueMinor` is the whole term or a monthly rate. */
   valueKind?: "total" | "monthly";
+  /** Recurring invoice: `amountMinor` billed every period from `startsOn` (or the contract start). */
+  retainer?: Retainer;
   file?: ContractFile;
   obligations: ContractObligation[];
   jobIds: ID[];
@@ -77,6 +89,10 @@ const validObligation = (v: unknown): v is ContractObligation =>
     && optional(v.every, (e: unknown) => (OBLIGATION_EVERY as readonly string[]).includes(e as string))
     && optional(v.dueOn, isDay) && optional(v.doneOn, (d: unknown) => isDayList(d));
 
+const validRetainer = (v: unknown): v is Retainer => obj(v) && (RETAINER_EVERY as readonly string[]).includes(v.every as string)
+  && isMinor(v.amountMinor) && (v.amountMinor as number) > 0 && optional(v.startsOn, isDay)
+  && optional(v.terms, (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 365);
+
 /** Shared boundary for backups and store actions. */
 export function validContract(v: unknown): v is Contract {
   return obj(v) && id(v.id) && text(v.title, 200) && !!v.title.trim()
@@ -88,6 +104,7 @@ export function validContract(v: unknown): v is Contract {
     && optional(v.noticeDays, (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 3650)
     && optional(v.valueMinor, isMinor) && optional(v.currency, isCurrency)
     && optional(v.valueKind, (k: unknown) => k === "total" || k === "monthly")
+    && optional(v.retainer, validRetainer)
     && optional(v.file, validFile)
     && isIdList(v.jobIds) && isIdList(v.offerIds) && isIdList(v.docIds, 500)
     && Array.isArray(v.obligations) && v.obligations.length <= MAX_CONTRACT_OBLIGATIONS && v.obligations.every(validObligation)

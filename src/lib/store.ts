@@ -10,7 +10,7 @@ import { patchBook, schedule, START_EASE } from "./learning";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning, seedData } from "./seed";
 import { MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
 import { DEFAULT_NOTICE, MAX_DOC_TEXT, renewedExpiry } from "./documents";
-import { MAX_INVOICE_TEXT, nextInvoiceNumber } from "./invoices";
+import { itemsTotal, MAX_INVOICE_ITEMS, MAX_INVOICE_TEXT, nextInvoiceNumber, validInvoiceItem } from "./invoices";
 import { validJob, MAX_JOB_WORK } from "./jobs";
 import { assessLaunch, launchBlockers, LAUNCH_TEMPLATE_VERSION, MAX_LAUNCHES, validLaunch, websiteLaunchChecks, type LaunchAssessment, type LaunchRun } from "./launches";
 import { MAX_OFFER_ITEMS, canSendOffer, offerToJob, offerTotals, validOffer } from "./offers";
@@ -228,7 +228,7 @@ interface Actions {
   restoreDoc: (doc: Doc) => void;
 
   /** Numbers the invoice in the issue year's sequence unless `number` is given. */
-  addInvoice: (input: Pick<Invoice, "client" | "issued" | "due" | "amount" | "currency"> & Partial<Pick<Invoice, "number" | "description" | "paidOn">>) => Invoice;
+  addInvoice: (input: Pick<Invoice, "client" | "issued" | "due" | "amount" | "currency"> & Partial<Pick<Invoice, "number" | "description" | "paidOn" | "items" | "recurring">>) => Invoice;
   updateInvoice: (id: ID, patch: Partial<Omit<Invoice, "id" | "createdAt" | "updatedAt">>) => void;
   /** Marks paid on `on`, or back to unpaid without it. */
   setInvoicePaid: (id: ID, on?: DayKey) => void;
@@ -1159,7 +1159,11 @@ function cleanInvoice<T extends Partial<Invoice>>(i: T): T {
   else delete out.description;
   if (!i.paidOn) delete out.paidOn;
   if (i.issued && i.due && i.due < i.issued) out.due = i.issued;
-  out.amount = Math.min(1e9, Math.max(0.01, Math.round((Number.isFinite(i.amount) ? i.amount! : 0) * 100) / 100));
+  const items = (i.items ?? []).map((item) => ({ ...item, title: item.title?.trim().slice(0, 300), unit: item.unit?.trim().slice(0, 20) || undefined })).filter(validInvoiceItem).slice(0, MAX_INVOICE_ITEMS);
+  if (items.length) out.items = items.map(({ unit, ...item }) => (unit ? { ...item, unit } : item));
+  else delete out.items;
+  if (!i.recurring?.contractId || !i.recurring.period) delete out.recurring;
+  out.amount = Math.min(1e9, Math.max(0.01, Math.round((items.length ? itemsTotal(items) : Number.isFinite(i.amount) ? i.amount! : 0) * 100) / 100));
   return out as T;
 }
 

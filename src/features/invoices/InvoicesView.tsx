@@ -17,14 +17,15 @@ import { AnimatedNumber, Card, CardHeader, EmptyState, Field, ProgressRing, Stag
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { ClientPicker, INVOICE_THEME, InvoiceSegments as Segmented, InvoiceSelect } from "./controls";
 import { DraftPanel } from "@/features/voice/DraftPanel";
+import { LineItems, OfferFill, PaymentPanel, RecurringCard } from "./InvoiceExtras";
 import "./invoices.css";
 import { addDays, diffDays } from "@/lib/dates";
-import { DEFAULT_TERMS, FLAT_RATES, incomeByClient, incomeByMonth, invoiceStatus, invoiceYears, invoicesCsv, nextInvoiceNumber, outstanding, overdueInvoices, taxBase, type InvoiceStatus } from "@/lib/invoices";
+import { DEFAULT_TERMS, FLAT_RATES, itemsTotal, incomeByClient, incomeByMonth, invoiceStatus, invoiceYears, invoicesCsv, nextInvoiceNumber, outstanding, overdueInvoices, taxBase, type InvoiceStatus } from "@/lib/invoices";
 import { formatMonthShort, formatNumber, formatShortDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import type { DayKey, ID, Invoice } from "@/lib/types";
+import type { DayKey, ID, Invoice, InvoiceItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const CURRENCIES = ["CZK", "EUR", "USD", "GBP", "PLN", "CHF"];
@@ -198,16 +199,18 @@ function NewInvoice({ today, currency, onAdded, onCancel }: { today: DayKey; cur
   const [issued, setIssued] = useState(today);
   const [due, setDue] = useState(addDays(today, DEFAULT_TERMS));
   const [description, setDescription] = useState("");
-  const value = Number(amount.replace(",", "."));
+  const [items, setItems] = useState<InvoiceItem[]>([]);
+  const value = items.length ? itemsTotal(items) : Number(amount.replace(",", "."));
   const ok = Boolean(client.trim() && Number.isFinite(value) && value > 0 && issued && due && due >= issued);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!ok) return;
-    const inv = addInvoice({ client, amount: value, currency: cur, issued, due, description });
+    const inv = addInvoice({ client, amount: value, currency: cur, issued, due, description, items });
     toast.success(t("inv.created", { number: inv.number }));
     setClient("");
     setAmount("");
     setDescription("");
+    setItems([]);
     onAdded(inv.id);
   };
   return (
@@ -220,9 +223,10 @@ function NewInvoice({ today, currency, onAdded, onCancel }: { today: DayKey; cur
           <p className="text-xs text-fg-subtle">{t("inv.number")}: <span className="tabular font-medium text-fg">{nextInvoiceNumber(invoices, Number(issued.slice(0, 4)) || Number(today.slice(0, 4)))}</span></p>
         </Modal.Header>
         <Modal.Body className="space-y-4">
+          <OfferFill onFill={(offer, next) => { setClient(offer.client); setCur(offer.currency); setItems(next); if (!description.trim()) setDescription(offer.title); }} />
           <ClientPicker label={t("inv.client")} value={client} onChange={setClient} clients={clients} autoFocus />
           <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
-            <Field label={t("inv.amount")}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+            <Field label={t("inv.amount")}><Input inputMode="decimal" value={items.length ? String(value) : amount} onChange={(e) => setAmount(e.target.value)} readOnly={items.length > 0} aria-describedby={items.length ? "inv-new-sum" : undefined} /></Field>
             <InvoiceSelect label={t("inv.currency")} value={cur} onChange={setCur} options={[...new Set([...CURRENCIES, currency])]} />
           </div>
           {/* Keep platform-native date pickers in the PWA, styled with HeroUI. */}
@@ -230,6 +234,8 @@ function NewInvoice({ today, currency, onAdded, onCancel }: { today: DayKey; cur
             <Field label={t("inv.issued")}><CalendarPicker value={issued} onChange={(v) => { setIssued(v); if (v) setDue(addDays(v, DEFAULT_TERMS)); }} /></Field>
             <Field label={t("inv.due")}><CalendarPicker value={due} min={issued} onChange={setDue} /></Field>
           </div>
+          <LineItems items={items} currency={cur} onChange={setItems} />
+          {items.length > 0 && <p id="inv-new-sum" className="text-xs text-fg-subtle">{t("inv.items.sum")}</p>}
           <Field label={t("inv.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={2000} /></Field>
         </Modal.Body>
         <Modal.Footer className="flex-wrap">
@@ -359,7 +365,7 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
           <p className="truncate text-xs uppercase tracking-widest opacity-80" title={invoice.number}>{invoice.number}</p>
           <h2 className="truncate text-xl font-semibold"><ClientLink name={invoice.client} className="text-white">{invoice.client}</ClientLink></h2>
           <p className="tabular mt-2 text-3xl font-semibold tracking-tight">{money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0)}</p>
-          <p className="mt-1 text-xs opacity-90">{dueLabel(invoice, today)}</p>
+          <p className="mt-1 text-xs opacity-90">{dueLabel(invoice, today)}{invoice.recurring && <span className="ml-2 rounded-full bg-white/20 px-2 py-0.5">{t("inv.recurring.badge")}</span>}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant={invoice.paidOn ? "secondary" : "primary"} onPress={() => togglePaid(invoice, today)}><CheckCircle />{invoice.paidOn ? t("inv.markUnpaid") : t("inv.markPaid")}</Button>
@@ -367,12 +373,14 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("inv.number")}><Input value={number} onChange={(e) => setNumber(e.target.value)} onBlur={() => number !== invoice.number && updateInvoice(invoice.id, { number })} onKeyDown={blur} maxLength={50} /></Field>
           <Field label={t("inv.client")}><Input value={client} onChange={(e) => setClient(e.target.value)} onBlur={() => client !== invoice.client && updateInvoice(invoice.id, { client })} onKeyDown={blur} maxLength={200} /></Field>
-          <Field label={t("inv.amount")}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => { const n = Number(amount.replace(",", ".")); if (n > 0) updateInvoice(invoice.id, { amount: n }); else setAmount(String(invoice.amount)); }} onKeyDown={blur} /></Field>
+          <Field label={t("inv.amount")}><Input inputMode="decimal" readOnly={!!invoice.items?.length} title={invoice.items?.length ? t("inv.items.sum") : undefined} value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => { const n = Number(amount.replace(",", ".")); if (n > 0) updateInvoice(invoice.id, { amount: n }); else setAmount(String(invoice.amount)); }} onKeyDown={blur} /></Field>
           <InvoiceSelect label={t("inv.currency")} value={invoice.currency} onChange={(currency) => updateInvoice(invoice.id, { currency })} options={[...new Set([...CURRENCIES, invoice.currency])]} />
           <Field label={t("inv.issued")}><CalendarPicker value={invoice.issued} onChange={(v) => v && updateInvoice(invoice.id, { issued: v })} /></Field>
           <Field label={t("inv.due")}><CalendarPicker value={invoice.due} min={invoice.issued} onChange={(v) => v && updateInvoice(invoice.id, { due: v })} /></Field>
           <Field label={t("inv.paidOn")}><CalendarPicker value={invoice.paidOn ?? ""} onChange={(v) => setInvoicePaid(invoice.id, v || undefined)} /></Field>
         </div>
+        <LineItems items={invoice.items ?? []} currency={invoice.currency} onChange={(items) => updateInvoice(invoice.id, { items })} />
+        <PaymentPanel invoice={invoice} />
         <Field label={t("inv.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => description !== (invoice.description ?? "") && updateInvoice(invoice.id, { description })} rows={2} maxLength={2000} /></Field>
         {status === "overdue" && <DraftPanel kind="invoice_reminder" subject={invoice.number} context={{ number: invoice.number, client: invoice.client, amount: money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0), currency: invoice.currency, due: formatShortDay(locale, invoice.due), daysOverdue: String(Math.max(0, -diffDays(invoice.due, today))) }} />}
         <div className="flex justify-end"><Button variant="ghost" className="text-danger" onPress={remove}><Trash />{t("inv.delete")}</Button></div>
@@ -425,6 +433,7 @@ export function InvoicesView() {
         </div>
       }
     >
+      <RecurringCard today={today} onCreated={select} />
       <Overview year={year} currency={currency} today={today} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />

@@ -429,8 +429,21 @@ export interface Invoice {
   currency: string;
   paidOn?: DayKey;
   description?: string;
+  /** Structured lines; when present `amount` is their sum. */
+  items?: InvoiceItem[];
+  /** Set on invoices generated from a contract retainer, one per billing period. */
+  recurring?: { contractId: ID; period: DayKey };
   createdAt: string;
   updatedAt: string;
+}
+
+/** One invoice line; money in major units like `Invoice.amount`, `unitPrice` may be negative for a discount. */
+export interface InvoiceItem {
+  id: ID;
+  title: string;
+  quantity: number;
+  unit?: string;
+  unitPrice: number;
 }
 
 /** A local fixed-price engagement. Money uses integer hundredths; time uses minutes. */

@@ -16,14 +16,14 @@ import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, ClientPicker, minor, useJobFormat } from "@/features/jobs/ui";
 import { addDays, dayKey } from "@/lib/dates";
 import { formatDayMonth, formatMonth } from "@/lib/format";
-import { DEFAULT_TERMS } from "@/lib/invoices";
+import { DEFAULT_TERMS, itemsFromTime } from "@/lib/invoices";
 import { dayGaps, eligibleEntries, entryAmount, invoiceDescription, invoiceLines, invoiceTotal, jobRateMinorPerHour, staleUnbilled, timesheetTotals, unbilled, unbilledMonths, type TimeEntry, type TimesheetPeriod } from "@/lib/time";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import { useFocus } from "@/features/focus/state";
 import type { DayKey, ID } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, uid } from "@/lib/utils";
 
 type Tab = "timer" | "timesheets" | "invoice";
 
@@ -240,6 +240,7 @@ function useInvoiceFromTimesheet() {
       amount: total.amountMinor / 100,
       currency: total.currency,
       description: invoiceDescription(lines, locale, money),
+      items: itemsFromTime(lines, uid, t("time.timer.none")),
     });
     state.markTimesheetInvoiced(period.id, invoice.id);
     toast.success(t("time.invoice.done", { number: invoice.number }));
