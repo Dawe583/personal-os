@@ -242,6 +242,10 @@ function useInvoiceFromTimesheet() {
       description: invoiceDescription(lines, locale, money),
       items: itemsFromTime(lines, uid, t("time.timer.none")),
     });
+    if (!invoice) {
+      toast.error(t("acct.lockedDate"));
+      return;
+    }
     state.markTimesheetInvoiced(period.id, invoice.id);
     toast.success(t("time.invoice.done", { number: invoice.number }));
     router.push("/invoices");

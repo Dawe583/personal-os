@@ -19,6 +19,7 @@ import { formatShortDay } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { packetExportFile } from "@/lib/paperwork-export";
+import { AccountantSection, download } from "./AccountantSection";
 import {
   CZECH_INSURERS, OPEN_SUBMISSION_STATUSES, bankAccountOk, dicOk, dueSubmissions, icoOk, incomeConfirmation,
   newPacket, newSubmission,
@@ -79,13 +80,6 @@ function TextField({ label, value, onCommit, placeholder, type = "text", warn }:
   </Field>;
 }
 
-function download(blob: Blob, name: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-}
 
 export function RecordsView() {
   const t = useT();
@@ -100,11 +94,12 @@ export function RecordsView() {
   return <I18nProvider locale={locale === "cs" ? "cs-CZ" : "en-GB"}><JobFrame><Page title={t("records.title")} subtitle={t("records.subtitle")}>
     <div className="space-y-5 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <AppleSegments label={t("records.title")} value={tab} onChange={setTab} options={[{ value: "profile", label: t("records.tab.profile") }, { value: "packets", label: t("records.tab.packets") }, { value: "submissions", label: t("records.tab.submissions") }]} />
+        <AppleSegments label={t("records.title")} value={tab} onChange={setTab} options={[{ value: "profile", label: t("records.tab.profile") }, { value: "packets", label: t("records.tab.packets") }, { value: "submissions", label: t("records.tab.submissions") }, { value: "accountant", label: t("records.tab.accountant") }]} />
       </div>
       <p className="text-xs text-fg-subtle">{t("records.privacy")}</p>
       {tab === "profile" && <ProfileSection locale={locale} />}
       {tab === "packets" && <PacketsSection today={today} locale={locale} packets={packets} paperwork={paperwork} />}
+      {tab === "accountant" && <AccountantSection today={today} />}
       {tab === "submissions" && <SubmissionsSection today={today} locale={locale} submissions={submissions} packets={packets} overdue={due} />}
     </div>
   </Page></JobFrame></I18nProvider>;

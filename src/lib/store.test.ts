@@ -756,10 +756,10 @@ describe("documents", () => {
 describe("invoices", () => {
   it("numbers, cleans, pays and restores invoices", () => {
     const { addInvoice, updateInvoice, setInvoicePaid, deleteInvoice, restoreInvoice } = useStore.getState();
-    const first = addInvoice({ client: " Acme ", issued: "2026-03-01", due: "2026-02-01", amount: 1234.567, currency: "CZK", description: "  " });
+    const first = addInvoice({ client: " Acme ", issued: "2026-03-01", due: "2026-02-01", amount: 1234.567, currency: "CZK", description: "  " })!;
     expect(first).toMatchObject({ number: "2026001", client: "Acme", due: "2026-03-01", amount: 1234.57 });
     expect(first).not.toHaveProperty("description");
-    expect(addInvoice({ client: "Beta", issued: "2026-04-01", due: "2026-04-15", amount: 10, currency: "EUR" }).number).toBe("2026002");
+    expect(addInvoice({ client: "Beta", issued: "2026-04-01", due: "2026-04-15", amount: 10, currency: "EUR" })!.number).toBe("2026002");
     setInvoicePaid(first.id, "2026-03-10");
     expect(useStore.getState().invoices.find((i) => i.id === first.id)!.paidOn).toBe("2026-03-10");
     setInvoicePaid(first.id);
@@ -879,5 +879,41 @@ describe("offers", () => {
     useStore.setState({ ...emptyData(), hydrated: false });
     await useStore.getState().hydrate();
     expect(useStore.getState().offers).toEqual([saved]);
+  });
+});
+
+describe("period locks", () => {
+  it("keeps invoices, expenses and transactions inside a locked period read-only", () => {
+    const s = useStore.getState();
+    const inv = s.addInvoice({ client: "Acme", issued: "2026-02-01", due: "2026-02-15", amount: 100, currency: "CZK" })!;
+    const exp = s.saveExpense({ date: "2026-02-02", totalMinor: 1000, currency: "CZK", category: "other", paidBy: "business", deductible: true })!;
+    const [tx] = s.addTransactions([{ date: "2026-02-03", amount: -10, description: "Fee", createdAt: "2026-02-03T00:00:00.000Z" }]);
+    s.setInvoicePaid(inv.id, "2026-02-10");
+    const at = "2026-04-01T00:00:00.000Z";
+    s.savePaperwork({ kind: "lock", id: "lock-2026-Q1", from: "2026-01-01", to: "2026-03-31", label: "Q1 2026", lockedAt: at, updatedAt: at });
+
+    s.updateInvoice(inv.id, { amount: 1 });
+    s.deleteInvoice(inv.id);
+    expect(s.addInvoice({ client: "Late", issued: "2026-03-01", due: "2026-03-15", amount: 5, currency: "CZK" })).toBeUndefined();
+    s.setInvoicePaid(inv.id, "2026-04-05");
+    expect(s.saveExpense({ ...exp, totalMinor: 1 })).toBeUndefined();
+    expect(s.saveExpense({ ...exp, id: undefined, date: "2026-03-03" })).toBeUndefined();
+    s.deleteExpense(exp.id);
+    s.updateTransaction(tx.id, { amount: -1 });
+    s.deleteTransaction(tx.id);
+    expect(s.addTransactions([{ date: "2026-01-09", amount: 1, description: "Import", createdAt: at }])).toEqual([]);
+    // Moving an open-period record into the locked period is refused too.
+    const open = s.saveExpense({ date: "2026-04-02", totalMinor: 500, currency: "CZK", category: "other", paidBy: "business", deductible: true })!;
+    expect(s.saveExpense({ ...open, date: "2026-03-30" })).toBeUndefined();
+
+    let now = useStore.getState();
+    expect(now.invoices.map((i) => [i.id, i.amount, i.paidOn])).toEqual([[inv.id, 100, "2026-02-10"]]);
+    expect(now.expenses.map((e) => e.totalMinor).sort()).toEqual([1000, 500].sort());
+    expect(now.budget.transactions.map((t) => t.amount)).toEqual([-10]);
+
+    s.deletePaperwork("lock-2026-Q1");
+    s.updateInvoice(inv.id, { amount: 1 });
+    now = useStore.getState();
+    expect(now.invoices[0].amount).toBe(1);
   });
 });

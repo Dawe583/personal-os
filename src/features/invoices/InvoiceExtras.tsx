@@ -197,7 +197,7 @@ export function RecurringCard({ today, onCreated }: { today: DayKey; onCreated: 
         items: [{ id: uid(), title: `${contract.title} · ${formatShortDay(locale, period)} – ${formatShortDay(locale, addDays(next, -1))}`, quantity: 1, unitPrice: r.amountMinor / 100 }],
         recurring: { contractId: contract.id, period },
       });
-      last = inv.id;
+      if (inv) last = inv.id;
     }
     toast.success(t("inv.recurring.done", { count: String(due.length) }));
     if (last) onCreated(last);
