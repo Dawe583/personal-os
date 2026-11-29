@@ -17,7 +17,7 @@ import { useStore } from "@/lib/store";
 import type { DayKey, ID, Project, Settings, Task, TaskStatus } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { Board } from "./Board";
+import { KanbanBoard } from "./KanbanBoard";
 import { CalendarView } from "./CalendarView";
 import { TaskRow } from "./TaskRow";
 import { matchesQuickFilter, QUICK_FILTERS, quickFilterCounts, type QuickFilter } from "./filters";
@@ -337,7 +337,7 @@ export function TasksView() {
               <ListView tasks={visible} today={today} showProject={!activeProject} />
             </Card>
           ) : view === "board" ? (
-            <Board tasks={visible} today={today} onAdd={add} />
+            <KanbanBoard tasks={visible} today={today} onAdd={add} />
           ) : (
             <CalendarView tasks={visible} today={today} showProject={!activeProject} onAdd={(title, due) => addTask({ title, due, projectId })} />
           )}
