@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import { checkDailyReminder, refreshReminders, REMINDERS_KEY, useReminders } from "@/lib/reminders-device";
-import { parsePushState, pushSnapshot, stopPush } from "@/lib/web-push/device";
+import { checkDailyReminder, pushDigests, refreshReminders, REMINDERS_KEY, useReminders } from "@/lib/reminders-device";
+import { parsePushState, pushSnapshot, stopPush, syncPushPrefs } from "@/lib/web-push/device";
 
 export function ReminderAgent() {
   useEffect(() => {
-    const check = () => { void checkDailyReminder().catch(() => {}); };
+    const check = () => {
+      void checkDailyReminder().catch(() => {});
+      if (navigator.onLine) void syncPushPrefs(pushDigests()).catch(() => {});
+    };
     const cleanupPush = () => {
       if (parsePushState(pushSnapshot())?.status === "stopping") void stopPush().catch(() => {});
     };
