@@ -881,3 +881,37 @@ describe("offers", () => {
     expect(useStore.getState().offers).toEqual([saved]);
   });
 });
+
+describe("period locks", () => {
+  it("keeps invoices, expenses and transactions inside a locked period read-only", () => {
+    const s = useStore.getState();
+    const inv = s.addInvoice({ client: "Acme", issued: "2026-02-01", due: "2026-02-15", amount: 100, currency: "CZK" });
+    const exp = s.saveExpense({ date: "2026-02-02", totalMinor: 1000, currency: "CZK", category: "other", paidBy: "business", deductible: true })!;
+    const [tx] = s.addTransactions([{ date: "2026-02-03", amount: -10, description: "Fee", createdAt: "2026-02-03T00:00:00.000Z" }]);
+    const at = "2026-04-01T00:00:00.000Z";
+    s.savePaperwork({ kind: "lock", id: "lock-2026-Q1", from: "2026-01-01", to: "2026-03-31", label: "Q1 2026", lockedAt: at, updatedAt: at });
+
+    s.updateInvoice(inv.id, { amount: 1 });
+    s.deleteInvoice(inv.id);
+    s.addInvoice({ client: "Late", issued: "2026-03-01", due: "2026-03-15", amount: 5, currency: "CZK" });
+    expect(s.saveExpense({ ...exp, totalMinor: 1 })).toBeUndefined();
+    expect(s.saveExpense({ ...exp, id: undefined, date: "2026-03-03" })).toBeUndefined();
+    s.deleteExpense(exp.id);
+    s.updateTransaction(tx.id, { amount: -1 });
+    s.deleteTransaction(tx.id);
+    expect(s.addTransactions([{ date: "2026-01-09", amount: 1, description: "Import", createdAt: at }])).toEqual([]);
+    // Moving an open-period record into the locked period is refused too.
+    const open = s.saveExpense({ date: "2026-04-02", totalMinor: 500, currency: "CZK", category: "other", paidBy: "business", deductible: true })!;
+    expect(s.saveExpense({ ...open, date: "2026-03-30" })).toBeUndefined();
+
+    let now = useStore.getState();
+    expect(now.invoices.map((i) => [i.id, i.amount])).toEqual([[inv.id, 100]]);
+    expect(now.expenses.map((e) => e.totalMinor).sort()).toEqual([1000, 500].sort());
+    expect(now.budget.transactions.map((t) => t.amount)).toEqual([-10]);
+
+    s.deletePaperwork("lock-2026-Q1");
+    s.updateInvoice(inv.id, { amount: 1 });
+    now = useStore.getState();
+    expect(now.invoices[0].amount).toBe(1);
+  });
+});
