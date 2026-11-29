@@ -82,9 +82,9 @@ Explanations are deterministic from `TaxLine`. Optional cloud help adds a `tax_e
 
 ## Delivery slices
 
-1. Rule format, the current year's rule file with sources, `calc.ts` with unit tests (including a year without rules and an unconverted currency), the `taxYears` domain and backup version.
-2. `/taxes` with Year in numbers and Tax reserve, Czech and English, desktop and mobile.
-3. Obligations calendar, Filing guide, reminders kind, `taxEvents` for Cashflow, Studio overview signal, optional `tax_explain`.
+1. ~~Rule format, the current year's rule file with sources, `calc.ts` with unit tests (including a year without rules and an unconverted currency), the `taxYears` domain and backup version.~~ Shipped: `rules/cz-2026.ts` and `cz-2027.ts`, `calc.ts`, `personal-os:taxYears:v1`, backup version 17.
+2. ~~`/taxes` with Year in numbers and Tax reserve, Czech and English, desktop and mobile.~~ Shipped, with the obligations calendar and the filing guide alongside.
+3. ~~Obligations calendar, Filing guide, reminders kind, `taxEvents` for Cashflow, Studio overview signal, optional `tax_explain`.~~ Shipped except `tax_explain`: the obligations, guide, the tax reminder kind, `taxEvents` in the Cashflow outlook and the radar item all exist; the cloud explanation mode is still open. The shipped screen also adds the Expenses module's deductible total and the logbook's mileage write-off to actual expenses, each counted once.
 
 ## Risks
 

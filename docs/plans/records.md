@@ -44,6 +44,8 @@ The profile and packets are among the most sensitive data in the app: they stay 
 
 ## Delivery slices
 
-1. `paperwork` domain, templates, `packetStatus`, `submissionDue`, backup version, tests.
-2. `/records` with Profile, Packets and Submissions; reminders kind; Studio overview signals.
-3. Income confirmation and the (optionally encrypted) packet export.
+1. ~~`paperwork` domain, templates, `packetStatus`, `submissionDue`, backup version, tests.~~ Shipped; `paperwork` is backup version 18.
+2. ~~`/records` with Profile, Packets and Submissions; reminders kind; Studio overview signals.~~ Shipped, and the page gained a fourth tab the plan did not have (below).
+3. ~~Income confirmation and the packet export.~~ Shipped as plain output: `incomeConfirmation` prints from the browser dialog and `packetZip` writes the overview, the proofs and the JSON. Password encryption stays deferred for the reason above.
+
+A fourth slice shipped beyond this plan: **the accountant packet**. `lib/accountant.ts` builds a quarter or a whole year of invoices, expenses with receipts and bank transactions as Pohoda XML, one ISDOC per CZK invoice, three CSVs and a ZIP, and a `lock` item in the same `paperwork` domain closes a period so its invoices, expenses and transactions refuse further edits. That is why the domain carries four kinds rather than three.

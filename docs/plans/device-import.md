@@ -1,49 +1,26 @@
 # Watch and band import (Import z hodinek)
 
-David asked about Huawei Health; Apple Health import already exists. The generalization: one "import from a wearable" pipeline whose adapters turn any export file into the same `ImportDay[]` the Apple adapter already produces — merge, replace policy and backup behaviour stay untouched.
+David asked about Huawei Health; Apple Health import already exists. The generalization that shipped is the generic path: a column-mapped CSV import that turns any watch or band export into the same `ImportDay[]` the Apple adapter produces, so the merge, replace policy and backup behaviour stay untouched. The Huawei-specific adapter is the remaining work.
 
-## Scope for v1
+## What shipped
 
-- **Huawei Health**: the archive export (Settings → Privacy → Data export) plus the CSV/JSON formats real devices produce. The adapter targets a documented subset — sleep, workouts, weight — exactly matching what Apple Health already imports; steps and heart rate stay out like before.
-- **Garmin / generic CSV**: a column-mapped CSV import for sleep and workouts as a fallback for every other watch — the user maps columns once and the mapping is remembered per file signature.
-
-If the live Huawei export format differs in a way a representative sample can't cover, the plan degrades to the generic CSV path rather than shipping an untested parser — same honesty rule as the Apple doc's Huawei note.
+- **Second tab on Import health data.** The page offers Apple Health (ZIP/XML) and the watch or band CSV. `src/features/health/HealthImportView.tsx` holds a `Source = "apple" | "csv"` union and passes it to `src/features/health/import.worker.ts`, which streams the file in the worker either way.
+- **Column mapping.** `readCsvHealthFile` in `src/features/health/csv-import.ts` reads the header, builds a signature with `headerSignature(headers, delimiter)`, and either applies a saved mapping or answers `needsMapping` with the headers and three sample rows for the mapping UI. The user assigns date, sleep start/end, workout type/minutes and weight columns once; `validMapping` requires a date column, paired columns and at least one measurement. The mapping is remembered per header signature in `settings.healthImportMaps` — a settings key, so backup versions do not grow.
+- **Accepted cell formats.** `parseExportDay` takes `YYYY-MM-DD` or `D.M.YYYY`; `parseExportInstant` takes `YYYY-MM-DD HH:MM[:SS]`, the `T` form or `D.M.YYYY H:MM[:SS]`; decimal-comma numbers parse; durations may be a plain number or `H:MM:SS` / `M:SS`. Anything else counts as invalid rather than being guessed. Free-text workout names fold to the supported kinds in `workoutKind`, and an unknown name still imports as `other`.
+- **Deduplication.** Workout IDs are deterministic: `stableWorkoutId("csv-health", kind + the date cell's instant when it has one, else the day, + minutes)`, with `#2`, `#3` ordinals for repeated identical rows in one file. A re-import reproduces the same IDs and adds nothing; two timed same-duration sessions on a day stay distinct; a CSV copy of an Apple workout does not match, because the identity key differs.
+- **Same caps and merge.** 64 MB per file, 2 million rows, `assignSleep` buckets sleep onto the morning it ends (an evening session that ends the day it started goes to the next morning), and the preview, range picker, replace policy and summary are the Apple ones unchanged.
 
 ## Screens
 
-- **Import health data** gains a second tab: "Apple Health (ZIP/XML)" and "Watch or band (Huawei, Garmin, CSV)". The preview, range picker, merge policy and summary are reused unchanged.
-- **Column mapping (Přiřazení sloupců).** For CSV: pick which column is date, asleep-start, asleep-end, workout type, minutes; saved per detected header signature.
+- **Import health data** has the two tabs described above; the preview, range picker, merge policy and summary are reused unchanged.
+- **Column mapping (Přiřazení sloupců).** Picks which column is date, asleep-start, asleep-end, workout type, minutes and weight; saved per detected header signature.
 
-## Architecture
+## Remaining work
 
-```ts
-// src/lib/health/import.ts — existing entry, now adapter-agnostic
-interface HealthAdapter {
-  id: "apple" | "huawei" | "csv";
-  detect(file: FileInfo): number;          // 0–1 confidence from name/header sniffing
-  parse(input: ImportInput): AsyncIterable<ImportDay>;  // streams, same as Apple
-}
-
-// src/lib/health/huawei.ts — new adapter
-// src/lib/health/csv-import.ts — column-mapped adapter
-```
-
-- `parseAll(files)`: pick the adapter with the highest `detect` score, stream its `ImportDay`s into the existing preview — the preview never sees which adapter produced them.
-- Huawei archives inflate with the same `fflate` and the same caps (64 MB file / 256 MB uncompressed / 2 M elements); CSV streams line-wise.
-- A saved column mapping lives in `settings.healthImportMaps: Record<signature, ColumnMap>` — a settings key, not a domain, so backup versions do not grow.
-- Workout ID stability follows the Apple rule (type + instants + duration) so re-imports deduplicate across adapters; an Apple and a Huawei export of the same session do not double a workout only when instants and duration match — the doc states this honestly.
-
-## Tests
-
-`src/features/health/huawei-import.test.ts` and `csv-import.test.ts` mirror the Apple suite: malformed input, units, DST, stage overlap, deterministic IDs, merge policy, caps, backup roundtrip. E2E covers the new tab end to end with a fixture archive.
-
-## Delivery slices
-
-1. Adapter interface + Apple refactor behind it (behaviour identical; existing tests must not change).
-2. Huawei adapter with unit tests against a real anonymized sample; without one, this slice is the generic CSV adapter instead.
-3. CSV adapter + column mapping UI; E2E for the new import tab.
+- **Huawei Health adapter.** The archive export (Settings → Privacy → Data export) is not public and varies by watch and firmware, and no representative anonymized sample was available, so no Huawei parser ships. It would target the same documented subset — sleep, workouts, weight — and fail loudly on anything else, never guessing columns. Without a sample, the honest answer stays the generic CSV path, as [the Apple Health doc](../apple-health-import.md#huawei-health-and-other-watches) already says.
+- **Tests.** `src/features/health/csv-import.test.ts` covers malformed input, units, DST, stage overlap, deterministic IDs, merge policy, caps and a backup roundtrip; `e2e/health-import.spec.ts` maps a watch CSV's columns once, previews, imports and checks the mapping is remembered. A Huawei suite (`huawei-import.test.ts`) would arrive with the adapter.
 
 ## Risks
 
-- Huawei's export format is not public and varies by watch/firmware: the adapter declares the exact formats it accepts and fails loudly on others, never guessing columns.
+- Huawei's export format is not public and varies by watch/firmware: the adapter would declare the exact formats it accepts and fail loudly on others, never guessing columns.
 - Privacy unchanged: files stay in the browser, worker parsing, nothing uploaded.

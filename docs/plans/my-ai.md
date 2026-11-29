@@ -12,10 +12,11 @@ Inspired by the RFS themes *Own Your Intelligence* and *AI for the Air-Gapped Ec
 
 ```
 src/lib/ai/
-  draft.ts       draft() from Studio voice; gains provider choice
+  draft.ts       template draft, style lint and the cloud prompt from Studio voice
   providers.ts   AiProvider interface and registry
-  policy.ts      choose(area, task, settings) → provider | "blocked"
-  webgpu.ts      in-browser model (lazy loaded)
+  policy.ts      chooseProvider / chooseModelProvider(area, settings, availability) → provider | "blocked"
+  run.ts         modelDraft() — one draft through the chosen model provider
+  webgpu.ts      in-browser model slot (reports unsupported, see below)
   lan.ts         OpenAI-compatible endpoint on the local network
   cloud.ts       wraps /api/assistant
   evals.ts       example log, scores and comparisons (pure)
@@ -29,8 +30,8 @@ interface AiProvider {
 }
 ```
 
-- **Policy is the only gate.** Every AI call names its data area; `policy.choose()` returns a provider allowed for that area or `blocked`, and the UI says why. A unit test enumerates every call site's area so a new feature cannot skip the policy.
-- **WebGPU.** An open-weight model run in the browser through a maintained WebGPU runtime, loaded only after the user downloads it from Settings (size shown first) and cached for offline use. Feature-detected; on devices without WebGPU or enough memory it reports `unsupported` instead of failing at use. Phones, iPhone Safari especially, are the main risk; the provider ships behind an experimental switch until it is measured on a real device.
+- **Policy is the only gate.** Every AI call names its data area; `chooseProvider(area, settings, availability)` returns a provider allowed for that area or `blocked`, and `chooseModelProvider` does the same for tasks that need a real model. The UI says why. A unit test enumerates every call site's area so a new feature cannot skip the policy.
+- **WebGPU.** Not shipped: `webgpu.ts` reserves the provider slot and its experimental switch, and reports `unsupported` because no runtime is bundled yet. The plan is an open-weight model run in the browser through a maintained WebGPU runtime, loaded only after the user downloads it from Settings (size shown first) and cached for offline use. Feature-detected; on devices without WebGPU or enough memory it reports `unsupported` instead of failing at use. Phones, iPhone Safari especially, are the main risk; the provider ships behind the experimental switch until it is measured on a real device.
 - **Local network.** An OpenAI-compatible base URL and model name. Browsers block plain `http` requests from the HTTPS app except to `localhost`, and the server must allow the app's origin (CORS); Settings explains both and tests the connection. Requests go directly from the browser to that server, never through the Personal OS backend.
 - **Cloud.** The existing `/api/assistant` with its access token, quota and caps; only for areas the user allowed.
 
@@ -63,9 +64,9 @@ interface AiExample {
 
 ## Delivery slices
 
-1. Provider interface, policy with call-site test, rules, LAN and cloud providers, Settings → AI (providers and privacy per area).
-2. `aiExamples` domain, outcome recording in draft panels, Evaluations screen and Compare.
-3. WebGPU provider behind the experimental switch, with model download, offline cache and device measurements recorded in this plan.
+1. ~~Provider interface, policy with call-site test, rules, LAN and cloud providers, Settings → AI (providers and privacy per area).~~ Shipped.
+2. ~~`aiExamples` domain, outcome recording in draft panels, Evaluations screen and Compare.~~ Shipped; `aiExamples` is backup version 20 and included only with the backup opt-in.
+3. WebGPU provider behind the experimental switch, with model download, offline cache and device measurements recorded in this plan. Open: the switch and the provider interface ship, the runtime does not.
 
 ## Risks
 

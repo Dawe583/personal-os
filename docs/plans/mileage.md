@@ -53,9 +53,9 @@ interface Trip {
 
 ## Delivery slices
 
-1. `vehicles` + `trips` domains, rules with tests (share rounding, odometer vs km precedence, missing rule file), backup versions.
-2. `/trips` new trip + logbook; Czech and English, desktop and mobile.
-3. Year summary + `mileage` rule section, Expenses/Taxes integrations, CSV export, Studio overview signals.
+1. ~~`vehicles` + `trips` domains, rules with tests (share rounding, odometer vs km precedence, missing rule file), backup versions.~~ Shipped as backup version 25.
+2. ~~`/trips` new trip + logbook; Czech and English, desktop and mobile.~~ Shipped, with saved-route suggestions and the month view.
+3. ~~Year summary + `mileage` rule section, Expenses/Taxes integrations, CSV export, Studio overview signals.~~ Shipped: `yearStats`, the `mileage` section in the 2026 and 2027 rule files, the vehicle expense share in Taxes, `exportLogbook`, and the STK and odometer signals. `jobDriveMinor` also shows a job's drive cost on its card.
 
 ## Risks
 

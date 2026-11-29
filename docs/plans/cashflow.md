@@ -1,6 +1,6 @@
 # Cashflow and forecast (Cashflow a prognóza)
 
-Inspired by the RFS theme *Vertical Foundation Models*: a time-series outlook and typed decisions with a probability, instead of prose. Built in [#65](https://github.com/Dawe583/personal-os/pull/65); this page records its architecture and the follow-ups the other plans depend on.
+Inspired by the RFS theme *Vertical Foundation Models*: a time-series outlook and typed decisions with a probability, instead of prose. Built in [#65](https://github.com/Dawe583/personal-os/pull/65), now merged; this page records its architecture as shipped and the follow-ups the other plans depend on.
 
 ## Screens
 
@@ -10,8 +10,8 @@ Inspired by the RFS theme *Vertical Foundation Models*: a time-series outlook an
 
 ## Architecture (as in #65)
 
-- `src/lib/cashflow.ts`, pure: `forecastCashflow(data, plan, scenario)` returns `CashEvent[]` and `CashMonth[]`; `latePaymentRisk(invoice, invoices, today)` and `offerAcceptance(offer, offers, today)` are smoothed frequencies from the client's own history and report the sample size.
-- `AppData.cashflow: CashflowPlan[]`, one plan per currency (balance, reserve, horizon, scenario selection), stored as a side domain with its own backup version.
+- `src/lib/cashflow.ts`, pure: `forecastCashflow(data, plan, scenario, extraEvents)` returns the months, events, daily balances and the job and offer rows; `latePaymentRisk(invoice, invoices, today)` and `offerAcceptance(offer, offers, today)` are smoothed frequencies from the client's own history and report the sample size. `upcomingReserveBreach(forecast, plan, today)` decides the warning day.
+- `AppData.cashflow: CashflowPlan[]`, one plan per currency (balance, reserve, horizon, scenario selection), stored as a side domain under `personal-os:cashflow:v1`; backup version 16 adds it.
 - Currencies stay separate. An invoice reduces a matching job of the same client once, oldest engagement first; a converted offer never counts twice with its job. Baseline expenses are a three-month moving average with optional prior-year seasonality.
 - Nothing leaves the device. A hosted time-series model (TimesFM class) stays optional and later, behind My AI's provider policy.
 
@@ -19,14 +19,15 @@ Inspired by the RFS theme *Vertical Foundation Models*: a time-series outlook an
 
 | From | Contract | Used by |
 | --- | --- | --- |
-| Taxes | `taxEvents(data, year): CashEvent[]` with `source: "tax"`: income tax, social and health insurance payments and advances | Outlook and runway include tax outflows |
-| Assets | `assetEvents(assets, from, to): CashEvent[]` with `source: "asset"`: lease and loan instalments, planned purchases | Outlook |
-| Studio overview | `cashflowSignals(data, today)` replaces `ReserveWarning` | Today |
+| Taxes | `taxEvents(rules, taxYear, today): CashEvent[]` with `source: "tax"`: income tax, social and health insurance advances | Shipped: `CashflowView` passes them as `extraEvents`, so the outlook and runway include tax outflows |
+| Assets | `assetEvents(assets, today): CashEvent[]` with `source: "asset"`: lease and loan instalments, planned purchases | Shipped: passed the same way, and by `ReserveWarning` |
+| Contracts | `contractCashEvents(...)` with `source: "contract"`: monthly retainer income minus invoices already issued for that month | Shipped inside `forecastCashflow` |
+| Studio overview | `cashflowSignals(data, today)` replaces `ReserveWarning` | Open; the radar reads the other modules' selectors and `ReserveWarning` still renders its own card on Today |
 
 Adding a `source` value is a type change only; the forecast already sums events by month.
 
 ## Remaining slices
 
-1. Merge #65 (domain, screens, Today warning).
-2. Accept `tax` and `asset` events once those modules land, with a filter chip per source on Outlook.
-3. Move the reserve warning into the Studio overview card.
+1. ~~Merge #65 (domain, screens, Today warning).~~ Merged.
+2. ~~Accept `tax`, `asset` and `contract` events.~~ Shipped. A filter chip per source on Outlook is the only open part.
+3. Move the reserve warning into the Studio overview card. In progress.

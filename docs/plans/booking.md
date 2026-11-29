@@ -42,8 +42,8 @@ interface BookingRule {
 ## Rules (pure, `src/lib/meetings.ts`)
 
 - `freeSlots(rule, meetings, tasks, from, to)`: candidate start instants inside the rule's windows minus booked meetings and dated tasks with a time; a slot colliding with anything is out, buffers on both sides.
-- `icsFeed(meetings)`: the one-way `.ics` export extended to meetings, same generator as tasks.
-- `bookingText(rule, meeting)`: the confirmation text — "Your call on Tue 9 Dec at 14:00" — localized.
+- `buildCalendar(data, options)` in `src/lib/ics.ts`: the one-way `.ics` export extended to meetings, same generator as tasks and habits.
+- `bookingText(rule, meeting, locale)`: the confirmation text — "Your call on Tuesday 9 December at 14:00" — localized.
 
 ## Calendar picker (shared component)
 
@@ -60,14 +60,14 @@ interface BookingRule {
 
 ## The one thing v1 does not do
 
-No server-side state: a booking request is stored locally and the page works because the PWA holds a `busyWindow` snapshot the owner published. Two people booking the same slot is possible until the owner confirms; the UI says the slot is a request, not a guarantee. A Supabase-backed booking store is a follow-up once portal infrastructure is reused.
+No server-side state: a booking request is stored in the browser that opened the page and the page works because the PWA holds the owner's workspace. In practice the link resolves on a device that already holds that workspace — the owner's own device, where the request lands and the owner confirms it; a fresh browser has no published workspace and the page says the link resolves nothing there. Two people booking the same slot is possible until the owner confirms; the UI says the slot is a request, not a guarantee. A Supabase-backed booking store is a follow-up once portal infrastructure is reused.
 
 ## Delivery slices
 
-1. `calendar-picker.tsx` with tests + its own E2E (keyboard, min/max, Czech), then the migration replacing date inputs.
-2. `meetings` + `bookingRules` domains, `src/lib/meetings.ts` (freeSlots edge cases: buffers, DST, horizon), backup versions.
-3. `/meet` screens and the public `/meet/<slug>` page; Czech and English, desktop and mobile.
-4. ICS feed extension, Contact linking, reminders kind, Studio overview signals.
+1. ~~`calendar-picker.tsx` with tests + its own E2E (keyboard, min/max, Czech), then the migration replacing date inputs.~~ Shipped: `src/components/ui/calendar-picker.tsx`, now used by the date fields it covers.
+2. ~~`meetings` + `bookingRules` domains, `src/lib/meetings.ts` (freeSlots edge cases: buffers, DST, horizon), backup versions.~~ Shipped as backup versions 26.
+3. ~~`/meet` screens and the public `/meet/<slug>` page; Czech and English, desktop and mobile.~~ Shipped.
+4. ~~ICS feed extension, Contact linking, reminders kind, Studio overview signals.~~ Shipped: `buildCalendar` writes meetings, a booking creates or links a Contact, meetings join the daily reminder and the Today banners.
 
 ## Risks
 

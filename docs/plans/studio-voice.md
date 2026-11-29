@@ -31,13 +31,17 @@ interface VoiceProfile {
 
 ## Drafting interface
 
-Studio voice introduces the one function every module drafts through, so My AI can later swap providers without touching call sites:
+Studio voice introduces the one interface every module drafts through, so My AI can later swap providers without touching call sites:
 
 ```ts
-// src/lib/ai/draft.ts
+// src/lib/ai/draft.ts — pure template path and the cloud prompt
 interface DraftRequest { kind: VoiceKind; locale: Locale; context: Record<string, string>; voice?: VoiceProfile }
 interface Draft { text: string; provider: "template" | "cloud" | string; warnings: string[] }
-function draft(request: DraftRequest): Promise<Draft>;
+function templateDraft(request: DraftRequest): Draft;   // fills the template, always available offline
+function styleLint(text: string, profile: VoiceProfile, kind: VoiceKind): DraftWarning[];
+function voiceDraftPrompt(request: DraftRequest): { system: string; user: string };
+// src/lib/ai/run.ts — the model path, gated by the AI policy
+function modelDraft(request: DraftRequest, signal: AbortSignal): Promise<Draft>;
 ```
 
 - **Template provider (always available, offline).** Fills the template's placeholders from `context`, applies greeting, sign-off and address.
@@ -60,5 +64,5 @@ Each draft is copied or opened in the mail app; nothing is sent from Personal OS
 
 ## Delivery slices
 
-1. `voice` domain, `draft()` with template provider and style lint, Settings → My style, tests.
-2. Cloud `draft` mode with request validation and caps; draft panel with before/after and Save as example; the five call sites (handover once #64 is on main).
+1. ~~`voice` domain, template drafting and style lint, Settings → My style, tests.~~ Shipped; `voice` is backup version 19.
+2. ~~Cloud `draft` mode with request validation and caps; draft panel with before/after and Save as example; the five call sites.~~ Shipped: `mode: "draft"` on `/api/assistant`, `DraftPanel` in Offers, Invoices, Client reports and Launch and handover.
