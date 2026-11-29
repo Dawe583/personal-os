@@ -349,7 +349,7 @@ function lastLocale(): Locale {
 
 const now = () => new Date().toISOString();
 // Records dated inside a locked accounting period are read-only (see PeriodLock).
-const locked = (day: DayKey | undefined) => !!lockOn(useStore.getState().paperwork, day);
+const locked = (day: DayKey | undefined): boolean => !!lockOn((useStore.getState() as Store).paperwork, day);
 const lockedTx = (s: Store, id: ID, date?: DayKey) => !!lockOn(s.paperwork, date) || !!lockOn(s.paperwork, s.budget.transactions.find((t) => t.id === id)?.date);
 const lockedInvoice = (s: Store, id: ID, issued?: DayKey) => !!lockOn(s.paperwork, issued) || !!lockOn(s.paperwork, s.invoices.find((i) => i.id === id)?.issued);
 const patchById = <T extends { id: ID }>(list: T[], id: ID, patch: Partial<T>) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
@@ -549,7 +549,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     },
   })),
   addTransactions: (items) => {
-    const added = items.filter((item) => !locked(item.date)).map((item) => ({ ...item, id: uid() }));
+    const added: Transaction[] = items.filter((item) => !locked(item.date)).map((item) => ({ ...item, id: uid() }));
     set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions, ...added] } }));
     return added;
   },
