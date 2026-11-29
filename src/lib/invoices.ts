@@ -1,6 +1,8 @@
 import type { Contract, Retainer } from "./contracts";
 import { addDays, addMonthsClamped, diffDays } from "./dates";
 import type { PaperworkProfile } from "./paperwork";
+import { bankAccountOk } from "./paperwork";
+import { offerTotals } from "./offers";
 import type { InvoiceLine } from "./time";
 import type { DayKey, ID, Invoice, InvoiceItem, Offer } from "./types";
 
@@ -115,7 +117,7 @@ export function toIban(account: string | undefined): string | undefined {
   const raw = (account ?? "").replace(/\s/g, "").toUpperCase();
   if (/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(raw)) return mod97(ibanDigits(raw)) === 1 ? raw : undefined;
   const m = /^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/.exec(raw);
-  if (!m) return undefined;
+  if (!m || !bankAccountOk(raw)) return undefined;
   const bban = m[3] + (m[1] ?? "").padStart(6, "0") + m[2].padStart(10, "0");
   const check = 98 - mod97(ibanDigits(`CZ00${bban}`));
   return `CZ${String(check).padStart(2, "0")}${bban}`;
@@ -151,26 +153,33 @@ export const invoiceItems = (inv: Pick<Invoice, "items" | "amount" | "descriptio
 const hours = (minutes: number) => round2(minutes / 60);
 
 /** Time `invoiceLines` as items: hourly when the rate explains the amount, else one lump line. */
-export function itemsFromTime(lines: InvoiceLine[], newId: () => ID): InvoiceItem[] {
+export function itemsFromTime(lines: InvoiceLine[], newId: () => ID, untitled: string): InvoiceItem[] {
   return lines.filter((l) => l.amountMinor !== undefined).map((l) => {
     const quantity = hours(l.minutes);
     const unitPrice = (l.rateMinorPerHour ?? 0) / 100;
+    const title = l.title.trim() || untitled;
     return quantity > 0 && itemTotal({ quantity, unitPrice }) === l.amountMinor! / 100
-      ? { id: newId(), title: l.title, quantity, unit: "h", unitPrice }
-      : { id: newId(), title: l.title, quantity: 1, unitPrice: l.amountMinor! / 100 };
+      ? { id: newId(), title, quantity, unit: "h", unitPrice }
+      : { id: newId(), title, quantity: 1, unitPrice: l.amountMinor! / 100 };
   });
 }
 
-/** Offer work (with contingency), client expenses and discount as items; internal cost stays out. */
+/** Offer work (with contingency), client expenses and discount as items summing to the quoted price; internal cost stays out. */
 export function itemsFromOffer(offer: Offer, newId: () => ID, discountLabel: string): InvoiceItem[] {
   const buffer = (n: number) => Math.round(n * (100 + offer.contingencyPercent) / 100);
-  const items: InvoiceItem[] = [
-    ...offer.work.filter((w) => w.minutes > 0).map((w) => ({ id: newId(), title: w.title, quantity: hours(buffer(w.minutes)), unit: "h", unitPrice: w.rateMinor / 100 })),
-    ...offer.expenses.filter((e) => e.priceMinor > 0).map((e) => ({ id: newId(), title: e.title, quantity: 1, unitPrice: e.priceMinor / 100 })),
-  ];
-  const subtotal = itemsTotal(items);
-  const discount = round2(subtotal * offer.discountPercent / 100);
-  if (discount > 0) items.push({ id: newId(), title: `${discountLabel} ${offer.discountPercent} %`, quantity: 1, unitPrice: -discount });
+  const work: InvoiceItem[] = offer.work.filter((w) => w.minutes > 0).map((w) => {
+    const price = buffer(Math.round(w.minutes * w.rateMinor / 60)) / 100;
+    const quantity = hours(buffer(w.minutes)), unitPrice = w.rateMinor / 100;
+    return itemTotal({ quantity, unitPrice }) === price
+      ? { id: newId(), title: w.title, quantity, unit: "h", unitPrice }
+      : { id: newId(), title: w.title, quantity: 1, unitPrice: price };
+  });
+  const totals = offerTotals(offer);
+  // Per-line rounding can drift a few hellers from the quote; settle it on the last work line.
+  const drift = round2(totals.workPriceMinor / 100 - itemsTotal(work));
+  if (drift && work.length) { const last = work[work.length - 1]; work[work.length - 1] = { id: last.id, title: last.title, quantity: 1, unitPrice: round2(itemTotal(last) + drift) }; }
+  const items = [...work, ...offer.expenses.filter((e) => e.priceMinor > 0).map((e) => ({ id: newId(), title: e.title, quantity: 1, unitPrice: e.priceMinor / 100 }))];
+  if (totals.discountMinor > 0) items.push({ id: newId(), title: `${discountLabel} ${offer.discountPercent} %`, quantity: 1, unitPrice: -totals.discountMinor / 100 });
   return items;
 }
 
@@ -190,7 +199,8 @@ export function dueRetainers(contracts: Contract[], invoices: Pick<Invoice, "rec
     const start = r?.startsOn ?? contract.startsOn;
     if (!r || !start || !STATUS_BILLED.has(contract.status)) return [];
     const periods: { contract: Contract; period: DayKey; next: DayKey }[] = [];
-    for (let n = 0, period = start; period <= today && (!contract.endsOn || period <= contract.endsOn); period = periodStart(r, start, ++n)) {
+    const end = contract.autoRenew ? undefined : contract.endsOn;
+    for (let n = 0, period = start; period <= today && (!end || period <= end); period = periodStart(r, start, ++n)) {
       if (!billed.has(`${contract.id}|${period}`)) periods.push({ contract, period, next: periodStart(r, start, n + 1) });
     }
     return periods.slice(-RETAINER_LIMIT);
@@ -224,7 +234,7 @@ function invoiceUuid(inv: Pick<Invoice, "id" | "number">) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-/** ISDOC 6.0.2 invoice for a non-VAT payer (0 % VAT). shortcut: amounts are written in the invoice currency as local currency; add CurrRate data when foreign-currency ISDOC is needed. */
+/** ISDOC 6.0.2 invoice for a non-VAT payer (0 % VAT). shortcut: CZK only (the UI disables other currencies); add ForeignCurrencyCode and CurrRate when foreign-currency ISDOC is needed. */
 export function isdocXml(inv: Invoice, supplier: InvoiceSupplier, customer: string): string {
   const items = invoiceItems(inv);
   const total = amount(inv.amount);

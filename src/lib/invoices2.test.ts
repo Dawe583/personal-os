@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Contract } from "./contracts";
+import { offerTotals } from "./offers";
 import { dueRetainers, isdocXml, itemsFromOffer, itemsFromTime, itemsTotal, spayd, toIban, validInvoiceItem, variableSymbol } from "./invoices";
 import type { Invoice, Offer } from "./types";
 
@@ -18,6 +19,7 @@ describe("invoices 2.0", () => {
     expect(toIban("CZ65 0800 0000 1920 0014 5399")).toBe("CZ6508000000192000145399");
     expect(toIban("CZ6608000000192000145399")).toBeUndefined();
     expect(toIban("nonsense")).toBeUndefined();
+    expect(toIban("19-2000145398/0800")).toBeUndefined();
   });
 
   it("builds a QR Platba payload with VS and the instant-payment flag", () => {
@@ -37,8 +39,10 @@ describe("invoices 2.0", () => {
     const items = itemsFromTime([
       { title: "Design", minutes: 90, rateMinorPerHour: 100000, amountMinor: 150000, currency: "CZK" },
       { title: "Mixed", minutes: 60, rateMinorPerHour: 100000, amountMinor: 120000, currency: "CZK" },
-    ], id);
-    expect(items.map(({ quantity, unit, unitPrice }) => ({ quantity, unit, unitPrice }))).toEqual([{ quantity: 1.5, unit: "h", unitPrice: 1000 }, { quantity: 1, unit: undefined, unitPrice: 1200 }]);
+      { title: " ", minutes: 30, amountMinor: 50000, currency: "CZK" },
+    ], id, "No job");
+    expect(items[2].title).toBe("No job");
+    expect(items.slice(0, 2).map(({ quantity, unit, unitPrice }) => ({ quantity, unit, unitPrice }))).toEqual([{ quantity: 1.5, unit: "h", unitPrice: 1000 }, { quantity: 1, unit: undefined, unitPrice: 1200 }]);
   });
 
   it("fills items from an offer with contingency and discount but never internal cost", () => {
@@ -46,6 +50,8 @@ describe("invoices 2.0", () => {
     const items = itemsFromOffer(offer, id, "Sleva");
     expect(items.map((i) => [i.title, i.quantity, i.unitPrice])).toEqual([["Build", 11, 1000], ["Hosting", 1, 800], ["Sleva 5 %", 1, -590]]);
     expect(itemsTotal(items)).toBe(11210);
+    const odd = { ...offer, work: [{ id: "a", title: "A", minutes: 100, rateMinor: 100000 }, { id: "b", title: "B", minutes: 7, rateMinor: 99900 }], discountPercent: 3 } as Offer;
+    expect(Math.round(itemsTotal(itemsFromOffer(odd, id, "Sleva")) * 100)).toBe(offerTotals(odd).priceMinor);
   });
 
   it("lists unbilled retainer periods per cadence until the contract ends", () => {
@@ -59,6 +65,7 @@ describe("invoices 2.0", () => {
     expect(due.filter((d) => d.contract.id === "m").map((d) => d.period).slice(0, 3)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
     expect(dueRetainers([monthly], [], "2027-06-01").map((d) => d.period).at(-1)).toBe("2027-01-31");
     expect(due.some((d) => d.contract.id === "d")).toBe(false);
+    expect(dueRetainers([{ ...monthly, autoRenew: true }], [], "2027-06-01").map((d) => d.period).at(-1)).toBe("2027-05-31");
   });
 
   it("writes escaped ISDOC with VS, bank details and lines", () => {

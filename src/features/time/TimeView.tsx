@@ -240,7 +240,7 @@ function useInvoiceFromTimesheet() {
       amount: total.amountMinor / 100,
       currency: total.currency,
       description: invoiceDescription(lines, locale, money),
-      items: itemsFromTime(lines, uid),
+      items: itemsFromTime(lines, uid, t("time.timer.none")),
     });
     state.markTimesheetInvoiced(period.id, invoice.id);
     toast.success(t("time.invoice.done", { number: invoice.number }));
