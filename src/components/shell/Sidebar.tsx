@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { ShellLink } from "./ShellLink";
 import { resolvePrefs, toggleFolded } from "@/lib/nav-prefs";
-import { SPACE_LABEL, useStaleModules } from "./CustomizeNav";
-import { isActive, NAV, SETTINGS_NAV, useNavLayout, type NavItem } from "./nav";
+import { useStaleModules } from "./CustomizeNav";
+import { isActive, NAV, SETTINGS_NAV, SPACE_LABEL, useNavLayout, type NavItem } from "./nav";
 
 export function Sidebar() {
   const t = useT();

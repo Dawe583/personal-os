@@ -15,9 +15,7 @@ import { DOCK_SLOTS, NAV_USAGE_KEY, SPACES, STALE_DAYS, moveToSpace, readNavUsag
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { NAV, isActive, useNavLayout, type NavItem } from "./nav";
-
-export const SPACE_LABEL = { life: "shell.life", work: "shell.work", money: "shell.money" } as const;
+import { NAV, SPACE_LABEL, isActive, useNavLayout, type NavItem } from "./nav";
 
 function usePrefs(): [NavPrefs, (next: NavPrefs) => void] {
   const stored = useStore((s) => s.settings.nav);
@@ -81,7 +79,7 @@ function ModuleRow({ item, prefs, save }: { item: NavItem; prefs: NavPrefs; save
         aria-label={t("nav.moveModule", { name })}
         value={prefs.spaces[item.href]}
         onChange={(e) => save(moveToSpace(prefs, item.href, e.target.value as SpaceId))}
-        className="h-8 max-w-24 shrink rounded-lg border border-hairline bg-fill px-1.5 text-[12px] text-fg-muted hover:border-hairline-strong"
+        className="h-8 max-w-32 shrink rounded-lg border border-hairline bg-fill px-1.5 text-[12px] text-fg-muted hover:border-hairline-strong"
       >
         {SPACES.map((s) => <option key={s} value={s}>{t(SPACE_LABEL[s])}</option>)}
       </select>

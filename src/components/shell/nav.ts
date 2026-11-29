@@ -10,6 +10,7 @@ export interface NavItem {
   tone: "blue" | "violet" | "rose" | "green" | "amber" | "slate";
   /** Default space in the sidebar and More menu. */
   space: SpaceId;
+  formerSpace?: SpaceId;
   /** Pinned and in the phone dock until the user changes the layout. */
   primary?: boolean;
 }
@@ -29,28 +30,30 @@ export const NAV: NavItem[] = [
   { href: "/cashflow", space: "money", label: "nav.cashflow", icon: ChartLineUp, tone: "green" },
   { href: "/taxes", space: "money", label: "nav.taxes", icon: Bank, tone: "amber" },
   { href: "/records", space: "money", label: "nav.records", icon: IdCard, tone: "blue" },
-  { href: "/clients", space: "work", label: "nav.clients", icon: Handshake, tone: "rose" },
-  { href: "/offers", space: "work", label: "nav.offers", icon: Tray, tone: "amber" },
-  { href: "/jobs", space: "work", label: "nav.jobs", icon: Stack, tone: "amber" },
+  { href: "/clients", space: "clients", formerSpace: "work", label: "nav.clients", icon: Handshake, tone: "rose" },
+  { href: "/offers", space: "clients", formerSpace: "work", label: "nav.offers", icon: Tray, tone: "amber" },
+  { href: "/jobs", space: "clients", formerSpace: "work", label: "nav.jobs", icon: Stack, tone: "amber" },
   { href: "/time", space: "work", label: "nav.time", icon: Timer, tone: "violet" },
   { href: "/expenses", space: "money", label: "nav.expenses", icon: PiggyBank, tone: "green" },
-  { href: "/contracts", space: "work", label: "nav.contracts", icon: FileSignature, tone: "blue" },
-  { href: "/trips", space: "work", label: "nav.trips", icon: Car, tone: "blue" },
+  { href: "/contracts", space: "clients", formerSpace: "work", label: "nav.contracts", icon: FileSignature, tone: "blue" },
+  { href: "/trips", space: "clients", formerSpace: "work", label: "nav.trips", icon: Car, tone: "blue" },
   { href: "/meet", space: "work", label: "nav.meet", icon: CalendarClock, tone: "blue" },
   { href: "/assets", space: "money", label: "nav.assets", icon: Desktop, tone: "slate" },
-  { href: "/github", space: "work", label: "nav.github", icon: GithubLogo, tone: "slate" },
-  { href: "/snippets", space: "work", label: "nav.snippets", icon: Code, tone: "violet" },
-  { href: "/status", space: "work", label: "nav.status", icon: Pulse, tone: "green" },
-  { href: "/launches", space: "work", label: "nav.launches", icon: Rocket, tone: "violet" },
+  { href: "/github", space: "build", formerSpace: "work", label: "nav.github", icon: GithubLogo, tone: "slate" },
+  { href: "/snippets", space: "build", formerSpace: "work", label: "nav.snippets", icon: Code, tone: "violet" },
+  { href: "/status", space: "build", formerSpace: "work", label: "nav.status", icon: Pulse, tone: "green" },
+  { href: "/launches", space: "build", formerSpace: "work", label: "nav.launches", icon: Rocket, tone: "violet" },
   { href: "/assistant", space: "life", label: "nav.assistant", icon: Sparkle, tone: "violet" },
-  { href: "/finance", space: "money", label: "nav.finance", icon: ChartLineUp, tone: "green" },
-  { href: "/market-calendar", space: "money", label: "nav.marketCalendar", icon: CalendarDots, tone: "blue" },
-  { href: "/omp", space: "work", label: "nav.omp", icon: TerminalWindow, tone: "slate" },
+  { href: "/finance", space: "markets", formerSpace: "money", label: "nav.finance", icon: ChartLineUp, tone: "green" },
+  { href: "/market-calendar", space: "markets", formerSpace: "money", label: "nav.marketCalendar", icon: CalendarDots, tone: "blue" },
+  { href: "/omp", space: "build", formerSpace: "work", label: "nav.omp", icon: TerminalWindow, tone: "slate" },
   { href: "/budget", space: "money", label: "nav.budget", icon: Wallet, tone: "green" },
   { href: "/subscriptions", space: "money", label: "nav.subscriptions", icon: Repeat, tone: "violet" },
 ];
 
 export const SETTINGS_NAV: NavItem = { href: "/settings", label: "nav.settings", icon: GearSix, tone: "slate", space: "work" };
+
+export const SPACE_LABEL = { life: "shell.life", work: "shell.work", clients: "shell.clients", build: "shell.build", money: "shell.money", markets: "shell.markets" } as const satisfies Record<SpaceId, MessageKey>;
 
 export function useNavLayout() {
   return navLayout(NAV, useStore((s) => s.settings.nav));
