@@ -10,8 +10,7 @@ import { spring } from "@/lib/motion";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { ShellLink } from "./ShellLink";
-import { SPACE_LABEL } from "./CustomizeNav";
-import { isActive, NAV, SETTINGS_NAV, useNavLayout, type NavItem } from "./nav";
+import { isActive, NAV, SETTINGS_NAV, SPACE_LABEL, useNavLayout, type NavItem } from "./nav";
 
 const cell = "relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-medium transition-colors";
 

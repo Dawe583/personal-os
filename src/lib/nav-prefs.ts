@@ -1,6 +1,6 @@
 /** Sidebar, More menu and phone dock layout chosen by the user. Pure: views pass in the module list. */
 
-export const SPACES = ["life", "work", "money"] as const;
+export const SPACES = ["life", "work", "clients", "build", "money", "markets"] as const;
 export type SpaceId = (typeof SPACES)[number];
 export const DOCK_SLOTS = 4;
 /** A module not opened for this many days is suggested for hiding. */
@@ -16,11 +16,17 @@ export interface NavPrefs {
   spaces: Record<string, SpaceId>;
   /** Spaces folded shut in the sidebar. */
   folded: SpaceId[];
+  /** Absent on layouts saved before the finer sections, which still get each module's new default space. */
+  version?: number;
 }
+
+export const NAV_PREFS_VERSION = 2;
 
 export interface NavModule {
   href: string;
   space: SpaceId;
+  /** Default space before NAV_PREFS_VERSION 2, when there were only Life, Work and Money. */
+  formerSpace?: SpaceId;
   primary?: boolean;
 }
 
@@ -39,7 +45,7 @@ export function isNavPrefs(v: unknown): v is NavPrefs {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
   const p = v as Record<string, unknown>;
   return strings(p.order) && strings(p.pinned) && strings(p.hidden) && strings(p.dock)
-    && Array.isArray(p.folded) && p.folded.every(isSpace)
+    && Array.isArray(p.folded) && p.folded.every(isSpace) && (p.version === undefined || typeof p.version === "number")
     && !!p.spaces && typeof p.spaces === "object" && !Array.isArray(p.spaces) && Object.values(p.spaces).every(isSpace);
 }
 
@@ -52,12 +58,18 @@ export function resolvePrefs(modules: NavModule[], prefs?: NavPrefs): NavPrefs {
   const order = keep(prefs?.order);
   for (const m of modules) if (!order.includes(m.href)) order.push(m.href);
   const primary = modules.filter((m) => m.primary).map((m) => m.href);
+  const legacy = !!prefs && !prefs.version;
+  const spaceOf = (m: NavModule) => {
+    const stored = prefs?.spaces[m.href];
+    return !isSpace(stored) || (legacy && stored === m.formerSpace) ? m.space : stored;
+  };
   return {
+    version: NAV_PREFS_VERSION,
     order,
     hidden,
     pinned: keep(prefs ? prefs.pinned : primary).filter(shown),
     dock: keep(prefs ? prefs.dock : primary).filter(shown).slice(0, DOCK_SLOTS),
-    spaces: Object.fromEntries(modules.map((m) => [m.href, isSpace(prefs?.spaces[m.href]) ? prefs.spaces[m.href] : m.space])),
+    spaces: Object.fromEntries(modules.map((m) => [m.href, spaceOf(m)])),
     folded: (prefs?.folded ?? []).filter(isSpace),
   };
 }

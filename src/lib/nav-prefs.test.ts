@@ -15,7 +15,7 @@ describe("nav prefs", () => {
     const l = navLayout(MODS);
     expect(l.pinned.map((m) => m.href)).toEqual(["/", "/tasks"]);
     expect(l.dock.map((m) => m.href)).toEqual(["/", "/tasks"]);
-    expect(l.spaces.map((s) => [s.id, s.items.map((m) => m.href)])).toEqual([["life", ["/journal"]], ["work", ["/jobs"]], ["money", ["/budget", "/taxes"]]]);
+    expect(l.spaces.map((s) => [s.id, s.items.map((m) => m.href)])).toEqual([["life", ["/journal"]], ["work", ["/jobs"]], ["clients", []], ["build", []], ["money", ["/budget", "/taxes"]], ["markets", []]]);
     expect(l.hidden).toEqual([]);
   });
 
@@ -65,10 +65,20 @@ describe("nav prefs", () => {
     expect(staleModules(toggleHidden(p, "/taxes"), usage, now)).toEqual(["/jobs", "/budget"]);
   });
 
+  it("moves modules from an old three-space layout into their new sections, keeping deliberate moves", () => {
+    const mods: NavModule[] = [{ href: "/github", space: "build", formerSpace: "work" }, { href: "/clients", space: "clients", formerSpace: "work" }, { href: "/budget", space: "money" }];
+    const p = resolvePrefs(mods, { order: [], pinned: [], hidden: [], dock: [], folded: [], spaces: { "/github": "work", "/clients": "life", "/budget": "money" } });
+    expect(p.spaces).toEqual({ "/github": "build", "/clients": "life", "/budget": "money" });
+    expect(p.version).toBe(2);
+    expect(resolvePrefs(mods, moveToSpace(p, "/github", "work")).spaces["/github"]).toBe("work");
+  });
+
   it("validates the stored shape", () => {
     expect(isNavPrefs(resolvePrefs(MODS))).toBe(true);
     expect(isNavPrefs({ ...resolvePrefs(MODS), spaces: { "/": "mars" } })).toBe(false);
     expect(isNavPrefs({ ...resolvePrefs(MODS), dock: "nope" })).toBe(false);
     expect(isNavPrefs([])).toBe(false);
+    expect(isNavPrefs({ ...resolvePrefs(MODS), version: undefined })).toBe(true);
+    expect(isNavPrefs({ ...resolvePrefs(MODS), version: "2" })).toBe(false);
   });
 });
