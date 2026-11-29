@@ -60,8 +60,9 @@ export function LineItems({ items, currency, onChange }: { items: InvoiceItem[];
   // Hold back while a saved line is invalid or the total is not positive, so a typo never deletes a line or zeroes the invoice.
   const commit = (next = rows) => {
     const out = toItems(next);
-    if (next.some((r) => !rowOk(r) && (r.title.trim() || items.some((i) => i.id === r.id))) || (out.length && itemsTotal(out) <= 0)) return;
+    if (next.some((r) => !rowOk(r) && (r.title.trim() || items.some((i) => i.id === r.id))) || (out.length && itemsTotal(out) <= 0)) return false;
     if (JSON.stringify(out) !== key) onChange(out);
+    return true;
   };
   const edit = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   const total = itemsTotal(toItems(rows));
@@ -87,7 +88,7 @@ export function LineItems({ items, currency, onChange }: { items: InvoiceItem[];
                 </div>
                 <div className="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:justify-end">
                   <span className="tabular text-xs text-fg-muted sm:hidden">{q > 0 && Number.isFinite(p) ? money(itemTotal({ quantity: q, unitPrice: p })) : "—"}</span>
-                  <Button isIconOnly size="sm" variant="ghost" aria-label={`${t("inv.item.remove")} ${i + 1}`} onPress={() => { const next = rows.filter((x) => x.id !== r.id); setRows(next); commit(next); }} className="size-8 min-w-0 rounded-full text-fg-subtle"><Minus /></Button>
+                  <Button isIconOnly size="sm" variant="ghost" aria-label={`${t("inv.item.remove")} ${i + 1}`} onPress={() => { const next = rows.filter((x) => x.id !== r.id); if (commit(next) || !items.some((x) => x.id === r.id)) setRows(next); else toast.error(t("inv.items.positive")); }} className="size-8 min-w-0 rounded-full text-fg-subtle"><Minus /></Button>
                 </div>
               </motion.li>
             );

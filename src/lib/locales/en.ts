@@ -1641,6 +1641,7 @@ export const en = {
   "inv.overdueBy": "{count} days overdue",
   "inv.paidAt": "Paid {date}",
   "inv.items": "Line items",
+  "inv.items.positive": "Line items must add up to more than zero.",
   "inv.items.sum": "Total comes from the line items",
   "inv.item.title": "Item",
   "inv.item.qty": "Qty",

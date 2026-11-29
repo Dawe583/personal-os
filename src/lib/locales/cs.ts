@@ -1707,6 +1707,7 @@ export const cs: Record<MessageKey, string> = {
   "inv.overdueBy": "{count} dní po splatnosti",
   "inv.paidAt": "Zaplaceno {date}",
   "inv.items": "Položky",
+  "inv.items.positive": "Součet položek musí být větší než nula.",
   "inv.items.sum": "Částka je součtem položek",
   "inv.item.title": "Položka",
   "inv.item.qty": "Množství",
