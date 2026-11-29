@@ -122,25 +122,25 @@ export function SmartRadar({ today }: { today: DayKey }) {
                     onBlur={() => setFocus(null)}
                     data-testid="radar-item"
                     data-urgency={item.urgency}
-                    className="group flex items-center gap-3 rounded-2xl border border-transparent px-2 py-2 transition-colors hover:border-hairline hover:bg-fill"
+                    className="group flex items-center gap-2.5 rounded-2xl sm:gap-3 border border-transparent px-2 py-2 transition-colors hover:border-hairline hover:bg-fill"
                   >
                     <span data-module-tone={nav.tone} className="module-tile relative grid size-9 shrink-0 place-items-center rounded-[11px]">
                       <ModuleIcon aria-hidden weight="duotone" className="size-[18px]" />
                       <span aria-hidden className={cn("absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-bg-elevated", URGENCY_TONE[item.urgency])} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-fg">{title(item)}</p>
-                      <p className="truncate text-xs text-fg-muted">
+                      <p className="line-clamp-2 text-sm font-medium text-fg sm:truncate">{title(item)}</p>
+                      <p className="text-xs text-fg-muted sm:truncate">
                         {t(`radar.kind.${item.kind}`)} · <span className={cn(item.urgency === "now" && "font-medium text-danger")}>{when(item)}</span>
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-0.5">
-                      <Button variant="ghost" size="icon-sm" aria-label={t(item.action === "paid" ? "radar.markPaid" : item.action === "touch" ? "radar.logTouch" : "radar.done", { title: title(item) })} onPress={() => done(item)}>
+                    <div className="-mr-1 flex shrink-0 items-center sm:mr-0 sm:gap-0.5">
+                      <Button variant="ghost" size="icon-sm" className="size-8 sm:size-9" aria-label={t(item.action === "paid" ? "radar.markPaid" : item.action === "touch" ? "radar.logTouch" : "radar.done", { title: title(item) })} onPress={() => done(item)}>
                         <Check weight="bold" />
                       </Button>
                       <Menu>
                         <MenuTrigger asChild>
-                          <button type="button" aria-label={t("radar.snooze", { title: title(item) })} className="grid size-9 place-items-center rounded-lg text-fg-muted transition-colors hover:bg-fill hover:text-fg data-[state=open]:bg-fill-strong data-[state=open]:text-fg">
+                          <button type="button" aria-label={t("radar.snooze", { title: title(item) })} className="grid size-8 place-items-center rounded-lg text-fg-muted sm:size-9 transition-colors hover:bg-fill hover:text-fg data-[state=open]:bg-fill-strong data-[state=open]:text-fg">
                             <Bell weight="duotone" className="size-4" />
                           </button>
                         </MenuTrigger>
@@ -153,7 +153,7 @@ export function SmartRadar({ today }: { today: DayKey }) {
                           ))}
                         </MenuContent>
                       </Menu>
-                      <ShellLink href={item.href} aria-label={t("radar.open", { module: t(nav.label) })} className="grid size-9 place-items-center rounded-xl text-fg-muted transition-colors hover:bg-fill-strong hover:text-fg">
+                      <ShellLink href={item.href} aria-label={t("radar.open", { module: t(nav.label) })} className="grid size-8 place-items-center rounded-xl text-fg-muted sm:size-9 transition-colors hover:bg-fill-strong hover:text-fg">
                         <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
                       </ShellLink>
                     </div>
@@ -178,16 +178,16 @@ export function SmartRadar({ today }: { today: DayKey }) {
 /** The next month as a lane: overdue on the left edge, this week in the middle band, later to the right. */
 function RadarLane({ items, filter, focus, today, onFilter, labels }: { items: RadarItem[]; filter: Filter; focus: string | null; today: DayKey; onFilter: (f: Filter) => void; labels: Record<RadarUrgency, string> }) {
   const reduce = useReducedMotion();
-  const soonEnd = ((RADAR_SOON + 1) / (RADAR_HORIZON + 1)) * 100;
-  const nowEnd = (1 / (RADAR_HORIZON + 1)) * 100;
+  // Piecewise scale so the short "now" and "this week" bands stay readable on a phone.
   const zones: { urgency: RadarUrgency; from: number; to: number }[] = [
-    { urgency: "now", from: 0, to: nowEnd + 6 },
-    { urgency: "soon", from: nowEnd + 6, to: soonEnd + 6 },
-    { urgency: "later", from: soonEnd + 6, to: 100 },
+    { urgency: "now", from: 0, to: 14 },
+    { urgency: "soon", from: 14, to: 44 },
+    { urgency: "later", from: 44, to: 100 },
   ];
   const left = (item: RadarItem) => {
-    if (!item.date || item.urgency === "now") return 2 + (hash(item.id) % 5);
-    return nowEnd + 6 + (Math.min(diffDays(item.date, today), RADAR_HORIZON) / RADAR_HORIZON) * (94 - nowEnd - 6);
+    if (!item.date || item.urgency === "now") return 3 + (hash(item.id) % 8);
+    const days = Math.min(diffDays(item.date, today), RADAR_HORIZON);
+    return item.urgency === "soon" ? 17 + ((days - 1) / (RADAR_SOON - 1)) * 24 : 47 + ((days - RADAR_SOON - 1) / (RADAR_HORIZON - RADAR_SOON - 1)) * 49;
   };
   return (
     <div aria-hidden className="relative h-14 overflow-hidden rounded-2xl border border-hairline bg-fill/60" data-testid="radar-lane">
