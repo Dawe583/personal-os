@@ -30,6 +30,8 @@ describe("radar", () => {
     expect(items.map((i) => [i.ref, i.kind, i.urgency])).toEqual([["down", "siteDown", "now"], ["slow", "siteSlow", "soon"]]);
     const later = radarItems(data({ sites: [{ ...down, checks: [...down.checks, check(4, false)] }] }), today);
     expect(later[0].id).toBe(items[0].id);
+    const allDown = (checks: ReturnType<typeof check>[]) => radarItems(data({ sites: [site("down", checks)] }), today)[0].id;
+    expect(allDown([check(1, false), check(2, false)])).toBe(allDown([check(2, false), check(3, false)]));
   });
 
   it("keeps vehicle papers inside the horizon even with a short notice period", () => {

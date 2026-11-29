@@ -103,9 +103,10 @@ export function radarItems(data: RadarData, today: DayKey, horizon = RADAR_HORIZ
   for (const site of data.sites) {
     const state = siteState(site);
     if (state !== "down" && state !== "slow") continue;
-    // Keyed by the check that showed the problem, so a dismissed outage comes back when it happens again.
-    const bad = (c?: SiteCheck) => !!c && (state === "down" ? !c.ok : c.ok && c.ms > SLOW_MS);
-    const since = site.checks.findLast((c, i, all) => bad(c) && !bad(all[i - 1]))?.at ?? "";
+    // Keyed by the check that started the problem, so a dismissed outage comes back when it happens again;
+    // a streak older than the kept history has no visible start and keeps an empty, stable key.
+    const bad = (c: SiteCheck) => state === "down" ? !c.ok : c.ok && c.ms > SLOW_MS;
+    const since = site.checks.findLast((c, i, all) => i > 0 && bad(c) && !bad(all[i - 1]))?.at ?? "";
     items.push({ id: `site:${site.id}:${state}@${since}`, module: "sites", kind: state === "down" ? "siteDown" : "siteSlow", title: site.name, urgency: state === "down" ? "now" : "soon", href: "/status", ref: site.id });
   }
   return items.sort((a, b) => URGENCY_ORDER[a.urgency] - URGENCY_ORDER[b.urgency] || (a.date ?? "").localeCompare(b.date ?? "") || a.title.localeCompare(b.title));
