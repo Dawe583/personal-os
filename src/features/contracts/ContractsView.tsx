@@ -16,6 +16,7 @@ import { Badge, Button, Card, CardHeader, CheckCircleMark, EmptyState, Field, Pr
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
 import { getAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
+import { dayKey } from "@/lib/dates";
 import { formatDayMonth } from "@/lib/format";
 import { CONTRACT_KINDS, CONTRACT_STATUSES, contractDeadlines, contractValue, OBLIGATION_EVERY, obligationDone, obligationsDue, RETAINER_EVERY, type Contract, type ContractFile, type ContractKind, type ContractObligation, type ContractStatus, type ObligationEvery, type RetainerEvery } from "@/lib/contracts";
 import { useLocale, useT } from "@/lib/i18n";
@@ -79,7 +80,7 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
       signedOn: signedOn || undefined, startsOn: startsOn || undefined, endsOn: endsOn || undefined,
       autoRenew, noticeDays: noticeDays ? Number(noticeDays) : undefined,
       valueMinor: value.trim() ? minor(value) : undefined, currency, valueKind,
-      retainer: every && (minor(retainerAmount) ?? 0) > 0 ? { every, amountMinor: minor(retainerAmount)!, startsOn: retainerStart || undefined } : undefined,
+      retainer: every && (minor(retainerAmount) ?? 0) > 0 ? { every, amountMinor: minor(retainerAmount)!, startsOn: retainerStart || startsOn || dayKey() } : undefined,
       file,
       obligations: obligations.map((o) => ({ ...o, title: o.title.trim() })).filter((o) => o.title),
       jobIds: contract?.jobIds ?? [], offerIds: contract?.offerIds ?? [], docIds: contract?.docIds ?? [],
