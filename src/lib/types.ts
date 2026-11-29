@@ -48,6 +48,8 @@ export interface Task {
   subtasks?: Subtask[];
   /** Completing a repeating task files its next occurrence. Missing means `"none"`. */
   recurrence?: Recurrence;
+  /** Planned effort in minutes; sizes the task's block on the Day timeline. */
+  estimateMin?: number;
 }
 
 export interface Note {
@@ -259,6 +261,11 @@ export interface Settings {
   githubLogin?: string;
   /** Sidebar, More menu and phone dock layout; absent means the default. */
   nav?: import("./nav-prefs").NavPrefs;
+  /** End of the workday, `HH:MM`, the Day timeline counts overload against. Absent means 17:00. */
+  workdayEnd?: string;
+  /** Last days the Morning plan and Evening shutdown rituals were finished. */
+  plannedOn?: DayKey;
+  shutdownOn?: DayKey;
 }
 
 export type Mood = 1 | 2 | 3 | 4 | 5;
