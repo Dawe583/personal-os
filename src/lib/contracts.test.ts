@@ -96,6 +96,8 @@ describe("contractCashEvents", () => {
     const issued = [{ recurring: { contractId: "m", period: "2026-06-01" }, amount: 100_000, currency: "CZK" }, { recurring: { contractId: "other", period: "2026-07-01" }, amount: 100_000, currency: "CZK" }];
     expect(contractCashEvents([c], "CZK", TODAY, "2026-07-31", issued)).toEqual([{ date: "2026-07-01", amountMinor: 10_000_000, id: "m" }]);
     expect(contractCashEvents([c], "CZK", TODAY, "2026-06-30", [{ ...issued[0], amount: 40_000 }])).toEqual([{ date: "2026-06-01", amountMinor: 6_000_000, id: "m" }]);
+    const later = { ...c, startsOn: "2026-06-15" };
+    expect(contractCashEvents([later], "CZK", TODAY, "2026-07-31", [{ ...issued[0], recurring: { contractId: "m", period: "2026-07-01" } }])).toEqual([{ date: "2026-06-15", amountMinor: 10_000_000, id: "m" }]);
   });
   it("ignores total, draft and foreign-currency contracts", () => {
     const skip = [contract({ valueKind: "total", valueMinor: 1, currency: "CZK" }), contract({ status: "draft", valueKind: "monthly", valueMinor: 1, currency: "CZK" }), contract({ valueKind: "monthly", valueMinor: 1, currency: "EUR" })];

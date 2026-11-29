@@ -204,8 +204,7 @@ export function contractCashEvents(contracts: Contract[], currency: string, toda
     if (contract.endsOn && contract.endsOn < today && !contract.autoRenew) continue;
     for (let date = contract.startsOn && contract.startsOn > today ? contract.startsOn : monthStart(today); date <= end; date = addMonthsClamped(date, 1)) {
       if (contract.endsOn && !contract.autoRenew && date > contract.endsOn) break;
-      const next = addMonthsClamped(date, 1);
-      const billed = invoices.reduce((n, i) => i.recurring?.contractId === contract.id && i.currency === currency && i.recurring.period >= date && i.recurring.period < next ? n + Math.round(i.amount * 100) : n, 0);
+      const billed = invoices.reduce((n, i) => i.recurring?.contractId === contract.id && i.currency === currency && i.recurring.period.slice(0, 7) === date.slice(0, 7) ? n + Math.round(i.amount * 100) : n, 0);
       if (contract.valueMinor > billed) events.push({ date, amountMinor: contract.valueMinor - billed, id: contract.id });
     }
   }
