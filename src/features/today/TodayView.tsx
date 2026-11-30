@@ -38,7 +38,6 @@ import { WeeklyAgenda } from "./WeeklyAgenda";
 import { jobBudget } from "@/lib/jobs";
 import { useJobFormat } from "@/features/jobs/ui";
 import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
-import { ReserveWarning } from "@/features/cashflow/ReserveWarning";
 import { Rituals } from "./Rituals";
 import { SmartRadar } from "./SmartRadar";
 import { WellbeingCard } from "@/features/wellbeing/Wellbeing";

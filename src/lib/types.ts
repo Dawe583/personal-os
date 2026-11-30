@@ -417,6 +417,13 @@ export interface Contact {
 export const DOC_KINDS = ["contract", "insurance", "vehicle", "tax", "id", "other"] as const;
 export type DocKind = (typeof DOC_KINDS)[number];
 
+/** A scan attached to a document; the bytes live in the attachments blob store under `blobKey`. */
+export interface DocFile {
+  blobKey: string;
+  mime: string;
+  name: string;
+}
+
 /** Something with a deadline: a contract, a policy, the car inspection, a tax return, an ID. */
 export interface Doc {
   id: ID;
@@ -434,6 +441,8 @@ export interface Doc {
   amount?: number;
   currency?: string;
   notes?: string;
+  /** Scans kept on this device only; backups carry the keys, never the bytes. */
+  files?: DocFile[];
   createdAt: string;
   updatedAt: string;
 }

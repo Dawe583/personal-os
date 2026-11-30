@@ -1,4 +1,5 @@
 import type { ScopeSection } from "./assistant-scope";
+import { TAX_EXPLAIN_TEXT_LIMIT, type TaxExplainPayload } from "./taxes/explain";
 import type { ChatAction, ChatMessage, Locale, Note } from "./types";
 import { REPORT_BODY_LIMIT, REPORT_TASK_LIMIT, REPORT_TITLE_LIMIT, type ReportDraft, type ReportTask } from "./client-reports";
 
@@ -80,6 +81,13 @@ export async function askVoiceDraft(input: VoiceDraftPayload, locale: Locale, ac
   }, access, signal) as { draft?: { text?: string } };
   if (typeof draft?.text !== "string" || !draft.text.trim() || draft.text.length > 8000) throw new Error("failed");
   return draft.text;
+}
+
+/** `payload` comes from `taxExplainPayload`: the year's figures only, never identity or invoices. */
+export async function askTaxExplain(payload: TaxExplainPayload, access: string, signal: AbortSignal) {
+  const { explanation } = await postAssistant({ mode: "tax_explain", ...payload }, access, signal) as { explanation?: string };
+  if (typeof explanation !== "string" || !explanation.trim() || explanation.length > TAX_EXPLAIN_TEXT_LIMIT) throw new Error("failed");
+  return explanation;
 }
 
 export async function askClientReport(project: string, weekOf: string, tasks: ReportTask[], notes: CloudNotes, locale: Locale, access: string, signal: AbortSignal) {

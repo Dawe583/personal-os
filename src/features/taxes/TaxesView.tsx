@@ -8,6 +8,7 @@ import { Page } from "@/components/shell/Page";
 import { Button, Card, CardHeader, CheckCircleMark, Field, ProgressBar } from "@/components/ui/primitives";
 import { Input } from "@heroui/react/input";
 import { AppleSegments, AppleSelect, JobFrame, Metric } from "@/features/jobs/ui";
+import { TaxExplain } from "./TaxExplain";
 import { compareRegimes, obligations, reserveShare, vatWatch, yearExpenses, yearIncome } from "@/lib/taxes/calc";
 import { deductibleTotal } from "@/lib/expenses";
 import { newTaxYear, validTaxYear } from "@/lib/taxes";
@@ -77,7 +78,8 @@ export function TaxesView() {
     .reduce((sum, e) => sum + vehiclePrivateMinor(e, trips, vehicles, e.assetId!, year), 0);
   const mileageExtra = deductionAmount(trips, vehicles, rules?.mileage, year) ?? 0;
   const extraCzk = expenseExtra + vehicleExtra + mileageExtra - bookedVehiclePrivate;
-  const results = rules ? compareRegimes(income.totalMinor, (expenses.currency === "CZK" ? expenses.totalMinor : 0) + extraCzk, rules, taxYear) : [];
+  const businessExpensesMinor = (expenses.currency === "CZK" ? expenses.totalMinor : 0) + extraCzk;
+  const results = rules ? compareRegimes(income.totalMinor, businessExpensesMinor, rules, taxYear) : [];
   const cheapest = results.filter((r) => r.eligible).sort((a, b) => a.totalMinor - b.totalMinor)[0];
   const selected = results.find((r) => r.regime === taxYear.regime);
   const dues = rules ? obligations(rules, taxYear, today) : [];
@@ -146,6 +148,7 @@ export function TaxesView() {
           </table></div>
           <p className="mt-4 text-xs text-fg-subtle">{t("tax.sources", { date: rules.verifiedOn })}: {rules.sources.map((s) => s.label).join(" · ")}</p>
         </Card>}
+        {rules && <TaxExplain taxYear={taxYear} incomeMinor={income.totalMinor} expensesMinor={businessExpensesMinor} results={results} obligations={dues} />}
       </>}
 
       {tab === "calendar" && <Card><CardHeader title={t("tax.tab.calendar")} icon={<CalendarCheck />} />

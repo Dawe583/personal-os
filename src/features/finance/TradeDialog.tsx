@@ -14,7 +14,7 @@ import type { Instrument, MarketQuote } from "./market/types";
 import { displaySymbol, instrumentName } from "./parts";
 import { parseAmount } from "./portfolio";
 import { usePortfolio } from "./portfolioState";
-import { lookupInstrument } from "./Portfolio";
+import { lookupInstrument } from "./PortfolioCard";
 
 export type TradeDraft = Partial<Pick<PortfolioTrade, "id" | "kind" | "symbol">>;
 

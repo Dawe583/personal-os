@@ -49,9 +49,9 @@ interface Contract {
 
 ## Delivery slices
 
-1. `contracts` domain, rules with tests (notice deadlines, monthly normalization, auto-renew), backup version.
-2. `/contracts` list, detail and obligations calendar; Czech and English, desktop and mobile.
-3. Offer→contract draft, Cashflow `contract` events, reminders kind, Studio overview signals.
+1. ~~`contracts` domain, rules with tests (notice deadlines, monthly normalization, auto-renew), backup version.~~ Shipped; `contracts` is backup version 24.
+2. ~~`/contracts` list, detail and obligations calendar; Czech and English, desktop and mobile.~~ Shipped.
+3. ~~Offer→contract draft, Cashflow `contract` events, reminders kind, Studio overview signals.~~ Shipped: `draftContractFromOffer`, `contractCashEvents`, the contract reminder kind and the radar items. Retainer income and recurring invoices arrived with it: a monthly contract's value is added to the outlook minus invoices already issued for that month.
 
 ## Risks
 

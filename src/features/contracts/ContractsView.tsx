@@ -15,7 +15,7 @@ import { Badge, Button, Card, CardHeader, CheckCircleMark, EmptyState, Field, Pr
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
-import { getAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
+import { openAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
 import { dayKey } from "@/lib/dates";
 import { formatDayMonth } from "@/lib/format";
 import { CONTRACT_KINDS, CONTRACT_STATUSES, contractDeadlines, contractValue, OBLIGATION_EVERY, obligationDone, obligationsDue, RETAINER_EVERY, type Contract, type ContractFile, type ContractKind, type ContractObligation, type ContractStatus, type ObligationEvery, type RetainerEvery } from "@/lib/contracts";
@@ -24,23 +24,6 @@ import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import { spring } from "@/lib/motion";
 import { cn, uid } from "@/lib/utils";
-
-// Only images and PDFs open inline: an HTML or script-bearing file would run under
-// the app's origin and could read the workspace. Anything else is downloaded.
-async function openContractFile(file: ContractFile) {
-  const blob = await getAttachment(file.blobKey);
-  if (!blob) return;
-  const url = URL.createObjectURL(new Blob([blob], { type: file.mime }));
-  if (file.mime.startsWith("image/") || file.mime === "application/pdf") {
-    window.open(url, "_blank", "noopener");
-  } else {
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.name;
-    a.click();
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -136,7 +119,7 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" size="sm" variant="glass" onPress={() => document.getElementById("ctr-file-input")?.click()}><FileText />{file ? file.name : t("ctr.file.add")}</Button>
               <input id="ctr-file-input" type="file" className="hidden" onChange={(e) => void pickFile(e.target.files?.[0])} />
-              {file && <Button type="button" size="sm" variant="glass" onPress={() => void openContractFile(file)}>{t("ctr.file.open")}</Button>}
+              {file && <Button type="button" size="sm" variant="glass" onPress={() => void openAttachment(file)}>{t("ctr.file.open")}</Button>}
               {file && <Button type="button" size="sm" variant="glass" onPress={() => setFile(undefined)} aria-label={t("ctr.file.remove")}><Trash /></Button>}
             </div>
           </Field>
@@ -279,7 +262,7 @@ export function ContractsView() {
                 <div className="mt-2 flex flex-wrap gap-3 text-xs text-fg-muted">
                   {linkedJobs.map((j) => <Link key={j.id} href={`/jobs?job=${encodeURIComponent(j.id)}`} className="text-accent-text underline">{j.client} · {t("ctr.jobs")}</Link>)}
                   {linkedOffers.map((o) => <Link key={o.id} href={`/offers?offer=${encodeURIComponent(o.id)}`} className="text-accent-text underline">{o.title} · {t("ctr.offers")}</Link>)}
-                  {c.file && <button type="button" className="inline-flex items-center gap-1 underline" onClick={() => void openContractFile(c.file!)}><FileText size={12} />{c.file.name}</button>}
+                  {c.file && <button type="button" className="inline-flex items-center gap-1 underline" onClick={() => void openAttachment(c.file!)}><FileText size={12} />{c.file.name}</button>}
                 </div>
               )}
               <div className="mt-2 flex justify-end gap-2">

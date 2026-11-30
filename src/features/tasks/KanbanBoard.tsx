@@ -197,7 +197,7 @@ function BoardColumn({
  * Kanban board. Cards are dragged between and inside columns with a pointer, touch (press and hold) or the keyboard
  * (Space, arrows, Space). Without dragging, Shift + arrow or the card's move menu sends a card to another column.
  */
-export function Board({ tasks, today, onAdd }: { tasks: Task[]; today: DayKey; onAdd: (title: string, status: TaskStatus) => void }) {
+export function KanbanBoard({ tasks, today, onAdd }: { tasks: Task[]; today: DayKey; onAdd: (title: string, status: TaskStatus) => void }) {
   const t = useT();
   const moveTask = useStore((s) => s.moveTask);
   const notifyCompletion = useTaskCompletionToast();

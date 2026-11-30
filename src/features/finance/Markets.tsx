@@ -13,7 +13,7 @@ import { formatAsOf } from "./format";
 import { IndicatorReadouts } from "./IndicatorReadouts";
 import { OVERVIEW_IDS } from "./market/instruments";
 import { OverviewCards } from "./OverviewCards";
-import { PortfolioCard } from "./Portfolio";
+import { PortfolioCard } from "./PortfolioCard";
 import { usePortfolio } from "./portfolioState";
 import { useFinance, useInstruments } from "./state";
 import { useHistory, useQuotes } from "./useMarket";

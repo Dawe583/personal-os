@@ -51,9 +51,9 @@ Field proposal is deterministic first: date and total from filename/EXIF and an 
 
 ## Delivery slices
 
-1. `expenses` domain, rules, attachment blob store reuse, backup version, tests.
-2. `/expenses` list and capture; Czech and English, desktop and mobile.
-3. Quarter packet ZIP+CSV export, Taxes and Budget integrations, Studio overview signal, optional `expense_read`.
+1. ~~`expenses` domain, rules, attachment blob store reuse, backup version, tests.~~ Shipped; `expenses` is backup version 23.
+2. ~~`/expenses` list and capture; Czech and English, desktop and mobile.~~ Shipped.
+3. ~~Quarter packet ZIP+CSV export, Taxes and Budget integrations, Studio overview signal, optional `expense_read`.~~ Shipped except `expense_read`: the quarter packet, `deductibleTotal` in Taxes, `bookExpense` into Budget and the Today signals exist; reading a receipt image with a model is still open, so capture is a manual form.
 
 ## Risks
 

@@ -48,5 +48,5 @@ interface Asset {
 
 ## Delivery slices
 
-1. `assets` domain, instalments, return and (with the Taxes rule section) book value, backup version, tests.
-2. `/assets` with the three screens; Budget booking, Cashflow events, reminders kind and Studio overview signal.
+1. ~~`assets` domain, instalments, return and (with the Taxes rule section) book value, backup version, tests.~~ Shipped; `assets` is backup version 21, and `TaxRules` carries the depreciation section.
+2. ~~`/assets` with the three screens; Budget booking, Cashflow events, reminders kind and Studio overview signal.~~ Shipped: the list, depreciation and return tabs, a charge booked into Budget once, `assetEvents` in the Cashflow outlook, the warranty and insurance reminder kind and the radar items.

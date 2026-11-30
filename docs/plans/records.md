@@ -28,7 +28,7 @@ Pure rules: `packetStatus(packet, docs, today)` returns missing, expiring and re
 
 - **Income confirmation (potvrzení o příjmech).** `incomeConfirmation(invoices, profile, from, to, locale)` builds a printable page from paid invoices in the period, totals per currency (CZK conversion only with a stated rate), with the profile's identity. It is printed or saved as PDF through the browser's print dialog; no PDF library is added.
 - **Packet export.** One ZIP built with the existing `fflate` dependency: `overview.html` (the checklist with sources and validity), generated proofs, and `packet.json`. Password encryption is deferred: the backup envelope cannot be decrypted back into a ZIP anywhere, so exports stay plain until a packet unlock flow exists.
-- Documents store metadata, not files. v1 packets reference documents by title, number and validity; attaching the scans themselves (a local blob store with size caps, excluded from JSON backups) is a later slice with its own plan.
+- **Document scans, shipped.** A Document carries up to ten files (`Doc.files: DocFile[]`, each `{ blobKey, mime, name }`, 5 MB per file) in the attachments blob store, the same store Expenses and Contracts use. The bytes stay on the device: backups and packet exports carry the metadata (`blobKey`, mime, name) and never the file, and `BACKUP_VERSION` 31 round-trips the list while older versions restore with it absent. Removing one file in the document detail deletes its blob; deleting the document does not, so undo brings the scans back. A key without bytes (a restored backup, cleared storage) says the file is not on this device instead of failing silently. Only images and PDFs open inline; anything else downloads, so an HTML file never runs under the app origin (`openAttachment` in `src/lib/attachments.ts`). v1 packets reference documents by title, number, validity and their scans.
 
 ## Integrations
 
@@ -44,6 +44,9 @@ The profile and packets are among the most sensitive data in the app: they stay 
 
 ## Delivery slices
 
-1. `paperwork` domain, templates, `packetStatus`, `submissionDue`, backup version, tests.
-2. `/records` with Profile, Packets and Submissions; reminders kind; Studio overview signals.
-3. Income confirmation and the (optionally encrypted) packet export.
+1. ~~`paperwork` domain, templates, `packetStatus`, `submissionDue`, backup version, tests.~~ Shipped; `paperwork` is backup version 18.
+2. ~~`/records` with Profile, Packets and Submissions; reminders kind; Studio overview signals.~~ Shipped, and the page gained a fourth tab the plan did not have (below).
+3. ~~Income confirmation and the packet export.~~ Shipped as plain output: `incomeConfirmation` prints from the browser dialog and `packetZip` writes the overview, the proofs and the JSON. Password encryption stays deferred for the reason above.
+4. ~~Document scans.~~ Shipped: `Doc.files`, `validDocFile`, the shared `openAttachment`, backup version 31.
+
+A fourth slice shipped beyond this plan: **the accountant packet**. `lib/accountant.ts` builds a quarter or a whole year of invoices, expenses with receipts and bank transactions as Pohoda XML, one ISDOC per CZK invoice, three CSVs and a ZIP, and a `lock` item in the same `paperwork` domain closes a period so its invoices, expenses and transactions refuse further edits. That is why the domain carries four kinds rather than three.

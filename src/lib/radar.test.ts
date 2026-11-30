@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { newCashflowPlan } from "./cashflow";
+import { addDays } from "./dates";
 import { RADAR_DONE, isHidden, pruneHidden, radarCounts, radarItems, radarUrgency } from "./radar";
-import { emptyData, seedData } from "./seed";
+import { emptyBudget, emptyData, seedData } from "./seed";
 import { MAX_CHECKS } from "./sites";
 import { newTaxYear } from "./taxes";
-import type { AppData } from "./types";
+import type { AppData, Subscription } from "./types";
 
 const today = "2026-11-29";
 const at = "2026-11-01T09:00:00.000Z";
@@ -68,5 +70,28 @@ describe("radar", () => {
     expect(isHidden(hidden, "b", today)).toBe(true);
     expect(isHidden(hidden, "c", today)).toBe(false);
     expect(pruneHidden(hidden, today, new Set(["a", "b"]))).toEqual({ a: RADAR_DONE, b: "2026-11-30" });
+  });
+
+  it("surfaces a cashflow reserve breach, keyed per breach day so a snooze hides only that day", () => {
+    const plan = (balanceMinor: number, reserveMinor: number) => ({ ...newCashflowPlan("CZK", today), balanceMinor, reserveMinor });
+    const charge = (next: string): Subscription => ({ id: "hosting", name: "Hosting", amount: 200, currency: "CZK", cycle: "monthly", next, createdAt: at });
+    const breach = (balanceMinor: number, reserveMinor: number, next = "2026-12-03") =>
+      radarItems(data({ cashflow: [plan(balanceMinor, reserveMinor)], budget: { ...emptyBudget(), subscriptions: [charge(next)] } }), today)
+        .filter((i) => i.module === "cashflow");
+
+    // Already below the reserve today, so nothing in the forecast can hide it.
+    expect(breach(50_000, 100_000).map((i) => [i.id, i.kind, i.urgency, i.href]))
+      .toEqual([["reserve:CZK@2026-11-29", "reserve", "now", "/cashflow?currency=CZK"]]);
+    // Above it until the next charge on 3 December.
+    const soon = breach(100_000, 90_000);
+    expect(soon.map((i) => [i.date, i.urgency])).toEqual([["2026-12-03", "soon"]]);
+    // The next breach day is a new occurrence, so the snooze on the earlier one does not cover it.
+    const later = breach(100_000, 90_000, "2026-12-08");
+    expect(later[0].id).not.toBe(soon[0].id);
+    expect(isHidden({ [soon[0].id]: addDays(today, 7) }, soon[0].id, today)).toBe(true);
+    expect(isHidden({ [soon[0].id]: addDays(today, 7) }, later[0].id, today)).toBe(false);
+    // No plan or no breach in the horizon means no item, never a zero.
+    expect(radarItems(data(), today).some((i) => i.module === "cashflow")).toBe(false);
+    expect(breach(1_000_000, 100_000)).toEqual([]);
   });
 });

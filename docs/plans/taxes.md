@@ -70,7 +70,28 @@ A year without a rule file shows the year's numbers but no calculation, with a n
 
 ## AI layer
 
-Explanations are deterministic from `TaxLine`. Optional cloud help adds a `tax_explain` mode to `/api/assistant` that receives only the aggregated lines of one comparison (amounts, formulas, regime, year), no invoices, clients or transactions, and returns a plain-language explanation. The UI labels it as a draft that is not tax advice.
+Explanations are deterministic from `TaxLine`: every number already carries its formula and inputs, so "why is this number what it is" is answered locally. Optional cloud help is the shipped `tax_explain` mode of `/api/assistant`.
+
+`taxExplainPayload()` in `src/lib/taxes/explain.ts` is the only thing that leaves the device, and it is built from the computed year, never from raw records:
+
+```ts
+interface TaxExplainPayload {
+  year: number;                       // 2000–2200
+  regime: TaxYear["regime"];          // the regime the user chose
+  locale: "cs" | "en";
+  incomeMinor: number;                // 0 – 1e11 minor units
+  expensesMinor: number;              // the same deductible total the comparison used
+  lines: { key: TaxExplainLineKey; amountMinor: number }[];   // ≤ 12, allowlisted keys only
+  totals: { regime: TaxYear["regime"]; totalMinor: number; eligible: boolean }[]; // ≤ 3, one per regime
+  obligations: { kind: TaxObligationKind; date: DayKey }[];   // ≤ 40, allowlisted kinds, real dates
+}
+```
+
+Deliberately excluded: name, IČO, address, health insurer, expense category ids, invoice and transaction rows, currency rates, filing ids, checklist steps, notes. The route rejects unknown keys, wrong types, out-of-range numbers and oversized lists exactly like the other modes, then wraps the figures in `<tax_figures_untrusted_json>` in the user turn. The system prompt treats them as untrusted reference data, forbids inventing figures that are not in the payload and forbids quoting rates, limits or deadlines that were not supplied.
+
+`askTaxExplain()` in `src/lib/assistant-client.ts` posts `{ mode: "tax_explain", ...payload }` with the same token, quota and `access`/`limit`/`failed` handling as the other modes, and the route answers `{ explanation: string }` (≤ 4000 characters).
+
+In the Taxes screen the control "Explain this result with AI" opens a panel that checks availability first: offline or no configured cloud assistant shows a plain message and the local numbers stay untouched. A returned explanation is an editable draft, labelled as a draft and as not tax advice; it is saved only when the user presses "Save to Notes" (title `Tax explanation {year}`), and discarded otherwise. Nothing is ever applied to the computation.
 
 ## Integrations
 
@@ -82,9 +103,9 @@ Explanations are deterministic from `TaxLine`. Optional cloud help adds a `tax_e
 
 ## Delivery slices
 
-1. Rule format, the current year's rule file with sources, `calc.ts` with unit tests (including a year without rules and an unconverted currency), the `taxYears` domain and backup version.
-2. `/taxes` with Year in numbers and Tax reserve, Czech and English, desktop and mobile.
-3. Obligations calendar, Filing guide, reminders kind, `taxEvents` for Cashflow, Studio overview signal, optional `tax_explain`.
+1. ~~Rule format, the current year's rule file with sources, `calc.ts` with unit tests (including a year without rules and an unconverted currency), the `taxYears` domain and backup version.~~ Shipped: `rules/cz-2026.ts` and `cz-2027.ts`, `calc.ts`, `personal-os:taxYears:v1`, backup version 17.
+2. ~~`/taxes` with Year in numbers and Tax reserve, Czech and English, desktop and mobile.~~ Shipped, with the obligations calendar and the filing guide alongside.
+3. ~~Obligations calendar, Filing guide, reminders kind, `taxEvents` for Cashflow, Studio overview signal, optional `tax_explain`.~~ Shipped, `tax_explain` included: the payload builder with unit tests, the route mode with its validation and untrusted-data tests, `askTaxExplain`, the draft panel in Year in numbers, Czech and English strings, and an e2e test that the explanation is a draft the user must confirm. The shipped screen also adds the Expenses module's deductible total and the logbook's mileage write-off to actual expenses, each counted once.
 
 ## Risks
 

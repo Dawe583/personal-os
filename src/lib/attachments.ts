@@ -31,6 +31,35 @@ export async function clearAttachments(): Promise<void> {
   await clear(store);
 }
 
+/** A stored scan as the workspace remembers it: the key, the mime type and the name. */
+export interface AttachmentRef {
+  blobKey: string;
+  mime: string;
+  name: string;
+}
+
+/**
+ * Opens a stored attachment. Only images and PDFs open inline: an HTML or
+ * script-bearing file would run under the app's origin and could read the
+ * workspace. Anything else is downloaded. Returns false when the blob is not on
+ * this device (a restored backup, cleared storage) so the caller can say so.
+ */
+export async function openAttachment(file: AttachmentRef): Promise<boolean> {
+  const blob = await getAttachment(file.blobKey);
+  if (!blob) return false;
+  const url = URL.createObjectURL(new Blob([blob], { type: file.mime }));
+  if (file.mime.startsWith("image/") || file.mime === "application/pdf") {
+    window.open(url, "_blank", "noopener");
+  } else {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.click();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return true;
+}
+
 export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_EDGE = 1600;
 

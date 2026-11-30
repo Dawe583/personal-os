@@ -13,7 +13,7 @@ import { formatMoney, formatPercent, formatPrice, formatQuantity, localeTag } fr
 import { FX_SYMBOLS, useFxRates } from "./fx";
 import { BASE_CURRENCY, closeOn, dividendsByMonth, portfolioSeries, seriesDays, summarizeLedger, tradeCash, tradeRate, type PortfolioTrade, type TradeKind } from "./ledger";
 import { CLASS_ICON, instrumentName, Pill, TONE_TEXT, toneOf } from "./parts";
-import { lookupInstrument, RowButton, usePortfolioDefault } from "./Portfolio";
+import { lookupInstrument, RowButton, usePortfolioDefault } from "./PortfolioCard";
 import { usePortfolio } from "./portfolioState";
 import { useInstruments } from "./state";
 import { TradeDialog, type TradeDraft } from "./TradeDialog";

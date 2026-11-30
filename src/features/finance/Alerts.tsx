@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { formatAsOf, formatPrice } from "./format";
 import type { Instrument, MarketQuote } from "./market/types";
 import { displaySymbol, instrumentName, Pill } from "./parts";
-import { lookupInstrument, RowButton, usePortfolioDefault } from "./Portfolio";
+import { lookupInstrument, RowButton, usePortfolioDefault } from "./PortfolioCard";
 import { alertsCsv, dueAlerts, MAX_ALERTS, parseAmount, type AlertDirection } from "./portfolio";
 import { usePortfolio, useTriggeredCount } from "./portfolioState";
 import { isFreshQuote } from "./quote-cache";

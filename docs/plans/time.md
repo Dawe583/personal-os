@@ -59,9 +59,9 @@ interface TimesheetPeriod {
 
 ## Delivery slices
 
-1. `timeEntries` + `timesheets` domains, `src/lib/time.ts` with unit tests (rounding, unpriced entries, locking), backup versions.
-2. `/time` with timer, day log and Timesheet; Czech and English, desktop and mobile.
-3. To invoice flow, Focus suggestion, reminders kind, Studio overview signal.
+1. ~~`timeEntries` + `timesheets` domains, `src/lib/time.ts` with unit tests (rounding, unpriced entries, locking), backup versions.~~ Shipped as backup version 22.
+2. ~~`/time` with timer, day log and Timesheet; Czech and English, desktop and mobile.~~ Shipped.
+3. ~~To invoice flow, Focus suggestion, reminders kind, Studio overview signal.~~ Shipped: invoice lines, the Focus suggestion in the day log (log or dismiss, never saved automatically), the stale-unbilled reminder kind and the Today banner.
 
 ## Risks
 

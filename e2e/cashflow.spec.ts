@@ -63,7 +63,11 @@ test("supports a phone viewport and daily reserve warning", async ({ page }) => 
   await tab(page, "Scenarios");
   await expect(page.getByRole("button", { name: "Reset scenario" })).toBeVisible();
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /Cashflow \(CZK\): below reserve today/ })).toBeVisible();
+  const radar = page.getByTestId("smart-radar");
+  await expect(radar.getByTestId("radar-item").first()).toBeVisible();
+  const more = radar.getByRole("button", { name: /^Show \d+ more$/ });
+  if (await more.count()) await more.click();
+  await expect(radar.getByTestId("radar-item").filter({ hasText: "Cashflow · CZK" })).toBeVisible();
 });
 
 test("uses app-locale amounts and dates, and reads active costs in the selected currency", async ({ page }) => {
@@ -134,9 +138,23 @@ test("opens a reserve warning in its saved currency even without any source reco
   await page.getByRole("textbox", { name: "Minimum reserve (PLN)" }).fill("1000");
   await page.getByRole("button", { name: "Save plan", exact: true }).click();
   await page.goto("/");
-  await page.getByRole("link", { name: /Cashflow \(PLN\): below reserve today/ }).click();
+  await page.getByTestId("smart-radar").getByTestId("radar-item").filter({ hasText: "Cashflow · PLN" }).getByRole("link", { name: /^Open in / }).click();
   await expect(page.getByRole("textbox", { name: "Available balance (PLN)" })).toHaveValue("500.00");
   await expect(page).toHaveURL(/currency=PLN/);
+});
+
+test("shows the reserve warning as a radar card in the now lane", async ({ page }) => {
+  await page.goto("/cashflow?currency=CZK");
+  await page.getByRole("button", { name: "Start empty" }).click();
+  await page.getByRole("textbox", { name: "Available balance (CZK)" }).fill("500");
+  await page.getByRole("textbox", { name: "Minimum reserve (CZK)" }).fill("1000");
+  await page.getByRole("button", { name: "Save plan", exact: true }).click();
+  await page.goto("/");
+  const item = page.getByTestId("smart-radar").getByTestId("radar-item").filter({ hasText: "Cashflow · CZK" });
+  await expect(item).toHaveAttribute("data-urgency", "now");
+  await expect(item).toContainText("Balance below reserve");
+  // The banner is gone: the radar is the only place Today shows it.
+  await expect(page.getByRole("link", { name: /below reserve today/ })).toHaveCount(0);
 });
 
 test("rejects ambiguous pasted amounts and incomplete dates without replacing a saved balance", async ({ page }) => {
