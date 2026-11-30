@@ -311,6 +311,97 @@ export function ichimoku(candles: Candle[], conversion = 9, base = 26, spanPerio
   return { tenkan, kijun, spanA, spanB, chikou, displacement };
 }
 
+/** Simple per-bar returns of closes: `out[i] = closes[i] / closes[i-1] - 1`, null on the first bar and after a zero close. */
+export function returns(closes: number[]): Series {
+  return closes.map((close, i) => {
+    const prev = closes[i - 1];
+    return i === 0 || !prev ? null : close / prev - 1;
+  });
+}
+
+/** Sample standard deviation of the defined returns, in the bar's own unit (daily bars → daily volatility). */
+export function volatility(closes: number[]): number | null {
+  const r = returns(closes).filter((v): v is number => v !== null);
+  if (r.length < 2) return null;
+  const mean = r.reduce((a, b) => a + b, 0) / r.length;
+  return Math.sqrt(r.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (r.length - 1));
+}
+
+export interface Drawdown {
+  /** Worst peak-to-trough decline, as a negative fraction (−0.32 = −32 %); 0 when the series only rose. */
+  depth: number;
+  peakIndex: number;
+  troughIndex: number;
+}
+
+/** Deepest drawdown of the close series and the bars it ran between. */
+export function maxDrawdown(closes: number[]): Drawdown {
+  let peak = -Infinity;
+  let peakIndex = 0;
+  const worst: Drawdown = { depth: 0, peakIndex: 0, troughIndex: 0 };
+  closes.forEach((close, i) => {
+    if (close > peak) {
+      peak = close;
+      peakIndex = i;
+    }
+    const depth = peak > 0 ? close / peak - 1 : 0;
+    if (depth < worst.depth) Object.assign(worst, { depth, peakIndex, troughIndex: i });
+  });
+  return worst;
+}
+
+export interface RiskSummary {
+  /** Total close-to-close return of the series, as a fraction. */
+  periodReturn: number | null;
+  /** Volatility annualized by `barsPerYear`, as a fraction. */
+  annualizedVolatility: number | null;
+  /** Mean return per bar annualized, as a fraction. */
+  annualizedReturn: number | null;
+  /** Annualized mean return over annualized volatility (a Sharpe ratio with a zero risk-free rate); null while undefined. */
+  sharpe: number | null;
+  drawdown: Drawdown;
+}
+
+/** Risk/return summary over the whole window; `barsPerYear` scales the per-bar stats to a year. */
+export function riskSummary(closes: number[], barsPerYear: number): RiskSummary {
+  const r = returns(closes).filter((v): v is number => v !== null);
+  const periodReturn = closes.length >= 2 && closes[0] ? closes[closes.length - 1] / closes[0] - 1 : null;
+  const vol = volatility(closes);
+  const mean = r.length ? r.reduce((a, b) => a + b, 0) / r.length : null;
+  const annualizedReturn = mean === null ? null : mean * barsPerYear;
+  const annualizedVolatility = vol === null ? null : vol * Math.sqrt(barsPerYear);
+  const sharpe = annualizedReturn === null || !annualizedVolatility ? null : annualizedReturn / annualizedVolatility;
+  return { periodReturn, annualizedReturn, annualizedVolatility, sharpe, drawdown: maxDrawdown(closes) };
+}
+
+/** Pearson correlation of two close series over their shared tail; null when there are fewer than `min` paired returns. */
+export function correlation(a: number[], b: number[], min = 10): number | null {
+  const ra = returns(a).slice(-Math.min(a.length, b.length));
+  const rb = returns(b).slice(-Math.min(a.length, b.length));
+  const x: number[] = [];
+  const y: number[] = [];
+  ra.forEach((v, i) => {
+    if (v !== null && rb[i] !== null) {
+      x.push(v);
+      y.push(rb[i] as number);
+    }
+  });
+  if (x.length < min) return null;
+  const mx = x.reduce((s, v) => s + v, 0) / x.length;
+  const my = y.reduce((s, v) => s + v, 0) / y.length;
+  let cov = 0;
+  let vx = 0;
+  let vy = 0;
+  x.forEach((v, i) => {
+    const dx = v - mx;
+    const dy = (y[i] as number) - my;
+    cov += dx * dy;
+    vx += dx * dx;
+    vy += dy * dy;
+  });
+  return vx > 0 && vy > 0 ? cov / Math.sqrt(vx * vy) : null;
+}
+
 /** Last defined value of a series, for the readout panels. */
 export function lastValue(series: Series): number | null {
   for (let i = series.length - 1; i >= 0; i--) if (series[i] !== null) return series[i];
