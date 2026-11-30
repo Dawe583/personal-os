@@ -56,11 +56,11 @@ export interface McpSnapshot {
 const meetingDay = (m: { startsAt: string }) => dayKey(new Date(m.startsAt));
 const meetingTime = (m: { startsAt: string }) => new Date(m.startsAt).toTimeString().slice(0, 5);
 
-/** Drop `·`-separated description parts that are really bank coordinates (imported statements fall back to the counterparty's account number). */
+/** Drop `·`-separated description parts that are really bank coordinates (imported statements fall back to the counterparty's account number). Only parts made of nothing else count, so memos like "invoice 2026/001" survive. */
 const safeDescription = (s: string) =>
   s
     .split(" · ")
-    .filter((p) => !/\d{4,}\s*\/\s*\d{3,4}/.test(p) && !/^\d{9,}$/.test(p.trim()) && !/[A-Z]{2}\d{2}[0-9A-Z]{10,}/.test(p))
+    .filter((p) => !/^\d{4,10}\s*\/\s*\d{3,4}$/.test(p.trim()) && !/^\d{9,}$/.test(p.trim()) && !/^[A-Z]{2}\d{2}[0-9A-Z]{10,}$/.test(p.trim()))
     .join(" · ");
 
 export function buildMcpSnapshot(data: SnapshotData, scope: ScopeSettings, today: DayKey, now: Date = new Date()): McpSnapshot {
