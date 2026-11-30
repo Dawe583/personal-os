@@ -1,5 +1,31 @@
 import { expect, test } from "@playwright/test";
 
+test("keeps Quick capture select values readable on narrow phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.getByRole("button", { name: "Quick capture", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Quick capture", exact: true });
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const name of ["Project", "Repeat"]) {
+      const metrics = await dialog.getByRole("combobox", { name, exact: true }).evaluate(async (element) => {
+        await document.fonts.ready;
+        const select = element as HTMLSelectElement;
+        const style = getComputedStyle(select);
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d")!;
+        context.font = style.font;
+        return {
+          available: select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+          text: context.measureText(select.selectedOptions[0].text).width,
+        };
+      });
+      expect(metrics.available, `${name} at ${width}px`).toBeGreaterThanOrEqual(metrics.text);
+    }
+  }
+});
+
 test("saves a named habit icon and retains it through reload and daily completion", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start empty", exact: true }).click();
