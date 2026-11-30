@@ -5,7 +5,7 @@ import { Label } from "@heroui/react/label";
 import { Input } from "@heroui/react/input";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowsClockwise, Check, GithubLogo, GitPullRequest, X } from "@/components/icons";
 import { Button, Card, CardHeader, EmptyState } from "@/components/ui/primitives";
@@ -33,16 +33,22 @@ function SuggestionRow({ suggestion, jobs, onDone }: { suggestion: GithubSuggest
   const t = useT();
   const locale = useLocale();
   const [edit, setEdit] = useState<Edit>({ minutes: String(suggestion.minutes), jobId: suggestion.jobId ?? "", billable: !!suggestion.jobId });
+  const [touched, setTouched] = useState(false);
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
   const job = jobs.find((j) => j.id === edit.jobId);
-  const minutes = Number(edit.minutes);
+  const minutesText = touched ? edit.minutes : String(suggestion.minutes);
+  const minutes = Number(minutesText);
   const valid = Number.isInteger(minutes) && minutes > 0 && minutes <= 1440;
-  const jobOptions = [{ id: NO_JOB, label: t("time.timer.none") }, ...jobs.filter((j) => j.status === "active" || j.id === edit.jobId).map((j) => j.title)];
+  const jobOptions = [{ id: NO_JOB, label: t("time.timer.none") }, ...jobs.filter((j) => j.status === "active" || j.id === edit.jobId).map((j) => ({ id: j.id, label: j.title }))];
   const summary = [
     plural(locale, suggestion.commits, [t("time.gh.commits.one", { n: suggestion.commits }), t("time.gh.commits.few", { n: suggestion.commits }), t("time.gh.commits.many", { n: suggestion.commits })]),
     suggestion.prs ? plural(locale, suggestion.prs, [t("time.gh.prs.one", { n: suggestion.prs }), t("time.gh.prs.few", { n: suggestion.prs }), t("time.gh.prs.many", { n: suggestion.prs })]) : null,
   ].filter(Boolean).join(" · ");
   const confirm = () => {
-    if (!valid) return;
+    if (!valid || saving.current) return;
+    saving.current = true;
+    setBusy(true);
     const entry = useStore.getState().addTimeEntry({
       date: suggestion.date,
       minutes,
@@ -53,7 +59,7 @@ function SuggestionRow({ suggestion, jobs, onDone }: { suggestion: GithubSuggest
       currency: job?.currency,
       note: githubNote(suggestion),
     });
-    if (!entry) return;
+    if (!entry) { saving.current = false; setBusy(false); return; }
     onDone(suggestion.id);
     toast.success(t("time.gh.logged", { minutes }));
   };
@@ -67,17 +73,17 @@ function SuggestionRow({ suggestion, jobs, onDone }: { suggestion: GithubSuggest
       {suggestion.titles.length > 0 && <p className="mt-1 truncate pl-[4.75rem] text-xs text-fg-subtle">{suggestion.titles.join(" · ")}</p>}
       <div className="mt-2.5 flex flex-wrap items-end gap-2.5 pl-[4.75rem]">
         <div className="w-20">
-          <Input aria-label={t("time.entry.minutes")} inputMode="numeric" value={edit.minutes} onChange={(e) => setEdit((s) => ({ ...s, minutes: e.target.value }))} />
+          <Input aria-label={t("time.entry.minutes")} inputMode="numeric" value={minutesText} onChange={(e) => { setTouched(true); setEdit((s) => ({ ...s, minutes: e.target.value })); }} />
         </div>
         <div className="min-w-36 flex-1">
-          <AppleSelect label={t("time.timer.job")} hideLabel value={job?.title ?? NO_JOB} onChange={(v) => setEdit((s) => ({ ...s, jobId: jobs.find((j) => j.title === v)?.id ?? "" }))} options={[{ id: NO_JOB, label: t("time.timer.none") }, ...jobOptions.slice(1)]} />
+          <AppleSelect label={t("time.timer.job")} hideLabel value={edit.jobId || NO_JOB} onChange={(v) => setEdit((s) => ({ ...s, jobId: v === NO_JOB ? "" : v }))} options={jobOptions} />
         </div>
         <Checkbox isSelected={edit.billable} onChange={(v) => setEdit((s) => ({ ...s, billable: v }))}>
           <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><Label className="text-xs">{t("time.entry.billable")}</Label></Checkbox.Content>
         </Checkbox>
         <div className="ml-auto flex gap-1.5">
           <Button size="sm" variant="glass" onPress={() => onDone(suggestion.id)} aria-label={t("time.gh.dismiss")}><X /></Button>
-          <Button size="sm" isDisabled={!valid} onPress={confirm}><Check />{t("time.gh.add")}</Button>
+          <Button size="sm" isDisabled={!valid || busy} onPress={confirm}><Check />{t("time.gh.add")}</Button>
         </div>
       </div>
     </motion.li>
@@ -109,6 +115,8 @@ export function GithubSuggestions() {
     setBusy(true);
     try {
       const next = await fetchSnapshot(login);
+      // A failed events request yields no activity; keep the cached one rather than lose suggestions.
+      next.activity ??= snap?.activity;
       saveSnapshot(next);
       setSnap(next);
     } catch {
