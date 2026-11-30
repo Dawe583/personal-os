@@ -3444,6 +3444,25 @@ export const en = {
   "clients.effectiveSub": "Invoiced and unbilled value per tracked hour · {hours}",
   "clients.effectiveList": "{pct} of your {rate}/h list rate",
   "clients.rateReview": "Same rate since {day}. Worth a review?",
+
+  "insight.title": "Money insights",
+  "insight.dismissed": "Insight dismissed",
+  "insight.dismiss": "Dismiss {title}",
+  "insight.records": "Show underlying records for {title}",
+  "insight.open": "Open the module",
+  "insight.kind.spike": "Spending spike",
+  "insight.kind.duplicate": "Possible duplicate",
+  "insight.kind.recurring": "Recurring charge",
+  "insight.kind.subRise": "Price went up",
+  "insight.kind.uncategorized": "Uncategorized",
+  "insight.kind.leak": "Cashflow leak",
+  "insight.msg.spike": "{ratio}× the usual {avg} ({months} mo avg)",
+  "insight.msg.duplicate": "{amount} charged {count}× within {days} days",
+  "insight.msg.recurring": "about {amount} {cycle}, {count}× — not a subscription yet",
+  "insight.msg.subRise": "now {now}, up from {was}",
+  "insight.msg.uncategorized": "{count} outflows, {amount} total",
+  "insight.msg.leak": "{month} · outflows exceed income by {amount}",
+  "radar.kind.insight": "Money insight",
 } as const;
 
 export type MessageKey = keyof typeof en;

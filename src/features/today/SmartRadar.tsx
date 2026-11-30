@@ -22,7 +22,7 @@ import { useRadarHidden } from "./radar-hidden";
 type Filter = RadarUrgency | "all";
 const COLLAPSED = 6;
 const SNOOZE_DAYS = [1, 3, 7] as const;
-const MODULE_HREF: Record<RadarModule, string> = { invoices: "/invoices", subscriptions: "/subscriptions", documents: "/documents", taxes: "/taxes", records: "/records", assets: "/assets", people: "/people", contracts: "/contracts", offers: "/offers", sites: "/status" };
+const MODULE_HREF: Record<RadarModule, string> = { invoices: "/invoices", subscriptions: "/subscriptions", documents: "/documents", taxes: "/taxes", records: "/records", assets: "/assets", people: "/people", contracts: "/contracts", offers: "/offers", sites: "/status", budget: "/budget" };
 const URGENCY_TONE: Record<RadarUrgency, string> = { now: "bg-danger", soon: "bg-warning", later: "bg-accent" };
 
 function moduleNav(module: RadarModule): { icon: Icon; tone: string; label: MessageKey } {
@@ -34,6 +34,7 @@ function moduleNav(module: RadarModule): { icon: Icon; tone: string; label: Mess
 export function useRadarItems(today: DayKey): RadarItem[] {
   const invoices = useStore((s) => s.invoices);
   const budget = useStore((s) => s.budget);
+  const expenses = useStore((s) => s.expenses);
   const documents = useStore((s) => s.documents);
   const taxYears = useStore((s) => s.taxYears);
   const paperwork = useStore((s) => s.paperwork);
@@ -45,8 +46,8 @@ export function useRadarItems(today: DayKey): RadarItem[] {
   const hidden = useRadarHidden((s) => s.hidden);
 
   return useMemo(
-    () => radarItems({ invoices, budget, documents, taxYears, paperwork, assets, people, contracts, offers, sites }, today).filter((item) => !isHidden(hidden, item.id, today)),
-    [invoices, budget, documents, taxYears, paperwork, assets, people, contracts, offers, sites, today, hidden],
+    () => radarItems({ invoices, budget, expenses, documents, taxYears, paperwork, assets, people, contracts, offers, sites }, today).filter((item) => !isHidden(hidden, item.id, today)),
+    [invoices, budget, expenses, documents, taxYears, paperwork, assets, people, contracts, offers, sites, today, hidden],
   );
 }
 
