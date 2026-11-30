@@ -660,7 +660,7 @@ export const cs: Record<MessageKey, string> = {
   "mcp.steps": "Jak to zapnout",
   "mcp.step1": "Stáhni si snímek níže – obsahuje jen moduly, které povolíš.",
   "mcp.step2": "Vlož konfiguraci klienta do své AI aplikace (Claude Desktop, Cursor, Devin) a doplň cesty ke svému checkoutu a staženému souboru.",
-  "mcp.step3": "Restartuj klienta. Ten teď odpovídá z tvých dat – pro čerstvý snímek kdykoli znovu exportuj.",
+  "mcp.step3": "Restartuj klienta. Ten teď odpovídá z tvých dat – pro obnovení později znovu stáhni snímek a nahraď soubor na cestě z konfigurace.",
   "mcp.export": "Stáhnout snímek",
   "mcp.exported": "Snímek stažen",
   "mcp.config": "Konfigurace klienta",

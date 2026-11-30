@@ -594,7 +594,7 @@ export const en = {
   "mcp.steps": "How to connect it",
   "mcp.step1": "Download the snapshot below — it only contains the modules you allow.",
   "mcp.step2": "Paste the client config into your AI app (Claude Desktop, Cursor, Devin) and point both paths at your checkout and the downloaded file.",
-  "mcp.step3": "Restart the client. It can now answer from your data — and export again anytime for a fresh snapshot.",
+  "mcp.step3": "Restart the client. It can now answer from your data — to refresh it later, download again and replace the file at the path in your config.",
   "mcp.export": "Download snapshot",
   "mcp.exported": "Snapshot downloaded",
   "mcp.config": "Client config",
