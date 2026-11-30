@@ -70,12 +70,12 @@ function SuggestionRow({ suggestion, jobs, onDone }: { suggestion: GithubSuggest
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">{suggestion.repo}</span>
         <span className="flex items-center gap-1.5 text-xs text-fg-subtle"><GitPullRequest className="size-3.5" />{summary}</span>
       </div>
-      {suggestion.titles.length > 0 && <p className="mt-1 truncate pl-[4.75rem] text-xs text-fg-subtle">{suggestion.titles.join(" · ")}</p>}
-      <div className="mt-2.5 flex flex-wrap items-end gap-2.5 pl-[4.75rem]">
-        <div className="w-20">
-          <Input aria-label={t("time.entry.minutes")} inputMode="numeric" value={minutesText} onChange={(e) => { setTouched(true); setEdit((s) => ({ ...s, minutes: e.target.value })); }} />
+      {suggestion.titles.length > 0 && <p className="mt-1 truncate text-xs text-fg-subtle sm:pl-[4.75rem]">{suggestion.titles.join(" · ")}</p>}
+      <div className="mt-2.5 flex flex-wrap items-end gap-2.5 sm:pl-[4.75rem]">
+        <div className="w-16 shrink-0 sm:w-20">
+          <Input className="w-full min-w-0" aria-label={t("time.entry.minutes")} inputMode="numeric" value={minutesText} onChange={(e) => { setTouched(true); setEdit((s) => ({ ...s, minutes: e.target.value })); }} />
         </div>
-        <div className="min-w-36 flex-1">
+        <div className="min-w-0 flex-1 basis-32 sm:min-w-36">
           <AppleSelect label={t("time.timer.job")} hideLabel value={edit.jobId || NO_JOB} onChange={(v) => setEdit((s) => ({ ...s, jobId: v === NO_JOB ? "" : v }))} options={jobOptions} />
         </div>
         <Checkbox isSelected={edit.billable} onChange={(v) => setEdit((s) => ({ ...s, billable: v }))}>
