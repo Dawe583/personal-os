@@ -162,6 +162,7 @@ export function TodayView() {
       subtitle={formatLongDate(locale)}
       actions={<Button variant="primary" onClick={() => openCapture()}><Plus />{t("capture.title")}</Button>}
     >
+      <div className="today-signals contents">
       {unbilledMinutes > 0 && <Link href="/time?tab=invoice" onNavigate={(e) => { if (navigateOffline("/time?tab=invoice")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("time.todayUnbilled", { hours: hours(unbilledMinutes) })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {ctrSignal && <Link href="/contracts" onNavigate={(e) => { if (navigateOffline("/contracts")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{ctrSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {meetSignal && <Link href="/meet" onNavigate={(e) => { if (navigateOffline("/meet")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{meetSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
@@ -169,6 +170,7 @@ export function TodayView() {
       {tripSignal && <Link href="/trips" onNavigate={(e) => { if (navigateOffline("/trips")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{tripSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {expSignal && <Link href="/expenses" onNavigate={(e) => { if (navigateOffline("/expenses")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{expSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {riskJob && <Link href={`/jobs?job=${encodeURIComponent(riskJob.id)}`} onNavigate={(e) => { if (navigateOffline(`/jobs?job=${encodeURIComponent(riskJob.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("jobs.todayRisk", { title: riskJob.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-danger" /></Link>}
+      </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-72 lg:p-7">
           <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />
@@ -180,7 +182,7 @@ export function TodayView() {
           </ProgressRing>
           <div className="relative min-w-0 flex-1 sm:border-l sm:border-hairline sm:pl-6">
             <p className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] text-fg-muted uppercase"><SunHorizon aria-hidden weight="duotone" className="size-4" />{t("today.dayProgress")}</p>
-            <p className="max-w-2xl text-[16px] leading-relaxed font-medium tracking-tight wrap-anywhere text-fg sm:text-[18px]">{brief.headline}</p>
+            <p className="max-w-2xl text-[14px] leading-relaxed font-medium tracking-tight wrap-anywhere text-fg sm:text-[18px]">{brief.headline}</p>
             <div className="mt-5 grid grid-cols-3 gap-2.5">
               {[
                 { icon: <CalendarCheck />, value: `${doneToday.length}/${doneToday.length + planned}`, label: t("today.stat.tasks") },
@@ -188,11 +190,11 @@ export function TodayView() {
                 { icon: <Flame />, value: String(topStreak), label: t("today.stat.streak") },
               ].map((s) => (
                 <div key={s.label} className="min-w-0 border-l border-hairline px-3 py-1 first:border-l-0 first:pl-0">
-                  <p className="flex flex-col items-start gap-1 text-[11.5px] font-medium text-fg-muted sm:flex-row sm:items-center sm:gap-1.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-accent-text">
+                  <p className="flex items-center gap-1 text-[11.5px] font-medium text-fg-muted sm:gap-1.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-accent-text">
                     {s.icon}
                     <span className="break-words">{s.label}</span>
                   </p>
-                  <p className="tabular mt-1 text-[23px] font-semibold tracking-tight">{s.value}</p>
+                  <p className="tabular mt-1 text-[20px] font-semibold tracking-tight sm:text-[23px]">{s.value}</p>
                 </div>
               ))}
             </div>

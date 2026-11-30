@@ -36,8 +36,8 @@ function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; ch
   return (
     <div className="flex flex-col gap-2.5 border-t border-hairline py-3.5 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div className="min-w-0">
-        <p className="text-[14.5px] font-medium">{label}</p>
-        {hint && <p className="mt-0.5 text-[13px] text-fg-muted">{hint}</p>}
+        <p className="text-[13px] font-medium sm:text-[14.5px]">{label}</p>
+        {hint && <p className="mt-0.5 text-[12px] text-fg-muted sm:text-[13px]">{hint}</p>}
       </div>
       <div className="min-w-0 max-w-full shrink-0">{children}</div>
     </div>
