@@ -97,7 +97,7 @@ export function JournalView() {
 
   return (
     <Page title={t("nav.journal")} subtitle={t("journal.subtitle")}>
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader
             title={formatDue(locale, date, today)}

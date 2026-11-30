@@ -106,7 +106,7 @@ export function SettingsView() {
 
   return (
     <Page title={t("nav.settings")} subtitle={online ? t("settings.subtitle") : t("settings.offline")}>
-      <div className="mx-auto flex max-w-3xl flex-col gap-4">
+      <div className="mx-auto flex max-w-3xl flex-col gap-6">
         <Card>
           <CardHeader icon={<Palette />} title={t("settings.appearance")} />
           <Row label={t("settings.theme")} hint={t("settings.themeHint")}>

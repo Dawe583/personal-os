@@ -145,7 +145,7 @@ function Review({ today }: { today: DayKey }) {
       ) : !card ? (
         <EmptyState icon={<Check />} title={t("learning.allDone")} hint={nextDue ? t("learning.nextDue", { when: formatDue(locale, nextDue, today) }) : undefined} />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div className="flex items-center justify-between text-xs text-fg-subtle">
             <span className="rounded-full border border-hairline px-2 py-0.5">{card.deck}</span>
             <span className="tabular">{t("learning.left", { count: String(queue.length) })}</span>

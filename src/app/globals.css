@@ -762,3 +762,204 @@
   color: var(--fg);
 }
 .meet-body .calendar { width: 100%; }
+
+/* Skeuo: tactile physical materials. A warm paper desk under soft light; cards
+   are machined slates with a lit top bevel and a dark cut bottom edge; fields
+   and segmented tracks sit in recessed wells; buttons stand up like keys and
+   drop a pixel when pressed. Every texture is generated SVG turbulence — no
+   raster assets — and all component shapes ride the same vars as ink/Sklo. */
+[data-look="skeuo"] {
+  --bg: #e4dac6;
+  --bg-elevated: #f3edde;
+  --fg: #2c2518;
+  --fg-muted: #6d604c;
+  --fg-subtle: #84765e;
+
+  --glass: #f3edde;
+  --glass-strong: #f5f0e2;
+  --glass-soft: #e9e0cb;
+  --glass-border: rgb(94 70 34 / 0.32);
+  --specular: rgb(255 253 246 / 0.95);
+  --specular-low: rgb(255 253 246 / 0.5);
+  --bevel-dark: rgb(84 62 28 / 0.35);
+  --bevel-edge: rgb(84 62 28 / 0.2);
+  --hairline: rgb(94 70 34 / 0.24);
+  --hairline-strong: rgb(94 70 34 / 0.4);
+  --fill: rgb(94 70 34 / 0.08);
+  --fill-strong: rgb(94 70 34 / 0.15);
+
+  --material-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.27 0 0 0 0 0.12 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  --face: linear-gradient(180deg, rgb(255 253 246 / 0.5), rgb(255 253 246 / 0) 26%, rgb(84 62 28 / 0.05) 88%, rgb(84 62 28 / 0.12));
+  --face-strong: linear-gradient(180deg, rgb(255 253 246 / 0.6), rgb(255 253 246 / 0.05) 40%, rgb(84 62 28 / 0.12));
+  --button-face: linear-gradient(180deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0) 45%, rgb(0 0 0 / 0.08));
+  --well: linear-gradient(180deg, rgb(94 70 34 / 0.16), rgb(94 70 34 / 0.07));
+  --well-shadow: inset 0 2px 5px rgb(74 54 22 / 0.28), inset 0 -1px 0 rgb(255 253 244 / 0.7);
+  --pressed-shadow: inset 0 2px 5px rgb(74 54 22 / 0.35), inset 0 -1px 0 rgb(255 253 244 / 0.4);
+
+  --shadow-glass: 0 1px 0 rgb(255 253 244 / 0.5), 0 2px 3px rgb(74 54 22 / 0.16), 0 14px 28px -12px rgb(74 54 22 / 0.45);
+  --shadow-lift: 0 1px 0 rgb(255 253 244 / 0.5), 0 3px 7px rgb(74 54 22 / 0.18), 0 22px 42px -14px rgb(74 54 22 / 0.5);
+  --shadow-float: 0 2px 5px rgb(74 54 22 / 0.2), 0 32px 64px -16px rgb(60 42 16 / 0.6);
+  --shadow-pill: inset 0 1px 0 var(--specular), 0 2px 0 rgb(84 62 28 / 0.3), 0 3px 5px rgb(74 54 22 / 0.22);
+  --shadow-accent: 0 1px 2px oklch(0.4 var(--accent-c) var(--accent-h) / 0.3), 0 2px 0 oklch(0.45 var(--accent-c) var(--accent-h) / 0.45), 0 8px 20px -6px oklch(0.5 var(--accent-c) var(--accent-h) / 0.5);
+
+  --radius-card: 18px;
+  --page-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.31 0 0 0 0 0.16 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --page-light:
+    radial-gradient(70% 55% at 30% -8%, rgb(255 250 235 / 0.8), rgb(255 250 235 / 0) 70%),
+    radial-gradient(50% 45% at 95% 25%, rgb(160 130 80 / 0.22), rgb(160 130 80 / 0) 70%),
+    radial-gradient(65% 50% at 15% 105%, rgb(140 110 60 / 0.24), rgb(140 110 60 / 0) 70%);
+  --field-background: var(--bg-elevated);
+}
+[data-look="skeuo"] body {
+  background: var(--page-grain), var(--page-light), var(--bg);
+  background-attachment: fixed;
+}
+[data-theme="dark"][data-look="skeuo"] {
+  --bg: #181310;
+  --bg-elevated: #282019;
+  --fg: #f0e7d6;
+  --fg-muted: #b7a890;
+  --fg-subtle: #a5947c;
+
+  --glass: #29211a;
+  --glass-strong: #2d251c;
+  --glass-soft: #201914;
+  --glass-border: rgb(0 0 0 / 0.6);
+  --specular: rgb(255 240 214 / 0.12);
+  --specular-low: rgb(255 240 214 / 0.05);
+  --bevel-dark: rgb(0 0 0 / 0.55);
+  --bevel-edge: rgb(0 0 0 / 0.4);
+  --hairline: rgb(255 238 210 / 0.1);
+  --hairline-strong: rgb(255 238 210 / 0.18);
+  --fill: rgb(0 0 0 / 0.24);
+  --fill-strong: rgb(0 0 0 / 0.34);
+
+  --material-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .03 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  --face: linear-gradient(180deg, rgb(255 240 214 / 0.08), rgb(255 240 214 / 0.02) 30%, rgb(0 0 0 / 0.1) 90%, rgb(0 0 0 / 0.24));
+  --face-strong: linear-gradient(180deg, rgb(255 240 214 / 0.1), rgb(255 240 214 / 0.02) 40%, rgb(0 0 0 / 0.26));
+  --button-face: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 45%, rgb(0 0 0 / 0.22));
+  --well: linear-gradient(180deg, rgb(0 0 0 / 0.38), rgb(0 0 0 / 0.18));
+  --well-shadow: inset 0 2px 6px rgb(0 0 0 / 0.6), inset 0 -1px 0 rgb(255 240 214 / 0.07);
+  --pressed-shadow: inset 0 2px 6px rgb(0 0 0 / 0.6);
+
+  --shadow-glass: 0 1px 0 rgb(255 240 214 / 0.04), 0 2px 4px rgb(0 0 0 / 0.4), 0 18px 40px -14px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 1px 0 rgb(255 240 214 / 0.05), 0 4px 8px rgb(0 0 0 / 0.45), 0 26px 52px -14px rgb(0 0 0 / 0.8);
+  --shadow-float: 0 2px 8px rgb(0 0 0 / 0.5), 0 34px 70px -14px rgb(0 0 0 / 0.85);
+  --shadow-pill: inset 0 1px 0 rgb(255 240 214 / 0.12), 0 2px 0 rgb(0 0 0 / 0.55), 0 4px 6px rgb(0 0 0 / 0.4);
+  --shadow-accent: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 0 oklch(0.5 var(--accent-c) var(--accent-h) / 0.5), 0 10px 24px -8px oklch(0.6 var(--accent-c) var(--accent-h) / 0.5);
+
+  --page-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.94 0 0 0 0 0.82 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --page-light:
+    radial-gradient(60% 50% at 25% -5%, rgb(120 90 50 / 0.28), rgb(120 90 50 / 0) 70%),
+    radial-gradient(50% 45% at 92% 20%, rgb(70 52 30 / 0.3), rgb(70 52 30 / 0) 70%),
+    radial-gradient(60% 50% at 10% 105%, rgb(60 44 24 / 0.35), rgb(60 44 24 / 0) 70%);
+}
+/* Machined face: a lit top lip, a dark cut bottom edge, depth under the slab. */
+[data-look="skeuo"] .glass,
+[data-look="skeuo"] main .bg-bg-elevated:not(.glass .bg-bg-elevated, .workspace-field) {
+  background: var(--material-noise), var(--face), var(--glass);
+  border-color: var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--specular),
+    inset 0 -1px 0 var(--bevel-dark),
+    inset 1px 0 0 var(--specular-low),
+    inset -1px 0 0 rgb(0 0 0 / 0.06),
+    var(--shadow-glass);
+}
+[data-look="skeuo"] .glass-strong {
+  background: var(--material-noise), var(--face-strong), var(--glass-strong);
+  border-color: var(--hairline-strong);
+  box-shadow: inset 0 1px 0 var(--specular), inset 0 -1px 0 var(--bevel-dark), var(--shadow-float);
+}
+/* Nested surface: a shelf set into the card, not a raised panel. */
+[data-look="skeuo"] .glass-soft {
+  background: var(--well), var(--glass-soft);
+  border-color: var(--hairline);
+  box-shadow: var(--well-shadow);
+}
+/* Hover keeps the bevel; pressing drops the slab into its shadow. */
+[data-look="skeuo"] .lift:hover {
+  box-shadow:
+    inset 0 1px 0 var(--specular),
+    inset 0 -1px 0 var(--bevel-dark),
+    var(--shadow-lift);
+}
+[data-look="skeuo"] .lift:active {
+  box-shadow: var(--pressed-shadow), 0 4px 10px -6px rgb(0 0 0 / 0.3);
+}
+/* Recessed wells: fields, select triggers, segmented and radio tracks,
+   switch tracks and progress bars read as slots cut into the material. */
+[data-look="skeuo"] :is(.workspace-field, .input, .input-group, .search-field__group, .number-field__group, .date-input-group, .combo-box__input-group, .textarea, .select__trigger) {
+  background: var(--well), var(--bg-elevated);
+  border-color: var(--hairline-strong);
+  box-shadow: var(--well-shadow);
+}
+[data-look="skeuo"] :is(.workspace-field, .input, .input-group, .search-field__group, .number-field__group, .date-input-group, .combo-box__input-group, .textarea, .select__trigger):is(:focus, :focus-within) {
+  border-color: var(--accent);
+  box-shadow: var(--well-shadow), 0 0 0 3px var(--accent-soft);
+}
+[data-look="skeuo"] :is(.segmented-track, .invoice-segments, [role="switch"], [role="progressbar"], .radio) {
+  background: var(--well), var(--fill);
+  border-color: var(--hairline-strong);
+  box-shadow: var(--well-shadow);
+}
+[data-look="skeuo"] [role="switch"] > span {
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+/* Raised keys: a lit crown, a hard bottom edge, and a pressed state that
+   travels down and swaps the drop shadow for a socket. */
+[data-look="skeuo"] .workspace-button:is(.bg-accent, .bg-glass) {
+  background-image: var(--button-face);
+  box-shadow: inset 0 1px 0 var(--specular), inset 0 -1px 0 var(--bevel-edge), 0 2px 0 var(--bevel-dark), var(--shadow-pill);
+}
+[data-look="skeuo"] .workspace-button:is(.bg-accent, .bg-glass):active:not(:disabled),
+[data-look="skeuo"] .workspace-button:is(.bg-accent, .bg-glass)[data-pressed="true"] {
+  translate: 0 1.5px;
+  box-shadow: var(--pressed-shadow);
+}
+[data-look="skeuo"] .workspace-button.bg-accent { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(0 0 0 / 0.2), 0 2px 0 rgb(0 0 0 / 0.18), var(--shadow-accent); }
+/* The active pill is a key sitting proud of the track it was pressed into. */
+[data-look="skeuo"] .glass-pill {
+  background: var(--face), var(--bg-elevated);
+  box-shadow: inset 0 1px 0 var(--specular), inset 0 -1px 0 var(--bevel-edge), var(--shadow-pill);
+}
+[data-look="skeuo"] .nav-active {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent), inset 0 1px 0 rgb(255 240 214 / 0.1), 0 2px 0 rgb(0 0 0 / 0.3);
+}
+/* Grooved and stitched separators: a cut line with a light edge under it. */
+[data-look="skeuo"] .border-t.border-hairline {
+  border-top-color: var(--hairline-strong);
+  box-shadow: inset 0 1px 0 var(--specular-low);
+}
+[data-look="skeuo"] .border-b.border-hairline {
+  border-bottom-color: var(--hairline-strong);
+  box-shadow: inset 0 -1px 0 var(--specular-low);
+}
+[data-look="skeuo"] .prose-note hr { border-top: 1.5px dashed var(--hairline-strong); }
+/* Tiles and keycaps get the same emboss so icons sit on material, not paint. */
+[data-look="skeuo"] .module-tile {
+  box-shadow: inset 0 0 0 1px var(--module-line, var(--hairline)), inset 0 1px 0 var(--specular-low), 0 1px 0 rgb(255 253 244 / 0.35);
+}
+[data-look="skeuo"] .icon-tile {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 14%, transparent), inset 0 1px 0 var(--specular-low);
+}
+[data-look="skeuo"] kbd {
+  box-shadow: inset 0 1px 0 var(--specular), 0 2px 0 var(--hairline-strong), 0 3px 4px rgb(74 54 22 / 0.25);
+}
+/* The sidebar becomes a stitched dark leather rail in both themes. */
+[data-look="skeuo"] .workspace-sidebar {
+  background:
+    var(--material-noise),
+    linear-gradient(180deg, rgb(255 240 214 / 0.05), rgb(0 0 0 / 0.22)),
+    #231b12;
+  border-color: rgb(0 0 0 / 0.55);
+  box-shadow: inset -1px 0 0 rgb(255 240 214 / 0.08), inset 0 1px 0 rgb(255 240 214 / 0.05), var(--shadow-glass);
+}
+[data-look="skeuo"] .workspace-frame::before { background: #231b12; }
+/* The daily hero is a weighted leather slab with the same bevel language. */
+[data-look="skeuo"] .daily-overview,
+[data-theme="dark"][data-look="skeuo"] .daily-overview {
+  background: var(--material-noise), linear-gradient(180deg, rgb(255 240 214 / 0.07), rgb(0 0 0 / 0.28)), #241c13;
+  border-color: rgb(0 0 0 / 0.55);
+  box-shadow: inset 0 1px 0 rgb(255 240 214 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.5), var(--shadow-lift);
+}

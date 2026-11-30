@@ -100,7 +100,7 @@ export function TaxesView() {
   };
 
   return <JobFrame><Page title={t("tax.title")} subtitle={t("tax.subtitle")}>
-    <div className="space-y-5 pb-6">
+    <div className="space-y-6 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="tax-tabs"><AppleSegments label={t("tax.title")} value={tab} onChange={setTab} options={[{ value: "year", label: t("tax.tab.year") }, { value: "calendar", label: t("tax.tab.calendar") }, { value: "guide", label: t("tax.tab.guide") }, { value: "reserve", label: t("tax.tab.reserve") }]} /></div>
         <div className="w-32 shrink-0"><AppleSelect label={t("tax.year")} value={String(year)} onChange={(v) => setSelection(Number(v))} options={yearOptions} hideLabel /></div>
@@ -162,7 +162,7 @@ export function TaxesView() {
         </motion.li>)}</ul>
       </Card>}
 
-      {tab === "guide" && <div className="space-y-5">{GUIDE_FILINGS.map((f) => {
+      {tab === "guide" && <div className="space-y-6">{GUIDE_FILINGS.map((f) => {
         const done = f.steps.filter((s) => taxYear.steps.some((x) => x.filingId === f.filingId && x.stepId === s));
         return <Card key={f.filingId}><CardHeader title={t(f.titleKey)} icon={<ListChecks />} action={<span className="tabular text-xs text-fg-subtle">{t("tax.guide.done", { done: done.length, total: f.steps.length })}</span>} />
           <ProgressBar className="mb-4" value={done.length / f.steps.length} label={t("tax.guide.done", { done: done.length, total: f.steps.length })} color={done.length === f.steps.length ? "var(--success)" : undefined} />

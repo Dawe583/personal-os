@@ -66,7 +66,7 @@ export function Card({ className, strong, interactive, ...props }: HTMLMotionPro
 /** Grid whose cards rise in one after another the first time it mounts.
     Bare usage stacks cards vertically with the standard rhythm. */
 export function Stagger({ className, ...props }: HTMLMotionProps<"div">) {
-  return <motion.div variants={stagger} initial="hidden" animate="show" className={className ?? "flex flex-col gap-5"} {...props} />;
+  return <motion.div variants={stagger} initial="hidden" animate="show" className={className ?? "flex flex-col gap-6"} {...props} />;
 }
 
 export function CardHeader({ title, icon, action, className }: { title: ReactNode; icon?: ReactNode; action?: ReactNode; className?: string }) {
@@ -221,7 +221,7 @@ export function Segmented<T extends string>({
 }) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border border-hairline bg-fill p-0.5", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("segmented-track inline-flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border border-hairline bg-fill p-0.5", className)}>
       {options.map((o) => {
         const active = o.value === value;
         return (

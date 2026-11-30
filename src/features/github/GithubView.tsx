@@ -131,7 +131,7 @@ function Heatmap({ days, today }: { days: ContributionDay[]; today: DayKey }) {
         <AnimatePresence mode="wait"><motion.span key={shown?.date} initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} className="tabular font-medium text-fg" data-testid="gh-day">{shown && (shown.count ? t("gh.dayCount", { count: shown.count, date: formatShortDay(locale, shown.date) }) : t("gh.dayNone", { date: formatShortDay(locale, shown.date) }))}</motion.span></AnimatePresence>
         <span className="flex items-center gap-1">{t("gh.less")}{LEVEL_FILL.map((c, i) => <span key={i} className="size-[11px] rounded-[3px]" style={{ background: c }} />)}{t("gh.more")}</span>
       </div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+      <div className="mt-5 grid gap-6 sm:grid-cols-[1fr_auto] sm:items-end">
         <div>
           <p className="mb-2 text-xs font-medium text-fg-muted">{t("gh.weekdays")}</p>
           <div className="flex h-20 items-end gap-2">

@@ -467,7 +467,7 @@ export function DocumentsView() {
       <Overview today={today} />
       <Timeline today={today} selected={selected?.id} onSelect={select} />
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <div className="space-y-4">
+        <div className="space-y-6">
           <Attention today={today} onSelect={select} />
           <DocList today={today} selected={selected?.id} onSelect={select} />
         </div>

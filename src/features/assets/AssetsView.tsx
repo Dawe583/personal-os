@@ -224,7 +224,7 @@ export function AssetsView() {
             </motion.button>;
           })}
         </div>}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <AnimatePresence mode="popLayout" initial={false}>
           {assets.filter((a) => !categoryFilter || a.category === categoryFilter).map((asset) => <Card key={asset.id} layout initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }} transition={spring.gentle} data-testid="asset-card">
             <CardHeader title={asset.name} icon={<Desktop />} />
@@ -245,7 +245,7 @@ export function AssetsView() {
         </div>
       </>}
 
-      {tab === "depreciation" && <div className="grid gap-4">
+      {tab === "depreciation" && <div className="grid gap-6">
         {assets.map((asset) => {
           const inst = instalments(asset, today);
           const rules = asset.depreciation ? ruleFor(asset.depreciation.startYear) : undefined;
@@ -276,7 +276,7 @@ export function AssetsView() {
         })}
       </div>}
 
-      {tab === "return" && <div className="grid gap-4 lg:grid-cols-2">
+      {tab === "return" && <div className="grid gap-6 lg:grid-cols-2">
         {assets.map((asset) => {
           const r = assetReturn(asset, jobs, today);
           return <Card key={asset.id}>

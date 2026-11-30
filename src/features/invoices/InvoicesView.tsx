@@ -147,7 +147,7 @@ function Charts({ year, currency, today }: { year: number; currency: string; tod
   const [hover, setHover] = useState<number>();
   const current = today.startsWith(`${year}-`) ? Number(today.slice(5, 7)) - 1 : -1;
   return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+    <div className="mt-4 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
       <Card data-testid="inv-chart">
         <CardHeader title={t("inv.byMonth")} icon={<ChartLine />} action={hover !== undefined ? <span className="tabular text-xs text-fg-muted">{formatMonthShort(locale, `${year}-${String(hover + 1).padStart(2, "0")}`)} · {money(months[hover], currency)}</span> : null} />
         <div className="flex h-44 items-end gap-0.5 sm:gap-1.5" onMouseLeave={() => setHover(undefined)}>

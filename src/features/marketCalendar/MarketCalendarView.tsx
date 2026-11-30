@@ -61,7 +61,7 @@ export function MarketCalendarView() {
     <Page title={t("nav.marketCalendar")} subtitle={t("mcal.subtitle")} actions={<Button onClick={retry}><ArrowsClockwise /> {t("finance.retry")}</Button>}>
       {failed && !data && <Card className="mb-4 text-sm text-danger" role="alert">{t("mcal.failed")}</Card>}
       {data && data.errors.length > 0 && <p className="mb-3 text-xs text-fg-muted">{t("mcal.partial", { list: data.errors.map((e) => e.id.replace(/^(economic|earnings|dividends):/, "")).join(", ") })}</p>}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title={t("mcal.companies")} icon={<ChartLineUp />} />
           {loading ? loadingRows : company.length === 0 ? (

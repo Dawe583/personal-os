@@ -332,7 +332,7 @@ export function HealthView() {
       <Overview today={today} onPick={setMetric} />
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <DayLog date={date} setDate={setDate} today={today} />
-        <div className="space-y-4">
+        <div className="space-y-6">
           <Trends metric={metric} setMetric={setMetric} today={today} date={date} setDate={setDate} />
           <Goals />
         </div>
