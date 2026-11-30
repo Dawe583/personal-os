@@ -6,7 +6,7 @@ export type DayKey = string;
 
 export type Locale = "cs" | "en";
 export type ThemeMode = "system" | "light" | "dark";
-export type LookMode = "ink" | "glass";
+export type LookMode = "ink" | "glass" | "skeuo";
 export type AccentId = "blue" | "sage" | "lavender" | "amber" | "rose" | "graphite";
 
 export type TaskStatus = "todo" | "doing" | "done";
@@ -254,7 +254,7 @@ export interface ColumnMap {
 
 export interface Settings {
   theme: ThemeMode;
-  /** Surface style: solid Ink & Paper or translucent Sklo (frosted glass). */
+  /** Surface style: solid Ink & Paper, translucent Sklo (frosted glass) or tactile Skeuo (physical materials). */
   look: LookMode;
   accent: AccentId;
   locale: Locale;
