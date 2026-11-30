@@ -5,7 +5,7 @@ test.beforeEach(async ({ context }) => {
   await context.route("**/api/market/quotes?*", (route) => {
     const url = new URL(route.request().url());
     const symbols = url.searchParams.get("symbols")?.split(",") ?? [];
-    const spark = url.searchParams.get("spark") === "1";
+    const spark = url.searchParams.get("spark") !== "0";
     const now = Math.floor(Date.now() / 86_400_000) * 86_400;
     route.fulfill({
       json: {
@@ -13,20 +13,22 @@ test.beforeEach(async ({ context }) => {
           id, name: id, assetClass: "stock", price: 100 + i, change: 1, changePct: i % 3 === 0 ? -0.5 : 1.2,
           changeBasis: "previousClose", previousClose: 99 + i, open: 99 + i, high: 101 + i, low: 98 + i,
           volume: null, currency: "USD", unit: "share", marketState: "regular",
-          asOf: new Date().toISOString(),
-          spark: spark ? Array.from({ length: 20 }, (_, j) => ({ time: now - (19 - j) * 86_400, close: 90 + j + i })) : undefined,
+          asOf: new Date().toISOString(), stale: false, source: { provider: "stub", label: "Stub", venue: "Test" },
+          spark: spark ? Array.from({ length: 20 }, (_, j) => 90 + j + i) : undefined,
         })),
         errors: [],
       },
     });
   });
   await context.route("**/api/market/history?*", (route) => {
-    const symbol = new URL(route.request().url()).searchParams.get("symbol") ?? "";
+    const url = new URL(route.request().url());
+    const symbol = url.searchParams.get("symbol") ?? "";
+    const range = url.searchParams.get("range") ?? "3M";
     const now = Math.floor(Date.now() / 86_400_000) * 86_400;
     const candles = Array.from({ length: 260 }, (_, i) => ({
       time: now - (259 - i) * 86_400, open: 90 + i, high: 92 + i, low: 89 + i, close: 91 + i, volume: 1_000,
     }));
-    route.fulfill({ json: { symbol, range: "1Y", interval: "1d", candles } });
+    route.fulfill({ json: { id: symbol, range, interval: "1d", candles, visibleFrom: candles[0].time, hasVolume: true, truncated: false, currency: "USD", unit: "share", source: { provider: "stub", label: "Stub", venue: "Test" }, asOf: new Date().toISOString(), stale: false, ageSeconds: 0 } });
   });
   await context.route("**/api/market/macro*", (route) => route.fulfill({ json: { series: [] } }));
 });

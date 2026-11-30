@@ -1,0 +1,10 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch();
+const page = await b.newPage();
+page.on('console', m => console.log('C['+m.type()+']', m.text().slice(0,200)));
+page.on('pageerror', e => console.log('PAGE_ERR:', (e.stack ?? String(e)).slice(0,1500)));
+page.on('requestfailed', r => console.log('REQFAIL', r.url(), r.failure()?.errorText));
+await page.goto('http://localhost:3200/finance', {waitUntil:'networkidle'}).catch(e=>console.log('NAVERR',e.message));
+await page.waitForTimeout(6000);
+console.log('HTML_LEN:', (await page.content()).length);
+await b.close();
