@@ -15,7 +15,7 @@ import { isActive, NAV, SETTINGS_NAV, SPACE_LABEL, useNavLayout, type NavItem } 
 const cell = "relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-medium transition-colors";
 
 function ActivePill() {
-  return <motion.span layoutId="dock-active" className="absolute inset-0 rounded-xl bg-accent-soft" transition={spring.indicator} />;
+  return <motion.span layoutId="dock-active" className="dock-active absolute inset-0 rounded-xl bg-accent-soft" transition={spring.indicator} />;
 }
 
 export function Dock() {

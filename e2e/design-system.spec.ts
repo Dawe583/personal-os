@@ -199,36 +199,48 @@ test("Glass look turns the sidebar, rows, hero and neutral canvas into clear Liq
   expect(solid).toEqual({ bg: "none", blur: "none", fill: "rgb(27, 29, 36)" });
 });
 
-test("Skeuo look gives surfaces physical bevels, wells and raised keys in both themes", async ({ page }) => {
+test("Skeuo preserves circular gauges, checked switches and quiet rows in both themes", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
   await page.goto("/settings");
   await page.getByRole("radio", { name: "Skeuo", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-look", "skeuo");
-  await page.goto("/");
-  const card = page.locator("main .workspace-card, main .bg-bg-elevated").first();
-  await expect(card).toBeVisible();
-  const cardStyle = await card.evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, bg: getComputedStyle(el).backgroundImage }));
-  // Material face: bevelled inset edges plus a real drop shadow, and a generated texture.
-  expect(cardStyle.shadow).toContain("inset");
-  expect((cardStyle.shadow.match(/rgb/g) ?? []).length).toBeGreaterThan(1);
-  expect(cardStyle.bg).toContain("url(");
-  const body = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
-  expect(body).toContain("url(");
-  // Sidebar becomes a dark material rail in light mode too.
-  const rail = await page.locator(".workspace-sidebar").evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(rail).toBe("rgb(35, 27, 18)");
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-look", "skeuo");
-  // Dark mode keeps the same physical language without going translucent.
-  await page.goto("/settings");
-  await page.getByRole("radio", { name: "Dark", exact: true }).click();
-  await page.goto("/");
-  const darkCard = page.locator("main .workspace-card, main .bg-bg-elevated").first();
-  await expect(darkCard).toBeVisible();
-  const darkStyle = await darkCard.evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, blur: getComputedStyle(el).backdropFilter, fill: getComputedStyle(el).backgroundColor }));
-  expect(darkStyle.shadow).toContain("inset");
-  expect(darkStyle.blur).toBe("none");
-  expect(darkStyle.fill).toBe("rgb(41, 33, 26)");
+  for (const theme of ["Light", "Dark"]) {
+    await page.getByRole("radio", { name: theme, exact: true }).click();
+    const toggle = page.getByRole("switch").first();
+    await expect(toggle).toBeVisible();
+    const off = await toggle.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("data-state", "checked");
+    expect(await toggle.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(off);
+    await toggle.click();
+    const track = page.getByRole("radiogroup", { name: "Theme", exact: true });
+    const selected = track.locator(".glass-pill");
+    expect(await selected.evaluate((el) => getComputedStyle(el).backgroundColor))
+      .not.toBe(await track.evaluate((el) => getComputedStyle(el).backgroundColor));
+    await page.goto("/");
+    await expect(page.locator("h1").first()).toBeVisible();
+    const card = page.locator("main .workspace-card:not(.daily-overview)").first();
+    const panel = await card.evaluate((el) => ({
+      shadow: getComputedStyle(el).boxShadow,
+      blur: getComputedStyle(el).backdropFilter,
+      fill: getComputedStyle(el).backgroundColor,
+    }));
+    expect(panel.shadow).toContain("inset");
+    expect(panel.blur).toBe("none");
+    expect(panel.fill).toBe(theme === "Light" ? "rgb(250, 249, 245)" : "rgb(41, 44, 46)");
+    for (const ring of await page.locator(".progress-ring").all()) {
+      const style = await ring.evaluate((el) => ({
+        fill: getComputedStyle(el).backgroundColor,
+        shadow: getComputedStyle(el).boxShadow,
+      }));
+      expect(style).toEqual({ fill: "rgba(0, 0, 0, 0)", shadow: "none" });
+    }
+    const notice = page.locator("main a.bg-bg-elevated").first();
+    expect(await notice.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-look", "skeuo");
+    await page.goto("/settings");
+  }
 });
