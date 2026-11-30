@@ -44,6 +44,14 @@ Type is Inter Variable, bundled with the app so it works offline. Icons are Luci
 `src/features/focus/`: FocusCard (Today), FocusPill (floating timer on other routes; sits above the dock on phones).
 `src/features/tasks/CalendarView.tsx`: month grid with task chips on wide screens and dots on phones; overdue days are tinted with `--danger`, today is the filled accent disc, the selected day uses `accent-soft`.
 
+## Surface looks
+
+Settings offers three surface styles (`data-look` on `<html>`), each supporting both light and dark themes and all six accents:
+
+- **Ink & Paper (`ink`, default):** Calm neutral canvas, solid cards, dark ink sidebar and hero.
+- **Sklo / Glass (`glass`):** Translucent Liquid Glass panels over a neutral light field, falling back to solid surfaces under `prefers-reduced-transparency`.
+- **Skeuo (`skeuo`):** Tactile skeuomorphic surfaces — warm linen and bevelled ceramic panels in light mode, machined gunmetal in dark mode, recessed input/tray wells, domed push-buttons with press depth, and a grained instrument sidebar.
+
 ## Glass tiers
 
 `glass` is the solid card tier, with no backdrop filter. `glass-strong` is the floating chrome tier for the dock, dialogs, Spotlight and toasts, with a 20 px blur and a stronger shadow. `glass-soft` is a solid nested surface. `glass-pill` is the raised selection in segmented controls; navigation instead uses a flat accent tint. Reduced transparency makes floating surfaces solid.

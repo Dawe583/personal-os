@@ -2,7 +2,7 @@
 import { readFinanceBackup } from "@/features/finance/portfolioState";
 import { readFocusHistory } from "@/features/focus/state";
 
-import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Drop, Export, HardDrives, Keyboard, Lock, Moon, Notebook, Palette, SlidersHorizontal, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
+import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Drop, Export, HardDrives, Keyboard, Lock, Moon, Notebook, Palette, SlidersHorizontal, Stack, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -125,9 +125,11 @@ export function SettingsView() {
               label={t("settings.look")}
               value={settings.look}
               onChange={(look) => setSettings({ look })}
+              className="max-sm:[&_button]:gap-1 max-sm:[&_button]:px-1.5 max-sm:[&_button]:text-xs max-sm:[&_svg]:size-3.5"
               options={[
                 { value: "ink", label: t("settings.look.ink"), icon: <Notebook /> },
                 { value: "glass", label: t("settings.look.glass"), icon: <Drop /> },
+                { value: "skeuo", label: t("settings.look.skeuo"), icon: <Stack /> },
               ]}
             />
           </Row>

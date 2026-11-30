@@ -198,3 +198,52 @@ test("Glass look turns the sidebar, rows, hero and neutral canvas into clear Liq
   const solid = await hero.evaluate((el) => ({ bg: getComputedStyle(el).backgroundImage, blur: getComputedStyle(el).backdropFilter, fill: getComputedStyle(el).backgroundColor }));
   expect(solid).toEqual({ bg: "none", blur: "none", fill: "rgb(27, 29, 36)" });
 });
+
+test("Skeuo look applies tactile bevels, recessed controls and textured surfaces in light and dark modes", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Skeuo", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "skeuo");
+
+  const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+  expect(bodyBg).toContain("url(");
+  expect(bodyBg).toContain("radial-gradient");
+
+  const fieldShadow = await page.locator("input.workspace-field").first().evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(fieldShadow).toContain("inset");
+
+  await page.goto("/");
+  const card = page.locator(".workspace-card").first();
+  await expect(card).toBeVisible();
+  const cardStyle = await card.evaluate((el) => ({ bg: getComputedStyle(el).backgroundImage, shadow: getComputedStyle(el).boxShadow, blur: getComputedStyle(el).backdropFilter }));
+  expect(cardStyle.bg).toContain("linear-gradient");
+  expect(cardStyle.shadow).toContain("inset");
+  expect(cardStyle.blur).toBe("none");
+
+  const sidebar = page.locator(".workspace-sidebar");
+  const sidebarBg = await sidebar.evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(sidebarBg).toContain("linear-gradient");
+
+  // Persists across reload and adapts cleanly to dark theme.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "skeuo");
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Dark", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(darkBg).toBe("rgb(23, 25, 29)");
+
+  // Mobile settings keeps the 3-option style switch unclipped and clickable inside a 320px viewport.
+  await page.setViewportSize({ width: 320, height: 844 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  const styleGroup = page.getByRole("radiogroup", { name: "Style" });
+  const groupClip = await styleGroup.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(groupClip).toBeLessThanOrEqual(1);
+  await styleGroup.getByRole("radio", { name: "Glass", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "glass");
+  await styleGroup.getByRole("radio", { name: "Skeuo", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "skeuo");
+});
