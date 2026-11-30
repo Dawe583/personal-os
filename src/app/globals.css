@@ -763,6 +763,28 @@
 }
 .meet-body .calendar { width: 100%; }
 
+/* Appearance choices must be fully exposed on phones, not hidden in a scroller. */
+@media (max-width: 639px) {
+  .settings-look {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .settings-look > button {
+    min-width: 0;
+    height: auto;
+    padding: 8px 4px;
+  }
+  .settings-look > button > span:not(.glass-pill) {
+    flex-direction: column;
+    gap: 4px;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 /* Skeuo: a paper-and-graphite instrument desk. Depth belongs to controls and
    floating panels; content stays quiet so dense screens remain easy to scan. */
 [data-look="skeuo"] {

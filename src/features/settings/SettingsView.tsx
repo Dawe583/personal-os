@@ -39,7 +39,7 @@ function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; ch
         <p className="text-[14.5px] font-medium">{label}</p>
         {hint && <p className="mt-0.5 text-[13px] text-fg-muted">{hint}</p>}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="min-w-0 max-w-full shrink-0">{children}</div>
     </div>
   );
 }
@@ -123,6 +123,7 @@ export function SettingsView() {
           </Row>
           <Row label={t("settings.look")} hint={t("settings.lookHint")}>
             <Segmented<LookMode>
+              className="settings-look"
               label={t("settings.look")}
               value={settings.look}
               onChange={(look) => setSettings({ look })}

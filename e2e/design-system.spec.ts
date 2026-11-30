@@ -248,3 +248,23 @@ test("Skeuo preserves circular gauges, checked switches and quiet rows in both t
     await page.goto("/settings");
   }
 });
+
+test("exposes every appearance choice without horizontal scrolling on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/settings");
+  for (const theme of ["Light", "Dark"]) {
+    await page.getByRole("radio", { name: theme, exact: true }).click();
+    const styles = page.getByRole("radiogroup", { name: "Style", exact: true });
+    for (const name of ["Ink & Paper", "Glass", "Skeuo"]) {
+      const option = styles.getByRole("radio", { name, exact: true });
+      await option.click();
+      expect(await styles.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      const [group, button] = await Promise.all([styles.boundingBox(), option.boundingBox()]);
+      if (!group || !button) throw new Error("Style choice has no bounds");
+      expect(button.x).toBeGreaterThanOrEqual(group.x);
+      expect(button.x + button.width).toBeLessThanOrEqual(group.x + group.width);
+    }
+  }
+});
