@@ -187,8 +187,9 @@ export function CheckCircleMark({ checked, color, size = 22 }: { checked: boolea
   return (
     <span
       aria-hidden="true"
+      data-checked={checked ? "true" : "false"}
       className={cn(
-        "grid shrink-0 place-items-center rounded-full border-[1.5px] transition-[background,border-color,transform] duration-200 group-active/check:scale-90",
+        "check-circle-mark grid shrink-0 place-items-center rounded-full border-[1.5px] transition-[background,border-color,transform] duration-200 group-active/check:scale-90",
         checked ? "border-transparent text-white" : "border-hairline-strong group-hover/check:border-fg-subtle",
       )}
       style={{
