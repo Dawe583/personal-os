@@ -61,8 +61,8 @@ const meetingTime = (m: { startsAt: string }) => new Date(m.startsAt).toTimeStri
  * number is a fallback, and memos can name one). Parts made of nothing else are dropped; inside
  * longer memos only the account number / IBAN itself is masked, so "invoice 2026/001" survives.
  */
-const BANK_PART = /^\d{4,10}\s*\/\s*\d{3,4}$|^\d{9,}$|^[A-Z]{2}\d{2}\s?([0-9A-Z]{4}\s?){2,7}[0-9A-Z]{0,3}$/;
-const EMBEDDED_BANK = /\b\d{4,10}\s*\/\s*\d{4}\b|\b[A-Z]{2}\d{2}\s?([0-9A-Z]{4}\s?){2,7}[0-9A-Z]{0,3}\b/g;
+const BANK_PART = /^\d{5,10}\s*\/\s*\d{3,4}$|^\d{9,}$|^[A-Z]{2}\d{2}\s?(\d{4}\s?){3,7}\d{0,3}$/;
+const EMBEDDED_BANK = /\b\d{5,10}\s*\/\s*\d{4}\b|\b[A-Z]{2}\d{2}\s?(\d{4}\s?){3,7}\d{0,3}\b/g;
 const safeDescription = (s: string) =>
   s
     .split(" · ")
