@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, Bank, CaretLeft, CaretRight, Gauge, PencilSimple, Plus, Trash, UploadSimple, Wallet } from "@/components/icons";
 import { CategoryIcon } from "./CategoryIcon";
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog } from "@/components/ui/overlays";
@@ -17,6 +17,8 @@ import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { BudgetCategory } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { moneyInsights } from "@/lib/money-insights";
+import { InsightsCard } from "@/features/insights/InsightsCard";
 import { AccountsStrip, money, EnvelopeRow, EnvelopesHeader, RecurringOffers, RulesCard } from "./BankPanel";
 import { importStatement, MAX_CATEGORIES, MAX_TRANSACTIONS, monthOf, monthProgress, shiftMonth, summarizeMonth } from "./budget";
 
@@ -28,10 +30,12 @@ export function BudgetView() {
   const locale = useLocale();
   const today = useToday();
   const budget = useStore((s) => s.budget);
+  const expenses = useStore((s) => s.expenses);
   const [month, setMonth] = useState(() => monthOf(today));
   const [editing, setEditing] = useState<BudgetCategory | "new" | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const summary = summarizeMonth(budget, month);
+  const insights = useMemo(() => moneyInsights({ budget, expenses }, today), [budget, expenses, today]);
   const fmt = (n: number) => money(locale, budget.currency, n);
   const pace = monthProgress(month, today);
   const names = new Map(budget.categories.map((c) => [c.id, c]));
@@ -76,6 +80,7 @@ export function BudgetView() {
 
       <AccountsStrip budget={budget} today={today} />
       <RecurringOffers budget={budget} today={today} />
+      <InsightsCard insights={insights} className="mb-4" />
 
       <Card className="mb-4 grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
         <Stat icon={<Bank />} label={t("budget.income")} value={fmt(summary.income)} />

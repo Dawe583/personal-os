@@ -16,6 +16,8 @@ import { Button, Card, CardHeader } from "@/components/ui/primitives";
 import { AXIS_TICK } from "@/components/ui/charts";
 import { AppleSegments, AppleSelect, JobFrame, Metric } from "@/features/jobs/ui";
 import { forecastCashflow, newCashflowPlan, validCashflowPlan } from "@/lib/cashflow";
+import { cashflowLeaks, moneyInsights } from "@/lib/money-insights";
+import { InsightsCard } from "@/features/insights/InsightsCard";
 import { taxEvents } from "@/lib/taxes/calc";
 import { assetEvents } from "@/lib/assets";
 import { newTaxYear } from "@/lib/taxes";
@@ -68,7 +70,7 @@ function PlanForm({ plan, cs }: { plan: CashflowPlan; cs: boolean }) {
 export function CashflowView() {
   const locale = useLocale();
   const cs = locale === "cs";
-  const invoices = useStore((s) => s.invoices), jobs = useStore((s) => s.jobs), offers = useStore((s) => s.offers), budget = useStore((s) => s.budget), plans = useStore((s) => s.cashflow);
+  const invoices = useStore((s) => s.invoices), jobs = useStore((s) => s.jobs), offers = useStore((s) => s.offers), budget = useStore((s) => s.budget), plans = useStore((s) => s.cashflow), expenses = useStore((s) => s.expenses);
   const requestedCurrency = useSearchParams().get("currency");
   const [selection, setSelection] = useState<{ request: string | null; currency: string }>();
   const currency = selection?.request === requestedCurrency ? selection.currency : requestedCurrency && /^[A-Z]{3}$/.test(requestedCurrency) ? requestedCurrency : budget.currency;
@@ -93,6 +95,7 @@ export function CashflowView() {
   const base = useMemo(() => forecastCashflow(data, plan, false, extra), [data, plan, extra]);
   const scenario = useMemo(() => forecastCashflow(data, plan, true, extra), [data, plan, extra]);
   const result = tab === "scenarios" ? scenario : base;
+  const insights = useMemo(() => [...cashflowLeaks(base, currency), ...moneyInsights({ budget, expenses }, today)], [base, currency, budget, expenses, today]);
   const money = (n: number) => new Intl.NumberFormat(cs ? "cs-CZ" : "en-GB", { style: "currency", currency, maximumFractionDigits: 0 }).format(n / 100);
   const date = (s: string) => new Intl.DateTimeFormat(cs ? "cs-CZ" : "en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${s}T12:00:00`));
   const month = (s: string) => new Intl.DateTimeFormat(cs ? "cs-CZ" : "en-GB", { month: "short", year: "2-digit" }).format(new Date(`${s}-01T12:00:00`));
@@ -126,6 +129,7 @@ export function CashflowView() {
         <Metric label={cs ? "Pod minimální rezervou" : "Below reserve"} value={saved ? result.reserveOn ? date(result.reserveOn) : cs ? "V bezpečí" : "No breach" : "—"} detail={money(plan.reserveMinor)} danger={!!result.reserveOn} />
         <Metric label={cs ? "Běžné výdaje / měsíc" : "Monthly baseline costs"} value={hasCosts ? money(result.monthlyBurnMinor) : "—"} detail={hasCosts ? cs ? `${base.historyMonths} měs. rozpočtu · ${subscriptionCount} předplatných` : `${base.historyMonths} budget months · ${subscriptionCount} subscriptions` : cs ? `Chybí uzavřený měsíc výdajů i předplatné v ${currency}` : `No complete expense month or subscriptions in ${currency}`} />
       </div>
+      <InsightsCard insights={insights} kinds={["leak", "subRise", "recurring"]} />
       {tab === "runway" && <Card><CardHeader title={cs ? "Jak dlouho vydrží rezerva?" : "How long will your reserve last?"} icon={<ShieldCheck />} />
         <p className="text-3xl font-semibold tracking-tight">{saved ? reserveRunway : cs ? "Nejprve ulož zůstatek" : "Save a balance first"}</p>
         <p className="mt-3 text-sm text-fg-muted">{cs ? "Do rezervy bez jakýchkoli nových příjmů:" : "Until reserve without any new income:"} {saved && result.monthlyBurnMinor > 0 ? `${Math.max(0, (plan.balanceMinor - plan.reserveMinor) / result.monthlyBurnMinor).toFixed(1)} ${cs ? "měsíců" : "months"}` : cs ? "Nelze určit bez uloženého zůstatku a historie výdajů nebo předplatného." : "Unknown without a saved balance and expense history or subscriptions."}</p>

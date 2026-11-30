@@ -9,6 +9,7 @@ import type { MessageKey } from "./locales/en";
 import { dueSubmissions, submissionsOf } from "./paperwork";
 import { dueToReachOut, upcomingBirthdays } from "./people";
 import { MAX_CHECKS, SLOW_MS, siteState, type SiteCheck } from "./sites";
+import { insightUrgency, moneyInsights } from "./money-insights";
 import { obligations } from "./taxes/calc";
 import { vehicleReminders } from "./trips";
 import { ruleFor } from "./taxes/rules";
@@ -16,8 +17,8 @@ import type { AppData, DayKey } from "./types";
 
 /** Smart Today: one cross-module list of what is due, expiring or broken, most urgent first. */
 
-export type RadarModule = "invoices" | "subscriptions" | "documents" | "taxes" | "records" | "assets" | "people" | "contracts" | "offers" | "sites";
-export type RadarKind = "invoice" | "charge" | "document" | "tax" | "submission" | "warranty" | "insurance" | "birthday" | "followUp" | "notice" | "contractEnd" | "obligation" | "quote" | "siteDown" | "siteSlow";
+export type RadarModule = "invoices" | "subscriptions" | "documents" | "taxes" | "records" | "assets" | "people" | "contracts" | "offers" | "sites" | "budget";
+export type RadarKind = "invoice" | "charge" | "document" | "tax" | "submission" | "warranty" | "insurance" | "birthday" | "followUp" | "notice" | "contractEnd" | "obligation" | "quote" | "siteDown" | "siteSlow" | "insight";
 /** `now`: overdue, due today or broken; `soon`: within a week; `later`: within the horizon. */
 export type RadarUrgency = "now" | "soon" | "later";
 /** What "done" does besides hiding the item: mark the invoice paid or log a touch with the person. */
@@ -48,7 +49,7 @@ export function radarUrgency(date: DayKey, today: DayKey): RadarUrgency {
   return days <= 0 ? "now" : days <= RADAR_SOON ? "soon" : "later";
 }
 
-type RadarData = Pick<AppData, "invoices" | "budget" | "documents" | "taxYears" | "paperwork" | "assets" | "people" | "contracts" | "offers" | "sites">;
+type RadarData = Pick<AppData, "invoices" | "budget" | "expenses" | "documents" | "taxYears" | "paperwork" | "assets" | "people" | "contracts" | "offers" | "sites">;
 
 const q = (key: string, value: string) => `?${key}=${encodeURIComponent(value)}`;
 
@@ -105,6 +106,9 @@ export function radarItems(data: RadarData, today: DayKey, horizon = RADAR_HORIZ
   for (const o of data.offers) {
     if (!needsFollowUp(o, today)) continue;
     items.push({ id: `quote:${o.id}@${o.sentAt}`, module: "offers", kind: "quote", title: o.title, date: o.sentAt!.slice(0, 10), urgency: "now", href: `/offers${q("offer", o.id)}`, ref: o.id });
+  }
+  for (const insight of moneyInsights({ budget: data.budget, expenses: data.expenses }, today)) {
+    items.push({ id: `insight:${insight.id}`, module: "budget", kind: "insight", title: insight.name, date: today, urgency: insightUrgency(insight.severity), href: insight.href });
   }
   for (const site of data.sites) {
     const state = siteState(site);
