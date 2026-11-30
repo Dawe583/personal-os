@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0
+
+- Made phone layouts noticeably more compact with a shared spacing and type scale, smaller page headings, tighter cards, forms and sheets, and a 56px bottom dock.
+- Grouped Today reminders into a compact native-style list and tightened task rows, overview numbers and appearance settings.
+- Preserved tablet and desktop sizing, all three looks, safe-area spacing and browser text scaling; phone fields retain 16px text to prevent iOS focus zoom.
+
 ## 0.19.0
 
 - Added a Rebalance tab on /finance: target allocation by symbol or asset class with sliders, auto-normalization and a customizable drift threshold, persisted locally.
