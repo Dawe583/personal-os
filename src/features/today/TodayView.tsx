@@ -160,7 +160,7 @@ export function TodayView() {
     <Page
       title={name ? `${greeting}, ${name}` : greeting}
       subtitle={formatLongDate(locale)}
-      actions={<Button variant="primary" onClick={() => openCapture()}><Plus />{t("capture.title")}</Button>}
+      actions={<Button variant="primary" className="max-sm:size-10 max-sm:p-0" title={t("capture.title")} onClick={() => openCapture()}><Plus aria-hidden /><span className="max-sm:sr-only">{t("capture.title")}</span></Button>}
     >
       <div className="today-signals contents">
       {unbilledMinutes > 0 && <Link href="/time?tab=invoice" onNavigate={(e) => { if (navigateOffline("/time?tab=invoice")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("time.todayUnbilled", { hours: hours(unbilledMinutes) })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
