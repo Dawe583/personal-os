@@ -1,6 +1,7 @@
 import { RENEWAL_NOTICE_DAYS, upcomingCharges } from "@/features/subscriptions/subscriptions";
 import { needsFollowUp } from "@/features/offers/followUp";
 import { assetExpiries } from "./assets";
+import { cashflowSignals } from "./cashflow";
 import { contractDeadlines } from "./contracts";
 import { addDays, diffDays } from "./dates";
 import { needsAttention } from "./documents";
@@ -17,8 +18,8 @@ import type { AppData, DayKey } from "./types";
 
 /** Smart Today: one cross-module list of what is due, expiring or broken, most urgent first. */
 
-export type RadarModule = "invoices" | "subscriptions" | "documents" | "taxes" | "records" | "assets" | "people" | "contracts" | "offers" | "sites" | "budget";
-export type RadarKind = "invoice" | "charge" | "document" | "tax" | "submission" | "warranty" | "insurance" | "birthday" | "followUp" | "notice" | "contractEnd" | "obligation" | "quote" | "siteDown" | "siteSlow" | "insight";
+export type RadarModule = "invoices" | "subscriptions" | "documents" | "taxes" | "records" | "assets" | "people" | "contracts" | "offers" | "sites" | "budget" | "cashflow";
+export type RadarKind = "invoice" | "charge" | "document" | "tax" | "submission" | "warranty" | "insurance" | "birthday" | "followUp" | "notice" | "contractEnd" | "obligation" | "quote" | "siteDown" | "siteSlow" | "insight" | "reserve";
 /** `now`: overdue, due today or broken; `soon`: within a week; `later`: within the horizon. */
 export type RadarUrgency = "now" | "soon" | "later";
 /** What "done" does besides hiding the item: mark the invoice paid or log a touch with the person. */
@@ -49,7 +50,7 @@ export function radarUrgency(date: DayKey, today: DayKey): RadarUrgency {
   return days <= 0 ? "now" : days <= RADAR_SOON ? "soon" : "later";
 }
 
-type RadarData = Pick<AppData, "invoices" | "budget" | "expenses" | "documents" | "taxYears" | "paperwork" | "assets" | "people" | "contracts" | "offers" | "sites">;
+type RadarData = Pick<AppData, "invoices" | "jobs" | "budget" | "expenses" | "documents" | "taxYears" | "paperwork" | "assets" | "people" | "contracts" | "offers" | "sites" | "cashflow">;
 
 const q = (key: string, value: string) => `?${key}=${encodeURIComponent(value)}`;
 
@@ -96,6 +97,10 @@ export function radarItems(data: RadarData, today: DayKey, horizon = RADAR_HORIZ
   }
   for (const r of dueToReachOut(data.people, today)) {
     dated({ id: `followUp:${r.contact.id}@${r.due}`, module: "people", kind: "followUp", title: r.contact.name, date: r.due, href: `/people${q("id", r.contact.id)}`, ref: r.contact.id, action: "touch" });
+  }
+  // Currencies never mix, so each plan's breach is its own item, keyed by the day it happens.
+  for (const s of cashflowSignals(data, today)) {
+    dated({ id: `reserve:${s.currency}@${s.date}`, module: "cashflow", kind: "reserve", title: `Cashflow · ${s.currency}`, date: s.date, href: `/cashflow${q("currency", s.currency)}`, ref: s.currency });
   }
   for (const c of data.contracts) {
     for (const d of contractDeadlines(c, today, horizon)) {

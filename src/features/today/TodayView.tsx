@@ -38,7 +38,6 @@ import { WeeklyAgenda } from "./WeeklyAgenda";
 import { jobBudget } from "@/lib/jobs";
 import { useJobFormat } from "@/features/jobs/ui";
 import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
-import { ReserveWarning } from "@/features/cashflow/ReserveWarning";
 import { Rituals } from "./Rituals";
 import { SmartRadar } from "./SmartRadar";
 import { WellbeingCard } from "@/features/wellbeing/Wellbeing";
@@ -170,7 +169,6 @@ export function TodayView() {
       {tripSignal && <Link href="/trips" onNavigate={(e) => { if (navigateOffline("/trips")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{tripSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {expSignal && <Link href="/expenses" onNavigate={(e) => { if (navigateOffline("/expenses")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{expSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
       {riskJob && <Link href={`/jobs?job=${encodeURIComponent(riskJob.id)}`} onNavigate={(e) => { if (navigateOffline(`/jobs?job=${encodeURIComponent(riskJob.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("jobs.todayRisk", { title: riskJob.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-danger" /></Link>}
-      <ReserveWarning today={today} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-72 lg:p-7">
           <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />

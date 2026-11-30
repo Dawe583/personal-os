@@ -3418,6 +3418,7 @@ export const en = {
   "radar.kind.quote": "Quote awaiting reply",
   "radar.kind.siteDown": "Site down",
   "radar.kind.siteSlow": "Site slow",
+  "radar.kind.reserve": "Balance below reserve",
   "radar.done": "Mark {title} done",
   "radar.markPaid": "Mark {title} paid",
   "radar.logTouch": "Log a message with {title}",

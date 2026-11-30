@@ -3419,6 +3419,7 @@ export const cs: Record<MessageKey, string> = {
   "radar.kind.quote": "Nabídka čeká na odpověď",
   "radar.kind.siteDown": "Web nedostupný",
   "radar.kind.siteSlow": "Web je pomalý",
+  "radar.kind.reserve": "Zůstatek pod rezervou",
   "radar.done": "Označit {title} jako hotové",
   "radar.markPaid": "Označit {title} jako zaplacené",
   "radar.logTouch": "Zapsat zprávu pro {title}",

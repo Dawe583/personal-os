@@ -1,4 +1,5 @@
 import { addDays, addMonthsClamped, dayKey, diffDays } from "./dates";
+import { assetEvents } from "./assets";
 import { jobBudget, realJobDay } from "./jobs";
 import { offerStage, offerTotals } from "./offers";
 import { contractCashEvents } from "./contracts";
@@ -160,4 +161,13 @@ export function upcomingReserveBreach(forecast: ReturnType<typeof forecastCashfl
   const balance = (forecast.dailyBalances.filter((d) => d.date <= today).at(-1)?.balance ?? plan.balanceMinor) - missed - dueToday;
   if (balance < plan.reserveMinor) return today;
   return forecast.dailyBalances.find((d) => d.date > today && d.balance - missed < plan.reserveMinor)?.date;
+}
+
+/** Reserve warnings for the Studio overview, one per plan that has a known breach day. */
+export function cashflowSignals(data: Pick<AppData, "invoices" | "jobs" | "offers" | "budget" | "assets" | "contracts" | "cashflow">, today: string) {
+  return data.cashflow.flatMap((plan) => {
+    const forecast = forecastCashflow(data, plan, false, assetEvents(data.assets.filter((a) => a.currency === plan.currency), today));
+    const date = upcomingReserveBreach(forecast, plan, today);
+    return date ? [{ currency: plan.currency, date }] : [];
+  });
 }
