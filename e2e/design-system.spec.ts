@@ -208,17 +208,21 @@ test("Skeuo preserves circular gauges, checked switches and quiet rows in both t
   await expect(page.locator("html")).toHaveAttribute("data-look", "skeuo");
   for (const theme of ["Light", "Dark"]) {
     await page.getByRole("radio", { name: theme, exact: true }).click();
-    const toggle = page.getByRole("switch").first();
+    const track = page.getByRole("radiogroup", { name: "Theme", exact: true });
+    const selected = track.locator(".glass-pill");
+    expect(await selected.evaluate((el) => getComputedStyle(el).backgroundColor))
+      .not.toBe(await track.evaluate((el) => getComputedStyle(el).backgroundColor));
+    await page.goto("/snippets");
+    await page.getByTestId("snippet-new").click();
+    const editor = page.getByRole("dialog", { name: "New snippet", exact: true });
+    const toggle = editor.getByRole("switch", { name: "Pin to top", exact: true });
     await expect(toggle).toBeVisible();
     const off = await toggle.evaluate((el) => getComputedStyle(el).backgroundColor);
     await toggle.click();
     await expect(toggle).toHaveAttribute("data-state", "checked");
     expect(await toggle.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(off);
     await toggle.click();
-    const track = page.getByRole("radiogroup", { name: "Theme", exact: true });
-    const selected = track.locator(".glass-pill");
-    expect(await selected.evaluate((el) => getComputedStyle(el).backgroundColor))
-      .not.toBe(await track.evaluate((el) => getComputedStyle(el).backgroundColor));
+    await editor.getByRole("button", { name: "Cancel", exact: true }).click();
     await page.goto("/");
     await expect(page.locator("h1").first()).toBeVisible();
     const card = page.locator("main .workspace-card:not(.daily-overview)").first();

@@ -48,8 +48,6 @@ Type is Inter Variable, bundled with the app so it works offline. Icons are Luci
 
 `glass` is the solid card tier, with no backdrop filter. `glass-strong` is the floating chrome tier for the dock, dialogs, Spotlight and toasts, with a 20 px blur and a stronger shadow. `glass-soft` is a solid nested surface. `glass-pill` is the raised selection in segmented controls; navigation instead uses a flat accent tint. Reduced transparency makes floating surfaces solid.
 
-## Daily hierarchy
-
 ## Skeuo material system
 
 Skeuo is a paper-and-graphite workspace, not a sepia filter. Light mode uses an ivory
@@ -68,6 +66,8 @@ Style component shells, not accessibility roles: rings and bars both use
 `progress-ring`, `progress-track`, `workspace-switch` and `workspace-select` for this.
 Native select arrows, field errors, focus outlines and reduced-motion behavior must
 survive theme overrides. Avoid global shadows on borders or nested field inputs.
+
+## Daily hierarchy
 
 Today starts with a compact day summary, then top priorities and the agenda, then the Focus timer. Habits and weekly activity follow; assistant insights, goals, recent notes and the markets glance remain available below. The DOM order matches the reading order on phones. Quick Capture is visible in both the desktop sidebar and Today's page header.
 
