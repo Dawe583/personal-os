@@ -186,6 +186,8 @@ describe("backup", () => {
     const dupe = { ...data, notes: [data.notes[0], data.notes[0]] };
     expect(reason(JSON.stringify(dupe))).toEqual(["shape", "notes[1].id"]);
     expect(reason(JSON.stringify({ ...emptyData(), settings: { theme: "neon" } }))).toEqual(["shape", "settings.theme"]);
+    expect(reason(JSON.stringify({ ...emptyData(), settings: { look: "neon" } }))).toEqual(["shape", "settings.look"]);
+    expect(parseBackup(JSON.stringify({ ...emptyData(), settings: { look: "skeuo" } })).data.settings.look).toBe("skeuo");
     expect(reason("[]")[0]).toBe("shape");
   });
 

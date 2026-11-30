@@ -268,6 +268,253 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), var(--shadow-accent);
 }
 
+/* Skeuo: tactile skeuomorphism. Warm linen & raised ceramic panels in light
+   mode, machined gunmetal & anodized aluminum in dark mode. Every control has
+   physical depth: raised bevelled cards, recessed input/tray wells, domed
+   push-buttons that depress on press, and a grained instrument sidebar. */
+[data-look="skeuo"] {
+  --bg: #e5dfd5;
+  --bg-elevated: #faf7f2;
+  --fg: #211d18;
+  --fg-muted: #595248;
+  --fg-subtle: #665e53;
+  --glass: #f6f2eb;
+  --glass-soft: #e9e3d8;
+  --glass-strong: #f5f0e7;
+  --glass-border: rgb(72 58 40 / 0.22);
+  --specular: rgb(255 255 255 / 0.96);
+  --hairline: rgb(72 58 40 / 0.14);
+  --hairline-strong: rgb(72 58 40 / 0.26);
+  --fill: rgb(65 52 36 / 0.08);
+  --fill-strong: rgb(65 52 36 / 0.14);
+  --shadow-glass: 0 1px 1px rgb(45 35 20 / 0.12), 0 4px 10px -2px rgb(45 35 20 / 0.14), 0 12px 24px -10px rgb(45 35 20 / 0.16);
+  --shadow-lift: 0 2px 3px rgb(45 35 20 / 0.14), 0 10px 22px -6px rgb(45 35 20 / 0.22), 0 20px 36px -14px rgb(45 35 20 / 0.2);
+  --shadow-float: 0 2px 6px rgb(45 35 20 / 0.18), 0 18px 42px -10px rgb(45 35 20 / 0.34);
+  --shadow-pill: 0 1px 2px rgb(45 35 20 / 0.22), 0 2px 4px -1px rgb(45 35 20 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --shadow-accent: 0 1px 2px rgb(30 22 12 / 0.28), 0 4px 10px -2px oklch(0.45 var(--accent-c) var(--accent-h) / 0.45);
+  --radius-card: 18px;
+  --skeuo-card-bg: linear-gradient(180deg, #fcfaf6 0%, #f1ebe1 100%);
+  --skeuo-chrome-bg: linear-gradient(180deg, #faf7f1 0%, #eae3d7 100%);
+  --skeuo-btn-bg: linear-gradient(180deg, #ffffff 0%, #f1ebe1 54%, #e5ddd0 100%);
+  --skeuo-btn-hover: linear-gradient(180deg, #ffffff 0%, #f6f1e8 54%, #ece5d9 100%);
+  --skeuo-btn-active: linear-gradient(180deg, #e2d9cb 0%, #ece6dc 100%);
+  --skeuo-pill-bg: linear-gradient(180deg, #ffffff 0%, #eee8de 100%);
+  --skeuo-field-bg: linear-gradient(180deg, #f2ede5 0%, #fdfbf8 28%);
+  --skeuo-bevel: inset 0 1px 0 rgb(255 255 255 / 0.96), inset 0 -1px 0 rgb(72 58 40 / 0.1);
+  --skeuo-inset: inset 0 2px 4px rgb(45 35 20 / 0.14), inset 0 1px 1px rgb(45 35 20 / 0.1), 0 1px 0 rgb(255 255 255 / 0.82);
+  --skeuo-track-bg: linear-gradient(180deg, #d8d0c3 0%, #e4ddd1 100%);
+  --skeuo-tile-bg: linear-gradient(180deg, rgb(255 255 255 / 0.65) 0%, rgb(255 255 255 / 0.12) 52%, rgb(45 35 20 / 0.06) 100%);
+  --page-light:
+    radial-gradient(85% 65% at 22% 0%, rgb(255 252 246 / 0.65), rgb(255 252 246 / 0) 70%),
+    radial-gradient(70% 60% at 88% 100%, rgb(156 142 122 / 0.24), rgb(156 142 122 / 0) 72%);
+  --page-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .2 0 0 0 0 .14 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+}
+[data-theme="dark"][data-look="skeuo"] {
+  --bg: #17191d;
+  --bg-elevated: #23262d;
+  --fg: #f3f1ed;
+  --fg-muted: #b4b2ad;
+  --fg-subtle: #9a9893;
+  --glass: #22252c;
+  --glass-soft: #16181d;
+  --glass-strong: #262932;
+  --glass-border: rgb(255 255 255 / 0.11);
+  --specular: rgb(255 255 255 / 0.14);
+  --hairline: rgb(255 255 255 / 0.09);
+  --hairline-strong: rgb(255 255 255 / 0.18);
+  --fill: rgb(255 255 255 / 0.06);
+  --fill-strong: rgb(255 255 255 / 0.12);
+  --shadow-glass: 0 1px 2px rgb(0 0 0 / 0.45), 0 6px 16px -4px rgb(0 0 0 / 0.55), 0 14px 28px -12px rgb(0 0 0 / 0.65);
+  --shadow-lift: 0 2px 5px rgb(0 0 0 / 0.5), 0 14px 28px -8px rgb(0 0 0 / 0.7);
+  --shadow-float: 0 4px 10px rgb(0 0 0 / 0.55), 0 24px 54px -12px rgb(0 0 0 / 0.8);
+  --shadow-pill: 0 1px 3px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -1px 0 rgb(0 0 0 / 0.35);
+  --shadow-accent: 0 1px 2px rgb(0 0 0 / 0.55), 0 6px 16px -4px oklch(0.72 var(--accent-c) var(--accent-h) / 0.45);
+  --skeuo-card-bg: linear-gradient(180deg, #282b33 0%, #1e2027 100%);
+  --skeuo-chrome-bg: linear-gradient(180deg, #2c3039 0%, #1d2027 100%);
+  --skeuo-btn-bg: linear-gradient(180deg, #353944 0%, #282b33 54%, #21242b 100%);
+  --skeuo-btn-hover: linear-gradient(180deg, #3d424f 0%, #2f333d 54%, #272a32 100%);
+  --skeuo-btn-active: linear-gradient(180deg, #1b1d23 0%, #23262e 100%);
+  --skeuo-pill-bg: linear-gradient(180deg, #3b404d 0%, #292d36 100%);
+  --skeuo-field-bg: linear-gradient(180deg, #121418 0%, #181a20 30%);
+  --skeuo-bevel: inset 0 1px 0 rgb(255 255 255 / 0.13), inset 0 -1px 0 rgb(0 0 0 / 0.5);
+  --skeuo-inset: inset 0 2px 5px rgb(0 0 0 / 0.55), inset 0 1px 1px rgb(0 0 0 / 0.45), 0 1px 0 rgb(255 255 255 / 0.06);
+  --skeuo-track-bg: linear-gradient(180deg, #111317 0%, #191c22 100%);
+  --skeuo-tile-bg: linear-gradient(180deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.02) 52%, rgb(0 0 0 / 0.25) 100%);
+  --page-light:
+    radial-gradient(80% 60% at 20% 0%, rgb(72 78 92 / 0.24), rgb(72 78 92 / 0) 70%),
+    radial-gradient(65% 55% at 88% 100%, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0) 72%);
+  --page-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .038 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+}
+[data-look="skeuo"] body {
+  background: var(--page-grain), var(--page-light), var(--bg);
+  background-attachment: fixed;
+}
+/* Raised, bevelled ceramic/metal panels. */
+[data-look="skeuo"] .glass,
+[data-look="skeuo"] main .bg-bg-elevated:not(.glass .bg-bg-elevated, .workspace-field) {
+  background: var(--skeuo-card-bg);
+  border-color: var(--glass-border);
+  box-shadow: var(--skeuo-bevel), var(--shadow-glass);
+}
+[data-look="skeuo"] .lift:hover {
+  box-shadow: var(--skeuo-bevel), var(--shadow-lift);
+}
+/* Nested trays feel recessed into the card instead of floating above it. */
+[data-look="skeuo"] .glass-soft {
+  background: var(--glass-soft);
+  border-color: var(--hairline);
+  box-shadow: var(--skeuo-inset);
+}
+/* Floating chrome: solid machined housing with crisp rim highlight. */
+[data-look="skeuo"] .glass-strong {
+  background: var(--skeuo-chrome-bg);
+  border-color: var(--glass-border);
+  box-shadow: var(--skeuo-bevel), var(--shadow-float);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Grained espresso-leather / anodized instrument rail. */
+[data-look="skeuo"] .workspace-sidebar {
+  --skeuo-btn-bg: linear-gradient(180deg, #3a342e 0%, #2b2621 55%, #231f1b 100%);
+  --skeuo-bevel: inset 0 1px 0 rgb(255 245 230 / 0.14), inset 0 -1px 0 rgb(0 0 0 / 0.5);
+  --skeuo-tile-bg: linear-gradient(180deg, rgb(255 245 230 / 0.16) 0%, rgb(255 245 230 / 0.02) 52%, rgb(0 0 0 / 0.28) 100%);
+  background:
+    var(--page-grain),
+    linear-gradient(180deg, #2a2622 0%, #1d1a17 100%);
+  border-right-color: rgb(0 0 0 / 0.55);
+  box-shadow: inset -1px 0 0 rgb(255 245 230 / 0.08), 4px 0 18px -6px rgb(0 0 0 / 0.38);
+}
+[data-theme="dark"][data-look="skeuo"] .workspace-sidebar {
+  --skeuo-btn-bg: linear-gradient(180deg, #313540 0%, #242730 55%, #1d2027 100%);
+  background:
+    var(--page-grain),
+    linear-gradient(180deg, #1b1d23 0%, #121418 100%);
+  border-right-color: rgb(0 0 0 / 0.7);
+  box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.06), 4px 0 22px -6px rgb(0 0 0 / 0.65);
+}
+[data-look="skeuo"] .workspace-frame::before {
+  background: #211e1a;
+}
+[data-theme="dark"][data-look="skeuo"] .workspace-frame::before {
+  background: #15171c;
+}
+[data-look="skeuo"] .nav-active {
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.32) 0%, color-mix(in oklab, var(--accent) 18%, rgb(255 255 255 / 0.05)) 100%);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.48), 0 1px 0 rgb(255 255 255 / 0.08);
+}
+/* Daily overview: tactile dark instrument faceplate. */
+[data-look="skeuo"] .daily-overview {
+  background:
+    var(--page-grain),
+    linear-gradient(180deg, #322d28 0%, #211e1b 100%);
+  border-color: rgb(0 0 0 / 0.45);
+  box-shadow: inset 0 1px 0 rgb(255 248 235 / 0.16), inset 0 -1px 0 rgb(0 0 0 / 0.45), var(--shadow-lift);
+}
+[data-theme="dark"][data-look="skeuo"] .daily-overview {
+  background:
+    var(--page-grain),
+    linear-gradient(180deg, #2b2f3a 0%, #1b1e25 100%);
+  border-color: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15), inset 0 -1px 0 rgb(0 0 0 / 0.6), var(--shadow-lift);
+}
+/* Domed, tactile push-buttons with physical press depression. */
+[data-look="skeuo"] :is(button, a).bg-accent {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.34) 0%, rgb(255 255 255 / 0.08) 48%, rgb(0 0 0 / 0.1) 100%);
+  border-color: color-mix(in oklab, var(--accent) 68%, #000);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.48), inset 0 -1px 0 rgb(0 0 0 / 0.24), var(--shadow-accent);
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.2);
+}
+[data-look="skeuo"] :is(button, a).bg-accent:active:not(:disabled) {
+  translate: 0 1px;
+  background-image: linear-gradient(180deg, rgb(0 0 0 / 0.14) 0%, rgb(255 255 255 / 0.06) 100%);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35), 0 1px 0 rgb(255 255 255 / 0.2);
+}
+[data-look="skeuo"] .workspace-button.bg-glass {
+  background: var(--skeuo-btn-bg);
+  border-color: var(--glass-border);
+  box-shadow: var(--skeuo-bevel), 0 1px 2px rgb(0 0 0 / 0.14);
+}
+[data-look="skeuo"] .workspace-button.bg-glass:hover:not(:disabled) {
+  background: var(--skeuo-btn-hover);
+  border-color: var(--hairline-strong);
+}
+[data-look="skeuo"] .workspace-button.bg-glass:active:not(:disabled) {
+  translate: 0 1px;
+  background: var(--skeuo-btn-active);
+  box-shadow: var(--skeuo-inset);
+}
+/* Recessed input wells. */
+[data-look="skeuo"] .workspace-field,
+[data-look="skeuo"] select {
+  background-image: var(--skeuo-field-bg);
+  border-color: var(--hairline-strong);
+  box-shadow: var(--skeuo-inset);
+}
+[data-look="skeuo"] .workspace-field:focus,
+[data-look="skeuo"] select:focus {
+  box-shadow: var(--skeuo-inset), 0 0 0 3px var(--accent-soft);
+}
+/* Segmented tracks feel carved in; the active pill is a raised sliding cap. */
+[data-look="skeuo"] [role="radiogroup"].bg-fill {
+  background: var(--skeuo-track-bg);
+  border-color: var(--hairline-strong);
+  box-shadow: var(--skeuo-inset);
+}
+[data-look="skeuo"] .glass-pill {
+  background: var(--skeuo-pill-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-pill);
+}
+/* Switches: recessed trough + domed ceramic/metal knob. */
+[data-look="skeuo"] [role="switch"] {
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.34), 0 1px 0 rgb(255 255 255 / 0.55);
+}
+[data-theme="dark"][data-look="skeuo"] [role="switch"] {
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.65), 0 1px 0 rgb(255 255 255 / 0.08);
+}
+[data-look="skeuo"] [role="switch"] > span {
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #eae4da 72%, #d5cdc0 100%);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.95);
+}
+/* Check circles: recessed dimple unchecked, domed glossy button checked. */
+[data-look="skeuo"] [role="checkbox"][aria-checked="false"] > span {
+  background: var(--skeuo-field-bg);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.2), 0 1px 0 rgb(255 255 255 / 0.6);
+}
+[data-theme="dark"][data-look="skeuo"] [role="checkbox"][aria-checked="false"] > span {
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.08);
+}
+[data-look="skeuo"] [role="checkbox"][aria-checked="true"] > span {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.32) 0%, rgb(0 0 0 / 0.12) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 3px rgb(0 0 0 / 0.28);
+}
+/* Progress bars: recessed glass channel with glossy bar. */
+[data-look="skeuo"] [role="progressbar"].overflow-hidden {
+  box-shadow: var(--skeuo-inset);
+}
+/* Tactile enamel icon badges & sculpted keycaps. */
+[data-look="skeuo"] .icon-tile,
+[data-look="skeuo"] .module-tile,
+[data-look="skeuo"] .page-icon {
+  background-image: var(--skeuo-tile-bg);
+  box-shadow: var(--skeuo-bevel), 0 2px 4px -1px rgb(0 0 0 / 0.14);
+}
+[data-look="skeuo"] kbd {
+  background: var(--skeuo-btn-bg);
+  border-color: var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--specular), 0 2px 0 var(--hairline-strong), 0 2px 4px rgb(0 0 0 / 0.12);
+}
+[data-look="skeuo"] .picker-popover {
+  background: var(--skeuo-chrome-bg);
+  border-color: var(--glass-border);
+  box-shadow: var(--skeuo-bevel), var(--shadow-float);
+}
+[data-look="skeuo"] .picker-chip {
+  background: var(--skeuo-btn-bg);
+  border-color: var(--glass-border);
+  box-shadow: var(--skeuo-bevel), 0 1px 2px rgb(0 0 0 / 0.1);
+}
+
 /* HeroUI controls and portaled forms share the workspace's semantic palette.
    Keep this on the document so Radix and HeroUI portals inherit it too. */
 :root {
