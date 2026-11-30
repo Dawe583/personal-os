@@ -1000,6 +1000,7 @@
   /* Related reminders become one native-style list instead of isolated banners. */
   .today-signals {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     margin-bottom: 14px;
     overflow: hidden;
     border: 1px solid var(--hairline);
