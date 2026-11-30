@@ -205,9 +205,9 @@ function TransactionForm({ month, today }: { month: string; today: string }) {
     setAmount("");
   };
   return (
-    <form onSubmit={submit} className="grid grid-cols-2 gap-2 sm:grid-cols-[auto_minmax(0,1fr)_7rem]" aria-label={t("budget.addTransaction")}>
-      <Segmented label={t("budget.kind")} value={kind} onChange={setKind} options={[{ value: "expense", label: t("budget.expense") }, { value: "income", label: t("budget.incomeKind") }]} className="col-span-2 sm:col-span-1" />
-      <Input placeholder={t("budget.description")} aria-label={t("budget.description")} value={description} onChange={(e) => setDescription(e.target.value)} className="col-span-2 sm:col-span-1" />
+    <form onSubmit={submit} className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_minmax(0,1fr)_7rem]" aria-label={t("budget.addTransaction")}>
+      <Segmented label={t("budget.kind")} value={kind} onChange={setKind} options={[{ value: "expense", label: t("budget.expense") }, { value: "income", label: t("budget.incomeKind") }]} />
+      <Input placeholder={t("budget.description")} aria-label={t("budget.description")} value={description} onChange={(e) => setDescription(e.target.value)} />
       <Input placeholder={t("budget.amount")} aria-label={t("budget.amount")} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
       <div className="sm:col-span-1">
         <CalendarPicker aria-label={t("budget.date")} value={date} onChange={(v) => { setDate(v); setDateError(false); }} draftRef={dateDraft} className={cn(dateError && "ring-1 ring-danger rounded-lg")} />

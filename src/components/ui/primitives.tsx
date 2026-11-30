@@ -109,7 +109,7 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
   return (
     <select
       className={cn(
-        "h-10 w-full appearance-none rounded-xl border border-hairline bg-fill bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%238e8e93%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[position:right_12px_center] bg-no-repeat pr-8 pl-3.5 text-sm text-fg outline-none transition-[border-color,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)] [&>option]:bg-bg-elevated [&>option]:text-fg",
+        "workspace-select h-10 w-full min-w-0 appearance-none rounded-xl border border-hairline bg-fill bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%238e8e93%22 stroke-width=%222.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[position:right_12px_center] bg-no-repeat pr-8 pl-3.5 text-sm text-fg outline-none transition-[border-color,box-shadow] duration-200 hover:border-hairline-strong focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)] [&>option]:bg-bg-elevated [&>option]:text-fg",
         className,
       )}
       {...props}
@@ -283,7 +283,7 @@ export function ProgressRing({
   const v = Math.min(1, Math.max(0, value));
   return (
     <div
-      className={cn("relative grid shrink-0 place-items-center", className)}
+      className={cn("progress-ring relative grid shrink-0 place-items-center", className)}
       style={{ width: size, height: size }}
       {...(label ? { role: "progressbar", "aria-label": label, "aria-valuenow": Math.round(v * 100), "aria-valuemin": 0, "aria-valuemax": 100 } : {})}
     >
@@ -312,7 +312,7 @@ export function ProgressRing({
 export function ProgressBar({ value, label, color = "var(--accent)", className }: { value: number; label: string; color?: string; className?: string }) {
   const v = Math.min(1, Math.max(0, value));
   return (
-    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-fill-strong shadow-[inset_0_1px_1px_rgb(0_0_0/0.04)]", className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cn("progress-track h-1.5 w-full overflow-hidden rounded-full bg-fill-strong shadow-[inset_0_1px_1px_rgb(0_0_0/0.04)]", className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}>
       <motion.div className="h-full rounded-full bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.25))]" style={{ backgroundColor: color, boxShadow: `0 0 8px color-mix(in oklab, ${color} 40%, transparent)` }} initial={false} animate={{ width: `${v * 100}%` }} transition={{ type: "spring", stiffness: 120, damping: 22 }} />
     </div>
   );
