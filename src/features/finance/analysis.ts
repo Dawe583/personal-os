@@ -3,10 +3,15 @@ import type { Candle, Interval } from "./market/types";
 
 /** Every indicator the chart can draw, computed once per dataset and shared by the chart and the readouts. */
 export interface Analysis {
+  sma20: Series;
+  ema12: Series;
+  ema26: Series;
   ema20: Series;
   ema50: Series;
   ema200: Series;
   sma50: Series;
+  sma200: Series;
+  risk: RiskSummary;
   bb: Bands;
   vwap: Series;
   atr: Series;
@@ -39,6 +44,11 @@ function anchorKey(anchor: VwapAnchor): (candle: Candle) => string | number {
 
 export const INTERVAL_SECONDS: Record<Interval, number> = { "5m": 300, "30m": 1800, "1h": 3600, "4h": 14_400, "1d": 86_400, "1w": 604_800 };
 
+/** Bars in a calendar year for each interval; daily bars annualize on ~252 trading days. */
+export function barsPerYear(interval: Interval): number {
+  return interval === "1d" ? 252 : interval === "1w" ? 52 : (365.25 * 86_400) / INTERVAL_SECONDS[interval];
+}
+
 /** Average volume of the trailing `period` bars; null while any of them has no reported volume. */
 function volumeAverage(candles: Candle[], period: number): (number | null)[] {
   const out: (number | null)[] = new Array(candles.length).fill(null);
@@ -63,10 +73,15 @@ function volumeAverage(candles: Candle[], period: number): (number | null)[] {
 export function analyze(candles: Candle[], interval: Interval): Analysis {
   const closes = candles.map((c) => c.close);
   return {
+    sma20: sma(closes, 20),
+    ema12: ema(closes, 12),
+    ema26: ema(closes, 26),
     ema20: ema(closes, 20),
     ema50: ema(closes, 50),
     ema200: ema(closes, 200),
     sma50: sma(closes, 50),
+    sma200: sma(closes, 200),
+    risk: riskSummary(closes, barsPerYear(interval)),
     bb: bollinger(closes, 20, 2),
     vwap: vwap(candles, anchorKey(vwapAnchor(interval))),
     atr: atr(candles, 14),
