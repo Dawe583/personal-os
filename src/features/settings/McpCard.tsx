@@ -2,9 +2,10 @@
 
 import { CalendarBlank, CheckSquare, Copy, DownloadSimple, HeartPulse, IdCard, Kanban, Lock, Notebook, Plugs, Repeat, UsersThree, Wallet } from "@/components/icons";
 import { motion, useReducedMotion } from "motion/react";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { Button, Card, CardHeader } from "@/components/ui/primitives";
-import { readable, saveScope, SCOPE_MODULES, useScope, type ScopeModule } from "@/lib/assistant-scope";
+import { loadScope, readable, saveScope, SCOPE_MODULES, useScope, type ScopeModule } from "@/lib/assistant-scope";
 import { useT } from "@/lib/i18n";
 import { downloadMcpSnapshot } from "@/lib/mcp-snapshot-device";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,11 @@ export function McpCard() {
   const scope = useScope();
   const reduce = useReducedMotion();
   const toggle = (module: ScopeModule) => saveScope({ ...scope, read: { ...scope.read, [module]: !scope.read[module] } });
+
+  // Same persisted Assistant scope the Assistant panel loads — without it, defaults would overwrite saved choices.
+  useEffect(() => {
+    loadScope();
+  }, []);
 
   const copy = async () => {
     try {
