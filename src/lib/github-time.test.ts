@@ -44,6 +44,20 @@ describe("suggestGithubEntries", () => {
     const out = suggestGithubEntries([pr("2026-11-29", "a/site", "Opened")], [], new Set(), [], today);
     expect(out[0].prs).toBe(1);
   });
+
+  it("counts a same-day opened+merged PR once", () => {
+    const url = "https://github.com/a/site/pull/1";
+    const open: GithubEvent = { type: "pr", date: "2026-11-29", repo: "a/site", commits: 0, title: "Ship it", url };
+    const merge: GithubEvent = { type: "pr", date: "2026-11-29", repo: "a/site", commits: 0, title: "Ship it", url, merged: true };
+    const out = suggestGithubEntries([open, merge], [], new Set(), [], today);
+    expect(out[0].prs).toBe(1);
+    expect(out[0].minutes).toBe(30);
+  });
+
+  it("does not treat a logged prefix repo as logged", () => {
+    const out = suggestGithubEntries([push("2026-11-28", "a/site", 1)], [], new Set(), [entry("2026-11-28", "GitHub: a/site-admin")], today);
+    expect(out).toHaveLength(1);
+  });
 });
 
 describe("guessJob", () => {
@@ -52,6 +66,10 @@ describe("guessJob", () => {
     expect(guessJob("Dawe583/personal-os", jobs)).toBe("j1");
     expect(guessJob("me/acme-website", jobs)).toBe("j2");
     expect(guessJob("me/other", jobs)).toBeUndefined();
+  });
+
+  it("does not match a job whose title normalizes to nothing", () => {
+    expect(guessJob("me/other", [job("j9", "")])).toBeUndefined();
   });
 });
 
