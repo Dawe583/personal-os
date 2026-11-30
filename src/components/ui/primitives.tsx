@@ -195,7 +195,7 @@ export function CheckCircleMark({ checked, color, size = 22 }: { checked: boolea
       style={{
         width: size,
         height: size,
-        background: checked ? color ?? "var(--accent)" : undefined,
+        backgroundColor: checked ? color ?? "var(--accent)" : undefined,
         borderColor: !checked && color ? `color-mix(in oklab, ${color} 60%, transparent)` : undefined,
       }}
     >
