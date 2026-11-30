@@ -23,7 +23,10 @@ const routes = filter ? ROUTES.filter((r) => r === filter || r.startsWith(filter
 const browser = await chromium.launch();
 
 async function shoot({ width, height, theme, tag }) {
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  // The app re-applies its stored settings on hydration, so a dark pass has to
+  // run as theme "system" under an emulated dark prefers-color-scheme instead of
+  // forcing data-theme (applyAppearance would flip it back to light).
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: theme });
   const page = await ctx.newPage();
   await page.goto("http://localhost:3100/");
   const onboardingButtons = page.locator("main button");
