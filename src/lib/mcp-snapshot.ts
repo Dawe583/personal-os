@@ -56,11 +56,18 @@ export interface McpSnapshot {
 const meetingDay = (m: { startsAt: string }) => dayKey(new Date(m.startsAt));
 const meetingTime = (m: { startsAt: string }) => new Date(m.startsAt).toTimeString().slice(0, 5);
 
-/** Drop `·`-separated description parts that are really bank coordinates (imported statements fall back to the counterparty's account number). Only parts made of nothing else count, so memos like "invoice 2026/001" survive. */
+/**
+ * Imported statements can carry bank coordinates in the description (the counterparty's account
+ * number is a fallback, and memos can name one). Parts made of nothing else are dropped; inside
+ * longer memos only the account number / IBAN itself is masked, so "invoice 2026/001" survives.
+ */
+const BANK_PART = /^\d{4,10}\s*\/\s*\d{3,4}$|^\d{9,}$|^[A-Z]{2}\d{2}\s?([0-9A-Z]{4}\s?){2,7}[0-9A-Z]{0,3}$/;
+const EMBEDDED_BANK = /\b\d{4,10}\s*\/\s*\d{4}\b|\b[A-Z]{2}\d{2}\s?([0-9A-Z]{4}\s?){2,7}[0-9A-Z]{0,3}\b/g;
 const safeDescription = (s: string) =>
   s
     .split(" · ")
-    .filter((p) => !/^\d{4,10}\s*\/\s*\d{3,4}$/.test(p.trim()) && !/^\d{9,}$/.test(p.trim()) && !/^[A-Z]{2}\d{2}[0-9A-Z]{10,}$/.test(p.trim()))
+    .filter((p) => !BANK_PART.test(p.trim()))
+    .map((p) => p.replace(EMBEDDED_BANK, "[account]"))
     .join(" · ");
 
 export function buildMcpSnapshot(data: SnapshotData, scope: ScopeSettings, today: DayKey, now: Date = new Date()): McpSnapshot {
