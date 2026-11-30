@@ -44,21 +44,21 @@ export function Dialog({
           }}
           className={cn(
             "glass-strong pop-in fixed z-50 flex max-h-[88dvh] w-full flex-col overflow-hidden outline-none",
-            "inset-x-0 bottom-0 rounded-t-[28px] pb-[env(safe-area-inset-bottom)]",
+            "inset-x-0 bottom-0 rounded-t-[20px] pb-[env(safe-area-inset-bottom)]",
             "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[26px] sm:pb-0",
             className,
           )}
         >
-          <div className={cn("flex items-start justify-between gap-4 px-5 pt-5", hideTitle && "sr-only")}>
+          <div className={cn("flex items-start justify-between gap-3 px-4 pt-4 sm:gap-4 sm:px-5 sm:pt-5", hideTitle && "sr-only")}>
             <div className="min-w-0">
-              <D.Title className="text-[17px] font-semibold tracking-tight">{title}</D.Title>
+              <D.Title className="text-[16px] font-semibold tracking-tight sm:text-[17px]">{title}</D.Title>
               {description ? <D.Description className="mt-0.5 text-[13px] text-fg-muted">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
             </div>
             <D.Close className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-fill hover:text-fg" aria-label={t("common.close")}>
               <X weight="bold" className="size-4" />
             </D.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">{children}</div>
         </D.Content>
       </D.Portal>
     </D.Root>

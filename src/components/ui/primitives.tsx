@@ -21,8 +21,8 @@ const buttonVariants: Record<ButtonVariant, string> = {
   danger: "text-danger hover:bg-danger/10",
 };
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "h-9 px-3 text-[13px] rounded-lg gap-1.5",
-  md: "h-10 px-4 text-sm rounded-[10px] gap-2",
+  sm: "h-9 px-2.5 text-[12px] sm:px-3 sm:text-[13px] rounded-lg gap-1.5",
+  md: "h-10 px-3 sm:px-4 text-sm rounded-[10px] gap-1.5 sm:gap-2",
   icon: "size-10 rounded-[10px]",
   "icon-sm": "size-9 rounded-lg",
 };
@@ -57,7 +57,7 @@ export function Button({
 }
 
 export function Card({ className, strong, interactive, ...props }: HTMLMotionProps<"section"> & { strong?: boolean; interactive?: boolean }) {
-  const cls = cn("workspace-card glass min-w-0 rounded-(--radius-card) p-5", strong && "border-hairline-strong", interactive && "lift", className);
+  const cls = cn("workspace-card glass min-w-0 rounded-(--radius-card) p-(--card-padding)", strong && "border-hairline-strong", interactive && "lift", className);
   // A card given its own role (e.g. a tile acting as a button) can't stay a <section>.
   if (props.role) return <motion.div variants={rise} className={cls} {...(props as HTMLMotionProps<"div">)} />;
   return <motion.section variants={rise} className={cls} {...props} />;
@@ -71,7 +71,7 @@ export function Stagger({ className, ...props }: HTMLMotionProps<"div">) {
 
 export function CardHeader({ title, icon, action, className }: { title: ReactNode; icon?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <header className={cn("card-heading mb-5 flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
+    <header className={cn("card-heading mb-3 flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:mb-5", className)}>
       <h2 className="flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-[-0.02em] text-fg">
         {icon && <span aria-hidden className="icon-tile size-8 shrink-0 rounded-[10px] [&_svg]:size-[18px]">{icon}</span>}
         <span className="min-w-0 wrap-anywhere">{title}</span>
@@ -320,13 +320,13 @@ export function ProgressBar({ value, label, color = "var(--accent)", className }
 
 export function EmptyState({ icon, title, hint, action, className }: { icon: ReactNode; title: ReactNode; hint?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn("empty-state flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
+    <div className={cn("empty-state flex flex-col items-center justify-center gap-2 px-4 py-6 text-center sm:px-6 sm:py-10", className)}>
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={spring.bouncy}
         aria-hidden="true"
-        className="empty-state-icon relative mb-3 grid size-16 place-items-center rounded-[20px] [&_svg]:size-7"
+        className="empty-state-icon relative mb-2 grid size-12 place-items-center rounded-[14px] sm:mb-3 sm:size-16 sm:rounded-[20px] [&_svg]:size-6 sm:[&_svg]:size-7"
       >
         {icon}
       </motion.div>

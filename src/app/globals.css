@@ -77,6 +77,7 @@
   --danger-ink: color-mix(in oklab, var(--danger) 70%, var(--fg));
 
   --radius-card: 20px;
+  --card-padding: 1.25rem;
   --module-icon-lightness: 0.47;
   --sidebar-w: 248px;
   --dock-h: 68px;
@@ -965,4 +966,53 @@
 [data-look="skeuo"] .dock-active {
   background: var(--accent-soft);
   box-shadow: inset 0 1px 0 var(--specular), inset 0 0 0 1px var(--hairline), 0 1px 2px rgb(0 0 0 / 0.1);
+}
+
+/* Phone density is a layout scale, not page zoom: keep browser text scaling,
+   readable field text and the existing tablet/desktop rhythm. */
+@media (max-width: 639px) {
+  :root {
+    --spacing: 0.21875rem;
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: 1.45;
+    --text-base: 0.875rem;
+    --text-lg: 1rem;
+    --text-xl: 1.125rem;
+    --text-2xl: 1.25rem;
+    --text-3xl: 1.5rem;
+    --text-4xl: 1.75rem;
+    --card-padding: 0.875rem;
+    --radius-card: 16px;
+    --dock-h: 56px;
+  }
+
+  body { font-size: var(--text-base); }
+  .workspace-dock { padding: 5px; }
+  .workspace-button { min-height: 32px; }
+  /* 16px prevents iOS focus zoom without enlarging the surrounding form. */
+  :is(input, textarea, select, .date-input-group__input) { font-size: 16px; }
+  :is(.workspace-field, .workspace-select, .date-input-group) { min-height: 36px; }
+
+  .compact-overview > .workspace-card { padding: 12px; gap: 10px; }
+  .health-metric { min-height: 112px; padding: 12px; }
+  .health-metric .metric-value { font-size: 22px; }
+
+  /* Related reminders become one native-style list instead of isolated banners. */
+  .today-signals {
+    display: grid;
+    margin-bottom: 14px;
+    overflow: hidden;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+  }
+  .today-signals:empty { display: none; }
+  .today-signals > a {
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--hairline);
+    border-radius: 0;
+  }
+  .today-signals > a:last-child { border-bottom: 0; }
 }
