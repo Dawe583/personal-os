@@ -26,7 +26,7 @@
   color: var(--fg);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-sans);
 }
-.health-import-theme .workspace-card { border-radius: 22px; }
+.health-import-theme .workspace-card { border-radius: var(--radius-card); }
 .health-import-theme .button { font-weight: 550; letter-spacing: -0.01em; }
 .health-import-theme .button svg { width: 18px; height: 18px; flex-shrink: 0; }
 .health-import-theme .input { width: 100%; min-width: 0; }

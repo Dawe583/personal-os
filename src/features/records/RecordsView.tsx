@@ -146,7 +146,7 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
   ];
   const doneCount = checks.filter(([ok]) => ok).length;
   return <div className="space-y-5" data-testid="records-profile">
-    <Card><CardHeader title={t("records.tab.profile")} icon={<IdCard />} action={<Badge color={doneCount === checks.length ? "var(--green)" : "var(--amber)"}>{t("records.profile.completeness", { done: doneCount, total: checks.length })}</Badge>} />
+    <Card><CardHeader title={t("records.tab.profile")} icon={<IdCard />} action={<Badge color={doneCount === checks.length ? "var(--success)" : "var(--warning)"}>{t("records.profile.completeness", { done: doneCount, total: checks.length })}</Badge>} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label={t("records.profile.businessId")} value={profile.businessId ?? ""} onCommit={(v) => save({ businessId: v.trim() || undefined })} placeholder="25596641" warn={!!profile.businessId && !icoOk(profile.businessId)} />
         <TextField label={t("records.profile.vatId")} value={profile.vatId ?? ""} onCommit={(v) => save({ vatId: v.trim() || undefined })} placeholder="CZ25596641" warn={!!profile.vatId && !dicOk(profile.vatId)} />
