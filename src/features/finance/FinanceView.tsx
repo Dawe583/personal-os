@@ -1,6 +1,6 @@
 "use client";
 
-import { Bank, Browsers, ChartLineUp, Gauge, ScaleIcon, Wallet } from "@/components/icons";
+import { Bank, Browsers, ChartLineUp, Gauge, ScaleIcon, Target, Wallet } from "@/components/icons";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { Page } from "@/components/shell/Page";
@@ -11,6 +11,7 @@ import { EmbedPanel } from "./EmbedPanel";
 import { MacroDashboard } from "./MacroDashboard";
 import { NetWorthView } from "./NetWorthView";
 import { PortfolioView } from "./PortfolioView";
+import { RebalancePanel } from "./RebalancePanel";
 import { Markets } from "./Markets";
 import { normalizeId } from "./market/instruments";
 import { SectorDashboard } from "./SectorDashboard";
@@ -36,7 +37,7 @@ function SymbolFromUrl() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requested]);
   useEffect(() => {
-    if (tab !== "portfolio" && tab !== "networth" && tab !== "simulator") return;
+    if (tab !== "portfolio" && tab !== "networth" && tab !== "simulator" && tab !== "rebalance") return;
     setMode(tab);
     // Saved preferences load after the first render and would switch back to the last tab.
     return useFinance.persist.onFinishHydration(() => setMode(tab));
@@ -57,6 +58,7 @@ export function FinanceView() {
       options={[
         { value: "markets", label: t("finance.tab.markets"), icon: <ChartLineUp /> },
         { value: "portfolio", label: t("finance.tab.portfolio"), icon: <Wallet /> },
+        { value: "rebalance", label: t("finance.tab.rebalance"), icon: <Target /> },
         { value: "networth", label: t("finance.tab.networth"), icon: <ScaleIcon /> },
         { value: "overview", label: t("finance.tab.overview"), icon: <Bank /> },
         { value: "simulator", label: t("finance.tab.simulator"), icon: <Gauge /> },
@@ -73,7 +75,7 @@ export function FinanceView() {
       <Suspense fallback={null}>
         <SymbolFromUrl />
       </Suspense>
-      {mode === "markets" ? <Markets /> : mode === "portfolio" ? <PortfolioView /> : mode === "networth" ? <NetWorthView /> : mode === "simulator" ? <SimulatorPanel /> : mode === "embed" ? <EmbedPanel /> : (
+      {mode === "markets" ? <Markets /> : mode === "portfolio" ? <PortfolioView /> : mode === "rebalance" ? <RebalancePanel /> : mode === "networth" ? <NetWorthView /> : mode === "simulator" ? <SimulatorPanel /> : mode === "embed" ? <EmbedPanel /> : (
         <div className="flex flex-col gap-6">
           <Benchmarks />
           <SectorDashboard />
