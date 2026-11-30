@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTaxReport, estimateTaxCzk, harvestCandidates, taxYear, taxYears, unlockDateOf, unlockingLots, EXEMPT_PROCEEDS_CZK, HIGH_TAX_BASE_CZK } from "./taxlots";
+import { buildTaxReport, estimateTaxCzk, harvestCandidates, taxYear, taxYears, unlockDateOf, unlockingLots,  HIGH_TAX_BASE_CZK } from "./taxlots";
 import type { PortfolioTrade } from "./ledger";
 
 let seq = 0;
