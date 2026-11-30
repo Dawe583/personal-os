@@ -446,10 +446,14 @@
   background: var(--skeuo-btn-active);
   box-shadow: var(--skeuo-inset);
 }
-/* Recessed input wells. */
-[data-look="skeuo"] .workspace-field,
-[data-look="skeuo"] select {
+/* Recessed input wells (keep Select's chevron background-image intact). */
+[data-look="skeuo"] .workspace-field {
   background-image: var(--skeuo-field-bg);
+  border-color: var(--hairline-strong);
+  box-shadow: var(--skeuo-inset);
+}
+[data-look="skeuo"] select {
+  background-color: var(--bg-elevated);
   border-color: var(--hairline-strong);
   box-shadow: var(--skeuo-inset);
 }
