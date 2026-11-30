@@ -1,4 +1,4 @@
-import { FileSignature, Bank, BookOpen, ChartBar, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse, Handshake } from "@/components/icons";
+import { FileSignature, Bank, BookOpen, ChartBar, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse, Handshake, Lightning } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
 import { navLayout, type SpaceId } from "@/lib/nav-prefs";
 import { useStore } from "@/lib/store";
@@ -52,6 +52,11 @@ export const NAV: NavItem[] = [
 ];
 
 export const SETTINGS_NAV: NavItem = { href: "/settings", label: "nav.settings", icon: GearSix, tone: "slate", space: "work" };
+
+/** Reachable pages outside the sidebar; used for the page icon and breadcrumb. */
+export const EXTRA_NAV: NavItem[] = [
+  { href: "/capture", label: "capture.pageTitle", icon: Lightning, tone: "blue", space: "work" },
+];
 
 export const SPACE_LABEL = { life: "shell.life", work: "shell.work", clients: "shell.clients", build: "shell.build", money: "shell.money", markets: "shell.markets" } as const satisfies Record<SpaceId, MessageKey>;
 

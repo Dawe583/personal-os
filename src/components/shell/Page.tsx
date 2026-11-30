@@ -9,7 +9,7 @@ import { spring } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { isActive, NAV, SETTINGS_NAV } from "./nav";
+import { isActive, NAV, SETTINGS_NAV, EXTRA_NAV } from "./nav";
 
 /** Standard page frame: large title, optional subtitle and actions, then content. */
 export function Page({
@@ -30,7 +30,7 @@ export function Page({
   const t = useT();
   const setPalette = useUI((s) => s.setPalette);
   const pathname = usePathname() ?? "/";
-  const current = [...NAV, SETTINGS_NAV].find((item) => isActive(pathname, item.href));
+  const current = [...NAV, ...EXTRA_NAV, SETTINGS_NAV].find((item) => isActive(pathname, item.href));
   const PageIcon = current?.icon;
   return (
     <div data-module-tone={current?.tone} className={cn("workspace-page mx-auto w-full px-4 pt-[calc(env(safe-area-inset-top)+18px)] sm:px-6 lg:px-9 lg:pt-7", wide ? "max-w-[1480px]" : "max-w-[1280px]", className)}>
