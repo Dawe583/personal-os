@@ -138,7 +138,7 @@ export function readouts(candles: Candle[], a: Analysis): Readouts | null {
 
   const rsiValue = a.rsi[i];
   const hist = a.macd.histogram[i];
-  const emas = [a.ema20[i], a.ema50[i], a.ema200[i]];
+  const emas = [a.ema12[i], a.ema26[i], a.ema20[i], a.ema50[i], a.ema200[i]];
   const defined = emas.filter((v): v is number => v !== null);
   const upper = a.bb.upper[i];
   const lower = a.bb.lower[i];
@@ -161,13 +161,22 @@ export function readouts(candles: Candle[], a: Analysis): Readouts | null {
     },
     ema: {
       values: [
-        { label: "EMA 20", value: emas[0], kind: "price" },
-        { label: "EMA 50", value: emas[1], kind: "price" },
-        { label: "EMA 200", value: emas[2], kind: "price" },
+        { label: "EMA 12", value: emas[0], kind: "price" },
+        { label: "EMA 26", value: emas[1], kind: "price" },
+        { label: "EMA 20", value: emas[2], kind: "price" },
+        { label: "EMA 50", value: emas[3], kind: "price" },
+        { label: "EMA 200", value: emas[4], kind: "price" },
       ],
       signal: defined.length === 0 ? undefined : defined.every((v) => price > v) ? { id: "uptrend", tone: "up" } : defined.every((v) => price < v) ? { id: "downtrend", tone: "down" } : { id: "mixed", tone: "neutral" },
     },
-    sma: { values: [{ label: "SMA 50", value: a.sma50[i], kind: "price" }], signal: side(price, a.sma50[i]) },
+    sma: {
+      values: [
+        { label: "SMA 20", value: a.sma20[i], kind: "price" },
+        { label: "SMA 50", value: a.sma50[i], kind: "price" },
+        { label: "SMA 200", value: a.sma200[i], kind: "price" },
+      ],
+      signal: side(price, a.sma50[i]),
+    },
     bb: {
       values: [
         { label: "Upper", value: upper, kind: "price" },
