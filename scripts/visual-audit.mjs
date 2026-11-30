@@ -12,8 +12,10 @@ const ROUTES = [
 ];
 
 const args = process.argv.slice(2);
-const out = args.find((a) => !a.startsWith("--") && !ROUTES.some((route) => a === route)) ?? "test-results/visual-audit";
-const filter = args.find((a) => ROUTES.some((route) => a === route));
+const positional = args.filter((a) => !a.startsWith("--"));
+const routeArg = positional.find((a) => ROUTES.some((route) => route === a || route.startsWith(a)));
+const filter = routeArg;
+const out = positional.find((a) => a !== routeArg) ?? "test-results/visual-audit";
 const mobileOnly = args.includes("--mobile-only");
 const desktopOnly = args.includes("--desktop-only");
 
