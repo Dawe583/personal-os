@@ -1,5 +1,5 @@
 import { addDays, dayKey } from "./dates";
-import { toItem, toRepo, toUser, type ContributionDay, type GithubRepo, type GithubSnapshot } from "./github";
+import { toEvent, toItem, toRepo, toUser, type ContributionDay, type GithubEvent, type GithubRepo, type GithubSnapshot } from "./github";
 
 const SNAPSHOT_KEY = "personal-os:github:v1";
 const TOKEN_KEY = "personal-os:github-token:v1";
@@ -69,6 +69,21 @@ async function repositories(login: string, token: string, own: boolean): Promise
   return out;
 }
 
+/** Recent push/PR events for time suggestions; two pages, best-effort (undefined on any failure). */
+async function events(login: string, token: string): Promise<GithubEvent[] | undefined> {
+  try {
+    const out: GithubEvent[] = [];
+    for (let page = 1; page <= 2; page++) {
+      const batch = await api<Record<string, unknown>[]>(`/users/${login}/events?per_page=100&page=${page}`, token);
+      for (const raw of batch) { const e = toEvent(raw); if (e) out.push(e); }
+      if (batch.length < 100) break;
+    }
+    return out;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Keeps the overview for offline use. */
 export function saveSnapshot(snapshot: GithubSnapshot): void {
   try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot)); } catch { /* full storage only loses the offline copy */ }
@@ -80,15 +95,16 @@ export async function fetchSnapshot(login: string, token = githubToken()): Promi
   const own = !!me && String(me.login).toLowerCase() === login.toLowerCase();
   const user = toUser(own ? me! : await api<Record<string, unknown>>(`/users/${login}`, token));
   const since = addDays(dayKey(), -30);
-  const [repos, openPrs, mergedPrs, issues, reviews, days] = await Promise.all([
+  const [repos, openPrs, mergedPrs, issues, reviews, days, activity] = await Promise.all([
     repositories(user.login, token, own),
     search(`is:pr is:open author:${user.login}`, token),
     search(`is:pr is:merged author:${user.login} merged:>=${since}`, token),
     search(`is:issue is:open involves:${user.login}`, token),
     token ? search(`is:pr is:open review-requested:${user.login}`, token) : Promise.resolve(undefined),
     calendar(user.login),
+    events(user.login, token),
   ]);
   const totals = { openPrs: openPrs.total, mergedPrs: mergedPrs.total, issues: issues.total, ...(reviews ? { reviews: reviews.total } : {}) };
-  const snapshot: GithubSnapshot = { login: user.login, fetchedAt: new Date().toISOString(), user, repos, openPrs: openPrs.items, mergedPrs: mergedPrs.items, issues: issues.items, ...(reviews ? { reviews: reviews.items } : {}), totals, ...(days ? { calendar: days } : {}) };
+  const snapshot: GithubSnapshot = { login: user.login, fetchedAt: new Date().toISOString(), user, repos, openPrs: openPrs.items, mergedPrs: mergedPrs.items, issues: issues.items, ...(reviews ? { reviews: reviews.items } : {}), totals, ...(days ? { calendar: days } : {}), ...(activity ? { activity } : {}) };
   return snapshot;
 }

@@ -25,6 +25,19 @@ export interface GithubSnapshot {
   totals?: Partial<Record<"openPrs" | "mergedPrs" | "issues" | "reviews", number>>;
   /** Missing when github.com could not be reached for the calendar. */
   calendar?: ContributionDay[];
+  /** Push and pull-request events (last ~2 pages of the event feed); missing when unreachable or on old caches. */
+  activity?: GithubEvent[];
+}
+
+/** One GitHub event relevant to worked time. */
+export interface GithubEvent {
+  type: "push" | "pr";
+  date: DayKey;
+  repo: string;              // "owner/name"
+  commits: number;           // push payload size; 0 for PR events
+  title?: string;            // PR title
+  url?: string;
+  merged?: boolean;
 }
 
 /** Reads the day cells and their tooltips from github.com/users/<login>/contributions. */
@@ -113,6 +126,28 @@ export function toRepo(r: Raw): GithubRepo {
 export function toItem(r: Raw): GithubItem {
   const pr = (r.pull_request ?? {}) as Raw;
   return { title: String(r.title), url: String(r.html_url), number: num(r.number), repo: String(r.repository_url ?? "").replace(/^https:\/\/api\.github\.com\/repos\//, ""), updatedAt: String(r.updated_at), createdAt: String(r.created_at), closedAt: str(pr.merged_at) ?? str(r.closed_at), draft: r.draft === true, comments: num(r.comments) };
+}
+
+/** One raw /users/<login>/events item → a time-relevant event; others return undefined. */
+export function toEvent(r: Raw): GithubEvent | undefined {
+  const repo = String((r.repo as Raw | undefined)?.name ?? "");
+  const date = String(r.created_at ?? "").slice(0, 10);
+  if (!repo || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined;
+  if (r.type === "PushEvent") {
+    const payload = (r.payload ?? {}) as Raw;
+    const commits = num(payload.size) || (Array.isArray(payload.commits) ? payload.commits.length : 0);
+    if (!commits) return undefined;
+    return { type: "push", date, repo, commits };
+  }
+  if (r.type === "PullRequestEvent") {
+    const payload = (r.payload ?? {}) as Raw;
+    const action = String(payload.action ?? "");
+    const pr = (payload.pull_request ?? {}) as Raw;
+    const merged = action === "closed" && pr.merged === true;
+    if (action !== "opened" && !merged) return undefined;
+    return { type: "pr", date, repo, commits: 0, title: str(pr.title), url: str(pr.html_url), merged };
+  }
+  return undefined;
 }
 
 /** Days a PR or issue has been waiting since it was opened. */

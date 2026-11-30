@@ -14,6 +14,7 @@ import { Badge, Button, Card, CardHeader, EmptyState, Field, Segmented } from "@
 import { TimeInput } from "@/components/ui/date-fields";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, ClientPicker, minor, useJobFormat } from "@/features/jobs/ui";
+import { GithubSuggestions } from "./GithubSuggestions";
 import { addDays, dayKey } from "@/lib/dates";
 import { formatDayMonth, formatMonth } from "@/lib/format";
 import { DEFAULT_TERMS, itemsFromTime } from "@/lib/invoices";
@@ -442,6 +443,7 @@ export function TimeView() {
         {tab === "timer" && <>
           <TimerCard onLog={openLog} />
           <FocusSuggestion onLog={openLog} />
+          <GithubSuggestions />
           <DayLog onLog={() => openLog()} onEdit={setEditing} />
         </>}
         {tab === "timesheets" && <>
