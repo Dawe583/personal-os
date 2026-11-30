@@ -1,7 +1,7 @@
 "use client";
 
 import { Gauge, ShareNetwork } from "@/components/icons";
-import { Card, CardHeader, Stat } from "@/components/ui/primitives";
+import { Card, CardHeader } from "@/components/ui/primitives";
 import { useLocale, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useMemo } from "react";
@@ -57,7 +57,6 @@ export function MarketOverview({
     return { usable: usable.length, rising, falling };
   }, [watchlist, quotes]);
 
-  const breadthTotal = sectorsCounted || list.usable;
   const score = sectorsCounted ? (up - down) / sectorsCounted : list.usable ? (list.rising - list.falling) / list.usable : null;
   const regime = score === null ? null : regimeOf(score);
 
