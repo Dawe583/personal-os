@@ -9,7 +9,7 @@ import { I18nProvider } from "react-aria-components/I18nProvider";
 import { DateFieldStateContext } from "react-aria-components/DateField";
 import { parseDate } from "@internationalized/date";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowRight, ChartLineUp, ShieldCheck, Wallet } from "@/components/icons";
+import { ArrowRight, ChartLineUp, Gauge, ShieldCheck, Wallet } from "@/components/icons";
 import { ShellLink as Link } from "@/components/shell/ShellLink";
 import { Page } from "@/components/shell/Page";
 import { Button, Card, CardHeader } from "@/components/ui/primitives";
@@ -130,6 +130,9 @@ export function CashflowView() {
         <Metric label={cs ? "Běžné výdaje / měsíc" : "Monthly baseline costs"} value={hasCosts ? money(result.monthlyBurnMinor) : "—"} detail={hasCosts ? cs ? `${base.historyMonths} měs. rozpočtu · ${subscriptionCount} předplatných` : `${base.historyMonths} budget months · ${subscriptionCount} subscriptions` : cs ? `Chybí uzavřený měsíc výdajů i předplatné v ${currency}` : `No complete expense month or subscriptions in ${currency}`} />
       </div>
       <InsightsCard insights={insights} kinds={["leak", "subRise", "recurring"]} />
+      <Card data-testid="cashflow-simulator-link"><CardHeader title={cs ? "Dlouhodobé scénáře" : "Long-term scenarios"} icon={<Gauge />} action={<Link href="/finance?tab=simulator" className="text-accent-text" aria-label={cs ? "Otevřít simulátor" : "Open simulator"}><ArrowRight aria-hidden className="size-4" /></Link>} />
+        <p className="text-sm text-fg-muted">{cs ? "Projeď čistý majetek 12–60 měsíců dopředu s býčími / základními / medvědími pásmy a zátěžovými scénáři ve Finance simulátoru." : "Project net worth 12–60 months out with bull / base / bear bands and stress presets in the Finance simulator."}</p>
+      </Card>
       {tab === "runway" && <Card><CardHeader title={cs ? "Jak dlouho vydrží rezerva?" : "How long will your reserve last?"} icon={<ShieldCheck />} />
         <p className="text-3xl font-semibold tracking-tight">{saved ? reserveRunway : cs ? "Nejprve ulož zůstatek" : "Save a balance first"}</p>
         <p className="mt-3 text-sm text-fg-muted">{cs ? "Do rezervy bez jakýchkoli nových příjmů:" : "Until reserve without any new income:"} {saved && result.monthlyBurnMinor > 0 ? `${Math.max(0, (plan.balanceMinor - plan.reserveMinor) / result.monthlyBurnMinor).toFixed(1)} ${cs ? "měsíců" : "months"}` : cs ? "Nelze určit bez uloženého zůstatku a historie výdajů nebo předplatného." : "Unknown without a saved balance and expense history or subscriptions."}</p>
