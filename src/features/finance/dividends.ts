@@ -1,5 +1,5 @@
 import type { DayKey } from "@/lib/types";
-import { BASE_CURRENCY, tradeRate, type PortfolioTrade } from "./ledger";
+import { tradeRate, type PortfolioTrade } from "./ledger";
 
 /** Dividend income math over the trade ledger. Pure logic, no UI. */
 
