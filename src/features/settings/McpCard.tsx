@@ -115,7 +115,7 @@ export function McpCard() {
           transition={{ duration: 0.35, ease: "easeOut" }}
           className="relative mt-3"
         >
-          <pre className="max-h-56 overflow-auto rounded-xl border border-hairline bg-fill p-3.5 text-[11.5px] leading-relaxed" data-testid="mcp-config">{configJson()}</pre>
+          <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-hairline bg-fill p-3.5 text-[11.5px] leading-relaxed" data-testid="mcp-config">{configJson()}</pre>
           <Button size="sm" variant="ghost" className="absolute top-2 right-2" onPress={() => void copy()}>
             <Copy />
             {t("mcp.copy")}
