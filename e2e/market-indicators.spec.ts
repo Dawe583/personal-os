@@ -6,7 +6,6 @@ test.beforeEach(async ({ context }) => {
     const url = new URL(route.request().url());
     const symbols = url.searchParams.get("symbols")?.split(",") ?? [];
     const spark = url.searchParams.get("spark") !== "0";
-    const now = Math.floor(Date.now() / 86_400_000) * 86_400;
     route.fulfill({
       json: {
         quotes: symbols.map((id, i) => ({
