@@ -356,6 +356,9 @@
   border-color: var(--glass-border);
   box-shadow: var(--skeuo-bevel), var(--shadow-glass);
 }
+[data-look="skeuo"] .glass:focus-visible {
+  box-shadow: var(--skeuo-bevel), var(--shadow-glass), 0 0 0 2px var(--accent);
+}
 [data-look="skeuo"] .lift:hover {
   box-shadow: var(--skeuo-bevel), var(--shadow-lift);
 }
