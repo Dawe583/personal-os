@@ -15,6 +15,8 @@ export interface GithubSuggestion {
   titles: string[];
   minutes: number;
   jobId?: ID;
+  /** PR urls/titles already counted, for dedupe across feed events. */
+  prKeys: Set<string>;
 }
 
 const HANDLED_KEY = "personal-os:github-time-done:v1";
@@ -48,7 +50,7 @@ export function guessJob(repo: string, jobs: Job[]): ID | undefined {
   if (!short) return undefined;
   for (const j of jobs) {
     const title = norm(j.title);
-    if (title === short || title.includes(short) || short.includes(title)) return j.id;
+    if (title && (title === short || title.includes(short) || short.includes(title))) return j.id;
   }
   return undefined;
 }
@@ -69,11 +71,15 @@ export function suggestGithubEntries(events: GithubEvent[], jobs: Job[], handled
     const id = `${e.date}|${e.repo}`;
     let g = groups.get(id);
     if (!g) {
-      g = { id, date: e.date, repo: e.repo, commits: 0, prs: 0, titles: [], minutes: 0, jobId: guessJob(e.repo, jobs) };
+      g = { id, date: e.date, repo: e.repo, commits: 0, prs: 0, titles: [], minutes: 0, jobId: guessJob(e.repo, jobs), prKeys: new Set() };
       groups.set(id, g);
     }
     g.commits += e.commits;
     if (e.type === "pr") {
+      // Opening and merging the same PR are two feed events but one piece of work.
+      const key = e.url ?? e.title;
+      if (key && g.prKeys.has(key)) continue;
+      if (key) g.prKeys.add(key);
       g.prs += 1;
       if (e.title && !g.titles.includes(e.title) && g.titles.length < 3) g.titles.push(e.title);
     }
@@ -81,7 +87,8 @@ export function suggestGithubEntries(events: GithubEvent[], jobs: Job[], handled
   const out = [...groups.values()].filter((g) => {
     if (handled.has(g.id)) return false;
     // A day+repo already logged once (note prefix) counts as handled — covers entries from earlier versions or other devices.
-    return !entries.some((e) => e.date === g.date && e.note?.startsWith(`GitHub: ${g.repo}`));
+    const head = `GitHub: ${g.repo}`;
+    return !entries.some((e) => e.date === g.date && (e.note === head || e.note?.startsWith(`${head} —`)));
   });
   for (const g of out) g.minutes = Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, g.commits * 20 + g.prs * 30));
   return out.sort((a, b) => b.date.localeCompare(a.date) || a.repo.localeCompare(b.repo));

@@ -1,4 +1,4 @@
-import { addDays, diffDays } from "./dates";
+import { addDays, dayKey, diffDays } from "./dates";
 import type { DayKey } from "./types";
 
 /** GitHub's own login rule: 1–39 letters, digits or single inner hyphens. */
@@ -131,12 +131,13 @@ export function toItem(r: Raw): GithubItem {
 /** One raw /users/<login>/events item → a time-relevant event; others return undefined. */
 export function toEvent(r: Raw): GithubEvent | undefined {
   const repo = String((r.repo as Raw | undefined)?.name ?? "");
-  const date = String(r.created_at ?? "").slice(0, 10);
-  if (!repo || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined;
+  const stamp = Date.parse(String(r.created_at ?? ""));
+  if (!repo || !Number.isFinite(stamp)) return undefined;
+  const date = dayKey(new Date(stamp));
   if (r.type === "PushEvent") {
     const payload = (r.payload ?? {}) as Raw;
-    const commits = num(payload.size) || (Array.isArray(payload.commits) ? payload.commits.length : 0);
-    if (!commits) return undefined;
+    // The events feed sometimes omits size/commits; a PushEvent still means at least one commit.
+    const commits = num(payload.size) || (Array.isArray(payload.commits) ? payload.commits.length : 0) || 1;
     return { type: "push", date, repo, commits };
   }
   if (r.type === "PullRequestEvent") {

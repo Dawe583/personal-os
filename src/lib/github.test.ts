@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageDays, calendarWeeks, contributionStats, languageShare, parseContributions, toItem, validGithubLogin, type ContributionDay, type GithubRepo } from "./github";
+import { ageDays, calendarWeeks, contributionStats, languageShare, parseContributions, toEvent, toItem, validGithubLogin, type ContributionDay, type GithubRepo } from "./github";
 
 const cell = (i: number, date: string, level: number) => `<td tabindex="0" data-ix="${i}" style="width: 11px" data-date="${date}" id="contribution-day-component-${i}" data-level="${level}" role="gridcell" class="ContributionCalendar-day"></td>`;
 const tip = (i: number, text: string) => `<tool-tip id="t${i}" for="contribution-day-component-${i}" popover="manual" class="sr-only">${text}</tool-tip>`;
@@ -37,6 +37,11 @@ describe("github", () => {
   it("shares languages across own repositories", () => {
     const share = languageShare([repo({ language: "TypeScript" }), repo({ language: "TypeScript" }), repo({ language: "Go" }), repo({ language: "Go", fork: true }), repo({})]);
     expect(share).toEqual([{ language: "TypeScript", count: 2, share: 2 / 3 }, { language: "Go", count: 1, share: 1 / 3 }]);
+  });
+
+  it("keeps push events whose payload omits size and commits", () => {
+    const ev = toEvent({ type: "PushEvent", created_at: "2026-11-29T10:00:00Z", repo: { name: "a/site" }, payload: {} });
+    expect(ev).toMatchObject({ type: "push", date: "2026-11-29", repo: "a/site", commits: 1 });
   });
 
   it("maps search results and their age", () => {
