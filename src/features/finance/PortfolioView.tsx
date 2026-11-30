@@ -16,6 +16,7 @@ import { CLASS_ICON, instrumentName, Pill, TONE_TEXT, toneOf } from "./parts";
 import { lookupInstrument, RowButton, usePortfolioDefault } from "./PortfolioCard";
 import { usePortfolio } from "./portfolioState";
 import { useInstruments } from "./state";
+import { TaxPanel } from "./TaxPanel";
 import { TradeDialog, type TradeDraft } from "./TradeDialog";
 import { useBars } from "./useBars";
 import { useQuotes } from "./useMarket";
@@ -121,7 +122,7 @@ export function PortfolioView() {
             </Button>
           </div>
         </div>
-        <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-hairline pt-4 sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-hairline pt-4 sm:grid-cols-3 xl:grid-cols-6">
           <Figure label={t("finance.ledger.invested")} value={money(summary.investedCzk)} />
           <Figure label={t("finance.ledger.unrealized")} value={money(summary.unrealizedCzk, true)} tone={toneOf(summary.unrealizedCzk)} sub={`${t("finance.ledger.priceEffect")} ${money(summary.priceEffectCzk, true)} · ${t("finance.ledger.currencyEffect")} ${money(summary.currencyEffectCzk, true)}`} />
           <Figure label={t("finance.ledger.realized")} value={money(summary.realizedCzk, true)} tone={toneOf(summary.realizedCzk)} />
@@ -184,6 +185,8 @@ export function PortfolioView() {
       </div>
 
       <LedgerCard trades={trades} rates={fx.rates} name={name} onEdit={setDraft} />
+
+      <TaxPanel trades={trades} prices={prices} rates={fx.rates} currencyOf={quotedIn} name={name} />
       {draft && <TradeDialog key={"id" in draft ? draft.id : "new"} draft={draft} instruments={instruments} quotes={quotes} fxRates={fx.rates} fxOn={fxOnDay} onClose={() => setDraft(null)} />}
     </div>
   );
