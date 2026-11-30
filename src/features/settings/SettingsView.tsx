@@ -30,6 +30,7 @@ import { SyncCard } from "./SyncCard";
 import { RemindersCard } from "./RemindersCard";
 import { VoiceCard } from "@/features/voice/VoiceSettings";
 import { AiCard } from "@/features/ai/AiSettings";
+import { McpCard } from "./McpCard";
 
 function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -217,6 +218,7 @@ export function SettingsView() {
         <RemindersCard />
         <VoiceCard />
         <AiCard />
+        <McpCard />
 
         <BackupCard />
 
