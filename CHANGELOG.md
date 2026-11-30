@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0
+
+- Added a Rebalance tab on /finance: target allocation by symbol or asset class with sliders, auto-normalization and a customizable drift threshold, persisted locally.
+- Added a drift view with current-vs-target bars, a total-drift readout and a full buy/sell delta table in CZK.
+- Added an "Invest new cash" helper that assigns new money to the most underweight buckets without selling.
+- Added a dividend income card: trailing net/gross, estimated Czech 15 % withholding tax, yield on cost and yield, plus a monthly and quarterly calendar and per-symbol breakdown.
+- Fully local and offline-capable, in Czech and English, across all three looks; covered by unit and end-to-end tests.
+
 ## 0.18.0
 
 - Added a deterministic Net Worth & Runway scenario simulator on /finance: 12–60 month projections from cash, portfolio, income, expenses and subscriptions, with bull/base/bear fan-chart percentiles, inflation-adjusted median and CZK/EUR/USD FX shock sensitivity.
