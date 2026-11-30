@@ -125,6 +125,7 @@ export function SettingsView() {
               label={t("settings.look")}
               value={settings.look}
               onChange={(look) => setSettings({ look })}
+              className="max-sm:[&_button]:gap-1 max-sm:[&_button]:px-1.5 max-sm:[&_button]:text-xs max-sm:[&_svg]:size-3.5"
               options={[
                 { value: "ink", label: t("settings.look.ink"), icon: <Notebook /> },
                 { value: "glass", label: t("settings.look.glass"), icon: <Drop /> },
