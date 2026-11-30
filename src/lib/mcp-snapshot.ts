@@ -61,13 +61,32 @@ const meetingTime = (m: { startsAt: string }) => new Date(m.startsAt).toTimeStri
  * number is a fallback, and memos can name one). Parts made of nothing else are dropped; inside
  * longer memos only the account number / IBAN itself is masked, so "invoice 2026/001" survives.
  */
-const BANK_PART = /^\d{5,10}\s*\/\s*\d{3,4}$|^\d{9,}$|^[A-Z]{2}\d{2}\s?(\d{4}\s?){3,7}\d{0,3}$/;
-const EMBEDDED_BANK = /\b\d{5,10}\s*\/\s*\d{4}\b|\b[A-Z]{2}\d{2}\s?(\d{4}\s?){3,7}\d{0,3}\b/g;
+// Czech account check, mirrors bankAccountOk in ./paperwork: numbers pass mod-11 weights.
+const ACCOUNT_SHAPE = /^(?:(\d{1,6})-)?(\d{1,10})\/(\d{4})$/;
+const isAccountNumber = (v: string) => {
+  const m = ACCOUNT_SHAPE.exec(v.trim().replace(/\s+/g, ""));
+  if (!m || /^0+$/.test(m[2]) || (m[1] !== undefined && /^0+$/.test(m[1]))) return false;
+  const weights = [6, 3, 7, 9, 10, 5, 8, 4, 2, 1];
+  const mod11 = (digits: string) => [...digits].reduce((sum, d, i) => sum + Number(d) * weights[weights.length - digits.length + i], 0) % 11 === 0;
+  return (m[1] === undefined || mod11(m[1])) && mod11(m[2]);
+};
+
+const ACCOUNT_CANDIDATE = /\b(?:\d{1,6}-)?\d{1,10}\s*\/\s*\d{4}\b/g;
+const IBAN_CANDIDATE = /\b[A-Z]{2}\d{2}[0-9A-Z ]{11,32}\b/g;
+const IBAN_SHAPE = /^[A-Z]{2}\d{2}[0-9A-Z ]{11,32}$/;
+const isIban = (v: string) => IBAN_SHAPE.test(v.trim()) && (v.match(/\d/g)?.length ?? 0) >= 12;
+// 9+ digits before the bank code is an account even when mod-11 fails (imports, typos); 4-6 digits is an invoice/year ref.
+const looksLikeAccount = (v: string) => isAccountNumber(v) || /^\d{9,}/.test(v.trim());
+const isBankPart = (p: string) => /^\d{9,}$/.test(p) || looksLikeAccount(p) || isIban(p);
+const maskBanks = (p: string) =>
+  p
+    .replace(ACCOUNT_CANDIDATE, (m) => (looksLikeAccount(m) ? "[account]" : m))
+    .replace(IBAN_CANDIDATE, (m) => (isIban(m) ? "[account]" : m));
 const safeDescription = (s: string) =>
   s
     .split(" · ")
-    .filter((p) => !BANK_PART.test(p.trim()))
-    .map((p) => p.replace(EMBEDDED_BANK, "[account]"))
+    .filter((p) => !isBankPart(p.trim()))
+    .map(maskBanks)
     .join(" · ");
 
 export function buildMcpSnapshot(data: SnapshotData, scope: ScopeSettings, today: DayKey, now: Date = new Date()): McpSnapshot {

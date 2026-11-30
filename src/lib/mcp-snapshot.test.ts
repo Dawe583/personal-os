@@ -27,6 +27,7 @@ function data(): AppData {
     { id: "tx4", date: "2026-11-24", amount: -50, description: "Platba na IBAN CZ6508000000192000145399 dekuji", createdAt: stamp },
     { id: "tx5", date: "2026-11-24", amount: -200, description: "Najem za byt RENT CZ6508000000192000145399", createdAt: stamp },
     { id: "tx6", date: "2026-11-24", amount: -60, description: "Equipment invoice 2026/0001", createdAt: stamp },
+    { id: "tx7", date: "2026-11-24", amount: -70, description: "Ucet 1011/2010 · vraceni GB29NWBK60161331926819", createdAt: stamp },
     { id: "tx2", date: "2026-10-01", amount: -999, description: "Old purchase", createdAt: stamp },
   ];
   d.budget.subscriptions = [{ id: "s1", name: "iCloud", amount: 79, currency: "CZK", cycle: "monthly", next: "2026-12-01", url: "https://private.example/feed.ics", createdAt: stamp }];
@@ -50,7 +51,7 @@ describe("MCP snapshot", () => {
     expect(snap.data.work?.unpaidInvoices).toEqual([{ number: "2026-07", client: "Acme", amount: 45000, currency: "CZK", due: "2026-11-20", overdue: true }]);
     expect(snap.data.work?.time.minutes30d).toBe(120);
     expect(snap.data.work?.time.byClient).toEqual([{ client: "Acme", minutes: 120 }]);
-    expect(snap.data.finance?.transactions.map((t) => t.description)).toEqual(["Groceries Billa", "Equipment invoice 2026/001", "Platba na IBAN [account]dekuji", "Najem za byt RENT [account]", "Equipment invoice 2026/0001"]);
+    expect(snap.data.finance?.transactions.map((t) => t.description)).toEqual(["Groceries Billa", "Equipment invoice 2026/001", "Platba na IBAN [account]dekuji", "Najem za byt RENT [account]", "Equipment invoice 2026/0001", "Ucet [account] · vraceni [account]"]);
     expect(snap.data.calendar?.events[0]).toMatchObject({ day: "2026-11-27", time: "09:00", title: "Dentist" });
   });
 
