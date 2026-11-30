@@ -120,7 +120,7 @@ export const TooltipProvider = T.Provider;
 export function Switch({ className, ...props }: ComponentProps<typeof S.Root>) {
   return (
     <S.Root
-      className={cn("relative h-[26px] w-[44px] shrink-0 rounded-full bg-fill-strong transition-colors data-[state=checked]:bg-accent", className)}
+      className={cn("workspace-switch relative h-[26px] w-[44px] shrink-0 rounded-full bg-fill-strong transition-colors data-[state=checked]:bg-accent", className)}
       {...props}
     >
       <S.Thumb className="block size-[22px] translate-x-0.5 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.4,0.5,1)] data-[state=checked]:translate-x-5" />

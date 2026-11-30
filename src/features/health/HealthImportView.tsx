@@ -133,7 +133,7 @@ export function HealthImportView() {
         <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader title={t("healthImport.fileTitle")} icon={<HeartPulse />} />
-            <Segmented label={t("healthImport.source")} value={source} onChange={switchSource} className="mb-4 w-full"
+            <Segmented label={t("healthImport.source")} value={source} onChange={switchSource} className="mb-4 h-auto w-full flex-col items-stretch sm:flex-row [&>button]:h-auto [&>button]:min-w-0 [&>button]:py-2 [&>button]:whitespace-normal"
               options={[
                 { value: "apple", label: t("healthImport.tab.apple"), icon: <DeviceMobile /> },
                 { value: "csv", label: t("healthImport.tab.watch"), icon: <Watch /> },

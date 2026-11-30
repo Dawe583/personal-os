@@ -48,6 +48,25 @@ Type is Inter Variable, bundled with the app so it works offline. Icons are Luci
 
 `glass` is the solid card tier, with no backdrop filter. `glass-strong` is the floating chrome tier for the dock, dialogs, Spotlight and toasts, with a 20 px blur and a stronger shadow. `glass-soft` is a solid nested surface. `glass-pill` is the raised selection in segmented controls; navigation instead uses a flat accent tint. Reduced transparency makes floating surfaces solid.
 
+## Skeuo material system
+
+Skeuo is a paper-and-graphite workspace, not a sepia filter. Light mode uses an ivory
+paper face on a warm gray desk; dark mode uses charcoal faces on graphite. The
+sidebar and day summary share a complete, high-contrast graphite palette in both.
+The user's chosen accent still identifies actions and selections.
+
+- Panels have fine grain, one lit top edge and a soft contact shadow.
+- Rows and separators stay flat. Nested content never inherits a panel bevel.
+- Fields and segmented tracks are shallow wells; selected segments are raised keys.
+- Switch colour still indicates checked state. Circular gauges stay transparent.
+- Floating dialogs, menus, calendars and the mobile dock are opaque material panels.
+
+Style component shells, not accessibility roles: rings and bars both use
+`progressbar`, and radio wrappers can contain descriptions. Shared primitives expose
+`progress-ring`, `progress-track`, `workspace-switch` and `workspace-select` for this.
+Native select arrows, field errors, focus outlines and reduced-motion behavior must
+survive theme overrides. Avoid global shadows on borders or nested field inputs.
+
 ## Daily hierarchy
 
 Today starts with a compact day summary, then top priorities and the agenda, then the Focus timer. Habits and weekly activity follow; assistant insights, goals, recent notes and the markets glance remain available below. The DOM order matches the reading order on phones. Quick Capture is visible in both the desktop sidebar and Today's page header.
