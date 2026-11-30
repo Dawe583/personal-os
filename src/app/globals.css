@@ -1016,4 +1016,5 @@
     border-radius: 0;
   }
   .today-signals > a:last-child { border-bottom: 0; }
+  .today-signals > a:focus-visible { outline-offset: -3px; }
 }
