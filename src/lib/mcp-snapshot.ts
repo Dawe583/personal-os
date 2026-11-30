@@ -79,8 +79,9 @@ const looksLikeAccount = (v: string) => {
   const m = ACCOUNT_SHAPE.exec(v.trim().replace(/\s+/g, ""));
   return !!m && BANK_CODES.has(m[3]);
 };
-// "faktura 2026/0100" is a reference even though 0100 is a bank code; invoice context wins.
-const INVOICE_HINT = /(faktur|invoice|inv\b|číslo\s*(?:faktur|doklad)|variabiln|symbol|vs\b|č\.)/i;
+// "faktura 2026/0100" is a reference even though 0100 is a bank code; an invoice word must
+// come right before the number, so "faktura … ucet 12345/2010" still masks the account.
+const INVOICE_HINT = /(faktur\w*|invoice|inv\b|číslo\w*|variabiln\w*|symbol\w*|vs\b|č\.)\W{1,3}$/i;
 
 // IBANs: matched loosely (allows spaces, tabs, NBSP, narrow spaces), then validated with the
 // real mod-97 check — first after trimming a trailing uppercase word ("RENT"), then as a fallback
@@ -109,14 +110,25 @@ const maskIban = (m: string) => {
 };
 
 const isBankPart = (p: string) => /^\d{9,}$/.test(p) || looksLikeAccount(p) || isIban(p);
+// Repeat until stable: a candidate can swallow the next IBAN's first letter, and the rescanned
+// remainder has to be checked on its own.
+const maskIbans = (p: string) => {
+  let cur = p;
+  for (let i = 0; i < 4; i++) {
+    const next = cur.replace(IBAN_CANDIDATE, maskIban);
+    if (next === cur) break;
+    cur = next;
+  }
+  return cur;
+};
 const maskBanks = (p: string) =>
-  p
-    .replace(ACCOUNT_CANDIDATE, (m, off: number) => {
+  maskIbans(
+    p.replace(ACCOUNT_CANDIDATE, (m, off: number) => {
       const prior = p.slice(Math.max(0, off - 40), off);
       if (INVOICE_HINT.test(prior)) return m;
       return looksLikeAccount(m) ? "[account]" : m;
-    })
-    .replace(IBAN_CANDIDATE, maskIban);
+    }),
+  );
 const safeDescription = (s: string) =>
   s
     .split(" · ")
