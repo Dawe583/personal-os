@@ -51,7 +51,7 @@ describe("MCP snapshot", () => {
     expect(snap.data.work?.unpaidInvoices).toEqual([{ number: "2026-07", client: "Acme", amount: 45000, currency: "CZK", due: "2026-11-20", overdue: true }]);
     expect(snap.data.work?.time.minutes30d).toBe(120);
     expect(snap.data.work?.time.byClient).toEqual([{ client: "Acme", minutes: 120 }]);
-    expect(snap.data.finance?.transactions.map((t) => t.description)).toEqual(["Groceries Billa", "Equipment invoice 2026/001", "Platba na IBAN [account]dekuji", "Najem za byt RENT [account]", "Equipment invoice 2026/0001", "Ucet [account] · vraceni [account]"]);
+    expect(snap.data.finance?.transactions.map((t) => t.description)).toEqual(["Groceries Billa", "Equipment invoice 2026/001", "Platba na IBAN [account] dekuji", "Najem za byt RENT [account]", "Equipment invoice 2026/0001", "Ucet [account] · vraceni [account]"]);
     expect(snap.data.calendar?.events[0]).toMatchObject({ day: "2026-11-27", time: "09:00", title: "Dentist" });
   });
 

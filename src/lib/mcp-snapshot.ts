@@ -61,27 +61,50 @@ const meetingTime = (m: { startsAt: string }) => new Date(m.startsAt).toTimeStri
  * number is a fallback, and memos can name one). Parts made of nothing else are dropped; inside
  * longer memos only the account number / IBAN itself is masked, so "invoice 2026/001" survives.
  */
-// Czech account check, mirrors bankAccountOk in ./paperwork: numbers pass mod-11 weights.
+// Account "number/bank-code" is masked only when the bank code is a real Czech one: numeric refs
+// like "2026/0001" and "2022/0001" (mod-11 collisions) stay, and no checksum edge cases leak.
 const ACCOUNT_SHAPE = /^(?:(\d{1,6})-)?(\d{1,10})\/(\d{4})$/;
-const isAccountNumber = (v: string) => {
+const ACCOUNT_CANDIDATE = /\b(?:\d{1,6}-)?\d{1,10}\s*\/\s*\d{4}\b/g;
+const BANK_CODES = new Set([
+  "0100", "0300", "0600", "0700", "0710", "0800", "2010", "2020", "2030", "2060", "2070", "2100",
+  "2200", "2220", "2240", "2250", "2310", "2600", "2700", "3030", "3500", "4000", "4300", "5500",
+  "5800", "6000", "6100", "6200", "6210", "6300", "6700", "6800", "7910", "7940", "7950", "7960",
+  "7970", "7980", "7990", "8030", "8040", "8060", "8090", "8150", "8190", "8200", "8220", "8230",
+  "8240", "8250", "8255", "8260", "8265", "8270", "8280", "8290", "8293", "8299", "8300",
+]);
+const looksLikeAccount = (v: string) => {
   const m = ACCOUNT_SHAPE.exec(v.trim().replace(/\s+/g, ""));
-  if (!m || /^0+$/.test(m[2]) || (m[1] !== undefined && /^0+$/.test(m[1]))) return false;
-  const weights = [6, 3, 7, 9, 10, 5, 8, 4, 2, 1];
-  const mod11 = (digits: string) => [...digits].reduce((sum, d, i) => sum + Number(d) * weights[weights.length - digits.length + i], 0) % 11 === 0;
-  return (m[1] === undefined || mod11(m[1])) && mod11(m[2]);
+  return !!m && BANK_CODES.has(m[3]);
 };
 
-const ACCOUNT_CANDIDATE = /\b(?:\d{1,6}-)?\d{1,10}\s*\/\s*\d{4}\b/g;
-const IBAN_CANDIDATE = /\b[A-Z]{2}\d{2}[0-9A-Z ]{11,32}\b/g;
-const IBAN_SHAPE = /^[A-Z]{2}\d{2}[0-9A-Z ]{11,32}$/;
-const isIban = (v: string) => IBAN_SHAPE.test(v.trim()) && (v.match(/\d/g)?.length ?? 0) >= 12;
-// 9+ digits before the bank code is an account even when mod-11 fails (imports, typos); 4-6 digits is an invoice/year ref.
-const looksLikeAccount = (v: string) => isAccountNumber(v) || /^\d{9,}/.test(v.trim());
+// IBANs: matched loosely (allows spaces, tabs, NBSP, narrow spaces), then validated with the
+// real mod-97 check — first after trimming a trailing uppercase word ("RENT"), then as a fallback
+// on the raw match when it carries 12+ digits, so foreign/malformed IBANs still get masked.
+const IBAN_WS = " \\t\\u00A0\\u2009";
+const IBAN_CANDIDATE = new RegExp(`\\b[A-Z]{2}\\d{2}(?:[0-9A-Z]|[${IBAN_WS}]){11,32}`, "g");
+const IBAN_SHAPE = /^[A-Z]{2}\d{2}[0-9A-Z]{11,30}$/;
+const normIban = (v: string) => v.replace(/\s/g, "");
+const ibanMod97 = (iban: string) => {
+  const s = iban.slice(4) + iban.slice(0, 4);
+  let r = 0;
+  for (const ch of s) {
+    const code = ch.charCodeAt(0);
+    r = code >= 65 ? (r * 100 + code - 55) % 97 : (r * 10 + code - 48) % 97;
+  }
+  return r;
+};
+const isIban = (v: string) => IBAN_SHAPE.test(normIban(v)) && (v.match(/\d/g)?.length ?? 0) >= 12;
+const maskIban = (m: string) => {
+  const c = m.trim();
+  if (isIban(c) && ibanMod97(normIban(c)) === 1) return m.replace(c, "[account]");
+  const trimmed = c.replace(new RegExp(`[${IBAN_WS}]?[A-Z]+$`), "");
+  if (trimmed !== c && isIban(trimmed) && ibanMod97(normIban(trimmed)) === 1) return m.replace(trimmed, "[account]");
+  if (isIban(c)) return m.replace(c, "[account]");
+  return m;
+};
+
 const isBankPart = (p: string) => /^\d{9,}$/.test(p) || looksLikeAccount(p) || isIban(p);
-const maskBanks = (p: string) =>
-  p
-    .replace(ACCOUNT_CANDIDATE, (m) => (looksLikeAccount(m) ? "[account]" : m))
-    .replace(IBAN_CANDIDATE, (m) => (isIban(m) ? "[account]" : m));
+const maskBanks = (p: string) => p.replace(ACCOUNT_CANDIDATE, (m) => (looksLikeAccount(m) ? "[account]" : m)).replace(IBAN_CANDIDATE, maskIban);
 const safeDescription = (s: string) =>
   s
     .split(" · ")
