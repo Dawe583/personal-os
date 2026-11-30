@@ -42,6 +42,10 @@ async function shoot({ width, height, theme, tag }) {
   }, theme);
   for (const route of routes) {
     await page.goto(`http://localhost:3100${route}`);
+    await page.evaluate((theme) => {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset.look = "glass";
+    }, theme);
     await page.waitForTimeout(900);
     // Wait out the entrance animations before judging the layout.
     await page.waitForFunction(() => new Promise((res) => {
