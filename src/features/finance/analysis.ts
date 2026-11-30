@@ -1,4 +1,4 @@
-import { atr, bollinger, directionalMovement, donchian, ema, ichimoku, macd, mfi, roc, rsi, sma, stochastic, vwap, williamsR, type Bands, type Ichimoku, type Macd, type Series, type Stochastic } from "./indicators";
+import { atr, bollinger, directionalMovement, donchian, ema, ichimoku, macd, mfi, roc, rsi, sma, stochastic, vwap, williamsR, type Bands, type Ichimoku, type Macd, type RiskSummary, type Series, type Stochastic, riskSummary } from "./indicators";
 import type { Candle, Interval } from "./market/types";
 
 /** Every indicator the chart can draw, computed once per dataset and shared by the chart and the readouts. */
