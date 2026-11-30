@@ -224,7 +224,7 @@ export function CalendarView({ tasks, today, showProject, onAdd }: { tasks: Task
             setDraft("");
           }}
         >
-          <Input className="min-w-0" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("calendar.addFor", { date: formatDayMonth(locale, selected) })} aria-label={t("calendar.addFor", { date: formatDayMonth(locale, selected) })} />
+          <Input className="min-w-0" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("tasks.addPlaceholder")} aria-label={t("calendar.addFor", { date: formatDayMonth(locale, selected) })} />
           <Button type="submit" variant="primary" size="icon" aria-label={t("common.add")} disabled={!draft.trim()}>
             <Plus />
           </Button>
