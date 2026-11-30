@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.0
+
+- Added a Tax & time test panel on /finance: FIFO tax lots from the trade ledger with the Czech 3-year time test (časový test), per-lot unlock dates and days-left countdowns.
+- Added the 100,000 CZK annual gross-proceeds exemption bar per selectable tax year, 15% / 23% estimated tax on realized taxable gains, tax-loss harvest candidates and "tax-free within 90 days" highlights.
+- Fixed the portfolio summary grid overflowing at 1024px tablet width (now 3 columns up to xl); covered by Playwright checks at 320px and 1024px in all three looks.
+- Fully local and offline, in Czech and English; covered by unit and end-to-end tests.
+
 ## 0.20.0
 
 - Made phone layouts noticeably more compact with a shared spacing and type scale, smaller page headings, tighter cards, forms and sheets, and a 56px bottom dock.
