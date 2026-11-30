@@ -7,12 +7,13 @@ const ROUTES = [
   "/people", "/documents", "/invoices", "/cashflow", "/taxes", "/records", "/clients",
   "/offers", "/jobs", "/time", "/expenses", "/contracts", "/trips", "/meet", "/assets",
   "/github", "/snippets", "/status", "/launches", "/assistant", "/finance", "/market-calendar",
-  "/omp", "/budget", "/subscriptions", "/settings",
+  "/omp", "/budget", "/subscriptions", "/settings", "/capture", "/assistant/client-reports",
+  "/health/correlations", "/health/import",
 ];
 
 const args = process.argv.slice(2);
-const out = args[0] && !args[0].startsWith("--") && !args[0].startsWith("/") ? args[0] : "test-results/visual-audit";
-const filter = args.find((a) => a.startsWith("/"));
+const out = args.find((a) => !a.startsWith("--") && !ROUTES.some((route) => a === route)) ?? "test-results/visual-audit";
+const filter = args.find((a) => ROUTES.some((route) => a === route));
 const mobileOnly = args.includes("--mobile-only");
 const desktopOnly = args.includes("--desktop-only");
 
@@ -23,16 +24,21 @@ async function shoot({ width, height, theme, tag }) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   await page.goto("http://localhost:3100/");
-  const sampleBtn = page.getByRole("button", { name: "Try sample data", exact: true });
-  if (await sampleBtn.isVisible({ timeout: 8000 }).catch(() => false)) {
-    await sampleBtn.click();
-    await page.waitForFunction(() => !document.body.innerText.includes("Welcome to Personal OS"), null, { timeout: 15000 }).catch(() => undefined);
+  const onboardingButtons = page.locator("main button");
+  await onboardingButtons.first().waitFor({ state: "visible", timeout: 10000 }).catch(() => undefined);
+  if (await onboardingButtons.count() === 2) {
+    await onboardingButtons.last().click();
+    await page.waitForFunction(() => document.querySelectorAll("main button").length !== 2, null, { timeout: 15000 }).catch(() => undefined);
     await page.waitForTimeout(800);
   }
   await page.evaluate((theme) => {
-    const root = document.documentElement;
-    root.dataset.theme = theme;
-    root.dataset.look = "glass";
+    const saved = JSON.parse(localStorage.getItem("personal-os:theme") || "{}");
+    localStorage.setItem("personal-os:theme", JSON.stringify({ ...saved, theme, look: "glass" }));
+  }, theme);
+  await page.reload();
+  await page.evaluate((theme) => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.look = "glass";
   }, theme);
   for (const route of routes) {
     await page.goto(`http://localhost:3100${route}`);
