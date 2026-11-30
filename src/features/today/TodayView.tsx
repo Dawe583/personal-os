@@ -188,9 +188,9 @@ export function TodayView() {
                 { icon: <Flame />, value: String(topStreak), label: t("today.stat.streak") },
               ].map((s) => (
                 <div key={s.label} className="min-w-0 border-l border-hairline px-3 py-1 first:border-l-0 first:pl-0">
-                  <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted [&_svg]:size-3.5 [&_svg]:text-accent-text">
+                  <p className="flex flex-col items-start gap-1 text-[11.5px] font-medium text-fg-muted sm:flex-row sm:items-center sm:gap-1.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-accent-text">
                     {s.icon}
-                    <span className="truncate">{s.label}</span>
+                    <span className="break-words">{s.label}</span>
                   </p>
                   <p className="tabular mt-1 text-[23px] font-semibold tracking-tight">{s.value}</p>
                 </div>
@@ -208,8 +208,8 @@ export function TodayView() {
           <ol className="flex flex-col gap-2">
             <AnimatePresence initial={false} mode="popLayout">
               {focus.map((task, i) => (
-                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="priority-row flex items-center gap-3 rounded-xl py-1.5 pl-2 transition-colors hover:bg-fill">
-                  <span className="tabular shrink-0 text-xl font-semibold tracking-tight text-fg-subtle">0{i + 1}</span>
+                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="priority-row flex flex-col items-stretch gap-0 rounded-xl py-1.5 transition-colors hover:bg-fill sm:flex-row sm:items-center sm:gap-3 sm:pl-2">
+                  <span className="tabular shrink-0 px-2.5 text-xs font-semibold tracking-tight text-fg-subtle sm:px-0 sm:text-xl">0{i + 1}</span>
                   <TaskRow task={task} today={today} stacked onStartFocus={startTaskFocus} className="min-w-0 flex-1 hover:bg-transparent" />
                 </motion.li>
               ))}

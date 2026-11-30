@@ -292,9 +292,9 @@ export function TripsView() {
             const vehicle = vehicleById.get(tr.vehicleId);
             const linked = jobLabel(tr);
             return (
-              <motion.div key={tr.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -12, transition: { duration: 0.15 } }} transition={spring.gentle} className="flex items-center justify-between gap-3 border-b border-hairline py-2 last:border-0" data-testid={`trip-${tr.id}`}>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{tr.from} → {tr.to}</p>
+              <motion.div key={tr.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -12, transition: { duration: 0.15 } }} transition={spring.gentle} className="flex flex-col items-stretch justify-between gap-3 border-b border-hairline py-3 last:border-0 sm:flex-row sm:items-center" data-testid={`trip-${tr.id}`}>
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm font-medium sm:truncate">{tr.from} → {tr.to}</p>
                   <p className="text-xs text-fg-muted">
                     {formatDayMonth(locale, tr.date)} · {vehicle?.name ?? "?"} · {formatNumber(locale, tr.km)} km
                     {tr.odometerStart !== undefined && tr.odometerEnd !== undefined && ` · ${tr.odometerStart}–${tr.odometerEnd}`}

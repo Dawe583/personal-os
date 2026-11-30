@@ -91,7 +91,7 @@ export function TaskRow({
       <div className={cn(
         "min-h-12 gap-3 px-2.5 py-2",
         stacked ? "grid items-start gap-x-2 gap-y-1" : "flex items-center",
-        stacked && "grid-cols-[22px_minmax(0,1fr)_auto]",
+        stacked && "grid-cols-[22px_minmax(0,1fr)] sm:grid-cols-[22px_minmax(0,1fr)_auto]",
       )}>
         <CheckCircle checked={done} onChange={() => toggle(task)} label={done ? t("tasks.markTodo") : t("tasks.markDone")} color={task.priority >= 2 ? PRIORITY_COLOR[task.priority] : undefined} />
         <button type="button" onClick={() => openTask(task.id)} className={cn("flex min-w-0 flex-1 flex-col items-start gap-1 text-left", !stacked && "sm:flex-row sm:items-center sm:gap-3")}>
@@ -117,7 +117,7 @@ export function TaskRow({
             <CaretDown className={cn("size-3 transition-transform", expanded && "rotate-180")} />
           </button>
         )}
-        {(canFocus || (!done && onStartFocus)) && <div className={cn("flex items-center", stacked && "col-start-3 row-start-1")}>
+        {(canFocus || (!done && onStartFocus)) && <div className={cn("flex items-center", stacked && "col-start-2 row-start-2 justify-self-end sm:col-start-3 sm:row-start-1")}>
         {!done && onStartFocus && (
           <button
             type="button"

@@ -211,9 +211,10 @@ export function EnvelopeRow({ budget, month, categoryId, onEdit }: { budget: Bud
   };
   return (
     <>
-      <div className="mb-1 flex items-center gap-2 text-sm">
+      <div className="mb-1 grid grid-cols-[32px_minmax(0,1fr)] items-center gap-x-2 gap-y-1 text-sm sm:flex sm:gap-2">
         <CategoryIcon category={e.category} />
-        <button type="button" className="min-w-0 flex-1 truncate text-left font-medium" onClick={onEdit}>{e.category.name}</button>
+        <button type="button" className="min-w-0 flex-1 break-words text-left font-medium sm:truncate" onClick={onEdit}>{e.category.name}</button>
+        <div className="col-start-2 flex min-w-0 items-center gap-2 sm:shrink-0">
         <Input
           aria-label={t("bank.assign", { name: e.category.name })}
           inputMode="decimal"
@@ -225,6 +226,7 @@ export function EnvelopeRow({ budget, month, categoryId, onEdit }: { budget: Bud
           onKeyDown={(ev) => ev.key === "Enter" && (ev.currentTarget as HTMLInputElement).blur()}
         />
         <span data-testid="envelope-available" className={cn("min-w-20 rounded-full px-2 py-0.5 text-right text-xs font-semibold tabular-nums", e.available < 0 ? "bg-danger/15 text-danger" : e.available > 0 ? "bg-success/15 text-success" : "bg-fill text-fg-muted")}>{fmt(e.available)}</span>
+        </div>
       </div>
       <ProgressBar label={e.category.name} value={holds > 0 ? e.spent / holds : e.spent > 0 ? 1 : 0} color={e.available < 0 ? "var(--color-danger)" : e.category.color} />
       <p className="mt-1 text-[11px] text-fg-subtle tabular-nums">
