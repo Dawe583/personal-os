@@ -18,6 +18,8 @@ export interface Expense {
   id: ID;
   date: DayKey;
   vendor?: string;
+  /** Seller's IČO read off the receipt by the on-device scan. */
+  vendorIco?: string;
   totalMinor: number;
   currency: string;
   /** VAT in minor units; `undefined` when unknown, never assumed. */
@@ -59,6 +61,7 @@ export function validExpense(v: unknown): v is Expense {
     && (PAID_BY as readonly string[]).includes(v.paidBy as string)
     && typeof v.deductible === "boolean"
     && optional(v.vendor, (s: unknown) => text(s, 200)) && optional(v.vatMinor, isMinor)
+    && optional(v.vendorIco, (s: unknown) => text(s, 20))
     && optional(v.jobId, id) && optional(v.assetId, id)
     && optional(v.receipt, validReceipt)
     && optional(v.note, (n: unknown) => text(n, 2000)) && optional(v.transactionId, id)
@@ -153,10 +156,11 @@ export const receiptFileName = (e: Expense) => {
 export function quarterPacket(expenses: Expense[], q: Quarter): QuarterPacket {
   const items = expenses.filter((e) => inQuarter(e, q)).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
   const rows: string[][] = [
-    ["date", "vendor", "total", "currency", "vat", "category", "paid_by", "deductible", "receipt", "note"],
+    ["date", "vendor", "ico", "total", "currency", "vat", "category", "paid_by", "deductible", "receipt", "note"],
     ...items.map((e) => [
       e.date,
       cell(e.vendor),
+      cell(e.vendorIco),
       (e.totalMinor / 100).toFixed(2).replace(".", ","),
       e.currency,
       e.vatMinor === undefined ? "" : (e.vatMinor / 100).toFixed(2).replace(".", ","),

@@ -51,6 +51,6 @@ test("a shared page opens in the note editor, and undo removes it", async ({ pag
 
 test("the manifest offers a share target and a New capture shortcut", async ({ request }) => {
   const manifest = await (await request.get("/manifest.webmanifest")).json();
-  expect(manifest.share_target).toMatchObject({ action: "/capture", method: "GET", params: { title: "title", text: "text", url: "url" } });
+  expect(manifest.share_target).toMatchObject({ action: "/share", method: "POST", enctype: "multipart/form-data", params: { title: "title", text: "text", url: "url", files: [{ name: "files" }] } });
   expect(manifest.shortcuts[0]).toMatchObject({ url: "/capture" });
 });

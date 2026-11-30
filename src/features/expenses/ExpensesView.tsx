@@ -14,7 +14,8 @@ import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field } fr
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
-import { compressReceipt, getAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
+import { getAttachment, removeAttachment } from "@/lib/attachments";
+import { fileToReceipt, useReceiptScan } from "./useReceiptScan";
 import { formatDayMonth, formatMonth, formatMonthShort, formatNumber } from "@/lib/format";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -35,12 +36,7 @@ async function openReceipt(receipt: ExpenseReceipt) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-async function fileToReceipt(file: File): Promise<ExpenseReceipt> {
-  const { blob, mime, name } = await compressReceipt(file);
-  return { blobKey: await putAttachment(blob), mime, name };
-}
-
-function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefill?: Partial<Expense>; onClose: () => void }) {
+export function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefill?: Partial<Expense>; onClose: () => void }) {
   const t = useT();
   const jobs = useStore((s) => s.jobs);
   const assets = useStore((s) => s.assets);
@@ -49,9 +45,12 @@ function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefi
   const today = useToday();
   const [date, setDate] = useState(expense?.date ?? prefill?.date ?? today);
   const [vendor, setVendor] = useState(expense?.vendor ?? prefill?.vendor ?? "");
-  const [total, setTotal] = useState(expense ? String(expense.totalMinor / 100) : "");
+  const [ico, setIco] = useState(expense?.vendorIco ?? prefill?.vendorIco ?? "");
+  const initialMinor = expense?.totalMinor ?? prefill?.totalMinor;
+  const [total, setTotal] = useState(initialMinor !== undefined ? String(initialMinor / 100) : "");
   const [currency, setCurrency] = useState(expense?.currency ?? prefill?.currency ?? budgetCurrency);
-  const [vat, setVat] = useState(expense?.vatMinor !== undefined ? String(expense.vatMinor / 100) : "");
+  const initialVat = expense?.vatMinor ?? prefill?.vatMinor;
+  const [vat, setVat] = useState(initialVat !== undefined ? String(initialVat / 100) : "");
   const [category, setCategory] = useState<ExpenseCategory>(expense?.category ?? "other");
   const [paidBy, setPaidBy] = useState<PaidBy | "">(expense?.paidBy ?? "");
   const [jobId, setJobId] = useState(expense?.jobId ?? "");
@@ -88,7 +87,7 @@ function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefi
     if (!valid || attaching) return;
     const saved = useStore.getState().saveExpense({
       id: expense?.id,
-      date, vendor: vendor.trim() || undefined, totalMinor: totalMinor!, currency,
+      date, vendor: vendor.trim() || undefined, vendorIco: ico.trim() || undefined, totalMinor: totalMinor!, currency,
       vatMinor, category, paidBy: paidBy as PaidBy,
       jobId: jobId || undefined, assetId: assetId || undefined,
       receipt, deductible, note: note.trim() || undefined,
@@ -104,9 +103,10 @@ function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefi
     <Modal.CloseTrigger aria-label={t("common.close")} onPress={() => discard()} />
     <Modal.Header><Modal.Icon><PiggyBank /></Modal.Icon><Modal.Heading>{expense ? t("exp.edit") : t("exp.new")}</Modal.Heading></Modal.Header>
     <Modal.Body className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,9rem)]">
         <Field label={t("exp.date")}><CalendarPicker value={date} onChange={setDate} required /></Field>
         <Field label={t("exp.vendor")}><Input value={vendor} onChange={(e) => setVendor(e.target.value)} placeholder={t("exp.vendorPlaceholder")} maxLength={200} /></Field>
+        <Field label={t("exp.vendorIco")}><Input inputMode="numeric" value={ico} onChange={(e) => setIco(e.target.value)} placeholder="12345678" maxLength={20} /></Field>
       </div>
       <div className="grid grid-cols-3 gap-3">
         <Field label={t("exp.total", { currency })}><Input inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} required /></Field>
@@ -265,19 +265,16 @@ export function ExpensesView() {
   const [month, setMonth] = useState("");
   const [category, setCategory] = useState<ExpenseCategory | "">("");
   const captureRef = useRef<HTMLInputElement>(null);
+  const { scan, progress } = useReceiptScan();
   const months = expenseMonths(expenses);
   const filtered = expenses.filter((e) => (!month || e.date.startsWith(`${month}-`)) && (!category || e.category === category));
   const totals = expenseTotals(expenses, { month: month || undefined, category: category || undefined });
   const toReimburse = reimbursable(expenses).length;
   const jobTitle = (id?: ID) => (id ? jobs.find((j) => j.id === id)?.title : undefined);
   const capture = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      setPrefill({ receipt: await fileToReceipt(file) });
-      setAdding(true);
-    } catch {
-      toast.error(t("exp.captureFail"));
-    }
+    if (!file || progress !== null) return;
+    const found = await scan(file);
+    if (found) { setPrefill(found); setAdding(true); }
   };
   const remove = (expense: Expense) => {
     useStore.getState().deleteExpense(expense.id);
@@ -293,7 +290,7 @@ export function ExpensesView() {
     <Page title={t("nav.expenses")} subtitle={t("exp.subtitle")}
       actions={<div className="flex flex-wrap gap-2">
         <input ref={captureRef} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" data-testid="receipt-capture" onChange={(e) => { void capture(e.target.files?.[0]); e.target.value = ""; }} />
-        <Button variant="glass" onPress={() => captureRef.current?.click()}><ReceiptText />{t("exp.capture")}</Button>
+        <Button variant="glass" isDisabled={progress !== null} onPress={() => captureRef.current?.click()}><ReceiptText />{progress === null ? t("exp.capture") : `${t("exp.ocr.scanning")} ${Math.round(progress * 100)}%`}</Button>
         <Button variant="primary" onPress={() => setAdding(true)}><Plus />{t("exp.new")}</Button>
       </div>}>
       <div className="space-y-5" data-testid="expenses-view">

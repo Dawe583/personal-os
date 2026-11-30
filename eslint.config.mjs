@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored runtime files served verbatim to the browser (OCR worker, wasm glue, pdf.js worker).
+    "public/ocr/**",
   ]),
 ]);
 

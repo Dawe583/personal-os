@@ -1,14 +1,19 @@
 "use client";
 
+import { Modal } from "@heroui/react/modal";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import { AppWindow, ArrowCounterClockwise, ArrowSquareOut, Check, Copy, Lightning, Microphone, Plus, ShareNetwork } from "@/components/icons";
+import { AppWindow, ArrowCounterClockwise, ArrowSquareOut, Check, Copy, Lightning, Microphone, Plus, ReceiptText, ShareNetwork } from "@/components/icons";
 import { CaptureForm } from "@/components/shell/QuickCapture";
 import { Page } from "@/components/shell/Page";
 import { ShellLink } from "@/components/shell/ShellLink";
 import { Badge, Button, Card, CardHeader } from "@/components/ui/primitives";
+import { APPLE_THEME } from "@/features/jobs/ui";
+import { ExpenseDialog } from "@/features/expenses/ExpensesView";
+import { useReceiptScan } from "@/features/expenses/useReceiptScan";
+import type { Expense } from "@/lib/expenses";
 import { captureEntry, captureLinkTemplate, readCaptureLink, type CaptureKind } from "@/lib/capture-link";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -16,7 +21,7 @@ import { useLocale, useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
-import { writeClipboard } from "@/lib/utils";
+import { cn, writeClipboard } from "@/lib/utils";
 
 interface Saved {
   kind: CaptureKind;
@@ -149,6 +154,39 @@ function Anywhere({ origin }: { origin: string }) {
   );
 }
 
+/** Drop or pick a receipt photo/PDF: reads it on-device and opens it as an expense for confirmation. */
+function ReceiptZone({ onPrefill }: { onPrefill: (p: Partial<Expense>) => void }) {
+  const t = useT();
+  const { scan, progress } = useReceiptScan();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const pick = async (file: File | undefined | null) => {
+    if (!file || progress !== null) return;
+    const found = await scan(file);
+    if (found) onPrefill(found);
+  };
+  const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); void pick(e.dataTransfer.files?.[0]); };
+  return (
+    <div data-testid="receipt-zone">
+      <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+      <motion.button type="button" whileTap={{ scale: 0.98 }} transition={spring.snappy} disabled={progress !== null}
+        onClick={() => fileRef.current?.click()} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}
+        className={cn("flex w-full items-center gap-3 rounded-2xl border border-dashed px-4 py-3.5 text-left transition-colors disabled:opacity-70", over ? "border-accent bg-accent/8" : "border-hairline bg-fill/40 hover:bg-fill/70")}>
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl text-accent bg-accent/12 [&_svg]:size-5"><ReceiptText weight="duotone" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-fg">{progress === null ? t("capture.receipt") : `${t("exp.ocr.scanning")} ${Math.round(progress * 100)}%`}</span>
+          <span className="mt-0.5 block text-[13px] text-fg-muted">{t("capture.receiptHint")}</span>
+        </span>
+        {progress !== null && (
+          <span className="h-1.5 w-16 overflow-hidden rounded-full bg-fill" aria-hidden>
+            <motion.span className="block h-full rounded-full bg-accent" animate={{ width: `${Math.max(4, progress * 100)}%` }} transition={spring.gentle} />
+          </span>
+        )}
+      </motion.button>
+    </div>
+  );
+}
+
 /** `/capture`: saves a Shortcuts or Siri link at once, opens a share or the app-icon shortcut in the editor. */
 export function CaptureView() {
   const t = useT();
@@ -158,13 +196,30 @@ export function CaptureView() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [round, setRound] = useState(0);
   const [origin, setOrigin] = useState("");
+  const [prefill, setPrefill] = useState<Partial<Expense> | undefined>();
   const handled = useRef(false);
+  const { scan } = useReceiptScan();
 
   useEffect(() => {
     if (handled.current) return;
     handled.current = true;
     setOrigin(window.location.origin);
     useUI.getState().setCaptureKind(link.kind);
+    // A receipt shared from the OS share sheet lands in the SW's "pos-share"
+    // cache; pick it up once and hand it to the on-device scan.
+    if (params.get("receipt") === "shared") {
+      window.history.replaceState(null, "", "/capture");
+      void (async () => {
+        const res = await fetch("/__shared-receipt").catch(() => undefined);
+        if (!res?.ok) { toast.error(t("exp.captureFail")); return; }
+        const name = decodeURIComponent(res.headers.get("x-receipt-name") ?? "");
+        const file = new File([await res.blob()], name || "receipt", { type: res.headers.get("content-type") ?? "image/webp" });
+        const found = await scan(file);
+        if (found) setPrefill(found);
+        void (await caches.open("pos-share")).delete("/__shared-receipt");
+      })();
+      return;
+    }
     if (link.auto) {
       const entry = captureEntry(link.text, link.kind, today, useStore.getState().projects, link.url);
       const { addTask, addNote } = useStore.getState();
@@ -173,7 +228,7 @@ export function CaptureView() {
       // Reloading or reopening the page must not save the capture a second time.
       window.history.replaceState(null, "", "/capture");
     }
-  }, [link, today]);
+  }, [link, today, params, scan, t]);
 
   const another = () => {
     setSaved(null);
@@ -200,12 +255,19 @@ export function CaptureView() {
                     onSaved={(s) => setSaved({ ...s, fromLink: false })}
                   />
                 )}
+                <div className="my-4 border-t border-hairline" />
+                <ReceiptZone onPrefill={setPrefill} />
               </Card>
             </motion.div>
           )}
         </AnimatePresence>
         {origin && <Anywhere origin={origin} />}
       </div>
+      {prefill && (
+        <Modal isOpen onOpenChange={(open) => { if (!open) setPrefill(undefined); }}>
+          <Modal.Backdrop className={APPLE_THEME}><Modal.Container><ExpenseDialog prefill={prefill} onClose={() => setPrefill(undefined)} /></Modal.Container></Modal.Backdrop>
+        </Modal>
+      )}
     </Page>
   );
 }
