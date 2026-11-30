@@ -66,23 +66,28 @@ const meetingTime = (m: { startsAt: string }) => new Date(m.startsAt).toTimeStri
 const ACCOUNT_SHAPE = /^(?:(\d{1,6})-)?(\d{1,10})\/(\d{4})$/;
 const ACCOUNT_CANDIDATE = /\b(?:\d{1,6}-)?\d{1,10}\s*\/\s*\d{4}\b/g;
 const BANK_CODES = new Set([
+  // Czech (CNB) and Slovak (NBS) bank codes — imports can carry either.
   "0100", "0300", "0600", "0700", "0710", "0800", "2010", "2020", "2030", "2060", "2070", "2100",
   "2200", "2220", "2240", "2250", "2310", "2600", "2700", "3030", "3500", "4000", "4300", "5500",
   "5800", "6000", "6100", "6200", "6210", "6300", "6700", "6800", "7910", "7940", "7950", "7960",
   "7970", "7980", "7990", "8030", "8040", "8060", "8090", "8150", "8190", "8200", "8220", "8230",
   "8240", "8250", "8255", "8260", "8265", "8270", "8280", "8290", "8293", "8299", "8300",
+  "0200", "0900", "1100", "1111", "3000", "3100", "3400", "5200", "5900", "5950", "7300", "7500",
+  "8330", "8350", "8360", "8370", "8380", "8390", "8410", "8420", "8430",
 ]);
 const looksLikeAccount = (v: string) => {
   const m = ACCOUNT_SHAPE.exec(v.trim().replace(/\s+/g, ""));
   return !!m && BANK_CODES.has(m[3]);
 };
+// "faktura 2026/0100" is a reference even though 0100 is a bank code; invoice context wins.
+const INVOICE_HINT = /(faktur|invoice|inv\b|číslo\s*(?:faktur|doklad)|variabiln|symbol|vs\b|č\.)/i;
 
 // IBANs: matched loosely (allows spaces, tabs, NBSP, narrow spaces), then validated with the
 // real mod-97 check — first after trimming a trailing uppercase word ("RENT"), then as a fallback
 // on the raw match when it carries 12+ digits, so foreign/malformed IBANs still get masked.
 const IBAN_WS = " \\t\\u00A0\\u2009";
-const IBAN_CANDIDATE = new RegExp(`\\b[A-Z]{2}\\d{2}(?:[0-9A-Z]|[${IBAN_WS}]){11,32}`, "g");
-const IBAN_SHAPE = /^[A-Z]{2}\d{2}[0-9A-Z]{11,30}$/;
+const IBAN_CANDIDATE = new RegExp(`\\b[A-Z]{2}\\d{2}(?:[0-9A-Z]|[${IBAN_WS}]){11,34}`, "g");
+const IBAN_SHAPE = /^[A-Z]{2}\d{2}[0-9A-Z]{11,32}$/;
 const normIban = (v: string) => v.replace(/\s/g, "");
 const ibanMod97 = (iban: string) => {
   const s = iban.slice(4) + iban.slice(0, 4);
@@ -104,7 +109,14 @@ const maskIban = (m: string) => {
 };
 
 const isBankPart = (p: string) => /^\d{9,}$/.test(p) || looksLikeAccount(p) || isIban(p);
-const maskBanks = (p: string) => p.replace(ACCOUNT_CANDIDATE, (m) => (looksLikeAccount(m) ? "[account]" : m)).replace(IBAN_CANDIDATE, maskIban);
+const maskBanks = (p: string) =>
+  p
+    .replace(ACCOUNT_CANDIDATE, (m, off: number) => {
+      const prior = p.slice(Math.max(0, off - 40), off);
+      if (INVOICE_HINT.test(prior)) return m;
+      return looksLikeAccount(m) ? "[account]" : m;
+    })
+    .replace(IBAN_CANDIDATE, maskIban);
 const safeDescription = (s: string) =>
   s
     .split(" · ")
