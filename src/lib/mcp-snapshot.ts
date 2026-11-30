@@ -79,9 +79,11 @@ const looksLikeAccount = (v: string) => {
   const m = ACCOUNT_SHAPE.exec(v.trim().replace(/\s+/g, ""));
   return !!m && BANK_CODES.has(m[3]);
 };
-// "faktura 2026/0100" is a reference even though 0100 is a bank code; an invoice word must
-// come right before the number, so "faktura … ucet 12345/2010" still masks the account.
-const INVOICE_HINT = /(faktur\w*|invoice|inv\b|číslo\w*|variabiln\w*|symbol\w*|vs\b|č\.)\W{1,3}$/i;
+// "faktura 2026/0100" and "číslo dokladu / Invoice No." are references even when the tail is a
+// bank code; an invoice word must end right before the number and no account word may appear
+// in the context, so "číslo účtu" and "account no." still get masked.
+const INVOICE_HINT = /(faktur\w*|invoice|inv\b|doklad\w*|variabiln\w*|symbol\w*|vs\b|č\.|no\.)\W{1,3}$/i;
+const ACCOUNT_HINT = /(účet|ucet|account|iban|bankovn)/i;
 
 // IBANs: matched loosely (allows spaces, tabs, NBSP, narrow spaces), then validated with the
 // real mod-97 check — first after trimming a trailing uppercase word ("RENT"), then as a fallback
@@ -102,9 +104,14 @@ const ibanMod97 = (iban: string) => {
 const isIban = (v: string) => IBAN_SHAPE.test(normIban(v)) && (v.match(/\d/g)?.length ?? 0) >= 12;
 const maskIban = (m: string) => {
   const c = m.trim();
-  if (isIban(c) && ibanMod97(normIban(c)) === 1) return m.replace(c, "[account]");
-  const trimmed = c.replace(new RegExp(`[${IBAN_WS}]?[A-Z]+$`), "");
-  if (trimmed !== c && isIban(trimmed) && ibanMod97(normIban(trimmed)) === 1) return m.replace(trimmed, "[account]");
+  const variants = [
+    c,
+    c.replace(new RegExp(`[${IBAN_WS}]?[A-Z]+$`), ""),
+    c.replace(new RegExp(`[${IBAN_WS}][0-9A-Z]+$`), ""),
+  ];
+  for (const v of variants) {
+    if (v && isIban(v) && ibanMod97(normIban(v)) === 1) return m.replace(v, "[account]");
+  }
   if (isIban(c)) return m.replace(c, "[account]");
   return m;
 };
@@ -125,7 +132,7 @@ const maskBanks = (p: string) =>
   maskIbans(
     p.replace(ACCOUNT_CANDIDATE, (m, off: number) => {
       const prior = p.slice(Math.max(0, off - 40), off);
-      if (INVOICE_HINT.test(prior)) return m;
+      if (INVOICE_HINT.test(prior) && !ACCOUNT_HINT.test(prior)) return m;
       return looksLikeAccount(m) ? "[account]" : m;
     }),
   );
