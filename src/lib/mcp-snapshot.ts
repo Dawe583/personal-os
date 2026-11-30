@@ -31,7 +31,7 @@ export interface McpSnapshot {
     notes?: { notes: { title: string; body: string; tags: string[]; updatedAt: string }[] };
     habits?: {
       habits: { name: string; emoji: string; streak: number; dueToday: boolean; doneToday: boolean }[];
-      goals: { title: string; why?: string; target: number; current: number; unit: string; due?: DayKey; milestones: { title: string; done: boolean }[] }[];
+      goals: { title: string; why?: string; target: number; current?: number; source?: string; unit: string; due?: DayKey; milestones: { title: string; done: boolean }[] }[];
     };
     finance?: {
       currency: string;
@@ -55,6 +55,13 @@ export interface McpSnapshot {
 
 const meetingDay = (m: { startsAt: string }) => dayKey(new Date(m.startsAt));
 const meetingTime = (m: { startsAt: string }) => new Date(m.startsAt).toTimeString().slice(0, 5);
+
+/** Drop `·`-separated description parts that are really bank coordinates (imported statements fall back to the counterparty's account number). */
+const safeDescription = (s: string) =>
+  s
+    .split(" · ")
+    .filter((p) => !/\d{4,}\s*\/\s*\d{3,4}/.test(p) && !/^\d{9,}$/.test(p.trim()) && !/[A-Z]{2}\d{2}[0-9A-Z]{10,}/.test(p))
+    .join(" · ");
 
 export function buildMcpSnapshot(data: SnapshotData, scope: ScopeSettings, today: DayKey, now: Date = new Date()): McpSnapshot {
   const out: McpSnapshot = { format: MCP_SNAPSHOT_FORMAT, version: 1, exportedAt: now.toISOString(), modules: [], data: {} };
@@ -107,7 +114,7 @@ export function buildMcpSnapshot(data: SnapshotData, scope: ScopeSettings, today
             title: g.title,
             ...(g.why ? { why: g.why } : {}),
             target: g.target,
-            current: g.current,
+            ...(g.source ? { source: g.source.kind } : { current: g.current }),
             unit: g.unit,
             ...(g.due ? { due: g.due } : {}),
             milestones: g.milestones.map((m) => ({ title: m.title, done: m.done })),
@@ -118,15 +125,16 @@ export function buildMcpSnapshot(data: SnapshotData, scope: ScopeSettings, today
         const { budget } = data;
         const category = (id?: string) => budget.categories.find((c) => c.id === id)?.name;
         const since = addDays(today, -30);
+        const in30d = (d: DayKey) => d >= since && d <= today;
         const transactions = [...budget.transactions]
-          .filter((t) => t.date >= since)
+          .filter((t) => in30d(t.date))
           .sort((a, b) => b.date.localeCompare(a.date))
-          .map((t) => ({ date: t.date, amount: t.amount, description: t.description, ...(category(t.categoryId) ? { category: category(t.categoryId) } : {}) }));
+          .map((t) => ({ date: t.date, amount: t.amount, description: safeDescription(t.description), ...(category(t.categoryId) ? { category: category(t.categoryId) } : {}) }));
         out.data.finance = {
           currency: budget.currency,
-          spent30d: budget.transactions.filter((t) => t.date >= since && t.amount < 0).reduce((s, t) => s - t.amount, 0),
+          spent30d: budget.transactions.filter((t) => in30d(t.date) && t.amount < 0).reduce((s, t) => s - t.amount, 0),
           transactions,
-          expenses: data.expenses.map((e) => ({ date: e.date, totalMinor: e.totalMinor, currency: e.currency, ...(e.vendor ? { vendor: e.vendor } : {}), category: e.category })),
+          expenses: data.expenses.filter((e) => e.date <= today).map((e) => ({ date: e.date, totalMinor: e.totalMinor, currency: e.currency, ...(e.vendor ? { vendor: e.vendor } : {}), category: e.category })),
           subscriptions: budget.subscriptions.filter((s) => !s.cancelled).map((s) => ({ name: s.name, amount: s.amount, currency: s.currency, cycle: s.cycle, next: s.next })),
           categories: budget.categories.map((c) => ({ name: c.name })),
           cashflow: data.cashflow.map((c) => ({ currency: c.currency, balanceMinor: c.balanceMinor, reserveMinor: c.reserveMinor, asOf: c.asOf, months: c.months })),
@@ -136,9 +144,9 @@ export function buildMcpSnapshot(data: SnapshotData, scope: ScopeSettings, today
       case "health":
         out.data.health = {
           goals: { sleep: data.health.goals.sleep, activeMinutes: data.health.goals.activeMinutes, ...(data.health.goals.weight ? { weight: data.health.goals.weight } : {}) },
-          days: [...data.health.days]
+          days: data.health.days
+            .filter((d) => d.date >= addDays(today, -13) && d.date <= today)
             .sort((a, b) => b.date.localeCompare(a.date))
-            .slice(0, 14)
             .map((d) => ({ date: d.date, ...(d.sleep !== undefined ? { sleep: d.sleep } : {}), ...(d.weight !== undefined ? { weight: d.weight } : {}), workouts: d.workouts.map((w) => ({ kind: w.kind, minutes: w.minutes })) })),
         };
         break;
@@ -146,7 +154,8 @@ export function buildMcpSnapshot(data: SnapshotData, scope: ScopeSettings, today
         out.data.people = {
           people: data.people.map((p) => {
             const last = p.touches[0]?.on;
-            return { name: p.name, circle: p.circle, ...(last ? { lastTouch: last } : {}), dueForReachOut: Boolean(p.every && (!last || addDays(last, p.every) <= today)), ...(p.birthday ? { birthday: p.birthday } : {}) };
+            const anchor = last ?? dayKey(new Date(p.createdAt));
+            return { name: p.name, circle: p.circle, ...(last ? { lastTouch: last } : {}), dueForReachOut: Boolean(p.every && addDays(anchor, p.every) <= today), ...(p.birthday ? { birthday: p.birthday } : {}) };
           }),
         };
         break;
@@ -158,7 +167,7 @@ export function buildMcpSnapshot(data: SnapshotData, scope: ScopeSettings, today
       case "work": {
         const since7 = addDays(today, -7);
         const since30 = addDays(today, -30);
-        const recent30 = data.timeEntries.filter((e) => e.date >= since30);
+        const recent30 = data.timeEntries.filter((e) => e.date >= since30 && e.date <= today);
         const byClient = new Map<string, number>();
         for (const e of recent30) byClient.set(e.clientId ?? "—", (byClient.get(e.clientId ?? "—") ?? 0) + e.minutes);
         out.data.work = {
@@ -167,8 +176,8 @@ export function buildMcpSnapshot(data: SnapshotData, scope: ScopeSettings, today
             .filter((i) => !i.paidOn)
             .map((i) => ({ number: i.number, client: i.client, amount: i.amount, currency: i.currency, due: i.due, overdue: i.due < today })),
           time: {
-            minutes7d: data.timeEntries.filter((e) => e.date >= since7).reduce((s, e) => s + e.minutes, 0),
-            billableMinutes7d: data.timeEntries.filter((e) => e.date >= since7 && e.billable).reduce((s, e) => s + e.minutes, 0),
+            minutes7d: data.timeEntries.filter((e) => e.date >= since7 && e.date <= today).reduce((s, e) => s + e.minutes, 0),
+            billableMinutes7d: data.timeEntries.filter((e) => e.date >= since7 && e.date <= today && e.billable).reduce((s, e) => s + e.minutes, 0),
             minutes30d: recent30.reduce((s, e) => s + e.minutes, 0),
             byClient: [...byClient.entries()].map(([client, minutes]) => ({ client, minutes })).sort((a, b) => b.minutes - a.minutes),
           },
