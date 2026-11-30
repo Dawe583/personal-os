@@ -12,6 +12,8 @@
  */
 import { createInterface } from "node:readline";
 import { readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export function snapshotPath() {
   const argIndex = process.argv.indexOf("--snapshot");
@@ -59,6 +61,8 @@ export const TOOLS = [
       const events = (snap.data.calendar?.events ?? []).filter((e) => e.day === today);
       return {
         today,
+        asOf: snap.exportedAt,
+        modules: snap.modules,
         dueToday: tasks.filter((t) => t.due === today),
         overdue: tasks.filter((t) => t.due && t.due < today),
         focus: tasks.filter((t) => t.focus === today),
@@ -164,8 +168,8 @@ export const TOOLS = [
         const walk = (v, path) => {
           if (v == null) return;
           if (typeof v === "object") {
-            if (typeof v.title === "string" || typeof v.name === "string" || typeof v.description === "string") {
-              const text = [v.title, v.name, v.description, v.body, v.vendor, v.client, v.number].filter(Boolean).join(" ");
+            const text = [v.title, v.name, v.description, v.body, v.vendor, v.client, v.number].filter(Boolean).join(" ");
+            if (text) {
               if (match(text, q)) hits.push({ module: section, item: v });
               return;
             }
@@ -216,7 +220,7 @@ export function handleRequest(req) {
 }
 
 /* Run only as a program, not when imported by tests. */
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const rl = createInterface({ input: process.stdin });
   rl.on("line", (line) => {
     if (!line.trim()) return;
