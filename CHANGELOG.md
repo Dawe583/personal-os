@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.0
+
+- Added a deterministic Net Worth & Runway scenario simulator on /finance: 12–60 month projections from cash, portfolio, income, expenses and subscriptions, with bull/base/bear fan-chart percentiles, inflation-adjusted median and CZK/EUR/USD FX shock sensitivity.
+- Added stress presets (3-month client gap, −25% drawdown, +15% expenses, rate hike), slider controls for horizon, savings rate, return, volatility, inflation and FX, and runway / bear-runway / break-even readouts.
+- Linked the simulator from /cashflow; fully local, offline-capable, Czech and English, in all three looks.
+- Covered the engine with unit tests and the panel with end-to-end tests.
+
 ## 0.17.0
 
 - Added return, volatility, max-drawdown, Sharpe-like and correlation math to the market indicator set.

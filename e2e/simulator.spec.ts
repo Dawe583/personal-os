@@ -22,7 +22,7 @@ test("stress presets change the projection", async ({ page }) => {
   await seed(page);
   const median = page.getByTestId("simulator-metrics").locator("div").first();
   const before = await median.textContent();
-  await page.getByTestId("stress-drawdown").click();
+  await page.getByTestId("stress-expenseJump").click();
   await expect(median).not.toHaveText(before ?? "");
 });
 
