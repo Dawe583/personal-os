@@ -198,3 +198,37 @@ test("Glass look turns the sidebar, rows, hero and neutral canvas into clear Liq
   const solid = await hero.evaluate((el) => ({ bg: getComputedStyle(el).backgroundImage, blur: getComputedStyle(el).backdropFilter, fill: getComputedStyle(el).backgroundColor }));
   expect(solid).toEqual({ bg: "none", blur: "none", fill: "rgb(27, 29, 36)" });
 });
+
+test("Skeuo look gives surfaces physical bevels, wells and raised keys in both themes", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Skeuo", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "skeuo");
+  await page.goto("/");
+  const card = page.locator("main .workspace-card, main .bg-bg-elevated").first();
+  await expect(card).toBeVisible();
+  const cardStyle = await card.evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, bg: getComputedStyle(el).backgroundImage }));
+  // Material face: bevelled inset edges plus a real drop shadow, and a generated texture.
+  expect(cardStyle.shadow).toContain("inset");
+  expect((cardStyle.shadow.match(/rgb/g) ?? []).length).toBeGreaterThan(1);
+  expect(cardStyle.bg).toContain("url(");
+  const body = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+  expect(body).toContain("url(");
+  // Sidebar becomes a dark material rail in light mode too.
+  const rail = await page.locator(".workspace-sidebar").evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(rail).toBe("rgb(35, 27, 18)");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "skeuo");
+  // Dark mode keeps the same physical language without going translucent.
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Dark", exact: true }).click();
+  await page.goto("/");
+  const darkCard = page.locator("main .workspace-card, main .bg-bg-elevated").first();
+  await expect(darkCard).toBeVisible();
+  const darkStyle = await darkCard.evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, blur: getComputedStyle(el).backdropFilter, fill: getComputedStyle(el).backgroundColor }));
+  expect(darkStyle.shadow).toContain("inset");
+  expect(darkStyle.blur).toBe("none");
+  expect(darkStyle.fill).toBe("rgb(41, 33, 26)");
+});
