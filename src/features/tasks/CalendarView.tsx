@@ -143,8 +143,8 @@ export function CalendarView({ tasks, today, showProject, onAdd }: { tasks: Task
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_380px]">
       <Card className="p-3 sm:p-5">
-        <header className="mb-3 flex items-center gap-2 px-1">
-          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight" aria-live="polite">
+        <header className="mb-3 flex flex-wrap items-center gap-2 px-1">
+          <h2 className="w-full min-w-0 text-lg font-semibold tracking-tight sm:w-auto sm:flex-1" aria-live="polite">
             {formatMonth(locale, month)}
           </h2>
           <Button size="sm" onClick={() => select(today)} disabled={selected === today && month === monthOf(today)}>
@@ -195,7 +195,7 @@ export function CalendarView({ tasks, today, showProject, onAdd }: { tasks: Task
 
       <Card className="px-2.5 sm:px-4" aria-live="polite">
         <header className="mb-2 flex min-h-8 items-center justify-between gap-3 px-2.5">
-          <h2 className="min-w-0 truncate text-[15px] font-semibold tracking-tight">{formatLongDate(locale, fromDayKey(selected))}</h2>
+          <h2 className="min-w-0 flex-1 text-[15px] font-semibold tracking-tight">{formatLongDate(locale, fromDayKey(selected))}</h2>
           {selectedOverdue ? (
             <Badge className="shrink-0 bg-danger/10 text-danger">
               {openCount} {t("calendar.overdue")}
