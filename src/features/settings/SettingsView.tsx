@@ -123,7 +123,7 @@ export function SettingsView() {
           </Row>
           <Row label={t("settings.look")} hint={t("settings.lookHint")}>
             <Segmented<LookMode>
-              className="settings-look"
+              className="segmented-compact"
               label={t("settings.look")}
               value={settings.look}
               onChange={(look) => setSettings({ look })}

@@ -763,21 +763,21 @@
 }
 .meet-body .calendar { width: 100%; }
 
-/* Appearance choices must be fully exposed on phones, not hidden in a scroller. */
+/* Short primary choices stay exposed rather than hiding in a phone scroller. */
 @media (max-width: 639px) {
-  .settings-look {
+  .segmented-compact {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
     height: auto;
     overflow: visible;
   }
-  .settings-look > button {
+  .segmented-compact > button {
     min-width: 0;
     height: auto;
     padding: 8px 4px;
   }
-  .settings-look > button > span:not(.glass-pill) {
+  .segmented-compact > button > span:not(.glass-pill) {
     flex-direction: column;
     gap: 4px;
     white-space: normal;

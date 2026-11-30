@@ -268,3 +268,28 @@ test("exposes every appearance choice without horizontal scrolling on a narrow p
     }
   }
 });
+
+for (const { route, label, last } of [
+  { route: "/health/import", label: "Source", last: "Watch or band (Huawei, Garmin, CSV)" },
+  { route: "/time", label: "Time", last: "To invoice" },
+]) {
+  test(`exposes all ${label} choices on a narrow phone`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+    await page.goto(route);
+    const choices = page.getByRole("radiogroup", { name: label, exact: true });
+    await expect(choices).toBeVisible();
+    expect(await choices.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    for (const option of await choices.getByRole("radio").all()) {
+      const box = await option.boundingBox();
+      if (!box) throw new Error("Choice has no bounds");
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+    }
+    await choices.getByRole("radio").first().focus();
+    await page.keyboard.press("End");
+    await expect(choices.getByRole("radio", { name: last, exact: true })).toBeChecked();
+    await expect(choices.getByRole("radio", { name: last, exact: true })).toBeFocused();
+  });
+}
