@@ -130,7 +130,7 @@ export function ReviewsView() {
 
   return (
     <Page title={t("nav.reviews")} subtitle={t("reviews.subtitle")} wide actions={<Segmented<ReviewKind> label={t("reviews.kind")} value={kind} onChange={(k) => { setKind(k); setAnchor(today); }} options={[{ value: "week", label: t("reviews.week") }, { value: "month", label: t("reviews.month") }]} />}>
-      <Stagger className="flex flex-col gap-4" data-testid="reviews-view">
+      <Stagger className="flex flex-col gap-6" data-testid="reviews-view">
         <Card strong className="overflow-hidden">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" aria-label={t("reviews.prev")} onClick={() => setAnchor(shiftAnchor(period, -1))}><CaretLeft /></Button>
@@ -189,7 +189,7 @@ export function ReviewsView() {
           </div>
         </Card>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <ModuleCard title={t("reviews.money")} icon={<Wallet />} href="/budget">
             <Row label={t("reviews.income")} value={money(cur.money.income)} sub={t("reviews.was", { value: money(last.money.income) })} />
             <Row label={t("reviews.metric.spent")} value={money(cur.money.spent)} sub={t("reviews.was", { value: money(last.money.spent) })} />

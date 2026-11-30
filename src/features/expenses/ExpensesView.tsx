@@ -203,7 +203,7 @@ function SpendBreakdown({ expenses, month, category, onMonth, onCategory }: { ex
   return (
     <Card data-testid="expense-breakdown">
       <CardHeader icon={<ChartBar />} title={t("exp.breakdown")} />
-      <div className="grid gap-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <p className="text-xs text-fg-muted">{category ? t(`exp.category.${category}`) : t("exp.filters.all")} · {month ? formatMonth(locale, month) : t("exp.filters.monthAll")}</p>
           <p className="tabular mt-1 text-3xl font-semibold tracking-tight"><AnimatedNumber value={shown} format={money} /></p>
@@ -293,7 +293,7 @@ export function ExpensesView() {
         <Button variant="glass" isDisabled={progress !== null} onPress={() => captureRef.current?.click()}><ReceiptText />{progress === null ? t("exp.capture") : `${t("exp.ocr.scanning")} ${Math.round(progress * 100)}%`}</Button>
         <Button variant="primary" onPress={() => setAdding(true)}><Plus />{t("exp.new")}</Button>
       </div>}>
-      <div className="space-y-5" data-testid="expenses-view">
+      <div className="space-y-6" data-testid="expenses-view">
         <Card>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-40 flex-1"><AppleSelect label={t("exp.filters.month")} value={month} onChange={setMonth} options={[{ id: "", label: t("exp.filters.monthAll") }, ...months.map((m) => ({ id: m, label: m }))]} /></div>

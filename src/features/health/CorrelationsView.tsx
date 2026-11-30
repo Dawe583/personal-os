@@ -288,7 +288,7 @@ export function CorrelationsView() {
         <p className="text-sm font-medium text-fg">{t("insights.summary", { ready: String(ready), total: String(findings.length) })}</p>
         <p className="text-xs text-fg-subtle">{t("insights.summaryHint", { min: String(MIN_DAYS) })}</p>
       </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <Stagger className="grid grid-cols-1 content-start gap-3 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2" data-testid="correlation-list">
           {findings.map((f) => <FindingCard key={f.pair.id} f={f} active={f.pair.id === current.pair.id} onPick={() => pick(f.pair.id)} />)}
         </Stagger>

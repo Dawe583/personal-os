@@ -1094,7 +1094,9 @@ export function applyAppearance(settings: Pick<Settings, "theme" | "look" | "acc
   const accent = ACCENTS[settings.accent] ?? ACCENTS.blue;
   root.style.setProperty("--accent-h", String(accent.h));
   root.style.setProperty("--accent-c", String(accent.c));
-  const themeColor = theme === "dark" ? (settings.look === "glass" ? "#0b0c10" : "#0c0d10") : settings.look === "glass" ? "#e9ebef" : "#f5f5f7";
+  const themeColor = theme === "dark"
+    ? (settings.look === "glass" ? "#0b0c10" : settings.look === "skeuo" ? "#171310" : "#0c0d10")
+    : settings.look === "glass" ? "#e9ebef" : settings.look === "skeuo" ? "#e8e1d5" : "#f5f5f7";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
   try {
     localStorage.setItem(THEME_KEY, JSON.stringify({ theme: settings.theme, look: settings.look ?? "ink", accent: settings.accent, locale: settings.locale }));

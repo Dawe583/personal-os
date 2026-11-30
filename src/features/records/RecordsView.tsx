@@ -92,7 +92,7 @@ export function RecordsView() {
   const due = dueSubmissions(submissions, today).filter((s) => (submissionDue(s, today) ?? 1) <= 0);
 
   return <I18nProvider locale={locale === "cs" ? "cs-CZ" : "en-GB"}><JobFrame><Page title={t("records.title")} subtitle={t("records.subtitle")}>
-    <div className="space-y-5 pb-6">
+    <div className="space-y-6 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AppleSegments label={t("records.title")} value={tab} onChange={setTab} options={[{ value: "profile", label: t("records.tab.profile") }, { value: "packets", label: t("records.tab.packets") }, { value: "submissions", label: t("records.tab.submissions") }, { value: "accountant", label: t("records.tab.accountant") }]} />
       </div>
@@ -145,7 +145,7 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
     [profile.household.some((m) => m.name && m.relation), "household"],
   ];
   const doneCount = checks.filter(([ok]) => ok).length;
-  return <div className="space-y-5" data-testid="records-profile">
+  return <div className="space-y-6" data-testid="records-profile">
     <Card><CardHeader title={t("records.tab.profile")} icon={<IdCard />} action={<Badge color={doneCount === checks.length ? "var(--success)" : "var(--warning)"}>{t("records.profile.completeness", { done: doneCount, total: checks.length })}</Badge>} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label={t("records.profile.businessId")} value={profile.businessId ?? ""} onCommit={(v) => save({ businessId: v.trim() || undefined })} placeholder="25596641" warn={!!profile.businessId && !icoOk(profile.businessId)} />

@@ -60,7 +60,7 @@ function SavedCard({ saved, onAnother }: { saved: Saved; onAnother: () => void }
   return (
     <Card strong data-testid="capture-saved" className="relative overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-success/15 blur-3xl" />
-      <div className="relative flex flex-col gap-5">
+      <div className="relative flex flex-col gap-6">
         <div className="flex items-center gap-3">
           <motion.span
             initial={{ scale: 0.4, opacity: 0 }}
@@ -237,7 +237,7 @@ export function CaptureView() {
 
   return (
     <Page title={t("capture.pageTitle")} subtitle={t("capture.pageSubtitle")}>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <AnimatePresence mode="wait" initial={false}>
           {saved ? (
             <motion.div key={`saved-${saved.id}`} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={spring.gentle}>

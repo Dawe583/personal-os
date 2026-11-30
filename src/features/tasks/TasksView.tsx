@@ -52,7 +52,7 @@ function ListView({ tasks, today, showProject }: { tasks: Task[]; today: DayKey;
 
   if (tasks.length === 0) return <EmptyState icon={<CheckSquareOffset />} title={t("tasks.empty")} hint={t("tasks.emptyHint")} />;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {open.length === 0 && <p className="px-2.5 py-2 text-sm text-fg-muted">{t("tasks.allDone")}</p>}
       {GROUPS.map((group) => {
         const items = sorted.filter((x) => dueGroup(x.due, today, through) === group);

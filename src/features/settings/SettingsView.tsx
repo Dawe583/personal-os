@@ -2,7 +2,7 @@
 import { readFinanceBackup } from "@/features/finance/portfolioState";
 import { readFocusHistory } from "@/features/focus/state";
 
-import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Drop, Export, HardDrives, Keyboard, Lock, Moon, Notebook, Palette, SlidersHorizontal, Sun, Translate, Trash, UploadSimple, User, WifiSlash } from "@/components/icons";
+import { ArrowCounterClockwise, Check, Database, Desktop, DeviceMobile, DownloadSimple, Drop, Export, HardDrives, Keyboard, Lock, Moon, Notebook, Palette, SlidersHorizontal, Sun, Translate, Trash, UploadSimple, User, Wallet, WifiSlash } from "@/components/icons";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -106,7 +106,7 @@ export function SettingsView() {
 
   return (
     <Page title={t("nav.settings")} subtitle={online ? t("settings.subtitle") : t("settings.offline")}>
-      <div className="mx-auto flex max-w-3xl flex-col gap-4">
+      <div className="mx-auto flex max-w-3xl flex-col gap-6">
         <Card>
           <CardHeader icon={<Palette />} title={t("settings.appearance")} />
           <Row label={t("settings.theme")} hint={t("settings.themeHint")}>
@@ -129,6 +129,7 @@ export function SettingsView() {
               options={[
                 { value: "ink", label: t("settings.look.ink"), icon: <Notebook /> },
                 { value: "glass", label: t("settings.look.glass"), icon: <Drop /> },
+                { value: "skeuo", label: t("settings.look.skeuo"), icon: <Wallet /> },
               ]}
             />
           </Row>

@@ -439,7 +439,7 @@ export function TimeView() {
   return (
     <Page title={t("nav.time")} subtitle={t("time.subtitle")}
       actions={<Segmented label={t("nav.time")} value={tab} onChange={setTab} options={[{ value: "timer", label: t("time.tab.timer"), icon: <Timer /> }, { value: "timesheets", label: t("time.tab.timesheets"), icon: <Hourglass /> }, { value: "invoice", label: t("time.tab.invoice"), icon: <ReceiptText /> }]} />}>
-      <div className="space-y-5" data-testid="time-view">
+      <div className="space-y-6" data-testid="time-view">
         {tab === "timer" && <>
           <TimerCard onLog={openLog} />
           <FocusSuggestion onLog={openLog} />

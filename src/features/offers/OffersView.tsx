@@ -152,7 +152,7 @@ function ItemForms({ offer }: { offer: Offer }) {
     useStore.getState().addOfferExpense(offer.id, { title: expenseTitle, costMinor: minor(cost) ?? 0, priceMinor: minor(price)! });
     setExpenseTitle(""); setCost(""); setPrice("");
   };
-  return <div className="grid items-start gap-4 lg:grid-cols-2">
+  return <div className="grid items-start gap-6 lg:grid-cols-2">
     <Card><form onSubmit={addWork} className="space-y-3" data-testid="offer-work-form"><CardHeader title={t("offers.addWork")} />
       <Field label={t("offers.item")}><Input required maxLength={200} value={workTitle} onChange={(e) => setWorkTitle(e.target.value)} /></Field>
       <div className="grid grid-cols-2 gap-3"><NumberField label={t("offers.hours")} value={workHours} onChange={setWorkHours} step="0.25" min={0.25} max={100000} required /><NumberField label={`${t("offers.rate")} (${offer.currency})`} value={rate} onChange={setRate} max={1000000} required /></div>
@@ -194,7 +194,7 @@ function CalculationTab({ offer }: { offer: Offer }) {
   const q = offerTotals(offer);
   const editable = offer.status === "open";
   const remove = (itemId: string) => useStore.getState().removeOfferItem(offer.id, itemId);
-  return <div className="space-y-4">
+  return <div className="space-y-6">
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="offer-totals">
       <Metric label={t("offers.price")} value={money(q.priceMinor, offer.currency)} detail={q.discountMinor ? `${t("offers.discount")}: −${money(q.discountMinor, offer.currency)}` : t("offers.noVat")} />
       <Metric label={t("offers.plannedTime")} value={hours(q.plannedMinutes)} detail={offer.contingencyPercent ? `${hours(q.baseMinutes)} + ${offer.contingencyPercent} %` : undefined} />
@@ -242,10 +242,10 @@ function OfferTab({ offer }: { offer: Offer }) {
     const job = useStore.getState().convertOffer(offer.id);
     if (job) { toast.success(t("offers.convertedToast")); go(`/jobs?job=${encodeURIComponent(job.id)}`); }
   };
-  return <div className="grid items-start gap-4 lg:grid-cols-[1.15fr_1fr]">
+  return <div className="grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
     <Card data-testid="offer-client-text"><CardHeader title={t("offers.clientText")} /><p className="mb-4 text-xs leading-relaxed text-fg-muted">{t("offers.clientHint")}</p><pre className="job-brief rounded-xl bg-fill p-4 text-xs leading-relaxed">{text}</pre>
       <div className="mt-4 flex flex-wrap gap-2"><Button variant="secondary" onPress={download}><DownloadSimple />{t("offers.download")}</Button><Button variant="tertiary" onPress={async () => { try { await navigator.clipboard.writeText(text); toast.success(t("jobs.copied")); } catch { toast.error(t("jobs.copyFailed")); } }}>{t("offers.copy")}</Button></div></Card>
-    <div className="space-y-4">
+    <div className="space-y-6">
       {offer.status === "open" && <Card><CardHeader title={t("offers.send")} /><p className="mb-4 text-xs leading-relaxed text-fg-muted">{t(canSendOffer(offer) ? "offers.sendHint" : "offers.sendBlocked")}</p>{offer.validUntil && offer.validUntil < dayKey() && <p className="mb-4 text-xs leading-relaxed text-warning" data-testid="offer-send-expired">{t("offers.sendExpired")}</p>}<Button isDisabled={!canSendOffer(offer)} onPress={() => { useStore.getState().sendOffer(offer.id); toast.success(t("offers.sentToast")); }}>{t("offers.markSent")}</Button></Card>}
       {offer.status === "sent" && <Decision offer={offer} />}
       {offer.status === "sent" && <Card><CardHeader title={t("voice.draft.quote_followup")} /><DraftPanel kind="quote_followup" subject={offer.title} context={{ title: offer.title, client: offer.client, quote: offerClientText(offer, locale).slice(0, 2000), sentAt: offer.sentAt ? formatShortDay(locale, dayKey(new Date(offer.sentAt))) : "", validUntil: offer.validUntil ? formatShortDay(locale, offer.validUntil) : (locale === "cs" ? "bez termínu" : "no expiry set") }} /></Card>}

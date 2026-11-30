@@ -297,7 +297,7 @@ export function StatusView() {
       {sites.length === 0 ? (
         <Card className="py-10"><EmptyState icon={<Pulse />} title={t("st.empty")} hint={t("st.emptyHint")} action={<Button variant="primary" onPress={() => setEditing("new")}><Plus weight="bold" />{t("st.add")}</Button>} /></Card>
       ) : (
-        <Stagger className="space-y-5">
+        <Stagger className="space-y-6">
           <Card strong className="relative overflow-hidden" data-testid="status-hero">
             <div aria-hidden className="pointer-events-none absolute inset-0 opacity-60" style={{ background: `radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, ${TONE[state]} 22%, transparent), transparent 60%)` }} />
             <div className="relative flex flex-wrap items-center justify-between gap-4">

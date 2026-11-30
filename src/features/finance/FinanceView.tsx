@@ -72,7 +72,7 @@ export function FinanceView() {
         <SymbolFromUrl />
       </Suspense>
       {mode === "markets" ? <Markets /> : mode === "portfolio" ? <PortfolioView /> : mode === "networth" ? <NetWorthView /> : mode === "embed" ? <EmbedPanel /> : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           <Benchmarks />
           <SectorDashboard />
           <MacroDashboard />

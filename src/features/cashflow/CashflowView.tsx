@@ -113,7 +113,7 @@ export function CashflowView() {
   const reserveRunway = result.reserveOn ? `${Math.max(0, diffDays(result.reserveOn, plan.asOf))} ${cs ? "dní" : "days"}` : `${cs ? "Více než" : "Beyond"} ${plan.months} ${cs ? "měsíců" : "months"}`;
 
   return <JobFrame><Page title={cs ? "Cashflow a prognóza" : "Cashflow & forecast"} subtitle={cs ? "Peníze, které přijdou. Prostor, který ti zůstane." : "Money coming in. Room to keep going."}>
-    <div className="space-y-5 pb-6">
+    <div className="space-y-6 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AppleSegments label={cs ? "Obrazovka cashflow" : "Cashflow view"} value={tab} onChange={setTab} options={[{ value: "outlook", label: cs ? "Výhled" : "Outlook" }, { value: "runway", label: "Runway" }, { value: "scenarios", label: cs ? "Scénáře" : "Scenarios" }]} />
         <div className="flex w-full items-center gap-3 sm:w-auto"><div className="w-24 shrink-0"><AppleSelect label={cs ? "Měna" : "Currency"} value={currency} onChange={setCurrency} options={currencies} hideLabel /></div><div className="min-w-0 flex-1"><AppleSegments label={cs ? "Horizont" : "Horizon"} value={String(plan.months)} onChange={(v) => patch({ months: Number(v) as 3 | 6 | 12 })} options={[3, 6, 12].map((n) => ({ value: String(n), label: `${n} ${cs ? "měs." : "mo"}` }))} /></div></div>

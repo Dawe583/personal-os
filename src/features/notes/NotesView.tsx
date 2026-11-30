@@ -527,7 +527,7 @@ export function NotesView() {
           }}
         />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           <div className={cn("flex min-w-0 flex-col gap-3", selected && "hidden lg:flex")}>
             <div className="relative">
               <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-fg-subtle" />

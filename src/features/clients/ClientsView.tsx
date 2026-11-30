@@ -146,8 +146,8 @@ function ClientPage({ name }: { name: string }) {
   return (
     <Page title={hub.name} subtitle={hub.contact ? t("clients.person") : t("clients.client")} wide>
       {back}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-4">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
           <Card strong className="relative overflow-hidden p-0" data-testid="client-hero">
             <div aria-hidden className="absolute inset-0 opacity-90" style={{ background: `radial-gradient(120% 140% at 0% 0%, hsl(${hue} 80% 60% / .28), transparent 60%), radial-gradient(90% 120% at 100% 100%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%)` }} />
             <div className="relative flex flex-wrap items-center gap-4 p-5">

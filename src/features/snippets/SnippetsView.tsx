@@ -139,7 +139,7 @@ function Detail({ s, values, onValues, onEdit, focusFill }: { s: Snippet; values
   const togglePin = () => saveSnippet({ id: s.id, title: s.title, kind: s.kind, body: s.body, tags: s.tags, pinned: !s.pinned, ...(s.language ? { language: s.language } : {}) });
 
   return (
-    <div className="space-y-4" data-testid="snippet-detail">
+    <div className="space-y-6" data-testid="snippet-detail">
       <div className="flex items-start gap-3">
         <KindTile kind={s.kind} className="size-11 rounded-2xl" />
         <div className="min-w-0 flex-1">

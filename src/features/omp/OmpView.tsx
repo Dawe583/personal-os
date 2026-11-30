@@ -132,8 +132,8 @@ function Session({ client, onReconnect }: { client: CollabClient; onReconnect: (
   const percent = snap.state?.contextUsage?.percent;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="flex min-w-0 flex-col gap-4">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="flex min-w-0 flex-col gap-6">
         <div className="flex flex-wrap items-center gap-2">
           <Badge color={PHASE_COLORS[snap.phase]}><PhaseDot phase={snap.phase} />{t(`omp.phase.${snap.phase}`)}</Badge>
           <Badge>{snap.readOnly ? <Eye /> : <TerminalWindow />}{t(snap.readOnly ? "omp.access.view" : "omp.access.full")}</Badge>

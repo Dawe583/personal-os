@@ -70,7 +70,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={habit ? t("habits.edit") : t("habits.new")}>
       <form
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim() || days.length === 0) return;
@@ -135,7 +135,7 @@ function GoalDialog({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={goal ? t("goals.edit") : t("goals.new")}>
       <form
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault();
           if (!valid) return;
@@ -366,7 +366,7 @@ export function HabitsView() {
         </Button>
       }
     >
-      <Stagger className="grid gap-4 lg:grid-cols-3">
+      <Stagger className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader icon={<Target />} title={t("habits.thisWeek")} />
           {habits.length === 0 ? (
@@ -528,7 +528,7 @@ export function HabitsView() {
         </Card>
       ) : (
         <>
-          <div className="grid items-start gap-4 md:grid-cols-2">
+          <div className="grid items-start gap-6 md:grid-cols-2">
             {goals.filter((g) => !g.sinking).map((g) => <GoalCardAny key={g.id} goal={g} today={today} onEdit={() => setGoalDialog({ goal: g })} />)}
           </div>
           {goals.some((g) => g.sinking) && (
