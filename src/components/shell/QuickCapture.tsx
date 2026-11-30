@@ -163,7 +163,7 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
                 setProjectId(e.target.value);
               }}
               aria-label={t("tasks.project")}
-              className="h-9 w-auto min-w-36 flex-1 sm:flex-none"
+              className="h-9 w-auto min-w-36 flex-1 basis-[11rem] sm:basis-auto sm:flex-none"
             >
               <option value="">{t("tasks.noProject")}</option>
               {projects.map((p) => (
@@ -180,7 +180,7 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
               setRecurrence(e.target.value as Recurrence);
             }}
             aria-label={t("tasks.recurrence")}
-            className="h-9 w-auto min-w-36 flex-1 sm:flex-none"
+            className="h-9 w-auto min-w-36 flex-1 basis-[11rem] sm:basis-auto sm:flex-none"
           >
             {RECURRENCES.map((r) => (
               <option key={r} value={r}>
