@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atr, bollinger, directionalMovement, donchian, ema, ichimoku, lastValue, macd, mfi, roc, rsi, sma, stochastic, trueRange, vwap, williamsR } from "./indicators";
+import { atr, bollinger, correlation, directionalMovement, donchian, ema, ichimoku, lastValue, macd, maxDrawdown, mfi, returns, riskSummary, roc, rsi, sma, stochastic, trueRange, volatility, vwap, williamsR } from "./indicators";
 import type { Candle } from "./market/types";
 
 /** The 14-period RSI worked example from Wilder / StockCharts. */
@@ -163,6 +163,57 @@ describe("Stochastic", () => {
     const defined = out.k.filter((v): v is number => v !== null);
     expect(defined.length).toBeGreaterThan(0);
     expect(defined.every((v) => v >= 0 && v <= 100)).toBe(true);
+  });
+});
+
+describe("risk and correlation", () => {
+  it("returns the per-bar change of each close against the previous one", () => {
+    const out = returns([100, 110, 99, 0, 50]);
+    expect(out[0]).toBeNull();
+    [0.1, -0.1, -1].forEach((v, i) => expect(out[i + 1]).toBeCloseTo(v, 12));
+    expect(out[4]).toBeNull();
+  });
+
+  it("volatility is the sample deviation of returns and needs at least two", () => {
+    expect(volatility([100])).toBeNull();
+    expect(volatility([100, 110])).toBeNull();
+    // Returns of +10 % and −10 % have deviation √(0.02).
+    expect(volatility([100, 110, 99])).toBeCloseTo(Math.SQRT2 / 10, 10);
+  });
+
+  it("maxDrawdown measures the deepest peak-to-trough fall and its bars", () => {
+    const { depth, peakIndex, troughIndex } = maxDrawdown([10, 20, 8, 15, 12]);
+    expect(depth).toBeCloseTo(-0.6, 10);
+    expect(peakIndex).toBe(1);
+    expect(troughIndex).toBe(2);
+    expect(maxDrawdown([1, 2, 3]).depth).toBe(0);
+    expect(maxDrawdown([]).depth).toBe(0);
+  });
+
+  it("riskSummary annualizes return and volatility and forms the Sharpe ratio", () => {
+    const closes = [100, 101, 102.01, 103.0301, 104.060401];
+    const summary = riskSummary(closes, 252);
+    expect(summary.periodReturn).toBeCloseTo(0.04060401, 8);
+    // Every bar gains exactly 1 %: zero dispersion means no volatility and no Sharpe.
+    expect(summary.annualizedVolatility).toBe(0);
+    expect(summary.sharpe).toBeNull();
+    const swing = riskSummary([100, 110, 99, 110, 99], 252);
+    // Sample deviation of [0.1, −0.1, 1/9, −0.1] ≈ 0.118765, scaled to a year of daily bars.
+    expect(swing.annualizedVolatility).toBeCloseTo(0.118765 * Math.sqrt(252), 4);
+    expect(swing.annualizedReturn).toBeCloseTo((0.1 - 0.1 + 1 / 9 - 0.1) / 4 * 252, 8);
+    expect(swing.sharpe).toBeCloseTo(swing.annualizedReturn! / swing.annualizedVolatility!, 8);
+    expect(swing.drawdown.depth).toBeCloseTo(-0.1, 8);
+  });
+
+  it("correlation pairs returns over the shared tail and demands enough of them", () => {
+    // Identical series correlate at +1; mirroring each return correlates at −1.
+    const waves = [100, 103, 101, 106, 104, 110, 105, 112, 109, 118, 114, 120, 117];
+    expect(correlation(waves, waves)).toBeCloseTo(1, 10);
+    const rs = returns(waves).filter((v): v is number => v !== null);
+    const opposite = rs.reduce<number[]>((acc, r) => [...acc, acc[acc.length - 1] * (1 - r)], [100]);
+    expect(correlation(waves, opposite)).toBeCloseTo(-1, 8);
+    expect(correlation([1, 2, 3], [1, 2, 3])).toBeNull();
+    expect(correlation(waves, waves.slice(-11))).toBeCloseTo(1, 8);
   });
 });
 

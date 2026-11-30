@@ -11,6 +11,7 @@ import { analyze, readouts } from "./analysis";
 import { ChartPanel } from "./ChartPanel";
 import { formatAsOf } from "./format";
 import { IndicatorReadouts } from "./IndicatorReadouts";
+import { MarketOverview } from "./MarketOverview";
 import { OVERVIEW_IDS } from "./market/instruments";
 import { OverviewCards } from "./OverviewCards";
 import { PortfolioCard } from "./PortfolioCard";
@@ -103,6 +104,7 @@ export function Markets() {
           className="lg:sticky lg:top-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-48px)]"
         />
         <IndicatorReadouts history={current ? history.data : null} readouts={latest} className="lg:col-start-2 lg:row-start-2" />
+        <MarketOverview instrument={instrument} analysis={current ? analysis : null} quotes={live.quotes} watchlist={instruments} className="lg:col-start-2 lg:row-start-3" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5 lg:items-start">

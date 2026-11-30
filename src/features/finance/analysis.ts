@@ -1,12 +1,17 @@
-import { atr, bollinger, directionalMovement, donchian, ema, ichimoku, macd, mfi, roc, rsi, sma, stochastic, vwap, williamsR, type Bands, type Ichimoku, type Macd, type Series, type Stochastic } from "./indicators";
+import { atr, bollinger, directionalMovement, donchian, ema, ichimoku, macd, mfi, roc, rsi, sma, stochastic, vwap, williamsR, type Bands, type Ichimoku, type Macd, type RiskSummary, type Series, type Stochastic, riskSummary } from "./indicators";
 import type { Candle, Interval } from "./market/types";
 
 /** Every indicator the chart can draw, computed once per dataset and shared by the chart and the readouts. */
 export interface Analysis {
+  sma20: Series;
+  ema12: Series;
+  ema26: Series;
   ema20: Series;
   ema50: Series;
   ema200: Series;
   sma50: Series;
+  sma200: Series;
+  risk: RiskSummary;
   bb: Bands;
   vwap: Series;
   atr: Series;
@@ -39,6 +44,11 @@ function anchorKey(anchor: VwapAnchor): (candle: Candle) => string | number {
 
 export const INTERVAL_SECONDS: Record<Interval, number> = { "5m": 300, "30m": 1800, "1h": 3600, "4h": 14_400, "1d": 86_400, "1w": 604_800 };
 
+/** Bars in a calendar year for each interval; daily bars annualize on ~252 trading days. */
+export function barsPerYear(interval: Interval): number {
+  return interval === "1d" ? 252 : interval === "1w" ? 52 : (365.25 * 86_400) / INTERVAL_SECONDS[interval];
+}
+
 /** Average volume of the trailing `period` bars; null while any of them has no reported volume. */
 function volumeAverage(candles: Candle[], period: number): (number | null)[] {
   const out: (number | null)[] = new Array(candles.length).fill(null);
@@ -63,10 +73,15 @@ function volumeAverage(candles: Candle[], period: number): (number | null)[] {
 export function analyze(candles: Candle[], interval: Interval): Analysis {
   const closes = candles.map((c) => c.close);
   return {
+    sma20: sma(closes, 20),
+    ema12: ema(closes, 12),
+    ema26: ema(closes, 26),
     ema20: ema(closes, 20),
     ema50: ema(closes, 50),
     ema200: ema(closes, 200),
     sma50: sma(closes, 50),
+    sma200: sma(closes, 200),
+    risk: riskSummary(closes, barsPerYear(interval)),
     bb: bollinger(closes, 20, 2),
     vwap: vwap(candles, anchorKey(vwapAnchor(interval))),
     atr: atr(candles, 14),
@@ -123,7 +138,7 @@ export function readouts(candles: Candle[], a: Analysis): Readouts | null {
 
   const rsiValue = a.rsi[i];
   const hist = a.macd.histogram[i];
-  const emas = [a.ema20[i], a.ema50[i], a.ema200[i]];
+  const emas = [a.ema12[i], a.ema26[i], a.ema20[i], a.ema50[i], a.ema200[i]];
   const defined = emas.filter((v): v is number => v !== null);
   const upper = a.bb.upper[i];
   const lower = a.bb.lower[i];
@@ -146,13 +161,22 @@ export function readouts(candles: Candle[], a: Analysis): Readouts | null {
     },
     ema: {
       values: [
-        { label: "EMA 20", value: emas[0], kind: "price" },
-        { label: "EMA 50", value: emas[1], kind: "price" },
-        { label: "EMA 200", value: emas[2], kind: "price" },
+        { label: "EMA 12", value: emas[0], kind: "price" },
+        { label: "EMA 26", value: emas[1], kind: "price" },
+        { label: "EMA 20", value: emas[2], kind: "price" },
+        { label: "EMA 50", value: emas[3], kind: "price" },
+        { label: "EMA 200", value: emas[4], kind: "price" },
       ],
       signal: defined.length === 0 ? undefined : defined.every((v) => price > v) ? { id: "uptrend", tone: "up" } : defined.every((v) => price < v) ? { id: "downtrend", tone: "down" } : { id: "mixed", tone: "neutral" },
     },
-    sma: { values: [{ label: "SMA 50", value: a.sma50[i], kind: "price" }], signal: side(price, a.sma50[i]) },
+    sma: {
+      values: [
+        { label: "SMA 20", value: a.sma20[i], kind: "price" },
+        { label: "SMA 50", value: a.sma50[i], kind: "price" },
+        { label: "SMA 200", value: a.sma200[i], kind: "price" },
+      ],
+      signal: side(price, a.sma50[i]),
+    },
     bb: {
       values: [
         { label: "Upper", value: upper, kind: "price" },

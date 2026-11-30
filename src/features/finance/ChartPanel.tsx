@@ -76,12 +76,20 @@ export function ChartPanel({
       ? [
           ...(on("ema")
             ? [
+                { label: "EMA 12", color: LINE.ema12, series: analysis.ema12 },
+                { label: "EMA 26", color: LINE.ema26, series: analysis.ema26 },
                 { label: "EMA 20", color: LINE.ema20, series: analysis.ema20 },
                 { label: "EMA 50", color: LINE.ema50, series: analysis.ema50 },
                 { label: "EMA 200", color: LINE.ema200, series: analysis.ema200 },
               ]
             : []),
-          ...(on("sma") ? [{ label: "SMA 50", color: LINE.sma50, series: analysis.sma50 }] : []),
+          ...(on("sma")
+            ? [
+                { label: "SMA 20", color: LINE.sma20, series: analysis.sma20 },
+                { label: "SMA 50", color: LINE.sma50, series: analysis.sma50 },
+                { label: "SMA 200", color: LINE.sma200, series: analysis.sma200 },
+              ]
+            : []),
           ...(on("bb")
             ? [
                 { label: "BB ↑", color: LINE.bb, series: analysis.bb.upper },
