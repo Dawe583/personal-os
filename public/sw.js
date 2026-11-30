@@ -137,10 +137,44 @@ async function cacheFirst(request) {
   return res;
 }
 
+// Web Share Target: the OS posts shared text/files to /share. A shared receipt
+// photo or PDF is stashed in the "pos-share" cache and Capture picks it up via
+// the Cache API; a text share falls back to the classic GET parameters.
+const SHARED_RECEIPT_URL = "/__shared-receipt";
+async function handleShare(request) {
+  try {
+    const form = await request.formData();
+    const file = form.get("files");
+    if (file instanceof File && file.size > 0) {
+      const cache = await caches.open("pos-share");
+      await cache.put(SHARED_RECEIPT_URL, new Response(file, {
+        headers: { "content-type": file.type, "x-receipt-name": encodeURIComponent(file.name) },
+      }));
+      return Response.redirect("/capture?receipt=shared", 303);
+    }
+    const target = new URL("/capture", self.location.origin);
+    for (const key of ["title", "text", "url"]) {
+      const value = form.get(key);
+      if (typeof value === "string" && value) target.searchParams.set(key, value);
+    }
+    return Response.redirect(target.href, 303);
+  } catch {
+    return Response.redirect("/capture", 303);
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
   const url = new URL(request.url);
+  if (request.method === "POST" && url.origin === self.location.origin && url.pathname === "/share") {
+    event.respondWith(handleShare(request));
+    return;
+  }
+  if (url.origin === self.location.origin && url.pathname === SHARED_RECEIPT_URL) {
+    event.respondWith((async () => (await caches.open("pos-share")).match(SHARED_RECEIPT_URL))().then((r) => r || new Response(null, { status: 404 })));
+    return;
+  }
+  if (request.method !== "GET") return;
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname === "/sw.js"
     || url.pathname === "/portal" || url.pathname.startsWith("/portal/")) return;
 
