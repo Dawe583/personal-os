@@ -41,3 +41,41 @@ test("adds a deadline, flags it before it expires, renews it and keeps it after 
   await expect(dateValue(page.getByTestId("docs-detail").getByLabel("Expires"))).toContainText("10/12/2028");
   await expect(page.getByTestId("docs-detail").getByLabel("Provider")).toHaveValue("STK Praha");
 });
+
+test("attaches scans to a document, opens one and keeps the rest after reload", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-11-24T18:00:00Z") });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start empty" }).click();
+  await page.goto("/documents");
+
+  const list = page.getByTestId("docs-list");
+  await list.getByRole("button", { name: "Add document" }).click();
+  await list.getByLabel("Title").fill("Tenancy agreement");
+  await list.getByRole("button", { name: "Add document" }).last().click();
+
+  const files = page.getByTestId("docs-detail").getByTestId("docs-files");
+  await expect(files).toContainText("No files attached");
+  await files.locator('input[type="file"]').setInputFiles([
+    { name: "lease.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 lease") },
+    { name: "handover.jpg", mimeType: "image/jpeg", buffer: Buffer.from("jpeg bytes") },
+  ]);
+  await expect(files.getByRole("button", { name: "Open file: lease.pdf" })).toBeVisible();
+  await expect(files.getByRole("button", { name: "Open file: handover.jpg" })).toBeVisible();
+
+  // Headless Chromium either shows the PDF in a new tab or downloads it; both prove the click reached the stored blob.
+  const opened = page.context().waitForEvent("page");
+  const downloaded = page.waitForEvent("download").then(() => undefined);
+  await files.getByRole("button", { name: "Open file: lease.pdf" }).click();
+  await (await Promise.race([opened, downloaded]))?.close();
+
+  await page.reload();
+  const restored = page.getByTestId("docs-detail").getByTestId("docs-files");
+  await expect(restored.getByRole("button", { name: "Open file: lease.pdf" })).toBeVisible();
+  await restored.getByRole("button", { name: "Remove file: handover.jpg" }).click();
+  await expect(restored.getByRole("button", { name: "Open file: handover.jpg" })).toHaveCount(0);
+  await expect(restored.getByRole("button", { name: "Open file: lease.pdf" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByTestId("docs-detail").getByTestId("docs-files").getByRole("button", { name: "Open file: lease.pdf" })).toBeVisible();
+  await expect(page.getByTestId("docs-detail").getByTestId("docs-files").getByRole("button", { name: "Open file: handover.jpg" })).toHaveCount(0);
+});

@@ -1,10 +1,31 @@
 import { addMonthsClamped, diffDays } from "./dates";
-import type { DayKey, Doc } from "./types";
+import type { DayKey, Doc, DocFile } from "./types";
 
 export const NOTICES = [7, 14, 30, 60, 90] as const;
 export const RENEW_MONTHS = [1, 3, 6, 12, 24, 36, 60, 120] as const;
 export const DEFAULT_NOTICE = 30;
 export const MAX_DOC_TEXT = 2000;
+export const MAX_DOC_FILES = 10;
+export const MAX_DOC_FILE_BYTES = 5 * 1024 * 1024;
+const MAX_DOC_FILE_NAME = 300;
+
+const text = (v: unknown, max: number): v is string => typeof v === "string" && !!v.trim() && v.length <= max;
+
+/** A complete scan reference: a non-empty blob key, mime type and name within their caps. */
+export function validDocFile(v: unknown): v is DocFile {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  const f = v as Record<string, unknown>;
+  return text(f.blobKey, 100) && text(f.mime, 100) && text(f.name, MAX_DOC_FILE_NAME);
+}
+
+/** Valid scans only, names trimmed and capped to MAX_DOC_FILES; junk entries are dropped. */
+export function cleanDocFiles(v: unknown): DocFile[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter(validDocFile)
+    .slice(0, MAX_DOC_FILES)
+    .map((f) => ({ blobKey: f.blobKey.trim(), mime: f.mime.trim(), name: f.name.trim().slice(0, MAX_DOC_FILE_NAME) }));
+}
 
 export type DocStatus = "none" | "expired" | "soon" | "ok";
 

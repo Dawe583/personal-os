@@ -9,7 +9,7 @@ import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveT
 import { patchBook, schedule, START_EASE } from "./learning";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning, seedData } from "./seed";
 import { MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
-import { DEFAULT_NOTICE, MAX_DOC_TEXT, renewedExpiry } from "./documents";
+import { cleanDocFiles, DEFAULT_NOTICE, MAX_DOC_TEXT, renewedExpiry } from "./documents";
 import { itemsTotal, MAX_INVOICE_ITEMS, MAX_INVOICE_TEXT, nextInvoiceNumber, validInvoiceItem } from "./invoices";
 import { validJob, MAX_JOB_WORK } from "./jobs";
 import { assessLaunch, launchBlockers, LAUNCH_TEMPLATE_VERSION, MAX_LAUNCHES, validLaunch, websiteLaunchChecks, type LaunchAssessment, type LaunchRun } from "./launches";
@@ -1064,6 +1064,7 @@ export const useStore = create<Store>()((set_, get_) => ({
   }) })),
   deleteLaunch: (id) => set_((s) => ({ launches: s.launches.filter((r) => r.id !== id) })),
   restoreLaunch: (run) => { if (validLaunch(run)) set_((s) => ({ launches: s.launches.some((r) => r.id === run.id) || s.launches.length >= MAX_LAUNCHES ? s.launches : [...s.launches, run] })); },
+  // The scans stay in the blob store: undo (`restoreDoc`) brings the document back, and deleting one file in the detail view is what removes its blob.
   deleteDoc: (id) => set_((s) => ({ documents: s.documents.filter((d) => d.id !== id) })),
   restoreDoc: (doc) => set_((s) => ({ documents: [...s.documents.filter((d) => d.id !== doc.id), doc] })),
   deleteTouch: (id, touchId) => set_((s) => ({ people: s.people.map((c) => (c.id === id ? { ...c, touches: c.touches.filter((t) => t.id !== touchId), updatedAt: new Date().toISOString() } : c)) })),
@@ -1188,6 +1189,9 @@ function cleanDoc<T extends Partial<Doc>>(d: T): T {
   const amount = Number.isFinite(d.amount) ? Math.min(1e9, Math.round(d.amount! * 100) / 100) : 0;
   if (amount > 0 && d.currency) out.amount = amount;
   else { delete out.amount; delete out.currency; }
+  const files = cleanDocFiles(d.files);
+  if (files.length) out.files = files;
+  else delete out.files;
   return out as T;
 }
 

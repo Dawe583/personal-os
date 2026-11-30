@@ -9,13 +9,14 @@ import { Page } from "@/components/shell/Page";
 import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, ProgressRing, Select, Stagger, Textarea } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
+import { openAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
 import { addMonthsClamped, diffDays } from "@/lib/dates";
-import { daysLeft, docStatus, expiryMonths, needsAttention, NOTICES, renewedExpiry, RENEW_MONTHS, yearlyCost, type DocStatus } from "@/lib/documents";
+import { daysLeft, docStatus, expiryMonths, MAX_DOC_FILE_BYTES, MAX_DOC_FILES, needsAttention, NOTICES, renewedExpiry, RENEW_MONTHS, yearlyCost, type DocStatus } from "@/lib/documents";
 import { formatDayMonth, formatMonthShort, formatNumber, formatShortDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
-import { DOC_KINDS, type DayKey, type Doc, type DocKind, type ID } from "@/lib/types";
+import { DOC_KINDS, type DayKey, type Doc, type DocFile, type DocKind, type ID } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const KIND_ICON: Record<DocKind, ReactNode> = { contract: <FileSignature />, insurance: <ShieldCheck />, vehicle: <Car />, tax: <Bank />, id: <IdCard />, other: <FileText /> };
@@ -366,6 +367,73 @@ function TextField({ label, value, onCommit, multiline, maxLength = 2000 }: { la
   );
 }
 
+/** Scans attached to one document: attach several at once, open one, or drop one. */
+function DocFiles({ doc }: { doc: Doc }) {
+  const t = useT();
+  const updateDoc = useStore((s) => s.updateDoc);
+  const files = doc.files ?? [];
+  const mb = String(MAX_DOC_FILE_BYTES / 1024 / 1024);
+
+  const open = async (file: DocFile) => {
+    // The key can outlive its bytes: a restored backup or cleared storage leaves nothing to open.
+    if (!(await openAttachment(file))) toast.error(t("docs.files.missing", { name: file.name }));
+  };
+
+  const attach = async (picked: File[]) => {
+    const room = MAX_DOC_FILES - files.length;
+    if (room <= 0) return void toast.error(t("docs.files.full", { count: String(MAX_DOC_FILES) }));
+    const added: DocFile[] = [];
+    for (const f of picked.slice(0, room)) {
+      if (f.size > MAX_DOC_FILE_BYTES) { toast.error(t("docs.files.tooBig", { name: f.name, size: mb })); continue; }
+      added.push({ blobKey: await putAttachment(f), mime: f.type || "application/octet-stream", name: f.name });
+    }
+    if (picked.length > room) toast.error(t("docs.files.full", { count: String(MAX_DOC_FILES) }));
+    // The picks were awaited, so read the files again rather than trusting the render this started in.
+    const current = useStore.getState().documents.find((d) => d.id === doc.id)?.files ?? [];
+    if (added.length) updateDoc(doc.id, { files: [...current, ...added] });
+  };
+
+  const remove = (file: DocFile) => {
+    updateDoc(doc.id, { files: files.filter((f) => f.blobKey !== file.blobKey) });
+    void removeAttachment(file.blobKey);
+  };
+
+  return (
+    <Field label={t("docs.files")}>
+      <div className="space-y-2" data-testid="docs-files">
+        {files.length === 0 ? (
+          <p className="text-sm text-fg-subtle">{t("docs.files.empty")}</p>
+        ) : (
+          <ul className="space-y-1">
+            {files.map((f) => (
+              <li key={f.blobKey} className="flex min-w-0 items-center gap-2">
+                <FileText size={14} className="shrink-0 text-fg-subtle" />
+                <button type="button" onClick={() => void open(f)} className="min-w-0 flex-1 truncate text-left text-sm underline" aria-label={`${t("docs.files.open")}: ${f.name}`}>{f.name}</button>
+                <Button type="button" size="sm" variant="glass" onPress={() => remove(f)} aria-label={`${t("docs.files.remove")}: ${f.name}`}><Trash /></Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="sm" variant="glass" onPress={() => document.getElementById(`docs-file-input-${doc.id}`)?.click()}><Plus />{t("docs.files.add")}</Button>
+          <input
+            id={`docs-file-input-${doc.id}`}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const picked = [...(e.target.files ?? [])];
+              e.target.value = "";
+              void attach(picked);
+            }}
+          />
+          <span className="text-xs text-fg-subtle">{t("docs.files.limit", { count: String(MAX_DOC_FILES), size: mb })}</span>
+        </div>
+      </div>
+    </Field>
+  );
+}
+
 function Detail({ doc, today, onDeleted }: { doc: Doc; today: DayKey; onDeleted: () => void }) {
   const t = useT();
   const locale = useLocale();
@@ -436,6 +504,7 @@ function Detail({ doc, today, onDeleted }: { doc: Doc; today: DayKey; onDeleted:
           </div>
         </div>
         <TextField label={t("docs.notes")} value={doc.notes ?? ""} onCommit={(v) => updateDoc(doc.id, { notes: v })} multiline />
+        <DocFiles doc={doc} />
         <div className="flex justify-end">
           <Button variant="ghost" className="text-danger" onClick={remove}><Trash />{t("docs.delete")}</Button>
         </div>

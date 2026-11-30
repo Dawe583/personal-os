@@ -8,7 +8,7 @@ import { isClockTime } from "./dates";
 import { isEstimate } from "./planning";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning } from "./seed";
 import { isBirthday, MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
-import { MAX_DOC_TEXT } from "./documents";
+import { MAX_DOC_FILES, MAX_DOC_TEXT, validDocFile } from "./documents";
 import { MAX_INVOICE_ITEMS, MAX_INVOICE_TEXT, validInvoiceItem } from "./invoices";
 import { validJob } from "./jobs";
 import { validOffer } from "./offers";
@@ -37,9 +37,9 @@ import { isNavPrefs } from "./nav-prefs";
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 30;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets, 28 sites, 29 finance trades. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, BACKUP_VERSION];
+export const BACKUP_VERSION = 31;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets, 28 sites, 29 finance trades, 30 Budget accounts, rules and envelopes, 31 document scans. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -718,13 +718,15 @@ const doc = (d: Obj, at: string): Doc => {
   for (const key of ["provider", "number", "notes"] as const) expectField(optional(d[key], (v) => isText(v, MAX_DOC_TEXT)), `${at}.${key}`);
   expectField(optional(d.amount, (v) => isNum(v) && v > 0 && v <= 1e9), `${at}.amount`);
   expectField(d.amount === undefined || d.amount === null ? optional(d.currency, () => false) : isStr(d.currency) && /^[A-Z]{3}$/.test(d.currency), `${at}.currency`);
+  expectField(optional(d.files, (v) => Array.isArray(v) && v.length <= MAX_DOC_FILES && v.every(validDocFile)), `${at}.files`);
   expectField(isDate(d.createdAt), `${at}.createdAt`);
   expectField(isDate(d.updatedAt), `${at}.updatedAt`);
-  const { id, title, kind, expires, every, notice, provider, number, amount, currency, notes, createdAt, updatedAt } = d as unknown as Doc;
+  const { id, title, kind, expires, every, notice, provider, number, amount, currency, notes, files, createdAt, updatedAt } = d as unknown as Doc;
   return {
     id, title, kind, notice,
     ...(expires ? { expires } : {}), ...(every ? { every } : {}), ...(provider ? { provider } : {}), ...(number ? { number } : {}),
     ...(amount ? { amount, currency } : {}), ...(notes ? { notes } : {}),
+    ...(files?.length ? { files: files.map(({ blobKey, mime, name }) => ({ blobKey, mime, name })) } : {}),
     createdAt, updatedAt,
   };
 };

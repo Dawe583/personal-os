@@ -133,6 +133,21 @@ describe("backup", () => {
     expect(bad({ notice: -1 })).toThrow();
   });
 
+  it("restores document scans as metadata only and reads older backups without them", () => {
+    const files = [{ blobKey: "blob-1", mime: "application/pdf", name: "policy.pdf" }, { blobKey: "blob-2", mime: "image/jpeg", name: "photo.jpg" }];
+    const withScans = { ...data, documents: data.documents.map((d, i) => (i === 0 ? { ...d, files } : d)) };
+    const backup = createBackup(withScans, NOW);
+    expect(backup.version).toBe(31);
+    expect(parseBackup(JSON.stringify(backup)).data.documents[0].files).toEqual(files);
+    expect(JSON.stringify(backup)).not.toContain("base64");
+    const old = parseBackup(JSON.stringify({ ...backup, version: 30, data: { ...backup.data, documents: data.documents } }));
+    expect(old.data.documents.every((d) => d.files === undefined)).toBe(true);
+    const bad = (patch: object) => () => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, documents: [{ ...data.documents[0], files: [{ blobKey: "blob-1", mime: "application/pdf", name: "policy.pdf", ...patch }] }] } }));
+    expect(bad({ blobKey: "" })).toThrow();
+    expect(bad({ name: "" })).toThrow();
+    expect(() => parseBackup(JSON.stringify({ ...backup, data: { ...backup.data, documents: [{ ...data.documents[0], files: Array.from({ length: 11 }, (_, i) => ({ blobKey: `blob-${i}`, mime: "application/pdf", name: `${i}.pdf` })) }] } }))).toThrow();
+  });
+
   it("restores contacts, reads older backups without them and rejects broken birthdays and touches", () => {
     const backup = createBackup(data, NOW);
     expect(data.people.length).toBeGreaterThan(0);
