@@ -62,7 +62,7 @@ test("turns an inquiry into a calculated, client-safe quote and an approved job"
   await decision.getByRole("button", { name: "Approved", exact: true }).click();
   await page.getByRole("button", { name: "Create job" }).click();
   await expect(page).toHaveURL(/\/jobs\?job=/);
-  await expect(page.getByText("Shop with card payment and pickup")).toBeVisible();
+  await expect(page.locator("p").filter({ hasText: "Shop with card payment and pickup" })).toBeVisible();
   await expect(page.getByTestId("job-metrics")).toContainText("CZK 30,900.00");
 
   await page.goto("/offers");

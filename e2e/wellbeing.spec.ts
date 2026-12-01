@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { freezeDate } from "./fixed-date";
 
 const TODAY = "2026-11-24";
 
@@ -11,7 +12,7 @@ async function settled(page: Page, id: string) {
 
 /** Sample data plus a saved cashflow balance, 25 straight working days and a client whose rate has not moved since last year. */
 async function setup(page: Page) {
-  await page.clock.setFixedTime(new Date(`${TODAY}T18:00:00Z`));
+  await freezeDate(page, new Date(`${TODAY}T18:00:00Z`));
   await page.goto("/cashflow");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
   await page.getByRole("textbox", { name: /Available balance/ }).fill("3000");

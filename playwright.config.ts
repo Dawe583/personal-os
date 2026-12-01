@@ -3,6 +3,9 @@ import { defineConfig } from "@playwright/test";
 const url = "http://127.0.0.1:3100";
 
 export default defineConfig({
+  // Hosted runners take longer through populated cross-module flows; assertions
+  // keep their normal deadlines and no tests are retried or skipped.
+  timeout: process.env.CI ? 60_000 : 30_000,
   testDir: "./e2e",
   workers: 2,
   use: { baseURL: url, browserName: "chromium", locale: "en-US", contextOptions: { reducedMotion: "reduce" }, trace: "retain-on-failure" },

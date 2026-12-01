@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import { freezeDate } from "./fixed-date";
 
 const TODAY = "2026-11-24";
 const day = (n: number) => new Date(Date.parse(`${TODAY}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
 async function sample(page: Page) {
-  await page.clock.setFixedTime(new Date(`${TODAY}T18:00:00Z`));
+  await freezeDate(page, new Date(`${TODAY}T18:00:00Z`));
   await page.goto("/");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
   await expect.poll(() => readKey(page, "personal-os:diary:v1").then((d) => (d as unknown[] | undefined)?.length)).toBe(3);

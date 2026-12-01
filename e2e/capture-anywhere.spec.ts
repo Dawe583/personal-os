@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { freezeDate } from "./fixed-date";
 
 async function startEmpty(page: import("@playwright/test").Page, path: string) {
   await page.goto(path);
@@ -6,7 +7,7 @@ async function startEmpty(page: import("@playwright/test").Page, path: string) {
 }
 
 test("a Shortcuts or Siri link saves a parsed task once, offline too", async ({ page, context }) => {
-  await page.clock.setFixedTime(new Date("2026-11-21T12:00:00"));
+  await freezeDate(page, new Date("2026-11-21T12:00:00"));
   await startEmpty(page, "/capture?text=" + encodeURIComponent("Call the bank tomorrow at 9:30 !!!"));
   const saved = page.getByTestId("capture-saved");
   await expect(saved.getByRole("heading", { name: "Call the bank", exact: true })).toBeVisible();
