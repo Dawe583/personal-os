@@ -14,6 +14,13 @@ for (const width of [320, 390]) {
     const menu = page.getByRole("dialog", { name: "Více", exact: true });
     const search = menu.getByRole("textbox", { name: "Najít modul…", exact: true });
     await expect(search).not.toBeFocused();
+    await page.evaluate(() => document.fonts.ready);
+    const notes = menu.getByText("Poznámky", { exact: true });
+    expect(await notes.evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getClientRects().length; })).toBe(1);
+    await search.focus();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await trigger.click();
     await search.fill("predplatne");
     await expect(menu.getByRole("link", { name: "Předplatné", exact: true })).toBeVisible();
     await menu.getByRole("link", { name: "Předplatné", exact: true }).click();

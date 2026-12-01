@@ -23,6 +23,7 @@ export function Dock() {
   const t = useT();
   const pathname = usePathname();
   const { moreOpen, setMore, setNavEditor } = useUI();
+  const moreTrigger = useRef<HTMLButtonElement>(null);
   const layout = useNavLayout();
   const primary = layout.dock;
   const moreActive = !primary.some((n) => isActive(pathname, n.href)) && [...NAV, SETTINGS_NAV].some((n) => isActive(pathname, n.href));
@@ -47,6 +48,7 @@ export function Dock() {
       >
         {primary.map(link)}
         <motion.button
+          ref={moreTrigger}
           type="button"
           onClick={() => setMore(true)}
           aria-label={t("nav.more")}
@@ -62,7 +64,10 @@ export function Dock() {
         </motion.button>
       </nav>
 
-      <Dialog open={moreOpen} onOpenChange={setMore} title={t("nav.more")} description={t("nav.menuHint")} className="mobile-nav-dialog h-[90dvh] sm:max-w-xl" bodyClassName="flex flex-col overflow-hidden p-0 sm:p-0">
+      <Dialog open={moreOpen} onOpenChange={setMore} title={t("nav.more")} description={t("nav.menuHint")} className="mobile-nav-dialog h-[90dvh] sm:max-w-xl" bodyClassName="flex flex-col overflow-hidden p-0 sm:p-0" onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        if (!useUI.getState().navEditorOpen) moreTrigger.current?.focus();
+      }}>
         <MoreNavigation onNavigate={() => setMore(false)} onCustomize={() => { setMore(false); setNavEditor(true); }} />
       </Dialog>
     </>
@@ -103,12 +108,12 @@ function MoreNavigation({ onNavigate, onCustomize }: { onNavigate: () => void; o
         {query && <button type="button" aria-label={t("nav.clearSearch")} onClick={() => { setQuery(""); search.current?.focus(); }} className="absolute top-0 right-0 grid size-12 place-items-center rounded-xl text-fg-muted hover:text-fg"><X aria-hidden className="size-4" /></button>}
       </div>
     </div>
-    <div ref={scroller} className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-5 sm:px-5" data-testid="mobile-nav-results">
+    <div ref={scroller} className="mobile-nav-results min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 sm:px-5" data-testid="mobile-nav-results">
       <div role="group" aria-label={t("nav.spaces")} className="mobile-nav-filters -mx-4 flex gap-1.5 overflow-x-auto px-4 py-3 sm:-mx-5 sm:px-5">
         {[{ id: "all", label: t("nav.allSpaces") }, ...groups].map((g) => <button key={g.id} type="button" aria-pressed={space === g.id} onClick={() => { setSpace(g.id); scroller.current?.scrollTo({ top: 0 }); }} className={cn("mobile-nav-filter min-h-11 shrink-0 rounded-xl border px-3.5 text-[13px] font-medium transition-colors", space === g.id ? "border-hairline-strong bg-bg-elevated text-fg" : "border-transparent text-fg-muted hover:bg-fill")}>{g.label}</button>)}
       </div>
       <p role="status" className="sr-only">{t("nav.searchResults", { n: count })}</p>
-      {filtered.map((group) => <section key={group.id}>
+      {filtered.map((group) => <section key={group.id} className="mb-5">
         <h3 className="mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-fg-muted uppercase">{group.label}<span className="tabular font-normal tracking-normal">{group.items.length}</span></h3>
         <div className="grid grid-cols-2 gap-2">{group.items.map(tile)}</div>
       </section>)}

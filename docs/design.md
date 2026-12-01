@@ -129,6 +129,21 @@ markets remain below. Quick Capture stays in the sidebar and page header.
 - Check safe-area clearance, reduced motion/transparency and no horizontal page scroll.
 - Do not add decorative screws, fake controls, glowing gauges or bevels to data rows.
 
+### Phone navigation
+
+More is a module drawer, not a compressed desktop sidebar. Its search and
+Settings/customization footer stay reachable while the module list scrolls.
+Space filters scroll locally and expose their selected state to assistive
+technology. Search matches Czech accents without requiring diacritics; hidden
+modules remain an explicit disclosure rather than leaking into normal results.
+
+Use two columns of tactile module keys. At 320px, put the icon above the label
+so words such as “Poznámky” stay intact; wider phones can use horizontal keys.
+Do not shrink the type or break short module names to preserve an icon layout.
+Customization rows put the name above the space selector and 44px actions on
+phones. Dock removal has its own touch target rather than a tiny overlapping X.
+Escape/Close returns focus to More, including after the customization sheet.
+
 ## Motion
 
 Spring presets live in `src/lib/motion.ts` (`snappy`, `indicator`, `gentle`, `bouncy`). Active indicators share a `layoutId` (`sidebar-active`, `dock-active`, one per segmented control). `MotionConfig reducedMotion="user"` in `Providers` turns transforms and layout animation off when the system asks for reduced motion.
