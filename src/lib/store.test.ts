@@ -754,6 +754,34 @@ describe("documents", () => {
 });
 
 describe("invoices", () => {
+  it("confirms and reverses a bank match without editing the movement, and respects the accounting lock", () => {
+    const s = useStore.getState();
+    const at = "2026-11-24T12:00:00.000Z";
+    const invoice = s.addInvoice({ client: "Acme", number: "2026-17", issued: "2026-10-01", due: "2026-10-15", amount: 250.50, currency: "CZK" })!;
+    const [tx] = s.addTransactions([{ date: "2026-11-04", amount: 250.50, description: "Receipt", bankCurrency: "CZK", bankVariableSymbol: "202617", createdAt: at }]);
+    const lock = { kind: "lock" as const, id: "lock-nov", from: "2026-11-01", to: "2026-11-30", label: "November", lockedAt: at, updatedAt: at };
+    s.savePaperwork(lock);
+    expect(s.matchInvoicePayment(invoice.id, tx.id)).toBe(false);
+    s.deletePaperwork(lock.id);
+    expect(s.matchInvoicePayment(invoice.id, "stale")).toBe(false);
+    expect(s.matchInvoicePayment(invoice.id, tx.id)).toBe(true);
+    expect(s.matchInvoicePayment(invoice.id, tx.id)).toBe(false);
+    s.updateInvoice(invoice.id, { amount: 1 });
+    s.setInvoicePaid(invoice.id);
+    s.deleteInvoice(invoice.id);
+    s.updateTransaction(tx.id, { amount: 1 });
+    s.deleteTransaction(tx.id);
+    expect(useStore.getState().invoices[0]).toMatchObject({ amount: 250.50, paidOn: tx.date, paymentTransactionId: tx.id });
+    expect(useStore.getState().budget.transactions).toEqual([tx]);
+    s.savePaperwork(lock);
+    expect(s.unmatchInvoicePayment(invoice.id, tx.id)).toBe(false);
+    s.deletePaperwork(lock.id);
+    expect(s.unmatchInvoicePayment(invoice.id, tx.id)).toBe(true);
+    expect(useStore.getState().invoices[0]).not.toHaveProperty("paidOn");
+    expect(useStore.getState().invoices[0]).not.toHaveProperty("paymentTransactionId");
+    expect(useStore.getState().budget.transactions).toEqual([tx]);
+  });
+
   it("numbers, cleans, pays and restores invoices", () => {
     const { addInvoice, updateInvoice, setInvoicePaid, deleteInvoice, restoreInvoice } = useStore.getState();
     const first = addInvoice({ client: " Acme ", issued: "2026-03-01", due: "2026-02-01", amount: 1234.567, currency: "CZK", description: "  " })!;

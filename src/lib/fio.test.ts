@@ -23,6 +23,12 @@ describe("parseFioStatement", () => {
     expect(parseFioStatement(null)).toBeUndefined();
     expect(parseFioStatement({ accountStatement: { info: { closingBalance: "1" } } })).toBeUndefined();
   });
+
+  it("keeps the bank's structured variable symbol, not the memo", () => {
+    const row = { ...recorded.accountStatement.transactionList.transaction[0], column5: { value: "0002026031" } };
+    const statement = parseFioStatement({ accountStatement: { ...recorded.accountStatement, transactionList: { transaction: [row] } } });
+    expect(statement?.transactions[0]?.bankVariableSymbol).toBe("2026031");
+  });
 });
 
 describe("validFioToken", () => {

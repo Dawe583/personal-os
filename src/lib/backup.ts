@@ -10,6 +10,7 @@ import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning } 
 import { isBirthday, MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
 import { MAX_DOC_FILES, MAX_DOC_TEXT, validDocFile } from "./documents";
 import { MAX_INVOICE_ITEMS, MAX_INVOICE_TEXT, validInvoiceItem } from "./invoices";
+import { normalizeBankVariableSymbol, validInvoicePayment } from "./invoice-payments";
 import { validJob } from "./jobs";
 import { validOffer } from "./offers";
 import { validCashflowPlan } from "./cashflow";
@@ -506,6 +507,19 @@ export function parseBackup(text: string): Backup {
     })(),
     settings: settings(raw.settings),
   };
+  const bankMovements = new Map(data.budget.transactions.map((tx) => [tx.id, tx]));
+  const linkedMovements = new Set<string>();
+  data.invoices = data.invoices.map((invoice) => {
+    if (!invoice.paymentTransactionId) return invoice;
+    const tx = bankMovements.get(invoice.paymentTransactionId);
+    if (tx && !linkedMovements.has(tx.id) && tx.date === invoice.paidOn && validInvoicePayment(invoice, tx)) {
+      linkedMovements.add(tx.id);
+      return invoice;
+    }
+    const copy = { ...invoice };
+    delete copy.paymentTransactionId;
+    return copy;
+  });
   const exportedAt = wrapped && isDate(parsed.exportedAt) ? parsed.exportedAt : "";
   const finance = wrapped && parsed.finance !== undefined ? validateFinance(parsed.finance) : undefined;
   const focus = wrapped && parsed.focus !== undefined ? validateFocus(parsed.focus) : undefined;
@@ -533,8 +547,10 @@ const transaction = (t: Obj, at: string): Transaction => {
   expectField(optional(t.expenseId, isStr), `${at}.expenseId`);
   expectField(optional(t.accountId, isStr), `${at}.accountId`);
   expectField(optional(t.bankRef, isStr), `${at}.bankRef`);
-  const { id, date, amount, description, categoryId, createdAt, categorizedAt, subscriptionId, assetId, chargeId, expenseId, accountId, bankRef } = t as unknown as Transaction;
-  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}), ...(subscriptionId ? { subscriptionId } : {}), ...(assetId ? { assetId } : {}), ...(chargeId ? { chargeId } : {}), ...(expenseId ? { expenseId } : {}), ...(accountId ? { accountId } : {}), ...(bankRef ? { bankRef } : {}) };
+  expectField(optional(t.bankCurrency, (v) => isStr(v) && /^[A-Z]{3}$/.test(v)), `${at}.bankCurrency`);
+  expectField(optional(t.bankVariableSymbol, (v) => isStr(v) && !!normalizeBankVariableSymbol(v)), `${at}.bankVariableSymbol`);
+  const { id, date, amount, description, categoryId, createdAt, categorizedAt, subscriptionId, assetId, chargeId, expenseId, accountId, bankRef, bankCurrency, bankVariableSymbol } = t as unknown as Transaction;
+  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}), ...(subscriptionId ? { subscriptionId } : {}), ...(assetId ? { assetId } : {}), ...(chargeId ? { chargeId } : {}), ...(expenseId ? { expenseId } : {}), ...(accountId ? { accountId } : {}), ...(bankRef ? { bankRef } : {}), ...(bankCurrency ? { bankCurrency } : {}), ...(bankVariableSymbol ? { bankVariableSymbol } : {}) };
 };
 
 // Fio tokens live on the device only (see fio-token.ts); an account record never carries one.
@@ -700,13 +716,14 @@ const invoice = (i: Obj, at: string): Invoice => {
   expectField(isNum(i.amount) && i.amount > 0 && i.amount <= 1e9, `${at}.amount`);
   expectField(isStr(i.currency) && /^[A-Z]{3}$/.test(i.currency), `${at}.currency`);
   expectField(optional(i.paidOn, isRealDay), `${at}.paidOn`);
+  expectField(optional(i.paymentTransactionId, (value) => isText(value, 100) && !!value), `${at}.paymentTransactionId`);
   expectField(optional(i.description, (v) => isText(v, MAX_INVOICE_TEXT)), `${at}.description`);
   expectField(optional(i.items, (v) => Array.isArray(v) && v.length <= MAX_INVOICE_ITEMS && v.every(validInvoiceItem)), `${at}.items`);
   expectField(optional(i.recurring, (v) => isObj(v) && isText(v.contractId, 100) && !!v.contractId && isRealDay(v.period)), `${at}.recurring`);
   expectField(isDate(i.createdAt), `${at}.createdAt`);
   expectField(isDate(i.updatedAt), `${at}.updatedAt`);
-  const { id, number, client, issued, due, amount, currency, paidOn, description, items, recurring, createdAt, updatedAt } = i as unknown as Invoice;
-  return { id, number, client, issued, due, amount, currency, ...(paidOn ? { paidOn } : {}), ...(description ? { description } : {}), ...(items?.length ? { items: items.map(({ id, title, quantity, unit, unitPrice }) => ({ id, title, quantity, ...(unit ? { unit } : {}), unitPrice })) } : {}), ...(recurring ? { recurring: { contractId: recurring.contractId, period: recurring.period } } : {}), createdAt, updatedAt };
+  const { id, number, client, issued, due, amount, currency, paidOn, paymentTransactionId, description, items, recurring, createdAt, updatedAt } = i as unknown as Invoice;
+  return { id, number, client, issued, due, amount, currency, ...(paidOn ? { paidOn } : {}), ...(paymentTransactionId ? { paymentTransactionId } : {}), ...(description ? { description } : {}), ...(items?.length ? { items: items.map(({ id, title, quantity, unit, unitPrice }) => ({ id, title, quantity, ...(unit ? { unit } : {}), unitPrice })) } : {}), ...(recurring ? { recurring: { contractId: recurring.contractId, period: recurring.period } } : {}), createdAt, updatedAt };
 };
 
 const doc = (d: Obj, at: string): Doc => {

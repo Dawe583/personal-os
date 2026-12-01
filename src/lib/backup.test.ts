@@ -29,6 +29,20 @@ vi.hoisted(() => {
 });
 
 const NOW = new Date(2026, 10, 19, 10);
+
+it("round-trips confirmed bank payments while keeping the date on an orphaned link", () => {
+  const data = emptyData();
+  const at = NOW.toISOString();
+  data.budget.transactions = [{ id: "receipt", date: "2026-11-19", amount: 100, description: "Receipt", bankCurrency: "CZK", bankVariableSymbol: "202601", createdAt: at }];
+  data.invoices = [{ id: "invoice", client: "Acme", number: "2026-01", issued: "2026-11-01", due: "2026-11-15", amount: 100, currency: "CZK", paidOn: "2026-11-19", paymentTransactionId: "receipt", createdAt: at, updatedAt: at }];
+  const restore = () => parseBackup(JSON.stringify(createBackup(data, NOW))).data;
+  expect(restore().invoices).toEqual(data.invoices);
+  expect(restore().budget.transactions).toEqual(data.budget.transactions);
+  data.budget.transactions = [];
+  expect(restore().invoices[0]).not.toHaveProperty("paymentTransactionId");
+  expect(restore().invoices[0].paidOn).toBe("2026-11-19");
+});
+
 const reason = (text: string) => {
   try {
     parseBackup(text);

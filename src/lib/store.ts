@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning, s
 import { MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
 import { cleanDocFiles, DEFAULT_NOTICE, MAX_DOC_TEXT, renewedExpiry } from "./documents";
 import { itemsTotal, MAX_INVOICE_ITEMS, MAX_INVOICE_TEXT, nextInvoiceNumber, validInvoiceItem } from "./invoices";
+import { invoicePaymentSuggestions, validInvoicePayment } from "./invoice-payments";
 import { validJob, MAX_JOB_WORK } from "./jobs";
 import { assessLaunch, launchBlockers, LAUNCH_TEMPLATE_VERSION, MAX_LAUNCHES, validLaunch, websiteLaunchChecks, type LaunchAssessment, type LaunchRun } from "./launches";
 import { MAX_OFFER_ITEMS, canSendOffer, offerToJob, offerTotals, validOffer } from "./offers";
@@ -229,9 +230,11 @@ interface Actions {
 
   /** Numbers the invoice in the issue year's sequence unless `number` is given. */
   addInvoice: (input: Pick<Invoice, "client" | "issued" | "due" | "amount" | "currency"> & Partial<Pick<Invoice, "number" | "description" | "paidOn" | "items" | "recurring">>) => Invoice | undefined;
-  updateInvoice: (id: ID, patch: Partial<Omit<Invoice, "id" | "createdAt" | "updatedAt">>) => void;
+  updateInvoice: (id: ID, patch: Partial<Omit<Invoice, "id" | "createdAt" | "updatedAt" | "paymentTransactionId" | "paidOn">>) => void;
   /** Marks paid on `on`, or back to unpaid without it. */
   setInvoicePaid: (id: ID, on?: DayKey) => void;
+  matchInvoicePayment: (invoiceId: ID, transactionId: ID) => boolean;
+  unmatchInvoicePayment: (invoiceId: ID, transactionId: ID) => boolean;
   deleteInvoice: (id: ID) => void;
   restoreInvoice: (invoice: Invoice) => void;
 
@@ -352,6 +355,7 @@ const now = () => new Date().toISOString();
 const locked = (day: DayKey | undefined): boolean => !!lockOn((useStore.getState() as Store).paperwork, day);
 const lockedTx = (s: Store, id: ID, date?: DayKey) => !!lockOn(s.paperwork, date) || !!lockOn(s.paperwork, s.budget.transactions.find((t) => t.id === id)?.date);
 const lockedInvoice = (s: Store, id: ID, issued?: DayKey) => !!lockOn(s.paperwork, issued) || !!lockOn(s.paperwork, s.invoices.find((i) => i.id === id)?.issued);
+const matchedTx = (s: Store, id: ID) => s.invoices.some((invoice) => invoice.paymentTransactionId === id);
 const patchById = <T extends { id: ID }>(list: T[], id: ID, patch: Partial<T>) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
 
 export const useStore = create<Store>()((set_, get_) => ({
@@ -553,10 +557,10 @@ export const useStore = create<Store>()((set_, get_) => ({
     set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions, ...added] } }));
     return added;
   },
-  updateTransaction: (id, patch) => set_((s) => lockedTx(s, id, patch.date) ? {} : ({
+  updateTransaction: (id, patch) => set_((s) => lockedTx(s, id, patch.date) || (matchedTx(s, id) && ("amount" in patch || "date" in patch || "bankCurrency" in patch || "bankVariableSymbol" in patch)) ? {} : ({
     budget: { ...s.budget, transactions: patchById<Transaction>(s.budget.transactions, id, "categoryId" in patch ? { ...patch, categorizedAt: new Date().toISOString() } : patch) },
   })),
-  deleteTransaction: (id) => set_((s) => lockedTx(s, id) ? {} : ({ budget: { ...s.budget, transactions: s.budget.transactions.filter((t) => t.id !== id) } })),
+  deleteTransaction: (id) => set_((s) => lockedTx(s, id) || matchedTx(s, id) ? {} : ({ budget: { ...s.budget, transactions: s.budget.transactions.filter((t) => t.id !== id) } })),
   saveSubscription: ({ id, ...input }) => {
     if (!Number.isFinite(input.amount)) throw new RangeError("Subscription amount must be finite");
     const existing = id ? get_().budget.subscriptions.find((s) => s.id === id) : undefined;
@@ -584,7 +588,15 @@ export const useStore = create<Store>()((set_, get_) => ({
     const added = fioTransactions(statement, accountId, budget.transactions, budget.rules ?? [], at).filter((t) => !locked(t.date)).map((t) => ({ ...t, id: uid() }));
     const { number, iban, currency, balance, balanceOn } = statement.account;
     const updated: BankAccount = { ...account, number, ...(iban ? { iban } : {}), currency, balance, balanceOn, syncedAt: at };
-    set_((s) => ({ budget: { ...s.budget, accounts: (s.budget.accounts ?? []).map((a) => (a.id === accountId ? updated : a)), transactions: [...s.budget.transactions, ...added] } }));
+    const refs = new Map(statement.transactions.filter((tx) => tx.bankRef && tx.bankVariableSymbol).map((tx) => [tx.bankRef, tx]));
+    const existing = budget.transactions.map((tx) => {
+      if (tx.accountId !== accountId || tx.bankVariableSymbol || !tx.bankRef) return tx;
+      const bank = refs.get(tx.bankRef);
+      return bank?.date === tx.date && bank.amount === tx.amount && !locked(tx.date)
+        ? { ...tx, bankCurrency: currency, bankVariableSymbol: bank.bankVariableSymbol }
+        : tx;
+    });
+    set_((s) => ({ budget: { ...s.budget, accounts: (s.budget.accounts ?? []).map((a) => (a.id === accountId ? updated : a)), transactions: [...existing, ...added] } }));
     return added;
   },
   saveRule: ({ id, ...input }) => {
@@ -719,11 +731,40 @@ export const useStore = create<Store>()((set_, get_) => ({
     set_((s) => ({ invoices: [...s.invoices, invoice] }));
     return invoice;
   },
-  updateInvoice: (id, patch) => set_((s) => lockedInvoice(s, id, patch.issued) ? {} : ({ invoices: s.invoices.map((i) => (i.id === id ? { ...cleanInvoice({ ...i, ...patch, number: patch.number?.trim() || i.number, client: patch.client?.trim() || i.client }), updatedAt: new Date().toISOString() } as Invoice : i)) })),
-  setInvoicePaid: (id, on) => set_((s) => lockOn(s.paperwork, on) || lockOn(s.paperwork, s.invoices.find((i) => i.id === id)?.paidOn) ? {} : ({ invoices: s.invoices.map((i) => (i.id === id ? { ...cleanInvoice({ ...i, paidOn: on }), updatedAt: new Date().toISOString() } as Invoice : i)) })),
+  updateInvoice: (id, patch) => set_((s) => {
+    if (lockedInvoice(s, id, patch.issued)) return {};
+    const invoice = s.invoices.find((i) => i.id === id);
+    if (!invoice || invoice.paymentTransactionId) return {};
+    const updated = cleanInvoice({ ...invoice, ...patch, number: patch.number?.trim() || invoice.number, client: patch.client?.trim() || invoice.client, updatedAt: now() });
+    return { invoices: s.invoices.map((i) => i === invoice ? updated : i) };
+  }),
+  setInvoicePaid: (id, on) => set_((s) => {
+    const invoice = s.invoices.find((i) => i.id === id);
+    if (!invoice || invoice.paymentTransactionId || lockOn(s.paperwork, on) || lockOn(s.paperwork, invoice.paidOn)) return {};
+    return { invoices: s.invoices.map((i) => i === invoice ? cleanInvoice({ ...i, paidOn: on, updatedAt: now() }) : i) };
+  }),
+  matchInvoicePayment: (invoiceId, transactionId) => {
+    const s = get_();
+    const tx = invoicePaymentSuggestions(s.invoices, s.budget.transactions).get(invoiceId);
+    if (!tx || tx.id !== transactionId || lockedInvoice(s, invoiceId) || lockOn(s.paperwork, tx.date)) return false;
+    set_({ invoices: patchById(s.invoices, invoiceId, { paidOn: tx.date, paymentTransactionId: tx.id, updatedAt: now() }) });
+    return true;
+  },
+  unmatchInvoicePayment: (invoiceId, transactionId) => {
+    const s = get_();
+    const invoice = s.invoices.find((i) => i.id === invoiceId);
+    if (!invoice || invoice.paymentTransactionId !== transactionId || lockedInvoice(s, invoiceId) || lockOn(s.paperwork, invoice.paidOn)) return false;
+    set_({ invoices: s.invoices.map((i) => i === invoice ? cleanInvoice({ ...i, paidOn: undefined, updatedAt: now() }) : i) });
+    return true;
+  },
   // Deleting an invoice sends its timesheets back to sent; restoring it re-marks them invoiced.
-  deleteInvoice: (id) => set_((s) => lockedInvoice(s, id) ? {} : ({ invoices: s.invoices.filter((i) => i.id !== id), timesheets: s.timesheets.map((t) => t.invoiceId === id ? { ...t, status: "sent", updatedAt: now() } : t) })),
-  restoreInvoice: (invoice) => set_((s) => lockedInvoice(s, invoice.id, invoice.issued) ? {} : ({ invoices: [...s.invoices.filter((i) => i.id !== invoice.id), invoice], timesheets: s.timesheets.map((t) => t.invoiceId === invoice.id ? { ...t, status: "invoiced", updatedAt: now() } : t) })),
+  deleteInvoice: (id) => set_((s) => lockedInvoice(s, id) || s.invoices.some((i) => i.id === id && i.paymentTransactionId) ? {} : ({ invoices: s.invoices.filter((i) => i.id !== id), timesheets: s.timesheets.map((t) => t.invoiceId === id ? { ...t, status: "sent", updatedAt: now() } : t) })),
+  restoreInvoice: (invoice) => set_((s) => {
+    if (lockedInvoice(s, invoice.id, invoice.issued) || s.invoices.some((i) => i.id === invoice.id && i.paymentTransactionId)) return {};
+    const tx = s.budget.transactions.find((t) => t.id === invoice.paymentTransactionId);
+    if (invoice.paymentTransactionId && (!tx || tx.date !== invoice.paidOn || !validInvoicePayment(invoice, tx) || matchedTx(s, tx.id))) return {};
+    return { invoices: [...s.invoices.filter((i) => i.id !== invoice.id), invoice], timesheets: s.timesheets.map((t) => t.invoiceId === invoice.id ? { ...t, status: "invoiced", updatedAt: now() } : t) };
+  }),
 
   addJob: (input) => {
     const now = new Date().toISOString();
@@ -1070,7 +1111,7 @@ export const useStore = create<Store>()((set_, get_) => ({
   deleteDoc: (id) => set_((s) => ({ documents: s.documents.filter((d) => d.id !== id) })),
   restoreDoc: (doc) => set_((s) => ({ documents: [...s.documents.filter((d) => d.id !== doc.id), doc] })),
   deleteTouch: (id, touchId) => set_((s) => ({ people: s.people.map((c) => (c.id === id ? { ...c, touches: c.touches.filter((t) => t.id !== touchId), updatedAt: new Date().toISOString() } : c)) })),
-  restoreTransaction: (transaction) => set_((s) => lockedTx(s, transaction.id, transaction.date) ? {} : ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
+  restoreTransaction: (transaction) => set_((s) => lockedTx(s, transaction.id, transaction.date) || matchedTx(s, transaction.id) ? {} : ({ budget: { ...s.budget, transactions: [...s.budget.transactions.filter((t) => t.id !== transaction.id), transaction] } })),
 
   setSettings: (patch) => set_((s) => ({ settings: { ...s.settings, ...patch } })),
   replaceData: (data) => set_({ ...emptyData(), ...data, settings: { ...DEFAULT_SETTINGS, ...data.settings } }),
@@ -1168,7 +1209,10 @@ function cleanInvoice<T extends Partial<Invoice>>(i: T): T {
   const description = i.description?.trim().slice(0, MAX_INVOICE_TEXT);
   if (description) out.description = description;
   else delete out.description;
-  if (!i.paidOn) delete out.paidOn;
+  if (!i.paidOn) {
+    delete out.paidOn;
+    delete out.paymentTransactionId;
+  }
   if (i.issued && i.due && i.due < i.issued) out.due = i.issued;
   const items = (i.items ?? []).map((item) => ({ ...item, title: item.title?.trim().slice(0, 300), unit: item.unit?.trim().slice(0, 20) || undefined })).filter(validInvoiceItem).slice(0, MAX_INVOICE_ITEMS);
   if (items.length) out.items = items.map(({ unit, ...item }) => (unit ? { ...item, unit } : item));

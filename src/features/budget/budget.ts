@@ -1,4 +1,5 @@
 import { detectDelimiter, parseCsv } from "@/lib/csv";
+import { normalizeBankVariableSymbol } from "@/lib/invoice-payments";
 import type { Budget, BudgetCategory, DayKey, ID, Transaction } from "@/lib/types";
 
 export { emptyBudget } from "@/lib/seed";
@@ -42,6 +43,7 @@ export interface Columns {
   debit?: number;
   credit?: number;
   currency?: number;
+  variableSymbol?: number;
   description: number[];
 }
 
@@ -66,10 +68,11 @@ export function detectColumns(header: string[]): Columns | undefined {
   const debit = amount < 0 ? find(HEADERS.debit, [date]) : -1;
   const credit = amount < 0 ? find(HEADERS.credit, [date, debit]) : -1;
   const currency = find(HEADERS.currency, [date, amount, debit, credit]);
-  const used = [date, amount, debit, credit, currency];
+  const variableSymbol = find(/^(variabilní symbol|variabilni symbol|variable symbol|vs|v\.\s*s\.)$/);
+  const used = [date, amount, debit, credit, currency, variableSymbol];
   const description = names.map((n, i) => (!used.includes(i) && HEADERS.description.test(n) ? i : -1)).filter((i) => i >= 0).slice(0, 3);
   if (date < 0 || (amount < 0 && (debit < 0 || credit < 0))) return undefined;
-  return { date, ...(amount >= 0 ? { amount } : { debit, credit }), ...(currency >= 0 ? { currency } : {}), description };
+  return { date, ...(amount >= 0 ? { amount } : { debit, credit }), ...(currency >= 0 ? { currency } : {}), ...(variableSymbol >= 0 ? { variableSymbol } : {}), description };
 }
 
 /** Lowercased first words of a description without numbers, so `KAUFLAND 1234 PRAHA` and `Kaufland 99 Praha` match. */
@@ -130,9 +133,10 @@ export function importStatement(text: string, existing: Transaction[], createdAt
       result.skipped++;
       continue;
     }
+    const amountCell = row[columns.amount ?? (amount > 0 ? columns.credit! : columns.debit!)] ?? "";
     const code = (columns.currency !== undefined ? row[columns.currency] : undefined)?.trim().toUpperCase()
-      || /\b[A-Z]{3}\b/.exec(row[columns.amount ?? columns.debit!] ?? "")?.[0]
-      || (/kč/i.test(row[columns.amount ?? columns.debit!] ?? "") ? "CZK" : undefined);
+      || /\b[A-Z]{3}\b/.exec(amountCell)?.[0]
+      || (/kč/i.test(amountCell) ? "CZK" : undefined);
     if (currency && code && /^[A-Z]{3}$/.test(code) && code !== currency) {
       result.foreign++;
       continue;
@@ -147,7 +151,9 @@ export function importStatement(text: string, existing: Transaction[], createdAt
       continue;
     }
     const categoryId = suggestCategory(description, existing);
-    result.added.push({ ...tx, ...(categoryId ? { categoryId } : {}), createdAt });
+    const bankVariableSymbol = columns.variableSymbol === undefined ? undefined : normalizeBankVariableSymbol(row[columns.variableSymbol] ?? "");
+    const bankCurrency = code;
+    result.added.push({ ...tx, ...(categoryId ? { categoryId } : {}), ...(bankVariableSymbol && bankCurrency && /^[A-Z]{3}$/.test(bankCurrency) ? { bankVariableSymbol, bankCurrency } : {}), createdAt });
   }
   return result;
 }

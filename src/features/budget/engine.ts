@@ -36,7 +36,7 @@ export function fioTransactions(statement: FioStatement, accountId: ID, existing
     .filter((t) => !seen.has(t.bankRef))
     .map((t) => {
       const categoryId = categorize(t, rules, existing);
-      return { ...t, accountId, createdAt, ...(categoryId ? { categoryId } : {}) };
+      return { ...t, accountId, bankCurrency: statement.account.currency, createdAt, ...(categoryId ? { categoryId } : {}) };
     });
 }
 

@@ -1,3 +1,4 @@
+import { normalizeBankVariableSymbol } from "./invoice-payments";
 import type { DayKey, Transaction } from "./types";
 
 /** Fio serves at most this many days back without a fresh approval in its internet banking. */
@@ -12,7 +13,7 @@ export const fioUrl = (token: string, from: DayKey, to: DayKey) => `https://fioa
 
 export interface FioStatement {
   account: { number: string; iban?: string; currency: string; balance: number; balanceOn: DayKey };
-  transactions: (Pick<Transaction, "date" | "amount" | "description" | "bankRef">)[];
+  transactions: Pick<Transaction, "date" | "amount" | "description" | "bankRef" | "bankVariableSymbol">[];
 }
 
 type Column = { value: string | number | null } | null | undefined;
@@ -37,7 +38,8 @@ export function parseFioStatement(json: unknown): FioStatement | undefined {
     const who = text(row.column10) || text(row.column7) || text(row.column2);
     const parts = [who, text(row.column16), text(row.column25)].filter(Boolean);
     const description = [...new Set(parts)].join(" · ").slice(0, 200) || text(row.column8);
-    transactions.push({ date, amount: Math.round(amount * 100) / 100, description, bankRef: `fio:${ref}` });
+    const bankVariableSymbol = normalizeBankVariableSymbol(text(row.column5));
+    transactions.push({ date, amount: Math.round(amount * 100) / 100, description, bankRef: `fio:${ref}`, ...(bankVariableSymbol ? { bankVariableSymbol } : {}) });
   }
   const iban = typeof info.iban === "string" ? info.iban : undefined;
   return {
