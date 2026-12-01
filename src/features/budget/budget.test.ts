@@ -102,6 +102,19 @@ describe("importStatement", () => {
     expect(result.added.map((t) => t.amount)).toEqual([-3.5, 10]);
     expect(importStatement("a,b\n1,2", [], "x")).toMatchObject({ recognized: false, added: [] });
   });
+
+  it("keeps distinct references and backfills a single unambiguous legacy receipt without adding a duplicate", () => {
+    const at = "2026-11-22T10:00:00.000Z";
+    const statement = (...symbols: string[]) => ["Datum;Částka;Měna;Variabilní symbol;Popis", ...symbols.map((ref) => `2026-11-03;42;CZK;${ref};Payer`)].join("\n");
+    const legacy = tx("k", "2026-11-03", 42, "Payer");
+    const reimport = importStatement(statement("000100"), [legacy], at, "CZK");
+    expect(reimport.added).toEqual([]);
+    expect(reimport.backfills.get("k")).toEqual({ bankVariableSymbol: "100", bankCurrency: "CZK" });
+    const saved = { ...legacy, ...reimport.backfills.get("k") };
+    expect(importStatement(statement("100"), [saved], at, "CZK").duplicates).toBe(1);
+    expect(importStatement(statement("101"), [saved], at, "CZK").added).toMatchObject([{ bankVariableSymbol: "101" }]);
+    expect(importStatement(statement("100", "101"), [legacy], at, "CZK").backfills.size).toBe(0);
+  });
 });
 
 describe("summarizeMonth", () => {

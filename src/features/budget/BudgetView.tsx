@@ -44,11 +44,13 @@ export function BudgetView() {
 
   const importFile = async (picked: File | undefined) => {
     if (!picked) return;
-    const { addTransactions } = useStore.getState();
+    const csv = await picked.text();
+    const { addTransactions, backfillBankReferences } = useStore.getState();
     const { transactions, currency } = useStore.getState().budget;
-    const result = importStatement(await picked.text(), transactions, new Date().toISOString(), currency);
+    const result = importStatement(csv, transactions, new Date().toISOString(), currency);
     if (!result.recognized) return void toast.error(t("budget.importUnreadable"));
     const room = MAX_TRANSACTIONS - useStore.getState().budget.transactions.length;
+    backfillBankReferences(result.backfills);
     addTransactions(result.added.slice(0, Math.max(0, room)));
     toast.success(t("budget.imported", { count: String(Math.min(result.added.length, Math.max(0, room))) }), {
       description: [result.duplicates && t("budget.importDuplicates", { count: String(result.duplicates) }), result.skipped && t("budget.importSkipped", { count: String(result.skipped) }), result.foreign && t("budget.importForeign", { count: String(result.foreign), currency })].filter(Boolean).join(" · ") || undefined,

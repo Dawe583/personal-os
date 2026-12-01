@@ -31,6 +31,7 @@ import { MAX_BOOKING_RULES, MAX_MEETINGS, validBookingRule, validMeeting, type B
 import type { CashflowPlan } from "./types";
 import type { Job, JobChange, JobWork, Offer, OfferExpense, OfferWork } from "./types";
 import { fioTransactions, ruleMatches } from "@/features/budget/engine";
+import type { BankReference } from "@/features/budget/budget";
 import type { FioStatement } from "./fio";
 import type { BankAccount, CategoryRule, Invoice, Doc, Contact, Touch, AppData, Article, Book, Flashcard, Grade, BudgetCategory, Subscription, ChatMessage, DiaryEntry, DayKey, HealthDay, HealthGoals, Workout, Goal, Habit, ID, Locale, Note, Project, Settings, Subtask, Task, TaskStatus, Transaction } from "./types";
 import { MAX_ACTIVE_MINUTES, MAX_WORKOUTS_PER_DAY } from "./types";
@@ -168,6 +169,7 @@ interface Actions {
   /** Removes a category; its transactions stay, uncategorized. */
   deleteCategory: (id: ID) => void;
   addTransactions: (items: Omit<Transaction, "id">[]) => Transaction[];
+  backfillBankReferences: (references: ReadonlyMap<ID, BankReference>) => void;
   updateTransaction: (id: ID, patch: Partial<Omit<Transaction, "id">>) => void;
   deleteTransaction: (id: ID) => void;
   restoreTransaction: (transaction: Transaction) => void;
@@ -557,6 +559,15 @@ export const useStore = create<Store>()((set_, get_) => ({
     set_((s) => ({ budget: { ...s.budget, transactions: [...s.budget.transactions, ...added] } }));
     return added;
   },
+  backfillBankReferences: (references) => {
+    if (!references.size) return;
+    set_((s) => ({ budget: { ...s.budget, transactions: s.budget.transactions.map((tx) => {
+      const reference = references.get(tx.id);
+      return reference && !tx.bankVariableSymbol && !tx.bankRef && !tx.accountId && !lockOn(s.paperwork, tx.date)
+        ? { ...tx, ...reference }
+        : tx;
+    }) } }));
+  },
   updateTransaction: (id, patch) => set_((s) => lockedTx(s, id, patch.date) || (matchedTx(s, id) && ("amount" in patch || "date" in patch || "bankCurrency" in patch || "bankVariableSymbol" in patch)) ? {} : ({
     budget: { ...s.budget, transactions: patchById<Transaction>(s.budget.transactions, id, "categoryId" in patch ? { ...patch, categorizedAt: new Date().toISOString() } : patch) },
   })),
@@ -734,8 +745,9 @@ export const useStore = create<Store>()((set_, get_) => ({
   updateInvoice: (id, patch) => set_((s) => {
     if (lockedInvoice(s, id, patch.issued)) return {};
     const invoice = s.invoices.find((i) => i.id === id);
-    if (!invoice || invoice.paymentTransactionId) return {};
+    if (!invoice || (invoice.paymentTransactionId && (["number", "amount", "currency", "issued", "items"] as const).some((key) => key in patch))) return {};
     const updated = cleanInvoice({ ...invoice, ...patch, number: patch.number?.trim() || invoice.number, client: patch.client?.trim() || invoice.client, updatedAt: now() });
+    if (invoice.paymentTransactionId) updated.amount = invoice.amount;
     return { invoices: s.invoices.map((i) => i === invoice ? updated : i) };
   }),
   setInvoicePaid: (id, on) => set_((s) => {

@@ -91,9 +91,23 @@ export function suggestCategory(description: string, transactions: Transaction[]
 }
 
 const fingerprint = (t: Pick<Transaction, "date" | "amount" | "description">) => `${t.date}|${t.amount}|${t.description.trim().toLowerCase()}`;
+type StatementRow = Omit<Transaction, "id">;
+export type BankReference = Required<Pick<Transaction, "bankCurrency" | "bankVariableSymbol">>;
+const referenceKey = (tx: StatementRow) => tx.bankVariableSymbol && tx.bankCurrency ? `${tx.bankCurrency}:${tx.bankVariableSymbol}` : "";
+function groupBy<T>(items: T[], keyFor: (item: T) => string) {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyFor(item);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
+}
 
 export interface ImportResult {
-  added: Omit<Transaction, "id">[];
+  added: StatementRow[];
+  backfills: Map<ID, BankReference>;
   duplicates: number;
   skipped: number;
   /** Rows in another currency than the budget's, left out rather than counted at the wrong value. */
@@ -115,11 +129,10 @@ export function importStatement(text: string, existing: Transaction[], createdAt
     headerAt = rows.findIndex((row) => detectColumns(row));
     if (headerAt >= 0) break;
   }
-  if (headerAt < 0) return { added: [], duplicates: 0, skipped: rows.length, foreign: 0, recognized: false };
+  const result: ImportResult = { added: [], backfills: new Map(), duplicates: 0, skipped: 0, foreign: 0, recognized: headerAt >= 0 };
+  if (headerAt < 0) return { ...result, skipped: rows.length };
   const columns = detectColumns(rows[headerAt])!;
-  const seen = new Map<string, number>();
-  for (const t of existing) seen.set(fingerprint(t), (seen.get(fingerprint(t)) ?? 0) + 1);
-  const result: ImportResult = { added: [], duplicates: 0, skipped: 0, foreign: 0, recognized: true };
+  const incoming: StatementRow[] = [];
   for (const row of rows.slice(headerAt + 1)) {
     const date = parseBankDate(row[columns.date] ?? "");
     const amount = columns.amount !== undefined
@@ -142,18 +155,39 @@ export function importStatement(text: string, existing: Transaction[], createdAt
       continue;
     }
     const description = [...new Set(columns.description.map((i) => row[i]?.trim()).filter(Boolean))].join(" · ").slice(0, 200);
-    const tx = { date, amount, description };
-    const key = fingerprint(tx);
-    const left = seen.get(key) ?? 0;
-    if (left > 0) {
-      seen.set(key, left - 1);
-      result.duplicates++;
-      continue;
-    }
-    const categoryId = suggestCategory(description, existing);
     const bankVariableSymbol = columns.variableSymbol === undefined ? undefined : normalizeBankVariableSymbol(row[columns.variableSymbol] ?? "");
     const bankCurrency = code;
-    result.added.push({ ...tx, ...(categoryId ? { categoryId } : {}), ...(bankVariableSymbol && bankCurrency && /^[A-Z]{3}$/.test(bankCurrency) ? { bankVariableSymbol, bankCurrency } : {}), createdAt });
+    incoming.push({ date, amount, description, ...(bankVariableSymbol && bankCurrency && /^[A-Z]{3}$/.test(bankCurrency) ? { bankVariableSymbol, bankCurrency } : {}), createdAt });
+  }
+  const duplicates = new Set<StatementRow>();
+  const previous = groupBy(existing, fingerprint);
+  for (const [key, group] of groupBy(incoming, fingerprint)) {
+    const before = previous.get(key);
+    if (!before?.length) continue;
+    const byReference = groupBy(before, referenceKey);
+    const referenceLess = byReference.get("") ?? [];
+    const pending: StatementRow[] = [];
+    // Retain multiplicity, but consume exact references before considering legacy rows.
+    for (const tx of group) {
+      const ref = referenceKey(tx);
+      if (ref && byReference.get(ref)?.pop()) duplicates.add(tx);
+      else pending.push(tx);
+    }
+    const referenced = pending.filter((tx) => referenceKey(tx));
+    const lone = referenceLess.length === 1 ? referenceLess[0] : undefined;
+    if (lone && pending.length === 1 && referenced.length === 1 && !lone.accountId && !lone.bankRef) {
+      const { bankCurrency, bankVariableSymbol } = referenced[0];
+      if (bankCurrency && bankVariableSymbol) result.backfills.set(lone.id, { bankCurrency, bankVariableSymbol });
+    }
+    for (const tx of referenced) if (referenceLess.pop()) duplicates.add(tx);
+    let remaining = [...byReference.values()].reduce((sum, list) => sum + list.length, 0);
+    for (const tx of pending) if (!referenceKey(tx) && remaining-- > 0) duplicates.add(tx);
+  }
+  result.duplicates = duplicates.size;
+  for (const tx of incoming) {
+    if (duplicates.has(tx)) continue;
+    const categoryId = suggestCategory(tx.description, existing);
+    result.added.push({ ...tx, ...(categoryId ? { categoryId } : {}) });
   }
   return result;
 }

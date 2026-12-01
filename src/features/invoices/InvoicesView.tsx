@@ -358,6 +358,7 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
   const [client, setClient] = useDraft(invoice.client);
   const [amount, setAmount] = useDraft(String(invoice.amount));
   const [description, setDescription] = useDraft(invoice.description ?? "");
+  const matched = !!invoice.paymentTransactionId;
   const blur = (e: React.KeyboardEvent<HTMLInputElement>) => e.key === "Enter" && e.currentTarget.blur();
   const remove = () => {
     deleteInvoice(invoice.id);
@@ -374,28 +375,28 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
           <p className="tabular mt-2 text-3xl font-semibold tracking-tight">{money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0)}</p>
           <p className="mt-1 text-xs opacity-90">{dueLabel(invoice, today)}{invoice.recurring && <span className="ml-2 rounded-full bg-white/20 px-2 py-0.5">{t("inv.recurring.badge")}</span>}</p>
         </div>
-        {invoice.paymentTransactionId && <p className="text-sm text-fg-muted">
+        {matched && <p className="text-sm text-fg-muted">
           {t("close.payment.matched")} · <ShellLink className="font-medium text-accent-text hover:underline" href={`/monthly-close?month=${invoice.paidOn?.slice(0, 7)}`}>{t("close.payment.manage")}</ShellLink>
         </p>}
-        <fieldset disabled={!!invoice.paymentTransactionId} className="min-w-0 space-y-4">
         <div className="flex flex-wrap gap-2">
-          <Button variant={invoice.paidOn ? "secondary" : "primary"} onPress={() => togglePaid(invoice, today)}><CheckCircle />{invoice.paidOn ? t("inv.markUnpaid") : t("inv.markPaid")}</Button>
+          <Button variant={invoice.paidOn ? "secondary" : "primary"} isDisabled={matched} onPress={() => togglePaid(invoice, today)}><CheckCircle />{invoice.paidOn ? t("inv.markUnpaid") : t("inv.markPaid")}</Button>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t("inv.number")}><Input value={number} onChange={(e) => setNumber(e.target.value)} onBlur={() => number !== invoice.number && updateInvoice(invoice.id, { number })} onKeyDown={blur} maxLength={50} /></Field>
+          <Field label={t("inv.number")}><Input value={number} readOnly={matched} onChange={(e) => setNumber(e.target.value)} onBlur={() => number !== invoice.number && updateInvoice(invoice.id, { number })} onKeyDown={blur} maxLength={50} /></Field>
           <Field label={t("inv.client")}><Input value={client} onChange={(e) => setClient(e.target.value)} onBlur={() => client !== invoice.client && updateInvoice(invoice.id, { client })} onKeyDown={blur} maxLength={200} /></Field>
-          <Field label={t("inv.amount")}><Input inputMode="decimal" readOnly={!!invoice.items?.length} title={invoice.items?.length ? t("inv.items.sum") : undefined} value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => { const n = Number(amount.replace(",", ".")); if (n > 0) updateInvoice(invoice.id, { amount: n }); else setAmount(String(invoice.amount)); }} onKeyDown={blur} /></Field>
-          <InvoiceSelect label={t("inv.currency")} value={invoice.currency} onChange={(currency) => updateInvoice(invoice.id, { currency })} options={[...new Set([...CURRENCIES, invoice.currency])]} />
-          <Field label={t("inv.issued")}><CalendarPicker value={invoice.issued} onChange={(v) => v && updateInvoice(invoice.id, { issued: v })} /></Field>
+          <Field label={t("inv.amount")}><Input inputMode="decimal" readOnly={matched || !!invoice.items?.length} title={invoice.items?.length ? t("inv.items.sum") : undefined} value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => { const n = Number(amount.replace(",", ".")); if (n > 0) updateInvoice(invoice.id, { amount: n }); else setAmount(String(invoice.amount)); }} onKeyDown={blur} /></Field>
+          <InvoiceSelect label={t("inv.currency")} isDisabled={matched} value={invoice.currency} onChange={(currency) => updateInvoice(invoice.id, { currency })} options={[...new Set([...CURRENCIES, invoice.currency])]} />
+          <Field label={t("inv.issued")}><CalendarPicker disabled={matched} value={invoice.issued} onChange={(v) => v && updateInvoice(invoice.id, { issued: v })} /></Field>
           <Field label={t("inv.due")}><CalendarPicker value={invoice.due} min={invoice.issued} onChange={(v) => v && updateInvoice(invoice.id, { due: v })} /></Field>
-          <Field label={t("inv.paidOn")}><CalendarPicker value={invoice.paidOn ?? ""} onChange={(v) => setInvoicePaid(invoice.id, v || undefined)} /></Field>
+          <Field label={t("inv.paidOn")}><CalendarPicker disabled={matched} value={invoice.paidOn ?? ""} onChange={(v) => setInvoicePaid(invoice.id, v || undefined)} /></Field>
         </div>
-        <LineItems items={invoice.items ?? []} currency={invoice.currency} onChange={(items) => updateInvoice(invoice.id, { items })} />
-        <Field label={t("inv.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => description !== (invoice.description ?? "") && updateInvoice(invoice.id, { description })} rows={2} maxLength={2000} /></Field>
+        <fieldset className="min-w-0" disabled={matched}>
+          <LineItems items={invoice.items ?? []} currency={invoice.currency} onChange={(items) => updateInvoice(invoice.id, { items })} />
         </fieldset>
         <PaymentPanel invoice={invoice} />
+        <Field label={t("inv.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => description !== (invoice.description ?? "") && updateInvoice(invoice.id, { description })} rows={2} maxLength={2000} /></Field>
         {status === "overdue" && <DraftPanel kind="invoice_reminder" subject={invoice.number} context={{ number: invoice.number, client: invoice.client, amount: money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0), currency: invoice.currency, due: formatShortDay(locale, invoice.due), daysOverdue: String(Math.max(0, -diffDays(invoice.due, today))) }} />}
-        <div className="flex justify-end"><Button variant="ghost" className="text-danger" isDisabled={!!invoice.paymentTransactionId} onPress={remove}><Trash />{t("inv.delete")}</Button></div>
+        <div className="flex justify-end"><Button variant="ghost" className="text-danger" isDisabled={matched} onPress={remove}><Trash />{t("inv.delete")}</Button></div>
       </motion.div>
     </Card>
   );

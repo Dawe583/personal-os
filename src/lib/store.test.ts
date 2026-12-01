@@ -767,11 +767,12 @@ describe("invoices", () => {
     expect(s.matchInvoicePayment(invoice.id, tx.id)).toBe(true);
     expect(s.matchInvoicePayment(invoice.id, tx.id)).toBe(false);
     s.updateInvoice(invoice.id, { amount: 1 });
+    s.updateInvoice(invoice.id, { description: "Corrected note", due: "2026-10-20" });
     s.setInvoicePaid(invoice.id);
     s.deleteInvoice(invoice.id);
     s.updateTransaction(tx.id, { amount: 1 });
     s.deleteTransaction(tx.id);
-    expect(useStore.getState().invoices[0]).toMatchObject({ amount: 250.50, paidOn: tx.date, paymentTransactionId: tx.id });
+    expect(useStore.getState().invoices[0]).toMatchObject({ amount: 250.50, paidOn: tx.date, paymentTransactionId: tx.id, due: "2026-10-20", description: "Corrected note" });
     expect(useStore.getState().budget.transactions).toEqual([tx]);
     s.savePaperwork(lock);
     expect(s.unmatchInvoicePayment(invoice.id, tx.id)).toBe(false);
