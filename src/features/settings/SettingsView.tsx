@@ -135,7 +135,7 @@ export function SettingsView() {
             />
           </Row>
           <Row label={t("settings.accent")}>
-            <div role="radiogroup" aria-label={t("settings.accent")} className="flex gap-2.5">
+            <div role="radiogroup" aria-label={t("settings.accent")} className="appearance-swatches flex flex-wrap gap-2.5">
               {(Object.keys(ACCENTS) as AccentId[]).map((id) => (
                 <button
                   key={id}
@@ -212,7 +212,7 @@ export function SettingsView() {
         <Card>
           <CardHeader icon={<SlidersHorizontal />} title={t("settings.navigation")} />
           <Row label={t("nav.customize")} hint={t("nav.customizeHint")}>
-            <Button onClick={() => useUI.getState().setNavEditor(true)}>{t("nav.customize")}</Button>
+            <Button onClick={(event) => useUI.getState().setNavEditor(true, event.currentTarget instanceof HTMLElement ? event.currentTarget : null)}>{t("nav.customize")}</Button>
           </Row>
         </Card>
 

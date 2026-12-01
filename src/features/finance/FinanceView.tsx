@@ -64,12 +64,12 @@ export function FinanceView() {
         { value: "simulator", label: t("finance.tab.simulator"), icon: <Gauge /> },
         { value: "embed", label: t("finance.tab.embed"), icon: <Browsers /> },
       ]}
-      className="max-sm:w-full max-[360px]:[&_svg]:hidden"
+      className="workspace-toolrail max-sm:w-full max-[360px]:[&_svg]:hidden"
     />
   );
 
   return (
-    <Page wide title={t("nav.finance")} subtitle={t("finance.subtitle")} actions={<div className="max-sm:hidden">{switcher}</div>}>
+    <Page wide title={t("nav.finance")} subtitle={t("finance.subtitle")} actions={<div className="max-w-full min-w-0 max-sm:hidden">{switcher}</div>}>
       {/* On a phone the switch gets its own row so the page title keeps its width. */}
       <div className="mb-3 sm:hidden">{switcher}</div>
       <Suspense fallback={null}>

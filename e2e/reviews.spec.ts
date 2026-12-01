@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { freezeDate } from "./fixed-date";
 
 /** Screenshots wait for the entrance and period animations: every ancestor of both fully opaque. */
 async function settled(page: Page) {
@@ -9,7 +10,8 @@ async function settled(page: Page) {
 }
 
 async function sample(page: Page) {
-  await page.clock.install({ time: new Date("2026-11-24T18:00:00Z") });
+  // Fix the reporting date without replacing Motion's animation timers.
+  await freezeDate(page, new Date("2026-11-24T18:00:00Z"));
   await page.goto("/");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
 }

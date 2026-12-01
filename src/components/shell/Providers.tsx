@@ -67,6 +67,14 @@ export function Providers({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // During Spotlight's entrance animation, Radix can dismiss its parent too.
+    // Handle Escape first so one key closes only the top dialog.
+    const onPaletteEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing || !useUI.getState().paletteOpen) return;
+      e.preventDefault();
+      e.stopPropagation();
+      useUI.getState().setPalette(false);
+    };
     const onKey = (e: KeyboardEvent) => {
       const ui = useUI.getState();
       if (!useStore.getState().hydrated || e.isComposing || ui.shortcutsOpen) return;
@@ -89,7 +97,11 @@ export function Providers({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onPaletteEscape, true);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onPaletteEscape, true);
+    };
   }, []);
 
   return (

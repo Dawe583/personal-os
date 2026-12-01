@@ -7,7 +7,8 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # Playwright 1.58 does not support ubuntu-latest's Ubuntu 26.04 image yet.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17
@@ -39,6 +40,7 @@ jobs:
           psql -v ON_ERROR_STOP=1
           -f supabase/tests/web_push_setup.sql
           -f supabase/migrations/20261122130000_web_push.sql
+          -f supabase/migrations/20261129000000_web_push_reminders.sql
           -f supabase/tests/web_push.sql
       - run: npm run build
       - run: npx playwright install --with-deps chromium

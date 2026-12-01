@@ -188,7 +188,7 @@ for (const width of [320, 390]) {
   });
 }
 
-test("Glass look turns the sidebar, rows, hero and neutral canvas into clear Liquid Glass", async ({ page }) => {
+test("Glass look turns the sidebar, panels, hero and neutral canvas into clear Liquid Glass", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
@@ -213,9 +213,12 @@ test("Glass look turns the sidebar, rows, hero and neutral canvas into clear Liq
   expect(heroStyle.blur).toContain("blur");
   expect(heroStyle.bg).not.toMatch(/oklch/);
   expect(heroStyle.color).not.toBe("rgb(247, 248, 252)");
+  await page.locator(".attention-panel > summary").click();
+  expect(await page.locator(".attention-panel").evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");
   const row = page.locator("main a.bg-bg-elevated").first();
   await expect(row).toBeVisible();
-  expect(await row.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");
+  // The disclosure is one pane; rows inside must not stack backdrop filters.
+  expect(await row.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe("none");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-look", "glass");
   const cdp = await page.context().newCDPSession(page);

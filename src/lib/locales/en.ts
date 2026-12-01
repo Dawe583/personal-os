@@ -37,6 +37,13 @@ export const en = {
   "nav.marketCalendar": "Market calendar",
   "nav.settings": "Settings",
   "nav.more": "More",
+  "nav.menuHint": "Find a module or browse your spaces.",
+  "nav.searchModules": "Find a module…",
+  "nav.clearSearch": "Clear module search",
+  "nav.spaces": "Filter navigation by space",
+  "nav.allSpaces": "All",
+  "nav.searchResults": "Results: {n}",
+  "nav.noModules": "No matching modules. Try another name or space.",
   "nav.customize": "Customize navigation",
   "nav.customizeHint": "Pin, hide and reorder modules, sort them into spaces and pick your phone dock.",
   "nav.dock": "Phone dock",
@@ -205,6 +212,10 @@ export const en = {
   "today.greeting.night": "Still up",
   "today.dayProgress": "Progress today",
   "today.ofDay": "of today",
+  "today.attention.title": "Needs attention",
+  "today.attention.one": "{n} item",
+  "today.attention.few": "{n} items",
+  "today.attention.many": "{n} items",
   "today.stat.tasks": "Tasks",
   "today.stat.habits": "Habits",
   "today.stat.streak": "Streak",
@@ -3641,4 +3652,3 @@ export const en = {
 } as const;
 
 export type MessageKey = keyof typeof en;
-

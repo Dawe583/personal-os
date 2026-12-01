@@ -41,7 +41,7 @@ export function FocusCard({ className, compact = false }: { className?: string; 
     <Card id="focus-timer" tabIndex={-1} className={cn("scroll-mt-4 items-center gap-4", compact ? "flex flex-wrap justify-between" : "grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto]", className)} aria-label={t("focus.title")}>
       <ProgressRing value={status === "idle" ? 0 : progress(timer, now)} size={104} stroke={8} color={modeColor(mode)} label={t("focus.remaining")} className="order-1">
         <div className="text-center">
-          <p role="timer" aria-live="off" className="tabular text-[22px] leading-none font-semibold tracking-tight">
+          <p role="timer" aria-live="off" className="focus-clock tabular text-[22px] leading-none font-semibold tracking-tight">
             {formatClock(left)}
           </p>
           <p className="mt-1 flex items-center justify-center gap-1 text-[11px] font-medium text-fg-muted [&_svg]:size-3">
@@ -83,7 +83,7 @@ export function FocusCard({ className, compact = false }: { className?: string; 
               <button
                 type="button"
                 className={cn(
-                  "flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-3 font-medium transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0",
+                  "flex h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-3 font-medium transition-colors sm:h-8 [&_svg]:size-3.5 [&_svg]:shrink-0",
                   linked ? "border-transparent bg-accent-soft text-accent-text" : "border-dashed border-hairline-strong text-fg-muted hover:border-accent hover:text-accent-text",
                 )}
               >

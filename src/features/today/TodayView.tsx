@@ -41,6 +41,7 @@ import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
 import { Rituals } from "./Rituals";
 import { SmartRadar } from "./SmartRadar";
 import { WellbeingCard } from "@/features/wellbeing/Wellbeing";
+import { AttentionPanel, type AttentionItem } from "./AttentionPanel";
 
 function greetingKey(hour: number) {
   return hour < 5 ? "today.greeting.night" : hour < 11 ? "today.greeting.morning" : hour < 18 ? "today.greeting.afternoon" : "today.greeting.evening";
@@ -155,24 +156,25 @@ export function TodayView() {
   const brief = useMemo(() => dailyBrief({ tasks, habits, goals, notes }, today, locale), [tasks, habits, goals, notes, today, locale]);
 
   const greeting = t(greetingKey(new Date().getHours()));
+  const attention: AttentionItem[] = [
+    ...(riskJob ? [{ href: `/jobs?job=${encodeURIComponent(riskJob.id)}`, label: t("jobs.todayRisk", { title: riskJob.title }), urgent: true }] : []),
+    ...(unbilledMinutes > 0 ? [{ href: "/time?tab=invoice", label: t("time.todayUnbilled", { hours: hours(unbilledMinutes) }) }] : []),
+    ...(ctrSignal ? [{ href: "/contracts", label: ctrSignal }] : []),
+    ...(meetSignal ? [{ href: "/meet", label: meetSignal }] : []),
+    ...(unconfirmedSignal ? [{ href: "/meet", label: unconfirmedSignal }] : []),
+    ...(tripSignal ? [{ href: "/trips", label: tripSignal }] : []),
+    ...(expSignal ? [{ href: "/expenses", label: expSignal }] : []),
+  ];
 
   return (
     <Page
+      compactActions
       title={name ? `${greeting}, ${name}` : greeting}
       subtitle={formatLongDate(locale)}
       actions={<Button variant="primary" className="max-sm:size-10 max-sm:p-0" title={t("capture.title")} onClick={() => openCapture()}><Plus aria-hidden /><span className="max-sm:sr-only">{t("capture.title")}</span></Button>}
     >
-      <div className="today-signals contents">
-      {unbilledMinutes > 0 && <Link href="/time?tab=invoice" onNavigate={(e) => { if (navigateOffline("/time?tab=invoice")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("time.todayUnbilled", { hours: hours(unbilledMinutes) })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
-      {ctrSignal && <Link href="/contracts" onNavigate={(e) => { if (navigateOffline("/contracts")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{ctrSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
-      {meetSignal && <Link href="/meet" onNavigate={(e) => { if (navigateOffline("/meet")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{meetSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
-      {unconfirmedSignal && <Link href="/meet" onNavigate={(e) => { if (navigateOffline("/meet")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{unconfirmedSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
-      {tripSignal && <Link href="/trips" onNavigate={(e) => { if (navigateOffline("/trips")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{tripSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
-      {expSignal && <Link href="/expenses" onNavigate={(e) => { if (navigateOffline("/expenses")) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-bg-elevated p-4 text-sm text-fg"><span className="min-w-0 break-words">{expSignal}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle" /></Link>}
-      {riskJob && <Link href={`/jobs?job=${encodeURIComponent(riskJob.id)}`} onNavigate={(e) => { if (navigateOffline(`/jobs?job=${encodeURIComponent(riskJob.id)}`)) e.preventDefault(); }} className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-sm text-fg"><span className="min-w-0 break-words">{t("jobs.todayRisk", { title: riskJob.title })}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-danger" /></Link>}
-      </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-72 lg:p-7">
+      <div className="today-layout grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
+        <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-56 lg:p-6">
           <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />
           <ProgressRing className="daily-progress-ring" value={progress} size={96} stroke={7} label={t("today.dayProgress")}>
             <div className="text-center">
@@ -201,9 +203,9 @@ export function TodayView() {
           </div>
         </Card>
 
-        <Rituals today={today} />
+        <FocusCard compact className="lg:col-span-4" />
 
-        <SmartRadar today={today} />
+        <AttentionPanel items={attention} />
 
         <Card className="lg:col-span-7">
           <CardHeader icon={<Star />} title={t("today.top3")} action={<span className="tabular text-xs text-fg-subtle">{focus.length}/{MAX_FOCUS}</span>} />
@@ -248,9 +250,11 @@ export function TodayView() {
           </ol>
         </Card>
 
-        <FocusCard compact className="lg:col-span-4 lg:col-start-9 lg:row-start-1" />
-
         <WeeklyAgenda tasks={tasks} today={today} overdue={agenda.filter((task) => task.due! < today)} onStartFocus={startTaskFocus} />
+
+        <Rituals today={today} />
+
+        <SmartRadar today={today} />
 
         <DayTimeline tasks={tasks} meetings={meetings} today={today} />
 
