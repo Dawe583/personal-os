@@ -1065,13 +1065,15 @@
   .page-heading-compact .page-heading-actions { width: auto; }
   .page-heading-compact .workspace-button { min-width: 44px; min-height: 44px; }
   .workspace-dock { padding: 6px; }
-  .workspace-button { min-height: 40px; }
+  .workspace-button { min-height: 44px; }
   .workspace-button:is([data-size="icon"], [data-size="icon-sm"]) { min-width: 44px; min-height: 44px; }
   .workspace-menu-item, .dialog-close { min-height: 44px; }
   .dialog-close { min-width: 44px; }
-  .segmented-track { min-height: 44px; }
-  .segmented-track > button { min-height: 38px; }
-  .workspace-toolrail { scrollbar-width: thin; scroll-padding-inline: 4px; }
+  .segmented-track { min-height: 50px; overflow-y: hidden; scrollbar-width: none; }
+  .segmented-track > button { min-height: 44px; }
+  /* Reserve room for a horizontal scrollbar, rather than forcing a second
+     scrollbar when a radio's touch target fills the track. */
+  .workspace-toolrail { min-height: 60px; scrollbar-width: thin; scroll-padding-inline: 4px; }
   .appearance-swatches { gap: 4px; }
   .appearance-swatches > button { width: 40px; height: 40px; border: 4px solid var(--glass); }
   /* 16px prevents iOS focus zoom without enlarging the surrounding form. */

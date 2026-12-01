@@ -157,7 +157,7 @@ export function MarketOverview({
             sectors.loading ? <Shimmer className="h-8 w-32" /> : <p className="text-xs text-fg-muted">{t("finance.overview.corrUnavailable")}</p>
           ) : (
             <>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Pill tone={diversification === "stacked" ? "warn" : diversification === "spread" ? "up" : "neutral"}>{diversification ? t(`finance.overview.corr.${diversification}`) : null}</Pill>
                 <span className="tabular text-[11px] text-fg-subtle">{t("finance.overview.avgCorr", { value: corr.average.toFixed(2) })}</span>
               </div>

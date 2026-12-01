@@ -1,5 +1,19 @@
 import { expect, test } from "@playwright/test";
 
+test("fits Czech dock labels without reducing touch targets at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Čeština", exact: true }).click();
+  const dock = page.locator(".workspace-dock");
+  for (const item of await dock.locator("a,button").all()) {
+    const label = item.locator("span").last();
+    expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    expect((await item.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test("keeps daily planning ahead of expandable notices and navigates their links", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -7,6 +21,7 @@ test("keeps daily planning ahead of expandable notices and navigates their links
   const panel = page.locator(".attention-panel");
   const summary = panel.locator("summary");
   await expect(summary).toContainText("Needs attention");
+  expect(await page.locator("#focus-timer").evaluate((el) => Boolean(el.compareDocumentPosition(document.querySelector(".attention-panel")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await expect(panel).not.toHaveAttribute("open");
   const [overview, notices] = await Promise.all([
     page.locator(".daily-overview").boundingBox(), summary.boundingBox(),
@@ -39,7 +54,8 @@ for (const width of [320, 390, 768, 1024]) {
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: `${route}, ${theme}, ${width}px` }).toBeLessThanOrEqual(1);
       }
       if (width < 640) {
-        const field = page.getByRole("textbox", { name: "Name", exact: true });
+        await page.goto("/settings");
+        const field = page.getByRole("textbox", { name: "Your name", exact: true });
         expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         expect(await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
         const nav = page.locator(".workspace-dock");

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { ShellLink } from "./ShellLink";
 import { isActive, NAV, SETTINGS_NAV, SPACE_LABEL, useNavLayout, type NavItem } from "./nav";
 
-const cell = "relative flex h-full min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[10.5px] sm:rounded-2xl sm:text-[11px] font-medium transition-colors";
+const cell = "relative flex h-full min-h-[44px] min-w-11 grow basis-auto flex-col items-center justify-center gap-1 rounded-xl text-[10.5px] sm:rounded-2xl sm:text-[11px] font-medium transition-colors";
 
 function ActivePill() {
   return <motion.span layoutId="dock-active" className="dock-active absolute inset-0 rounded-xl bg-accent-soft" transition={spring.indicator} />;
