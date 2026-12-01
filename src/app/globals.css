@@ -1072,11 +1072,6 @@
   }
   .page-heading-title { flex-basis: 100%; }
   .page-heading-actions { width: 100%; }
-  /* An icon-only primary action can share the title row, but full toolbars
-     wrap below it rather than squeezing titles into a narrow column. */
-  .page-heading-compact .page-heading-title { flex-basis: 0; }
-  .page-heading-compact .page-heading-actions { width: auto; }
-  .page-heading-compact .workspace-button { min-width: 44px; min-height: 44px; }
   .workspace-dock { padding: 6px; }
   .workspace-button { min-height: 44px; }
   .workspace-button:is([data-size="icon"], [data-size="icon-sm"]) { min-width: 44px; min-height: 44px; }

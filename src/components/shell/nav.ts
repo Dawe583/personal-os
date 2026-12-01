@@ -59,6 +59,12 @@ export const EXTRA_NAV: NavItem[] = [
   { href: "/capture", label: "capture.pageTitle", icon: Lightning, tone: "blue", space: "work" },
 ];
 
+export const WORKSPACE_SUBPAGE_LABEL: Partial<Record<string, MessageKey>> = {
+  "/assistant/client-reports": "reports.title",
+  "/health/correlations": "insights.title",
+  "/health/import": "healthImport.title",
+};
+
 export const SPACE_LABEL = { life: "shell.life", work: "shell.work", clients: "shell.clients", build: "shell.build", money: "shell.money", markets: "shell.markets" } as const satisfies Record<SpaceId, MessageKey>;
 
 export function useNavLayout() {

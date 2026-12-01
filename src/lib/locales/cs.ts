@@ -135,6 +135,10 @@ export const cs: Record<MessageKey, string> = {
 
   "shell.search": "Hledat",
   "shell.navigation": "Hlavní navigace",
+  "shell.breadcrumb": "Cesta ke stránce",
+  "shell.skipToContent": "Přeskočit na hlavní obsah",
+  "shell.pageError": "Stránku se nepodařilo otevřít",
+  "shell.pageErrorHint": "Zkus stránku otevřít znovu nebo přejdi na přehled Dnes.",
   "shell.collapse": "Sbalit panel",
   "shell.expand": "Rozbalit panel",
   "shell.offline": "Bez připojení",
@@ -209,6 +213,7 @@ export const cs: Record<MessageKey, string> = {
   "palette.empty": "Nic nenalezeno.",
   "palette.actions": "Akce",
   "palette.goTo": "Přejít na",
+  "palette.recent": "Nedávno otevřené",
   "palette.newTask": "Nový úkol",
   "palette.newNote": "Nová poznámka",
   "palette.darkMode": "Přepnout na tmavý režim",

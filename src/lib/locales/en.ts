@@ -69,6 +69,10 @@ export const en = {
 
   "shell.search": "Search",
   "shell.navigation": "Main navigation",
+  "shell.breadcrumb": "Breadcrumb",
+  "shell.skipToContent": "Skip to main content",
+  "shell.pageError": "This page couldn’t open",
+  "shell.pageErrorHint": "Try opening this page again or go back to Today.",
   "shell.collapse": "Collapse sidebar",
   "shell.expand": "Expand sidebar",
   "shell.offline": "Offline",
@@ -143,6 +147,7 @@ export const en = {
   "palette.empty": "Nothing found.",
   "palette.actions": "Actions",
   "palette.goTo": "Go to",
+  "palette.recent": "Recently opened",
   "palette.newTask": "New task",
   "palette.newNote": "New note",
   "palette.darkMode": "Switch to dark mode",
