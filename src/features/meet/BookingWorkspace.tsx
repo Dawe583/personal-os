@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button, Card } from "@/components/ui/primitives";
 import { useLocale, useT } from "@/lib/i18n";
 import type { BookingRule } from "@/lib/meetings";
-import { bookingDashboard, bookingPagePath, bookingSnapshot, declineBooking, pauseBooking, publishBooking, type BookingDashboard, type BookingRequest, type PublishedPage } from "@/lib/public-booking";
+import { BOOKING_REQUEST_PAGE_SIZE, bookingDashboard, bookingPagePath, bookingPublishingHolds, bookingSnapshot, declineBooking, pauseBooking, publishBooking, type BookingDashboard, type BookingRequest, type PublishedPage } from "@/lib/public-booking";
 import { useStore } from "@/lib/store";
 import { useSync } from "@/lib/sync/client";
 import { syncConfigured } from "@/lib/sync/supabase";
@@ -30,6 +30,7 @@ export function BookingWorkspace({ rules, children }: { rules: BookingRule[]; ch
 function SignedInBookingWorkspace({ rules, children }: { rules: BookingRule[]; children: Content }) {
   const t = useT();
   const [data, setData] = useState<BookingDashboard>();
+  const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -42,13 +43,21 @@ function SignedInBookingWorkspace({ rules, children }: { rules: BookingRule[]; c
     return () => { mounted = false; };
   }, []);
 
-  async function change(action: () => Promise<unknown>) {
+  async function change(action: () => Promise<unknown>, requestedOffset = offset) {
     if (busy) return;
     setBusy(true);
     setError(false);
     try {
       await action();
-      setData(await bookingDashboard());
+      const updated = await bookingDashboard(requestedOffset);
+      if (requestedOffset > 0 && !updated.requests.length) {
+        const previous = Math.max(0, requestedOffset - BOOKING_REQUEST_PAGE_SIZE);
+        setData(await bookingDashboard(previous));
+        setOffset(previous);
+      } else {
+        setData(updated);
+        setOffset(requestedOffset);
+      }
     } catch {
       setError(true);
     } finally {
@@ -63,12 +72,16 @@ function SignedInBookingWorkspace({ rules, children }: { rules: BookingRule[]; c
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium">{t("booking.online.requests")}</h2>
-        <Button variant="glass" isDisabled={busy || (!data && !error)} onPress={() => void change(async () => {})}>{t("booking.online.refresh")}</Button>
+        <Button variant="glass" isDisabled={busy || (!data && !error)} onPress={() => void change(async () => {}, 0)}>{t("booking.online.refresh")}</Button>
       </div>
       {error && <p role="alert" className="text-sm">{t("booking.online.network")}</p>}
       {!error && !data && <p role="status" className="text-sm text-fg-muted">{t("booking.online.loading")}</p>}
       {data && !data.requests.length && <p className="text-sm text-fg-muted">{t("booking.online.emptyRequests")}</p>}
-      {data?.requests.map((request) => <RequestRow key={request.id} request={request} busy={busy} change={change} />)}
+      {data?.requests.slice(0, BOOKING_REQUEST_PAGE_SIZE).map((request) => <RequestRow key={request.id} request={request} busy={busy} change={change} />)}
+      {data && (offset > 0 || data.requests.length > BOOKING_REQUEST_PAGE_SIZE) && <div className="flex flex-wrap gap-2">
+        <Button variant="glass" isDisabled={busy || !offset} onPress={() => void change(async () => {}, offset - BOOKING_REQUEST_PAGE_SIZE)}>{t("booking.online.previous")}</Button>
+        <Button variant="glass" isDisabled={busy || data.requests.length <= BOOKING_REQUEST_PAGE_SIZE} onPress={() => void change(async () => {}, offset + BOOKING_REQUEST_PAGE_SIZE)}>{t("booking.online.next")}</Button>
+      </div>}
     </Card>
     {orphaned.length > 0 && <Card className="space-y-3 p-4">
       <h2 className="font-medium">{t("booking.online.orphaned")}</h2>
@@ -93,7 +106,10 @@ export function BookingControls({ rule, data, busy, change }: { rule: BookingRul
   function publish() {
     const { meetings, tasks, settings } = useStore.getState();
     const zone = settings.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone;
-    change(() => publishBooking(bookingSnapshot(rule, meetings, tasks, zone)));
+    change(async () => {
+      const holds = await bookingPublishingHolds();
+      return publishBooking(bookingSnapshot(rule, meetings, tasks, zone, new Date(), holds));
+    });
   }
 
   async function copy(page: PublishedPage) {

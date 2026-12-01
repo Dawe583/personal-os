@@ -3192,6 +3192,8 @@ export const en = {
   "booking.online.orphaned": "Published links without a local rule",
   "booking.online.requests": "Online booking requests",
   "booking.online.refresh": "Refresh requests",
+  "booking.online.previous": "Previous requests",
+  "booking.online.next": "Next requests",
   "booking.online.emptyRequests": "No upcoming booking requests.",
   "booking.online.import": "Add to meetings",
   "booking.online.imported": "Added to meetings",

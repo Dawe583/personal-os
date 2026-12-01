@@ -72,8 +72,8 @@ begin
   then raise exception 'invalid availability' using errcode = '22023'; end if;
 
   perform public.booking_lock(host);
-  if not exists (select 1 from public.booking_pages where owner = host and rule_id = p_rule)
-    and (select count(*) from public.booking_pages where owner = host) >= 50
+  if not exists (select 1 from public.booking_pages where owner = host and rule_id = p_rule and published and expires_at > cutoff)
+    and (select count(*) from public.booking_pages where owner = host and published and expires_at > cutoff) >= 50
   then raise exception 'booking page limit reached' using errcode = '22023'; end if;
 
   insert into public.booking_pages (owner, rule_id, slug, kind, minutes, buffer, zone, last_day, expires_at)
@@ -111,19 +111,26 @@ begin
 end;
 $$;
 
-create function public.booking_dashboard()
+create function public.booking_dashboard(p_offset integer default 0)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'pages', coalesce((select jsonb_agg(jsonb_build_object(
       'id', id, 'rule_id', rule_id, 'slug', slug, 'zone', zone,
-      'published', published and expires_at > statement_timestamp(), 'expires_at', expires_at
-    ) order by slug) from public.booking_pages where owner = auth.uid()), '[]'::jsonb),
-    'requests', coalesce((select jsonb_agg(to_jsonb(r) - 'owner' - 'buffer' - 'declined' order by r.starts_at) from (
+      'published', true, 'expires_at', expires_at
+    ) order by slug) from public.booking_pages where owner = auth.uid() and published and expires_at > statement_timestamp()), '[]'::jsonb),
+    'requests', coalesce((select jsonb_agg(to_jsonb(r) - 'owner' - 'buffer' - 'declined' order by r.starts_at, r.id) from (
       select * from public.booking_requests
       where owner = auth.uid() and not declined and ends_at >= statement_timestamp()
-      order by starts_at limit 100
+      order by starts_at, id limit 101 offset greatest(0, p_offset)
     ) r), '[]'::jsonb)
   );
+$$;
+
+create function public.booking_publishing_holds()
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'starts_at', starts_at, 'ends_at', ends_at)), '[]'::jsonb)
+  from public.booking_requests
+  where owner = auth.uid() and not declined and ends_at >= statement_timestamp();
 $$;
 
 create function public.booking_slot_is_free(p_owner uuid, p_start timestamptz, p_end timestamptz, p_buffer integer)
@@ -190,7 +197,6 @@ begin
   ) or not public.booking_slot_is_free(page.owner, p_start, finish, page.buffer)
   then return 'taken'; end if;
   if (select count(*) from public.booking_requests where page_id = p_page and created_at > cutoff - interval '10 minutes') >= 10
-    or (select count(*) from public.booking_requests where owner = page.owner and starts_at > cutoff and guest_email = p_email and not declined) >= 3
   then return 'limit'; end if;
   insert into public.booking_requests (id, page_id, owner, starts_at, ends_at, kind, buffer, guest_name, guest_email)
   values (p_attempt, p_page, page.owner, p_start, finish, page.kind, page.buffer, p_name, p_email)
@@ -202,9 +208,9 @@ $$;
 
 revoke all on function public.booking_lock(uuid), public.booking_slot_is_free(uuid, timestamptz, timestamptz, integer),
   public.booking_publish(text, text, text, integer, integer, text, date, timestamptz[]), public.booking_pause(uuid),
-  public.booking_decline(uuid), public.booking_dashboard(), public.booking_availability(uuid, date),
+  public.booking_decline(uuid), public.booking_dashboard(integer), public.booking_publishing_holds(), public.booking_availability(uuid, date),
   public.booking_reserve(uuid, uuid, timestamptz, text, text, uuid) from public, anon, authenticated;
 grant execute on function public.booking_publish(text, text, text, integer, integer, text, date, timestamptz[]),
-  public.booking_pause(uuid), public.booking_decline(uuid), public.booking_dashboard() to authenticated;
+  public.booking_pause(uuid), public.booking_decline(uuid), public.booking_dashboard(integer), public.booking_publishing_holds() to authenticated;
 grant execute on function public.booking_availability(uuid, date),
   public.booking_reserve(uuid, uuid, timestamptz, text, text, uuid) to anon, authenticated;

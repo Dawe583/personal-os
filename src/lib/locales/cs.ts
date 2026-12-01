@@ -3193,6 +3193,8 @@ export const cs: Record<MessageKey, string> = {
   "booking.online.orphaned": "Zveřejněné odkazy bez místního pravidla",
   "booking.online.requests": "Online poptávky",
   "booking.online.refresh": "Obnovit poptávky",
+  "booking.online.previous": "Předchozí poptávky",
+  "booking.online.next": "Další poptávky",
   "booking.online.emptyRequests": "Žádné poptávky na nadcházející termíny.",
   "booking.online.import": "Přidat do schůzek",
   "booking.online.imported": "Přidáno do schůzek",

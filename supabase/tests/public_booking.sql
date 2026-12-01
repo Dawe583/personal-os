@@ -7,7 +7,8 @@ do $$
 begin
   assert not has_table_privilege('anon', 'public.booking_requests', 'select');
   assert not has_table_privilege('authenticated', 'public.booking_requests', 'select');
-  assert not has_function_privilege('anon', 'public.booking_dashboard()', 'execute');
+  assert not has_function_privilege('anon', 'public.booking_dashboard(integer)', 'execute');
+  assert not has_function_privilege('anon', 'public.booking_publishing_holds()', 'execute');
 end;
 $$;
 
@@ -57,6 +58,7 @@ do $$
 begin
   assert jsonb_array_length(public.booking_dashboard()->'requests') = 0;
   assert jsonb_array_length(public.booking_dashboard()->'pages') = 0;
+  assert public.booking_publishing_holds() = '[]'::jsonb;
 end;
 $$;
 select public.booking_pause(current_setting('booking.test_a')::uuid);
@@ -67,6 +69,8 @@ do $$
 begin
   assert jsonb_array_length(public.booking_dashboard()->'requests') = 1;
   assert public.booking_dashboard() #>> '{requests,0,guest_email}' = 'a@example.com';
+  assert jsonb_array_length(public.booking_publishing_holds()) = 1;
+  assert not (public.booking_publishing_holds()->0 ? 'guest_email');
   assert (public.booking_availability(current_setting('booking.test_a')::uuid) is not null);
 end;
 $$;
@@ -82,6 +86,44 @@ declare
 begin
   assert public.booking_availability(current_setting('booking.test_a')::uuid, day) is null;
   assert jsonb_array_length(public.booking_availability(b, day)->'slots') = 1;
+end;
+$$;
+
+reset role;
+-- Old or paused links do not consume the active limit; first-page requests stay bounded.
+insert into public.booking_pages (owner, rule_id, slug, kind, minutes, buffer, zone, last_day, expires_at)
+select '00000000-0000-0000-0000-000000000001', 'old-' || i, 'old-' || i, 'call', 30, 0, 'UTC',
+  current_date, statement_timestamp() - interval '1 day' from generate_series(1, 51) i;
+
+insert into public.booking_requests (id, page_id, owner, starts_at, ends_at, kind, buffer, guest_name, guest_email)
+select gen_random_uuid(), current_setting('booking.test_a')::uuid, '00000000-0000-0000-0000-000000000001',
+  current_setting('booking.test_start')::timestamptz + make_interval(days => i),
+  current_setting('booking.test_start')::timestamptz + make_interval(days => i, mins => 30),
+  'call', 0, 'Guest ' || i, 'a@example.com' from generate_series(1, 102) i;
+
+set local role authenticated;
+do $$
+declare page uuid;
+begin
+  page := public.booking_publish('new', 'new', 'call', 30, 0, 'UTC', (statement_timestamp() at time zone 'UTC')::date, array[]::timestamptz[]);
+  assert page is not null;
+  assert jsonb_array_length(public.booking_dashboard()->'pages') = 2;
+  assert jsonb_array_length(public.booking_dashboard()->'requests') = 101;
+  assert jsonb_array_length(public.booking_dashboard(100)->'requests') = 2;
+  assert public.booking_dashboard(100) #>> '{requests,0,guest_name}' = 'Guest 101';
+  assert jsonb_array_length(public.booking_publishing_holds()) = 102;
+end;
+$$;
+
+set local role anon;
+do $$
+declare
+  b uuid := current_setting('booking.test_b')::uuid;
+  first_slot timestamptz := current_setting('booking.test_start')::timestamptz;
+  available jsonb := public.booking_availability(b, (first_slot at time zone 'Europe/Prague')::date);
+begin
+  assert public.booking_reserve(b, (available->>'version')::uuid, first_slot + interval '1 hour 5 minutes',
+    'Actual guest', 'a@example.com', gen_random_uuid()) = 'booked';
 end;
 $$;
 

@@ -38,13 +38,23 @@ export interface BookingDashboard {
   requests: BookingRequest[];
 }
 
+type BookingHold = Pick<BookingRequest, "id" | "starts_at" | "ends_at">;
+export const BOOKING_REQUEST_PAGE_SIZE = 100;
+
 const publicLink = /^([a-z0-9]+(?:-[a-z0-9]+)*)--([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
 export const bookingPageId = (path: string) => path.length <= 98 ? publicLink.exec(path)?.[2] : undefined;
 export const bookingPagePath = (page: Pick<PublishedPage, "slug" | "id">) => `/meet/${page.slug}--${page.id}`;
 
-export function bookingSnapshot(rule: BookingRule, meetings: Meeting[], tasks: Task[], zone: string, now = new Date()) {
+export function bookingSnapshot(rule: BookingRule, meetings: Meeting[], tasks: Task[], zone: string, now = new Date(), holds: BookingHold[] = []) {
   const today = dayKeyInZone(now, zone);
   const last = addDays(today, Math.min(90, rule.horizonDays));
+  const held = new Map(holds.map((hold) => [hold.id, hold]));
+  const busy = meetings.filter((meeting) => {
+    const hold = held.get(meeting.id);
+    if (meeting.source !== "booking" || !hold) return true;
+    const start = Date.parse(meeting.startsAt);
+    return start !== Date.parse(hold.starts_at) || start + meeting.minutes * 60_000 !== Date.parse(hold.ends_at);
+  });
   return {
     p_rule: rule.id,
     p_slug: rule.slug,
@@ -53,7 +63,7 @@ export function bookingSnapshot(rule: BookingRule, meetings: Meeting[], tasks: T
     p_buffer: rule.bufferMinutes,
     p_zone: zone,
     p_last_day: last,
-    p_slots: freeSlots(rule, meetings, tasks, today, last, now, zone).map((ms) => new Date(ms).toISOString()),
+    p_slots: freeSlots(rule, busy, tasks, today, last, now, zone).map((ms) => new Date(ms).toISOString()),
   };
 }
 
@@ -80,8 +90,14 @@ export async function reserveBooking(page: string, version: string, slot: string
   return data;
 }
 
-export async function bookingDashboard(): Promise<BookingDashboard> {
-  const { data, error } = await (await supabase()).rpc("booking_dashboard");
+export async function bookingDashboard(offset = 0): Promise<BookingDashboard> {
+  const { data, error } = await (await supabase()).rpc("booking_dashboard", { p_offset: offset });
+  if (error) throw error;
+  return data;
+}
+
+export async function bookingPublishingHolds(): Promise<BookingHold[]> {
+  const { data, error } = await (await supabase()).rpc("booking_publishing_holds");
   if (error) throw error;
   return data;
 }
