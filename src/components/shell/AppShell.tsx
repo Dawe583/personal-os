@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { WifiSlash } from "@/components/icons";
+import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { ListChecks, UploadSimple, WifiSlash } from "@/components/icons";
 import { Button, Card } from "@/components/ui/primitives";
 import { FocusPill, FocusPillSpacer } from "@/features/focus/FocusPill";
 import { downloadDeviceBackup } from "@/lib/backup-device";
@@ -74,8 +75,43 @@ function StorageIssue() {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+function WorkspaceStart() {
   const t = useT();
+  const router = useRouter();
+  const [guide, setGuide] = useState<"freelancer" | "studio">("freelancer");
+  return <div className="mx-auto max-w-lg px-4 pt-10 sm:pt-24">
+    <Card strong className="sm:p-6">
+      <span className="icon-tile mb-3 size-10 rounded-xl" aria-hidden><ListChecks className="size-5" /></span>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("onboarding.title")}</h1>
+      <p className="mt-2 text-sm leading-relaxed text-fg-muted">{t("onboarding.description")}</p>
+      <fieldset className="mt-5 min-w-0">
+        <legend className="mb-2 text-sm font-semibold">{t("onboarding.guide")}</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {(["freelancer", "studio"] as const).map((option) => <label key={option} className="min-w-0 cursor-pointer">
+            <input type="radio" name="work-guide" value={option} checked={guide === option} onChange={() => setGuide(option)} className="peer sr-only" />
+            <span className="flex min-h-11 items-center justify-center rounded-[10px] border border-hairline px-2 text-center text-sm font-medium peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+              {t(`onboarding.${option}`)}
+            </span>
+          </label>)}
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-fg-muted" aria-live="polite">{t(`onboarding.${guide}Hint`)}</p>
+      </fieldset>
+      <div className="mt-5 border-t border-hairline pt-4">
+        <p className="text-sm leading-relaxed text-fg-muted">{t("onboarding.demoHint")}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button className="min-h-11" variant="primary" onPress={() => useStore.getState().startWorkspace(true)}>{t("onboarding.sample")}</Button>
+          <Button className="min-h-11" onPress={() => useStore.getState().startWorkspace(false)}>{t("onboarding.empty")}</Button>
+        </div>
+        <Button className="mt-2 min-h-11" variant="ghost" onPress={() => {
+          useStore.getState().startWorkspace(false);
+          router.push("/settings#workspace-data");
+        }}><UploadSimple aria-hidden />{t("onboarding.import")}</Button>
+      </div>
+    </Card>
+  </div>;
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
   const hydrated = useStore((s) => s.hydrated);
   const needsWorkspaceChoice = useStore((s) => s.needsWorkspaceChoice);
   const collapsed = useStore((s) => s.settings.sidebarCollapsed);
@@ -92,18 +128,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <StorageIssue />
         {hydrated && <BackupNudge />}
         {hydrated && <OfflineStatus />}
-        {hydrated ? children : needsWorkspaceChoice ? (
-          <div className="mx-auto max-w-lg px-4 pt-16 sm:pt-28">
-            <Card strong>
-              <h1 className="text-xl font-semibold">{t("onboarding.title")}</h1>
-              <p className="mt-2 text-sm text-fg-muted">{t("onboarding.description")}</p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Button variant="primary" onClick={() => useStore.getState().startWorkspace(false)}>{t("onboarding.empty")}</Button>
-                <Button onClick={() => useStore.getState().startWorkspace(true)}>{t("onboarding.sample")}</Button>
-              </div>
-            </Card>
-          </div>
-        ) : <Skeleton />}
+        {hydrated ? children : needsWorkspaceChoice ? <WorkspaceStart /> : <Skeleton />}
         {hydrated && <FocusPillSpacer />}
       </main>
       {hydrated && <FocusPill />}

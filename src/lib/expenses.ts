@@ -154,7 +154,11 @@ export const receiptFileName = (e: Expense) => {
 
 /** The accountant packet: one ordered row per expense of the quarter plus the receipts to zip. */
 export function quarterPacket(expenses: Expense[], q: Quarter): QuarterPacket {
-  const items = expenses.filter((e) => inQuarter(e, q)).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  return expensePacket(expenses.filter((e) => inQuarter(e, q)));
+}
+
+export function expensePacket(expenses: Expense[]): QuarterPacket {
+  const items = [...expenses].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
   const rows: string[][] = [
     ["date", "vendor", "ico", "total", "currency", "vat", "category", "paid_by", "deductible", "receipt", "note"],
     ...items.map((e) => [

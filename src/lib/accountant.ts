@@ -1,27 +1,26 @@
 import { strToU8, zipSync } from "fflate";
 import { toCsv } from "./csv";
-import { quarterOf, quarterPacket, type Expense, type Quarter } from "./expenses";
+import { expensePacket, type Expense } from "./expenses";
 import { invoicesCsv, isdocXml, variableSymbol, type InvoiceSupplier } from "./invoices";
 import type { BudgetCategory, BankAccount, DayKey, Invoice, Transaction } from "./types";
 
-/** Balíček pro účetní: one quarter or a whole year of invoices, expenses with receipts and bank transactions. */
-
-export interface AccountingPeriod {
-  year: number;
-  /** 1–4; absent means the whole year. */
-  quarter?: number;
-}
+/** Month (1–12), quarter (1–4), or the whole year if neither is set. */
+export type AccountingPeriod = { year: number } & (
+  | { month: number; quarter?: never }
+  | { quarter?: number; month?: never }
+);
 
 export function periodRange(p: AccountingPeriod): { from: DayKey; to: DayKey } {
-  if (!p.quarter) return { from: `${p.year}-01-01`, to: `${p.year}-12-31` };
-  const start = (p.quarter - 1) * 3 + 1;
-  const end = start + 2;
-  const last = new Date(Date.UTC(p.year, end, 0)).getUTCDate();
-  return { from: `${p.year}-${String(start).padStart(2, "0")}-01`, to: `${p.year}-${String(end).padStart(2, "0")}-${last}` };
+  const start = p.month ?? (p.quarter ? (p.quarter - 1) * 3 + 1 : 1);
+  const end = p.month ?? (p.quarter ? start + 2 : 12);
+  const year = String(p.year).padStart(4, "0");
+  const last = new Date(`${year}-${String(end).padStart(2, "0")}-01T00:00:00Z`);
+  last.setUTCMonth(end, 0);
+  return { from: `${year}-${String(start).padStart(2, "0")}-01`, to: last.toISOString().slice(0, 10) };
 }
 
-export const periodLabel = (p: AccountingPeriod) => (p.quarter ? `Q${p.quarter} ${p.year}` : String(p.year));
-export const periodSlug = (p: AccountingPeriod) => (p.quarter ? `${p.year}-Q${p.quarter}` : String(p.year));
+export const periodSlug = (p: AccountingPeriod) => p.month ? `${String(p.year).padStart(4, "0")}-${String(p.month).padStart(2, "0")}` : p.quarter ? `${p.year}-Q${p.quarter}` : String(p.year);
+export const periodLabel = (p: AccountingPeriod) => p.quarter ? `Q${p.quarter} ${p.year}` : periodSlug(p);
 export const periodLockId = (p: AccountingPeriod) => `lock-${periodSlug(p)}`;
 
 const inRange = (day: DayKey | undefined, { from, to }: { from: DayKey; to: DayKey }) => !!day && from <= day && day <= to;
@@ -97,16 +96,14 @@ ${items.join("\n")}
 `;
 }
 
-/** The whole packet for a period, built from Expenses' quarter packets, Invoices' ISDOC and CSV, and the budget's bank transactions. */
+/** The whole packet for a period, using the same date range for each data source. */
 export function accountantPacket(input: AccountantInput): AccountantPacket {
   const { period } = input;
   const range = periodRange(period);
   const slug = periodSlug(period);
-  const quarters: Quarter[] = period.quarter ? [{ year: period.year, quarter: period.quarter }] : [1, 2, 3, 4].map((quarter) => ({ year: period.year, quarter }));
-  const parts = quarters.map((q) => quarterPacket(input.expenses, q));
-  const expenseRows = [parts[0].rows[0], ...parts.flatMap((p) => p.rows.slice(1))];
-  const expenses = input.expenses.filter((e) => quarters.some((q) => { const d = quarterOf(e.date); return d.year === q.year && d.quarter === q.quarter; }))
+  const expenses = input.expenses.filter((e) => inRange(e.date, range))
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  const { rows: expenseRows, receipts } = expensePacket(expenses);
   const invoices = input.invoices.filter((i) => inRange(i.issued, range)).sort((a, b) => a.issued.localeCompare(b.issued) || a.number.localeCompare(b.number));
   const transactions = input.transactions.filter((t) => inRange(t.date, range)).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
   const category = new Map(input.categories.map((c) => [c.id, c.name]));
@@ -128,7 +125,7 @@ export function accountantPacket(input: AccountantInput): AccountantPacket {
     if (inv.currency !== "CZK") { skippedIsdoc++; continue; }
     files[`isdoc/${fileSafe(inv.number)}.isdoc`] = isdocXml(inv, input.supplier, inv.client);
   }
-  return { invoices, expenses, transactions, receipts: parts.flatMap((p) => p.receipts), files, skippedIsdoc };
+  return { invoices, expenses, transactions, receipts, files, skippedIsdoc };
 }
 
 /** One ZIP: Pohoda XML, ISDOC per invoice, CSVs and the receipts read through `readReceipt` (missing ones are skipped). */

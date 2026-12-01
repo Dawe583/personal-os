@@ -217,17 +217,24 @@ export interface InvoiceLine {
   currency?: string;
 }
 
-/** One line per job with hours and rate; the invoice itself stays an `Invoice`. */
-export function invoiceLines(period: TimesheetPeriod, entries: TimeEntry[], jobs: Job[]): InvoiceLine[] {
+/** Keep different rates and currencies separate even when they belong to the same job. */
+export function invoiceLines(period: Pick<TimesheetPeriod, "entryIds">, entries: TimeEntry[], jobs: Job[]): InvoiceLine[] {
   const ids = new Set(period.entryIds);
-  return timesheetTotals(entries.filter((e) => ids.has(e.id)), jobs).map((group) => ({
-    jobId: group.jobId,
-    title: group.job?.title ?? group.title,
-    minutes: group.minutes,
-    rateMinorPerHour: group.jobId ? entries.find((e) => e.jobId === group.jobId && e.rateMinorPerHour !== undefined)?.rateMinorPerHour : undefined,
-    amountMinor: group.amountMinor,
-    currency: group.currency,
-  }));
+  const titles = new Map(jobs.map((job) => [job.id, job.title]));
+  const lines = new Map<string, InvoiceLine>();
+  for (const entry of entries) {
+    if (!ids.has(entry.id)) continue;
+    ids.delete(entry.id);
+    const { jobId, rateMinorPerHour, currency } = entry;
+    const key = JSON.stringify([jobId, rateMinorPerHour, currency]);
+    const line = lines.get(key) ?? { jobId, rateMinorPerHour, currency, title: titles.get(jobId ?? "") ?? "", minutes: 0 };
+    line.minutes += entry.minutes;
+    const amount = entryAmount(entry);
+    if (amount !== undefined) line.amountMinor = (line.amountMinor ?? 0) + amount;
+    lines.set(key, line);
+  }
+  // A partially restored report must not turn into a partial invoice.
+  return ids.size ? [] : [...lines.values()].sort((a, b) => b.title.localeCompare(a.title));
 }
 
 /** Sum of a line list in one currency; `undefined` when any priced line uses another currency or a line is unpriced. */
@@ -235,7 +242,7 @@ export function invoiceTotal(lines: InvoiceLine[]): { amountMinor?: number; curr
   let sum = 0;
   let currency: string | undefined;
   for (const line of lines) {
-    if (line.amountMinor === undefined || (currency && line.currency !== currency)) return {};
+    if (line.amountMinor === undefined || !line.currency || (currency && line.currency !== currency)) return {};
     currency = line.currency;
     sum += line.amountMinor;
   }

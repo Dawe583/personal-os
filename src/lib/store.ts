@@ -847,10 +847,12 @@ export const useStore = create<Store>()((set_, get_) => ({
   saveTimesheet: (input) => {
     const stamp = now();
     const period: TimesheetPeriod = { ...input, id: uid(), status: "draft", createdAt: stamp, updatedAt: stamp };
-    if (!validTimesheet(period)) return;
-    const eligible = new Set(get_().timeEntries.filter((e) => input.entryIds.includes(e.id) && e.billable && !e.lockedBy).map((e) => e.id));
+    const state = get_();
+    if (!validTimesheet(period) || state.timesheets.length >= MAX_TIMESHEETS) return;
+    const requested = new Set(input.entryIds);
+    const eligible = new Set(state.timeEntries.filter((e) => requested.has(e.id) && e.billable && !e.lockedBy).map((e) => e.id));
     if (eligible.size !== input.entryIds.length) return;
-    set_((s) => s.timesheets.length >= MAX_TIMESHEETS ? {} : { timesheets: [...s.timesheets, period], timeEntries: s.timeEntries.map((e) => eligible.has(e.id) ? { ...e, lockedBy: period.id, updatedAt: stamp } : e) });
+    set_((s) => ({ timesheets: [...s.timesheets, period], timeEntries: s.timeEntries.map((e) => eligible.has(e.id) ? { ...e, lockedBy: period.id, updatedAt: stamp } : e) }));
     return period;
   },
   setTimesheetStatus: (id, status) => set_((s) => ({ timesheets: s.timesheets.map((t) => t.id === id && t.status === "draft" ? { ...t, status, updatedAt: now() } : t) })),
