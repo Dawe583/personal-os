@@ -65,6 +65,12 @@ for (const width of [320, 390]) {
     const editor = page.getByRole("dialog", { name: "Upravit navigaci", exact: true });
     await expect(menu).toBeHidden();
     await expect(editor).toBeVisible();
+    const dockNotes = editor.getByTestId("dock-preview").getByText("Poznámky", { exact: true });
+    expect(await dockNotes.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getClientRects().length === 1 && el.scrollWidth <= el.clientWidth;
+    })).toBe(true);
     const row = editor.getByTestId("nav-row-/tasks").first();
     await row.scrollIntoViewIfNeeded();
     for (const control of await row.locator("button, select").all()) {

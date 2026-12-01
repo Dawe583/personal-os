@@ -135,10 +135,10 @@ function DockSlot({ item, onRemove }: { item: NavItem; onRemove: () => void }) {
   const name = t(item.label);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.href });
   return (
-    <motion.li layout transition={spring.snappy} ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cn("group relative flex min-w-0 flex-1 max-lg:flex-col", isDragging && "z-10")}>
+    <motion.li layout transition={spring.snappy} ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cn("group relative flex min-w-11 grow basis-auto max-lg:flex-col", isDragging && "z-10")}>
       <button type="button" {...attributes} {...listeners} aria-label={t("nav.reorderModule", { name })} className={cn("flex min-w-0 flex-1 cursor-grab touch-none flex-col items-center justify-center gap-0.5 rounded-xl bg-accent-soft text-[10.5px] font-medium text-accent-text active:cursor-grabbing", isDragging && "shadow-lg")}>
         <item.icon aria-hidden weight="fill" className="size-5" />
-        <span className="max-w-full px-1 text-center leading-tight wrap-anywhere lg:truncate">{name}</span>
+        <span title={name} className="max-w-full truncate px-0.5 text-center leading-tight">{name}</span>
       </button>
       <button type="button" onClick={onRemove} aria-label={t("nav.undockModule", { name })} className="grid h-11 w-full shrink-0 place-items-center rounded-lg text-fg-muted hover:bg-fill hover:text-fg lg:absolute lg:-top-1.5 lg:-right-1 lg:size-5 lg:rounded-full lg:bg-bg-elevated lg:shadow lg:ring-1 lg:ring-hairline">
         <X weight="bold" className="size-4 lg:size-2.5" />
