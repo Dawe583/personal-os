@@ -20,7 +20,9 @@ async function create(page: Page, title = "Website delivery", withRate = true) {
   await dialog.getByLabel("Included scope and revisions", { exact: true }).fill("Five pages, two rounds of revisions");
   await fillDate(dialog.getByLabel("Baseline deadline", { exact: true }), "2026-12-01");
   await dialog.getByRole("button", { name: "Create job", exact: true }).click();
-  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  // The overview renders a matching h2 before the detail navigation commits.
+  await expect(page).toHaveURL(/\/jobs\?job=/);
+  await expect(page.getByRole("heading", { name: title, exact: true, level: 1 })).toBeVisible();
 }
 
 async function tab(page: Page, name: string) {
