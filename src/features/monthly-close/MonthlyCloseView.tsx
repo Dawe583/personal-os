@@ -206,7 +206,7 @@ function PaymentMatch({ invoice, tx, locked }: { invoice: Invoice; tx: Transacti
       {tx.description && <p className="wrap-anywhere mt-0.5 text-xs text-fg-muted">{tx.description}</p>}
       {locked && <p className="mt-0.5 text-xs text-fg-muted">{t("acct.lockedDate")}</p>}
     </div>
-    <Button className="min-h-11" variant={matched ? "secondary" : "primary"} isDisabled={locked} aria-label={`${label}: ${invoice.number}`} onPress={() => {
+    <Button className="min-h-11" variant={matched ? "glass" : "primary"} isDisabled={locked} aria-label={`${label}: ${invoice.number}`} onPress={() => {
       const state = useStore.getState();
       const saved = matched ? state.unmatchInvoicePayment(invoice.id, tx.id) : state.matchInvoicePayment(invoice.id, tx.id);
       if (saved) toast.success(t(matched ? "close.payment.unlinked" : "close.payment.saved"));
