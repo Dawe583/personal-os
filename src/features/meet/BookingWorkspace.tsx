@@ -88,7 +88,7 @@ export function BookingControls({ rule, data, busy, change }: { rule: BookingRul
   const t = useT();
   const language = useLocale() === "cs" ? "cs-CZ" : "en-GB";
   const page = data.pages.find((item) => item.rule_id === rule.id);
-  const live = page?.published && Date.parse(page.expires_at) > Date.now();
+  const live = page?.published;
 
   function publish() {
     const { meetings, tasks, settings } = useStore.getState();

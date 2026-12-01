@@ -115,7 +115,8 @@ create function public.booking_dashboard()
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'pages', coalesce((select jsonb_agg(jsonb_build_object(
-      'id', id, 'rule_id', rule_id, 'slug', slug, 'zone', zone, 'published', published, 'expires_at', expires_at
+      'id', id, 'rule_id', rule_id, 'slug', slug, 'zone', zone,
+      'published', published and expires_at > statement_timestamp(), 'expires_at', expires_at
     ) order by slug) from public.booking_pages where owner = auth.uid()), '[]'::jsonb),
     'requests', coalesce((select jsonb_agg(to_jsonb(r) - 'owner' - 'buffer' - 'declined' order by r.starts_at) from (
       select * from public.booking_requests
