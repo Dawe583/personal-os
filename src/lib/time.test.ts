@@ -122,6 +122,15 @@ describe("invoiceLines / invoiceTotal / invoiceDescription", () => {
     expect(invoiceTotal(invoiceLines(period({ entryIds: ["e1", "e2"] }), entries, [job]))).toEqual({ amountMinor: 180_000, currency: "CZK" });
     expect(invoiceTotal(invoiceLines(period({ entryIds: ["e1", "e3"] }), [...entries, entry({ id: "e3", minutes: 10 })], [job]))).toEqual({});
   });
+  it("does not hide incompatible or missing entries behind a priced row for the same job", () => {
+    const report = period({ entryIds: ["e1", "e3"] });
+    const totalWith = (other: Partial<TimeEntry>) => invoiceTotal(invoiceLines(report, [...entries, entry({ id: "e3", jobId: "j1", minutes: 60, ...other })], [job]));
+    expect(totalWith({})).toEqual({});
+    expect(totalWith({ rateMinorPerHour: 100_000 })).toEqual({});
+    expect(totalWith({ rateMinorPerHour: 100_000, currency: "EUR" })).toEqual({});
+    expect(totalWith({ rateMinorPerHour: 100_000, currency: "CZK" })).toEqual({ amountMinor: 220_000, currency: "CZK" });
+    expect(invoiceTotal(invoiceLines(report, entries, [job]))).toEqual({});
+  });
   it("writes a readable description with a total row", () => {
     const fmt = (minor: number, currency: string) => `${minor / 100} ${currency}`;
     const lines = invoiceLines(period({ entryIds: ["e1", "e2"] }), entries, [job]);

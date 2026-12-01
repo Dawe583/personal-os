@@ -55,6 +55,23 @@ describe("accountant packet", () => {
     expect(strFromU8(zip["isdoc/2026-1.isdoc"])).toContain("<ID>2026-1</ID>");
   });
 
+  it("uses exactly the selected month for every export format, including receipts", async () => {
+    const period = { year: 2024, month: 2 };
+    expect(periodRange(period)).toEqual({ from: "2024-02-01", to: "2024-02-29" });
+    const packet = accountantPacket({
+      ...input, period,
+      invoices: [invoice("jan", "2024-01-31"), invoice("feb", "2024-02-29"), invoice("mar", "2024-03-01")],
+      expenses: [expense("jan", "2024-01-31", true), expense("feb", "2024-02-01", true), expense("mar", "2024-03-01")],
+      transactions: [tx("jan", "2024-01-31", 1), tx("feb", "2024-02-29", 1), tx("mar", "2024-03-01", 1)],
+    });
+    expect(packet.invoices.map((entry) => entry.id)).toEqual(["feb"]);
+    expect(packet.expenses.map((entry) => entry.id)).toEqual(["feb"]);
+    expect(packet.transactions.map((entry) => entry.id)).toEqual(["feb"]);
+    const zip = unzipSync(await accountantZip(packet, async () => new Blob(["receipt"])));
+    expect(Object.keys(zip).sort()).toEqual(["csv/bank-transactions-2024-02.csv", "csv/expenses-2024-02.csv", "csv/invoices-2024-02.csv", "isdoc/2026-feb.isdoc", "pohoda-2024-02.xml", "receipts/feb-r.png"]);
+    expect(strFromU8(zip["csv/expenses-2024-02.csv"])).not.toMatch(/2024-0[13]/);
+  });
+
   it("finds the lock that covers a day", () => {
     const lock: PeriodLock = { kind: "lock", id: "lock-2026-Q1", from: "2026-01-01", to: "2026-03-31", label: "Q1 2026", lockedAt: at, updatedAt: at };
     expect(validPaperwork(lock)).toBe(true);
