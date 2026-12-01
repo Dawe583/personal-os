@@ -36,14 +36,15 @@ test("keeps daily planning ahead of expandable notices and navigates their links
   await expect(page).toHaveURL(/\/meet$/);
 });
 
-for (const width of [320, 390, 768, 1024]) {
-  test(`Skeuo stays usable at ${width}px in both themes`, async ({ page }) => {
+for (const width of [320, 390, 768, 1024]) for (const theme of ["Light", "Dark"]) {
+  test(`Skeuo stays usable at ${width}px in ${theme}`, async ({ page }) => {
+    // Each case visits seven populated routes, including charts and fonts.
+    test.setTimeout(60_000);
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await page.getByRole("button", { name: "Try sample data", exact: true }).click();
     await page.goto("/settings");
     await page.getByRole("radio", { name: "Skeuo", exact: true }).click();
-    for (const theme of ["Light", "Dark"]) {
       await page.goto("/settings");
       await page.getByRole("radio", { name: theme, exact: true }).click();
       for (const route of ["/", "/tasks", "/finance", "/settings", "/invoices", "/health", "/learning"]) {
@@ -70,7 +71,6 @@ for (const width of [320, 390, 768, 1024]) {
           expect(box.width).toBeGreaterThanOrEqual(44);
         }
       }
-    }
   });
 }
 
