@@ -111,6 +111,11 @@ select gen_random_uuid(), current_setting('booking.test_a')::uuid, '00000000-000
   'call', 0, 'Guest ' || i, 'a@example.com' from generate_series(1, 102) i;
 update public.booking_pages set expires_at = statement_timestamp() - interval '2 days'
 where id = current_setting('booking.test_a')::uuid;
+update public.booking_pages set expires_at = statement_timestamp() - interval '3 days' where rule_id = 'old-1';
+insert into public.booking_requests (id, page_id, owner, starts_at, ends_at, kind, buffer, guest_name, guest_email)
+select gen_random_uuid(), id, owner, statement_timestamp() - interval '31 minutes',
+  statement_timestamp() - interval '1 minute', 'call', 0, 'Recent guest', 'recent@example.com'
+from public.booking_pages where rule_id = 'old-1';
 
 set local role authenticated;
 do $$
@@ -130,7 +135,26 @@ reset role;
 do $$
 begin
   assert (select count(*) from public.booking_pages) = 100;
+  assert exists (select 1 from public.booking_requests where guest_email = 'recent@example.com');
+  assert not public.booking_slot_is_free('00000000-0000-0000-0000-000000000001',
+    statement_timestamp() + interval '1 minute', statement_timestamp() + interval '31 minutes', 1440);
   assert not exists (select 1 from public.booking_slots s join public.booking_pages p on p.id = s.page_id where p.rule_id like 'old-%');
+end;
+$$;
+
+insert into public.booking_requests (id, page_id, owner, starts_at, ends_at, kind, buffer, guest_name, guest_email)
+select gen_random_uuid(), id, owner, statement_timestamp() - interval '31 minutes',
+  statement_timestamp() - interval '1 minute', 'call', 0, 'Recent guest', 'protected@example.com'
+from public.booking_pages where rule_id like 'old-%' and rule_id <> 'old-1';
+
+set local role authenticated;
+do $$
+begin
+  perform public.booking_publish('over-limit', 'over-limit', 'call', 30, 0, 'UTC',
+    (statement_timestamp() at time zone 'UTC')::date, array[]::timestamptz[]);
+  assert false, 'expected a history limit error';
+exception when sqlstate 'PBU02' then
+  null;
 end;
 $$;
 

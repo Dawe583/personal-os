@@ -74,7 +74,7 @@ begin
   perform public.booking_lock(host);
   if not exists (select 1 from public.booking_pages where owner = host and rule_id = p_rule and published and expires_at > cutoff)
     and (select count(*) from public.booking_pages where owner = host and published and expires_at > cutoff) >= 50
-  then raise exception 'booking page limit reached' using errcode = '22023'; end if;
+  then raise exception 'booking page limit reached' using errcode = 'PBU01'; end if;
 
   delete from public.booking_slots s using public.booking_pages p
   where s.page_id = p.id and p.owner = host and (not p.published or p.expires_at <= cutoff);
@@ -85,10 +85,12 @@ begin
     delete from public.booking_pages where id = (
       select p.id from public.booking_pages p
       where p.owner = host and (not p.published or p.expires_at <= cutoff)
-        and not exists (select 1 from public.booking_requests r where r.page_id = p.id and not r.declined and r.ends_at >= cutoff)
+        -- A different link may use the maximum 1440-minute buffer.
+        and not exists (select 1 from public.booking_requests r
+          where r.page_id = p.id and not r.declined and r.ends_at > cutoff - interval '24 hours')
       order by p.expires_at, p.id limit 1
     );
-    if not found then raise exception 'booking history limit reached' using errcode = '22023'; end if;
+    if not found then raise exception 'booking history limit reached' using errcode = 'PBU02'; end if;
   end if;
 
   insert into public.booking_pages (owner, rule_id, slug, kind, minutes, buffer, zone, last_day, expires_at)

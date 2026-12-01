@@ -3211,6 +3211,8 @@ export const en = {
   "booking.online.limit": "Booking limit reached. Try again later or contact the host.",
   "booking.online.unavailable": "This link is no longer available.",
   "booking.online.network": "Could not connect to booking. Try again.",
+  "booking.online.activeLimit": "You have 50 live links. Pause one before publishing another.",
+  "booking.online.historyLimit": "The link history is full and still has booking holds. Update an existing link or try again after a hold ends.",
   "booking.rule.add": "New booking page",
   "booking.rule.edit": "Edit page",
   "booking.rule.name": "Name",

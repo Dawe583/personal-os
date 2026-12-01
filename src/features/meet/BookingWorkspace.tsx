@@ -13,6 +13,7 @@ import { syncConfigured } from "@/lib/sync/supabase";
 
 type Options = { data: BookingDashboard; busy: boolean; change: (action: () => Promise<unknown>) => void };
 type Content = (options?: Options) => ReactNode;
+type BookingError = "booking.online.network" | "booking.online.activeLimit" | "booking.online.historyLimit";
 
 export function BookingWorkspace({ rules, children }: { rules: BookingRule[]; children: Content }) {
   const t = useT();
@@ -32,13 +33,13 @@ function SignedInBookingWorkspace({ rules, children }: { rules: BookingRule[]; c
   const [data, setData] = useState<BookingDashboard>();
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<BookingError>();
 
   useEffect(() => {
     let mounted = true;
     void bookingDashboard().then(
       (value) => { if (mounted) setData(value); },
-      () => { if (mounted) setError(true); },
+      () => { if (mounted) setError("booking.online.network"); },
     );
     return () => { mounted = false; };
   }, []);
@@ -46,7 +47,7 @@ function SignedInBookingWorkspace({ rules, children }: { rules: BookingRule[]; c
   async function change(action: () => Promise<unknown>, requestedOffset = offset) {
     if (busy) return;
     setBusy(true);
-    setError(false);
+    setError(undefined);
     try {
       await action();
       const updated = await bookingDashboard(requestedOffset);
@@ -58,8 +59,9 @@ function SignedInBookingWorkspace({ rules, children }: { rules: BookingRule[]; c
         setData(updated);
         setOffset(requestedOffset);
       }
-    } catch {
-      setError(true);
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+      setError(code === "PBU01" ? "booking.online.activeLimit" : code === "PBU02" ? "booking.online.historyLimit" : "booking.online.network");
     } finally {
       setBusy(false);
     }
@@ -74,7 +76,7 @@ function SignedInBookingWorkspace({ rules, children }: { rules: BookingRule[]; c
         <h2 className="font-medium">{t("booking.online.requests")}</h2>
         <Button variant="glass" isDisabled={busy || (!data && !error)} onPress={() => void change(async () => {}, 0)}>{t("booking.online.refresh")}</Button>
       </div>
-      {error && <p role="alert" className="text-sm">{t("booking.online.network")}</p>}
+      {error && <p role="alert" className="text-sm">{t(error)}</p>}
       {!error && !data && <p role="status" className="text-sm text-fg-muted">{t("booking.online.loading")}</p>}
       {data && !data.requests.length && <p className="text-sm text-fg-muted">{t("booking.online.emptyRequests")}</p>}
       {data?.requests.slice(0, BOOKING_REQUEST_PAGE_SIZE).map((request) => <RequestRow key={request.id} request={request} busy={busy} change={change} />)}

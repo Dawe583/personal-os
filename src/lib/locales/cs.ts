@@ -3212,6 +3212,8 @@ export const cs: Record<MessageKey, string> = {
   "booking.online.limit": "Limit rezervací byl dosažen. Zkus to později nebo kontaktuj hostitele.",
   "booking.online.unavailable": "Tento odkaz už není dostupný.",
   "booking.online.network": "Nepodařilo se připojit k rezervacím. Zkus to znovu.",
+  "booking.online.activeLimit": "Máš 50 aktivních odkazů. Před zveřejněním dalšího jeden pozastav.",
+  "booking.online.historyLimit": "Historie odkazů je plná a stále obsahuje blokované termíny. Uprav existující odkaz nebo počkej, až některý z termínů přestane blokovat rezervace.",
   "booking.rule.add": "Nová rezervační stránka",
   "booking.rule.edit": "Upravit stránku",
   "booking.rule.name": "Název",
