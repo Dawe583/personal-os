@@ -56,3 +56,29 @@ test("offers the existing backup import from a fresh workspace", async ({ page }
   await expect(page).toHaveURL(/\/settings#workspace-data$/);
   await expect(page.locator("#workspace-data").getByRole("button", { name: "Import JSON" })).toBeVisible();
 });
+
+test("keeps prior-month work linked but exports its invoice only in the issue month", async ({ page }) => {
+  await freezeDate(page, new Date("2026-12-02T12:00:00Z"));
+  await page.goto("/monthly-close?month=2026-11");
+  await page.getByRole("button", { name: "Vyzkoušet ukázku" }).click();
+  await page.getByRole("button", { name: /Vytvořit výkaz: Studio Nova/ }).click();
+  await page.getByRole("button", { name: "Vytvořit fakturu" }).click();
+
+  const linked = page.getByRole("listitem").filter({ hasText: /Patří do balíčku za měsíc: prosinec 2026/i })
+    .filter({ hasNot: page.getByRole("heading") });
+  const link = linked.getByRole("link", { name: /Otevřít fakturu/ });
+  await expect(link).toBeVisible();
+  const number = (await link.innerText()).trim().split(" ").at(-1)!;
+  const download = page.getByRole("button", { name: "Stáhnout ZIP pro účetní" });
+
+  for (const [month, included] of [["2026-11", false], ["2026-12", true]] as const) {
+    await page.getByRole("combobox", { name: "Měsíc" }).selectOption(month);
+    const pending = page.waitForEvent("download");
+    await download.click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe(`ucetni-balicek-${month}.zip`);
+    const zip = unzipSync(await readFile((await file.path())!));
+    expect(Object.hasOwn(zip, `isdoc/${number}.isdoc`)).toBe(included);
+    expect(strFromU8(zip[`csv/invoices-${month}.csv`]).includes(number)).toBe(included);
+  }
+});
