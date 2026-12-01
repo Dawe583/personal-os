@@ -43,7 +43,7 @@ export function Dialog({
             if (event.target instanceof Element && event.target.closest("[data-sonner-toaster]")) event.preventDefault();
           }}
           className={cn(
-            "glass-strong pop-in fixed z-50 flex max-h-[88dvh] w-full flex-col overflow-hidden outline-none",
+            "workspace-dialog glass-strong pop-in fixed z-50 flex max-h-[88dvh] w-full flex-col overflow-hidden outline-none",
             "inset-x-0 bottom-0 rounded-t-[20px] pb-[env(safe-area-inset-bottom)]",
             "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[26px] sm:pb-0",
             className,
@@ -54,7 +54,7 @@ export function Dialog({
               <D.Title className="text-[16px] font-semibold tracking-tight sm:text-[17px]">{title}</D.Title>
               {description ? <D.Description className="mt-0.5 text-[13px] text-fg-muted">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
             </div>
-            <D.Close className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-fill hover:text-fg" aria-label={t("common.close")}>
+            <D.Close className="dialog-close -mt-1 -mr-1 grid size-10 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-fill hover:text-fg" aria-label={t("common.close")}>
               <X weight="bold" className="size-4" />
             </D.Close>
           </div>
@@ -85,7 +85,7 @@ export function MenuItem({ className, danger, ...props }: ComponentProps<typeof 
   return (
     <M.Item
       className={cn(
-        "flex h-9 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-sm outline-none select-none data-[highlighted]:bg-fill-strong [&_svg]:size-4 [&_svg]:text-fg-muted",
+        "workspace-menu-item flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-sm outline-none select-none data-[highlighted]:bg-fill-strong [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-muted",
         danger && "text-danger [&_svg]:text-danger",
         className,
       )}

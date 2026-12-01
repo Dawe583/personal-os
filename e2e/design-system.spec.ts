@@ -213,6 +213,7 @@ test("Glass look turns the sidebar, rows, hero and neutral canvas into clear Liq
   expect(heroStyle.blur).toContain("blur");
   expect(heroStyle.bg).not.toMatch(/oklch/);
   expect(heroStyle.color).not.toBe("rgb(247, 248, 252)");
+  await page.locator(".attention-panel > summary").click();
   const row = page.locator("main a.bg-bg-elevated").first();
   await expect(row).toBeVisible();
   expect(await row.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain("blur");

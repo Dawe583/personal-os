@@ -67,9 +67,65 @@ Style component shells, not accessibility roles: rings and bars both use
 Native select arrows, field errors, focus outlines and reduced-motion behavior must
 survive theme overrides. Avoid global shadows on borders or nested field inputs.
 
+### Tactile parts and interaction states
+
+The material reference is [Pudge UI](https://github.com/pudge-studio/pudge-ui), a
+stack-independent specification, not a dependency. We use its three-plane depth
+model without importing its branding, retro typefaces or hardware-only controls.
+Axis and the existing HeroUI/Radix keyboard behavior stay unchanged.
+
+| Part | Resting state | Interaction |
+| --- | --- | --- |
+| Raised key | Face highlight, 2px edge, contact shadow (`--key-shadow`) | Press replaces the edge with `--key-pressed`; focus keeps the accent outline |
+| Field or unchecked circle | Shallow `--well-bg` recess | Focus is an outline, checked uses the selected accent or habit colour |
+| Selected segment or dock item | Raised face inside a recessed track | Selection never depends on shadow alone |
+| Timer readout | Recessed, tabular monospace number | Gauge stays transparent; timer semantics and controls are unchanged |
+| Content panel | Paper face, grain, lit rim, contact shadow | Rows stay flat; only actionable panels lift |
+
+Disabled and loading buttons retain HeroUI's interaction blocking and dimming.
+Ghost and destructive buttons stay quiet rather than acquiring a false raised
+primary affordance. Dark mode has its own edge/contact tokens, not a light-mode
+shadow pasted onto black. Reduced transparency removes grain. Forced colours
+provide explicit outlines for selections, switches and completion marks.
+
+### Phone foundations and acceptance criteria
+
+- Keep Tailwind's 4px spacing unit; never scale the root font, page or viewport.
+- Use 16px minimum side gutters plus landscape safe-area insets, 16px panel
+  padding and 16px body text in fields (avoids iOS focus zoom).
+- Body text is 14px, supporting copy 12px. Page tools wrap below the title;
+  an explicitly compact icon action can share its row with search.
+- Fields, navigation cells, icon actions and menu rows have at least 44px height.
+  Secondary text buttons may be 40px; segmented choices are at least 38px inside
+  a 44px track. Do not restore density by shrinking all touch targets.
+- Short appearance choices remain fully visible; long tool rails scroll locally
+  and focused options reveal themselves. They must not scroll the document.
+- At 320, 390, 768 and 1024px, both themes must retain every page action without
+  document overflow. Check populated pages and long translated labels.
+- Bottom sheets scroll their body with a reachable close action and preserve
+  bottom safe areas. The dock and floating timer share `--dock-h`.
+
 ## Daily hierarchy
 
-Today starts with a compact day summary, then top priorities and the agenda, then the Focus timer. Habits and weekly activity follow; assistant insights, goals, recent notes and the markets glance remain available below. The DOM order matches the reading order on phones. Quick Capture is visible in both the desktop sidebar and Today's page header.
+Today starts with a compact day summary. One native disclosure shows the count
+and highest-risk notice, rather than stacking full-width banners above planning.
+Enter/Space expands every notice; all original destinations remain available.
+Empty workspaces omit it. Czech counts use `plural()` (1 položka, 2–4 položky,
+5+ položek), English uses item/items.
+
+Top priorities, Focus and the weekly agenda precede rituals and Smart Radar on
+phones; desktop pairs Focus with the day summary and priorities with the agenda.
+Habits and weekly activity follow; assistant insights, goals, recent notes and
+markets remain below. Quick Capture stays in the sidebar and page header.
+
+### Review checklist
+
+- Check light/dark Skeuo plus Ink and Glass for shared-layout regressions.
+- Use the notice disclosure and long tool rails with the keyboard.
+- Confirm fields, selects, checked/unchecked states and disabled actions remain distinct.
+- Inspect Today, Tasks, Finance, Settings and a bottom sheet at 320/390px.
+- Check safe-area clearance, reduced motion/transparency and no horizontal page scroll.
+- Do not add decorative screws, fake controls, glowing gauges or bevels to data rows.
 
 ## Motion
 

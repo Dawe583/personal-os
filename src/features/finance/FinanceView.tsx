@@ -64,7 +64,7 @@ export function FinanceView() {
         { value: "simulator", label: t("finance.tab.simulator"), icon: <Gauge /> },
         { value: "embed", label: t("finance.tab.embed"), icon: <Browsers /> },
       ]}
-      className="max-sm:w-full max-[360px]:[&_svg]:hidden"
+      className="workspace-toolrail max-sm:w-full max-[360px]:[&_svg]:hidden"
     />
   );
 

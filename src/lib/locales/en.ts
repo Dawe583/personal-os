@@ -205,6 +205,10 @@ export const en = {
   "today.greeting.night": "Still up",
   "today.dayProgress": "Progress today",
   "today.ofDay": "of today",
+  "today.attention.title": "Needs attention",
+  "today.attention.one": "{n} item",
+  "today.attention.few": "{n} items",
+  "today.attention.many": "{n} items",
   "today.stat.tasks": "Tasks",
   "today.stat.habits": "Habits",
   "today.stat.streak": "Streak",
@@ -3641,4 +3645,3 @@ export const en = {
 } as const;
 
 export type MessageKey = keyof typeof en;
-

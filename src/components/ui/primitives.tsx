@@ -41,6 +41,8 @@ export function Button({
     <HeroButton
       type={type}
       variant="ghost"
+      data-variant={variant}
+      data-size={size}
       isDisabled={disabled || isDisabled}
       className={cn(
         "workspace-button shrink-0 font-medium transition-[background,filter,color,box-shadow,border-color] duration-200 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.15em] [&_svg]:shrink-0",
@@ -189,9 +191,10 @@ export function CheckCircleMark({ checked, color, size = 22 }: { checked: boolea
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center rounded-full border-[1.5px] transition-[background,border-color,transform] duration-200 group-active/check:scale-90",
+        "completion-mark grid shrink-0 place-items-center rounded-full border-[1.5px] transition-[background,border-color,transform] duration-200 group-active/check:scale-90",
         checked ? "border-transparent text-white" : "border-hairline-strong group-hover/check:border-fg-subtle",
       )}
+      data-checked={checked}
       style={{
         width: size,
         height: size,

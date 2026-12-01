@@ -135,7 +135,7 @@ export function SettingsView() {
             />
           </Row>
           <Row label={t("settings.accent")}>
-            <div role="radiogroup" aria-label={t("settings.accent")} className="flex gap-2.5">
+            <div role="radiogroup" aria-label={t("settings.accent")} className="appearance-swatches flex flex-wrap gap-2.5">
               {(Object.keys(ACCENTS) as AccentId[]).map((id) => (
                 <button
                   key={id}
