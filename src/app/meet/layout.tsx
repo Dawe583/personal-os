@@ -5,8 +5,9 @@ export const metadata: Metadata = {
   title: "Personal OS — Booking",
   description: "Pick a slot to request a meeting.",
   robots: { index: false, follow: false },
+  referrer: "no-referrer",
 };
 
 export default function MeetLayout({ children }: LayoutProps<"/meet">) {
-  return <html lang="cs"><body className="meet-body">{children}</body></html>;
+  return <html lang="en"><body className="meet-body">{children}</body></html>;
 }

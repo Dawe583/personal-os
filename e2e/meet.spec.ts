@@ -25,29 +25,24 @@ test("adds a meeting and confirms a booked one", async ({ page }) => {
   await expect(page.getByText("Test call").first()).toBeVisible();
 });
 
-test("availability tab lists booking pages and the public page books a slot", async ({ page }) => {
+test("local availability rules are not published as guest links", async ({ page, browser }) => {
   await openSample(page, "/meet");
   await page.getByRole("button", { name: /Availability/ }).click();
   await expect(page.getByText("/meet/konzultace")).toBeVisible();
   await expect(page.getByText("/meet/hovor")).toBeVisible();
 
-  await page.goto("/meet/konzultace");
-  await expect(page.getByText("Pick a slot")).toBeVisible();
-  // Walk forward a day at a time until the rule exposes free slots.
-  const chips = page.locator("button", { hasText: /^\d{2}:\d{2}$/ });
-  for (let i = 1; i <= 31; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    const iso = d.toISOString().slice(0, 10);
-    await fillDate(page.getByRole("group", { name: "Pick a day" }), iso);
-    if (await chips.count() > 0) break;
+  await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
+  const url = new URL("/meet/konzultace", page.url()).href;
+  const guest = await browser.newPage({ locale: "en-US" });
+  try {
+    for (const visitor of [page, guest]) {
+      await visitor.goto(url);
+      await expect(visitor.getByText("This booking page does not exist or is not active.")).toBeVisible();
+      await expect(visitor.getByRole("button", { name: "Send request" })).toHaveCount(0);
+    }
+  } finally {
+    await guest.close();
   }
-  await expect(chips.first()).toBeVisible({ timeout: 10_000 });
-  await chips.first().click();
-  await page.getByRole("textbox", { name: "Name" }).fill("Eva Nováková");
-  await page.getByRole("textbox", { name: "Email" }).fill("eva.novakova@example.com");
-  await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page.getByText("Your consultation —")).toBeVisible();
 });
 
 async function waitForServiceWorker(page: Page) {

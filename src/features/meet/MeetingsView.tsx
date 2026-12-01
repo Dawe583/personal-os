@@ -4,10 +4,10 @@ import { Input } from "@heroui/react/input";
 import { ClientLink } from "@/features/clients/ClientLink";
 import { Modal } from "@heroui/react/modal";
 import { Checkbox } from "@heroui/react/checkbox";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
-import { CalendarDots, Export, LinkSimple, Notebook, PencilSimple, Plus, Trash } from "@/components/icons";
+import { CalendarDots, LinkSimple, Notebook, PencilSimple, Plus, Trash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, EmptyState, Field, Stagger } from "@/components/ui/primitives";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
@@ -17,6 +17,7 @@ import { useLocale, useT, plural } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { dayKey } from "@/lib/dates";
 import { useStore } from "@/lib/store";
+import { BookingControls, BookingWorkspace } from "./BookingWorkspace";
 import { bookingSlug, isUnconfirmed, pastMeetings, upcomingMeetings, MEETING_KINDS, MEETING_STATUSES, type BookingRule, type BookingWindow, type Meeting, type MeetingKind } from "@/lib/meetings";
 
 const DOWS = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -209,10 +210,9 @@ function MeetingRow({ meeting, past, onEdit }: { meeting: Meeting; past: boolean
   );
 }
 
-function RuleRow({ rule, onEdit }: { rule: BookingRule; onEdit: () => void }) {
+function RuleRow({ rule, onEdit, actions }: { rule: BookingRule; onEdit: () => void; actions: ReactNode }) {
   const t = useT();
   const locale = useLocale();
-  const url = typeof window === "undefined" ? `/meet/${rule.slug}` : `${window.location.origin}/meet/${rule.slug}`;
   return (
     <Card className="p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -228,11 +228,11 @@ function RuleRow({ rule, onEdit }: { rule: BookingRule; onEdit: () => void }) {
             {rule.bufferMinutes ? ` · ±${rule.bufferMinutes} min` : ""}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="glass" onPress={() => { void navigator.clipboard?.writeText(url); toast.success(t("booking.rule.copied")); }}><Export />{t("booking.rule.copy")}</Button>
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="glass" onPress={onEdit} aria-label={t("booking.rule.edit")}><PencilSimple /></Button>
         </div>
       </div>
+      {actions}
     </Card>
   );
 }
@@ -273,7 +273,10 @@ export function MeetingsView() {
         <Stagger className="grid gap-3">
           <p className="text-sm text-fg-muted">{t("booking.hint")}</p>
           {rules.length === 0 && <EmptyState icon={<LinkSimple />} title={t("booking.rule.empty")} hint={t("booking.rule.emptyHint")} />}
-          {rules.map((r) => <RuleRow key={r.id} rule={r} onEdit={() => setRuleDialog({ rule: r })} />)}
+          <BookingWorkspace rules={rules}>
+            {(options) => rules.map((r) => <RuleRow key={r.id} rule={r} onEdit={() => setRuleDialog({ rule: r })}
+              actions={options && <BookingControls rule={r} {...options} />} />)}
+          </BookingWorkspace>
         </Stagger>
       )}
       {tab !== "availability" && (
