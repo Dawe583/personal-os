@@ -42,6 +42,16 @@ jobs:
           -f supabase/migrations/20261122130000_web_push.sql
           -f supabase/migrations/20261129000000_web_push_reminders.sql
           -f supabase/tests/web_push.sql
+      - name: Test public booking on PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGPASSWORD: disposable-ci-database
+        run: >-
+          psql -v ON_ERROR_STOP=1
+          -c "create function auth.uid() returns uuid language sql stable as 'select nullif(current_setting(''request.jwt.claim.sub'', true), '''')::uuid';"
+          -f supabase/migrations/20261201000000_public_booking.sql
+          -f supabase/tests/public_booking.sql
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
