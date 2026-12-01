@@ -153,11 +153,11 @@ interface Interval {
 }
 
 /** "HH:MM" on `day` in `zone` (default the device's zone) as an instant; DST-aware. */
-const at = (day: DayKey, hm: string, zone?: string, disambiguation?: "later"): number => {
+const at = (day: DayKey, hm: string, zone?: string): number => {
   const [y, mo, d] = day.split("-").map(Number);
   const [h, mi] = hm.split(":").map(Number);
   if (!zone) return new Date(y, mo - 1, d, h, mi).getTime();
-  return parseDateTime(`${day}T${hm}`).toDate(zone, disambiguation).getTime();
+  return parseDateTime(`${day}T${hm}`).toDate(zone).getTime();
 };
 
 /** Day key of `instant` as it reads in `zone` — the host's "today" for horizon math. */
@@ -197,6 +197,28 @@ function busyIntervals(meetings: Meeting[], tasks: Task[], buffer: number, zone?
 
 const overlaps = (start: number, end: number, busy: Interval) => start < busy.end && end > busy.start;
 
+function* windowStarts(day: DayKey, window: BookingWindow, minutes: number, zone?: string, repeatedHourZone?: string) {
+  if (!repeatedHourZone) {
+    const step = minutes * 60_000;
+    const limit = at(day, window.to, zone);
+    for (let start = at(day, window.from, zone); start + step <= limit; start += step) yield start;
+    return;
+  }
+  const limit = parseDateTime(`${day}T${window.to}`);
+  const starts = new Set<number>();
+  for (let wall = parseDateTime(`${day}T${window.from}`); wall.add({ minutes }).compare(limit) <= 0; wall = wall.add({ minutes })) {
+    for (const disambiguation of ["earlier", "later"] as const) {
+      const date = wall.toDate(repeatedHourZone, disambiguation);
+      const finish = new Date(date.getTime() + minutes * 60_000 - 1);
+      const first = fromDate(date, repeatedHourZone);
+      if (first.hour === wall.hour && first.minute === wall.minute && first.offset === fromDate(finish, repeatedHourZone).offset) {
+        starts.add(date.getTime());
+      }
+    }
+  }
+  yield* [...starts].sort((a, b) => a - b);
+}
+
 /**
  * Bookable start instants (epoch ms) between `from` and `to` (inclusive days),
  * stepped by the slot length inside each weekly window, capped by the rule's
@@ -219,20 +241,10 @@ export function freeSlots(rule: BookingRule, meetings: Meeting[], tasks: Task[],
     while (first < busy.length && busy[first].end <= dayStart) first++;
     for (const window of rule.weekdays) {
       if (window.dow !== dow) continue;
-      const limit = repeatedHourZone ? at(day, window.to, repeatedHourZone, "later") : at(day, window.to, zone);
-      const opens = Number(window.from.replace(":", ""));
-      const closes = Number(window.to.replace(":", ""));
       let next = first;
-      for (let start = at(day, window.from, zone); start + rule.minutes * 60_000 <= limit; start += rule.minutes * 60_000) {
+      for (const start of windowStarts(day, window, rule.minutes, zone, repeatedHourZone)) {
         const finish = start + rule.minutes * 60_000;
         if (start <= now.getTime()) continue;
-        if (repeatedHourZone) {
-          const firstMinute = fromDate(new Date(start), repeatedHourZone);
-          const lastMinute = fromDate(new Date(finish - 1), repeatedHourZone);
-          // A slot cannot cross backward through a repeated hour.
-          if (firstMinute.offset !== lastMinute.offset || firstMinute.hour * 100 + firstMinute.minute < opens
-            || lastMinute.hour * 100 + lastMinute.minute >= closes) continue;
-        }
         while (next < busy.length && busy[next].end <= start) next++;
         if (next < busy.length && overlaps(start, finish, busy[next])) continue;
         slots.add(start);

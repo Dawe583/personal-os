@@ -83,7 +83,7 @@ describe("freeSlots", () => {
   });
 
   it("offers both occurrences of a slot before an ambiguous closing time", () => {
-    const availability = rule({ weekdays: [{ dow: 6, from: "01:00", to: "01:30" }] });
+    const availability = rule({ minutes: 40, weekdays: [{ dow: 6, from: "01:00", to: "01:55" }] });
     const slots = freeSlots(availability, [], [], "2026-11-01", "2026-11-01", new Date("2026-10-31T23:00Z"), "America/New_York");
     expect(slots.map((time) => new Date(time).toISOString())).toEqual([
       "2026-11-01T05:00:00.000Z", "2026-11-01T06:00:00.000Z",
