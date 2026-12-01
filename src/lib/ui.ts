@@ -24,6 +24,7 @@ interface UIState {
   draftingNoteId: ID | null;
   moreOpen: boolean;
   navEditorOpen: boolean;
+  navEditorReturnToMore: boolean;
   /** Project open in the Tasks module; Quick Capture files new tasks there. */
   activeProjectId: ID | null;
   /** Question handed over from Spotlight; the Assistant sends it once it mounts. */
@@ -41,7 +42,7 @@ interface UIState {
   /** Opens a freshly created note in writing mode. */
   startNote: (id: ID) => void;
   setMore: (open: boolean) => void;
-  setNavEditor: (open: boolean) => void;
+  setNavEditor: (open: boolean, returnToMore?: boolean) => void;
 }
 
 export const useUI = create<UIState>()((set) => ({
@@ -54,6 +55,7 @@ export const useUI = create<UIState>()((set) => ({
   draftingNoteId: null,
   moreOpen: false,
   navEditorOpen: false,
+  navEditorReturnToMore: false,
   activeProjectId: null,
   pendingPrompt: null,
   setActiveProject: (activeProjectId) => set({ activeProjectId }),
@@ -71,5 +73,5 @@ export const useUI = create<UIState>()((set) => ({
   openNote: (noteId) => set({ noteId, paletteOpen: false }),
   startNote: (noteId) => set({ noteId, draftingNoteId: noteId, paletteOpen: false }),
   setMore: (moreOpen) => set({ moreOpen }),
-  setNavEditor: (navEditorOpen) => set({ navEditorOpen, moreOpen: false, paletteOpen: false }),
+  setNavEditor: (navEditorOpen, returnToMore = false) => set((state) => ({ navEditorOpen, navEditorReturnToMore: navEditorOpen ? returnToMore : state.navEditorReturnToMore, moreOpen: false, paletteOpen: false })),
 }));

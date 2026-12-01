@@ -182,7 +182,7 @@ function StaleSuggestion({ prefs, save }: { prefs: NavPrefs; save: (p: NavPrefs)
 
 export function CustomizeNav() {
   const t = useT();
-  const { navEditorOpen, setNavEditor } = useUI();
+  const { navEditorOpen, navEditorReturnToMore, setNavEditor } = useUI();
   const [prefs, save] = usePrefs();
   const layout = useNavLayout();
   const list = (items: NavItem[], key: "order" | "pinned") => (
@@ -192,6 +192,7 @@ export function CustomizeNav() {
   );
   return (
     <Dialog open={navEditorOpen} onOpenChange={setNavEditor} title={t("nav.customize")} description={t("nav.customizeHint")} className="sm:max-w-xl" onCloseAutoFocus={(event) => {
+      if (!navEditorReturnToMore) return;
       const trigger = document.querySelector<HTMLButtonElement>('.workspace-dock button[aria-haspopup="dialog"]');
       if (trigger?.getClientRects().length) { event.preventDefault(); trigger.focus(); }
     }}>

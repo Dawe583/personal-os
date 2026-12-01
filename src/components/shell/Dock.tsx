@@ -68,7 +68,7 @@ export function Dock() {
         event.preventDefault();
         if (!useUI.getState().navEditorOpen) moreTrigger.current?.focus();
       }}>
-        <MoreNavigation onNavigate={() => setMore(false)} onCustomize={() => { setMore(false); setNavEditor(true); }} />
+        <MoreNavigation onNavigate={() => setMore(false)} onCustomize={() => { setMore(false); setNavEditor(true, true); }} />
       </Dialog>
     </>
   );
