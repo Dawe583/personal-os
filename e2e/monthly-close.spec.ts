@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
 import { freezeDate } from "./fixed-date";
 
-test.use({ locale: "cs-CZ" });
+test.use({ ...devices["Pixel 7"], locale: "cs-CZ" });
 const today = new Date("2026-11-24T12:00:00Z");
 
 test("takes a Czech sample workspace from timesheet to paid invoice and a month-only ZIP", async ({ page }) => {
@@ -29,6 +29,7 @@ test("takes a Czech sample workspace from timesheet to paid invoice and a month-
   await newInvoice.click();
   const detail = page.getByTestId("inv-detail");
   await expect(detail.getByRole("textbox", { name: "Číslo", exact: true })).toHaveValue(invoiceNumber);
+  await expect(page.getByRole("link", { name: "Zpět na uzávěrku" })).toBeInViewport();
   await detail.getByRole("button", { name: "Zaplaceno" }).click();
   await page.getByRole("link", { name: "Zpět na uzávěrku" }).click();
   const paid = page.locator("li").filter({ has: page.getByRole("link", { name: `Otevřít fakturu ${invoiceNumber}` }) })

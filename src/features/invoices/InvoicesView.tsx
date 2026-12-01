@@ -10,7 +10,7 @@ import { TextArea as Textarea } from "@heroui/react/textarea";
 import { I18nProvider } from "react-aria-components/I18nProvider";
 import { motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { ShellLink } from "@/components/shell/ShellLink";
@@ -419,9 +419,17 @@ function InvoiceWorkspace({ invoiceId, closeMonth }: { invoiceId?: string; close
     ? reportCurrency
     : currencies.includes(budgetCurrency) ? budgetCurrency : (currencies[0] ?? budgetCurrency);
   const selected = invoices.find((i) => i.id === selectedId) ?? overdueInvoices(invoices, today)[0]?.invoice ?? [...invoices].sort((a, b) => b.issued.localeCompare(a.issued))[0];
+  const detail = useRef<HTMLDivElement>(null);
+  const openLinkedDetail = !!invoiceId && selected?.id === invoiceId;
+  useEffect(() => {
+    if (!openLinkedDetail || window.location.hash !== "#inv-detail" || !window.matchMedia("(max-width: 1023px)").matches) return;
+    // Client-only details can mount after Next has looked for the URL's hash target.
+    const frame = requestAnimationFrame(() => detail.current?.scrollIntoView({ behavior: "instant", block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [openLinkedDetail]);
   const select = (id: ID) => {
     setSelectedId(id);
-    if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => document.getElementById("inv-detail")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }));
+    if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => detail.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }));
   };
   const exportCsv = () => {
     const { csv, count } = invoicesCsv(invoices, year);
@@ -451,7 +459,7 @@ function InvoiceWorkspace({ invoiceId, closeMonth }: { invoiceId?: string; close
       <Overview year={year} currency={currency} today={today} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />
-        <div id="inv-detail" className="min-w-0 scroll-mt-4 lg:sticky lg:top-4 lg:self-start">
+        <div id="inv-detail" ref={detail} className="min-w-0 scroll-mt-4 lg:sticky lg:top-4 lg:self-start">
           {closeMonth && <ShellLink href={`/monthly-close?month=${closeMonth}`} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent-text hover:underline">
             <ArrowLeft aria-hidden className="size-4" />{t("close.back")}
           </ShellLink>}
