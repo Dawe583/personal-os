@@ -95,6 +95,7 @@ function MoreNavigation({ onNavigate, onCustomize }: { onNavigate: () => void; o
       dialog.style.setProperty("--nav-visual-height", `${viewport.height}px`);
       dialog.style.setProperty("--nav-visual-bottom", `${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px`);
       dialog.toggleAttribute("data-compact-viewport", viewport.height < 480);
+      dialog.toggleAttribute("data-tiny-viewport", viewport.height < 300);
     };
     sync();
     viewport.addEventListener("resize", sync);
@@ -105,6 +106,7 @@ function MoreNavigation({ onNavigate, onCustomize }: { onNavigate: () => void; o
       dialog.style.removeProperty("--nav-visual-height");
       dialog.style.removeProperty("--nav-visual-bottom");
       dialog.removeAttribute("data-compact-viewport");
+      dialog.removeAttribute("data-tiny-viewport");
     };
   }, []);
   const groups = [

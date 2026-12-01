@@ -1119,6 +1119,10 @@
   .mobile-nav-dialog[data-compact-viewport] .dialog-description { display: none; }
   .mobile-nav-dialog[data-compact-viewport] .mobile-nav-footer { padding-block: 8px; }
   .mobile-nav-dialog[data-compact-viewport] .mobile-nav-action { min-height: 44px; }
+  /* At keyboard-sized landscape heights, one body scroller keeps results
+     reachable instead of letting fixed search/footer controls collapse them. */
+  .mobile-nav-dialog[data-tiny-viewport] > div:last-child { overflow-y: auto; }
+  .mobile-nav-dialog[data-tiny-viewport] .mobile-nav-results { flex: none; overflow-y: visible; }
   .nav-editor-row {
     display: grid;
     grid-template-columns: 44px 32px minmax(0, 1fr) repeat(3, 44px);
