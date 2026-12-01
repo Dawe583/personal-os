@@ -153,11 +153,11 @@ interface Interval {
 }
 
 /** "HH:MM" on `day` in `zone` (default the device's zone) as an instant; DST-aware. */
-const at = (day: DayKey, hm: string, zone?: string): number => {
+const at = (day: DayKey, hm: string, zone?: string, disambiguation?: "later"): number => {
   const [y, mo, d] = day.split("-").map(Number);
   const [h, mi] = hm.split(":").map(Number);
   if (!zone) return new Date(y, mo - 1, d, h, mi).getTime();
-  return parseDateTime(`${day}T${hm}`).toDate(zone).getTime();
+  return parseDateTime(`${day}T${hm}`).toDate(zone, disambiguation).getTime();
 };
 
 /** Day key of `instant` as it reads in `zone` — the host's "today" for horizon math. */
@@ -219,7 +219,7 @@ export function freeSlots(rule: BookingRule, meetings: Meeting[], tasks: Task[],
     while (first < busy.length && busy[first].end <= dayStart) first++;
     for (const window of rule.weekdays) {
       if (window.dow !== dow) continue;
-      const limit = at(day, window.to, zone);
+      const limit = repeatedHourZone ? at(day, window.to, repeatedHourZone, "later") : at(day, window.to, zone);
       const opens = Number(window.from.replace(":", ""));
       const closes = Number(window.to.replace(":", ""));
       let next = first;
