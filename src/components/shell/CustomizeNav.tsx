@@ -115,7 +115,7 @@ function DockPreview({ prefs, save }: { prefs: NavPrefs; save: (p: NavPrefs) => 
     <Section title={t("nav.dock")}>
       <p className="mb-2 px-1 text-[12px] text-fg-muted">{t("nav.dockHint")}</p>
       <Sortable ids={prefs.dock} horizontal onMove={(h, o) => save(reorder(prefs, "dock", h, o))}>
-        <ol data-testid="dock-preview" className="glass-strong flex h-28 items-stretch gap-1 rounded-[18px] p-1.5 sm:h-[68px]">
+        <ol data-testid="dock-preview" className="glass-strong flex h-28 items-stretch gap-1 rounded-[18px] p-1.5 lg:h-[68px]">
           {dock.map((n) => <DockSlot key={n.href} item={n} onRemove={() => save(toggleDock(prefs, n.href))} />)}
           {Array.from({ length: DOCK_SLOTS - dock.length }, (_, i) => (
             <li key={`free-${i}`} className="flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-hairline-strong text-[10px] text-fg-subtle">
@@ -135,13 +135,13 @@ function DockSlot({ item, onRemove }: { item: NavItem; onRemove: () => void }) {
   const name = t(item.label);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.href });
   return (
-    <motion.li layout transition={spring.snappy} ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cn("group relative flex min-w-0 flex-1 max-sm:flex-col", isDragging && "z-10")}>
+    <motion.li layout transition={spring.snappy} ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cn("group relative flex min-w-0 flex-1 max-lg:flex-col", isDragging && "z-10")}>
       <button type="button" {...attributes} {...listeners} aria-label={t("nav.reorderModule", { name })} className={cn("flex min-w-0 flex-1 cursor-grab touch-none flex-col items-center justify-center gap-0.5 rounded-xl bg-accent-soft text-[10.5px] font-medium text-accent-text active:cursor-grabbing", isDragging && "shadow-lg")}>
         <item.icon aria-hidden weight="fill" className="size-5" />
-        <span className="max-w-full px-1 text-center leading-tight wrap-anywhere sm:truncate">{name}</span>
+        <span className="max-w-full px-1 text-center leading-tight wrap-anywhere lg:truncate">{name}</span>
       </button>
-      <button type="button" onClick={onRemove} aria-label={t("nav.undockModule", { name })} className="grid h-11 w-full shrink-0 place-items-center rounded-lg text-fg-muted hover:bg-fill hover:text-fg sm:absolute sm:-top-1.5 sm:-right-1 sm:size-5 sm:rounded-full sm:bg-bg-elevated sm:shadow sm:ring-1 sm:ring-hairline">
-        <X weight="bold" className="size-4 sm:size-2.5" />
+      <button type="button" onClick={onRemove} aria-label={t("nav.undockModule", { name })} className="grid h-11 w-full shrink-0 place-items-center rounded-lg text-fg-muted hover:bg-fill hover:text-fg lg:absolute lg:-top-1.5 lg:-right-1 lg:size-5 lg:rounded-full lg:bg-bg-elevated lg:shadow lg:ring-1 lg:ring-hairline">
+        <X weight="bold" className="size-4 lg:size-2.5" />
       </button>
     </motion.li>
   );
@@ -209,7 +209,7 @@ export function CustomizeNav() {
             <ul className="flex flex-wrap gap-1.5" data-testid="nav-hidden">
               {layout.hidden.map((n) => (
                 <li key={n.href}>
-                  <button type="button" onClick={() => save(toggleHidden(prefs, n.href))} aria-label={t("nav.showModule", { name: t(n.label) })} className="flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-hairline-strong px-2.5 text-[12px] font-medium text-fg-muted transition-colors hover:border-solid hover:bg-fill hover:text-fg sm:min-h-8">
+                  <button type="button" onClick={() => save(toggleHidden(prefs, n.href))} aria-label={t("nav.showModule", { name: t(n.label) })} className="flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-hairline-strong px-2.5 text-[12px] font-medium text-fg-muted transition-colors hover:border-solid hover:bg-fill hover:text-fg lg:min-h-8">
                     <n.icon aria-hidden weight="duotone" className="size-4" />
                     {t(n.label)}
                     <Eye aria-hidden className="size-3.5" />

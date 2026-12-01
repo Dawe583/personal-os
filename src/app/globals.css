@@ -1101,6 +1101,10 @@
   #focus-timer .segmented-track { flex-wrap: nowrap; overflow-x: auto; }
   #focus-timer .segmented-track > button { padding-inline: 7px; font-size: 12px; }
   .workspace-dialog { max-height: 92dvh; }
+}
+
+/* The phone dock remains active in landscape and on tablets below lg. */
+@media (max-width: 1023px) {
   .nav-editor-row {
     display: grid;
     grid-template-columns: 44px 32px minmax(0, 1fr) repeat(3, 44px);
