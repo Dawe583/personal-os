@@ -2,6 +2,10 @@
 
 Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Install the browser with `npx playwright install chromium` and run `npm run test:e2e` against that build. Check a deployment over HTTPS, using disposable data and a backup file without personal information.
 
+For 1.0.1, verify the production commit and test a published booking page from clean browsers before tagging. Confirm that one overlapping request succeeds, the other cannot take the slot, the first request appears only in the host's account, and pausing removes public availability.
+
+The version tag is not a paid Studio launch. Before onboarding real customer data, verify email sign-in and backup recovery on a second device; local attachments still need a separate backup. Before enabling paid Studio access, verify invited sign-in, file isolation and membership revocation with two disposable client tenants.
+
 On a physical iPhone, run the same checks first in Safari and then in the PWA installed with **Share → Add to Home Screen**. Record the iOS version, device, release and any failures.
 
 - Load Tasks, Notes and Settings online. Turn on airplane mode, edit a note, close and reopen the tab or PWA, and verify both the text and navigation between those routes.

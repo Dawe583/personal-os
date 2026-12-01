@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bookingSlug, bookingText, freeSlots, isUnconfirmed, meetingsOn, pastMeetings, uniqueSlug, upcomingMeetings, validBookingRule, validMeeting, type BookingRule, type Meeting } from "./meetings";
+import { bookingSnapshot } from "./public-booking";
 import type { Task } from "./types";
 
 const now = new Date(2026, 4, 11, 8, 0, 0); // Mon 2026-05-11 08:00 local
@@ -71,6 +72,32 @@ describe("freeSlots", () => {
     expect(slots.map((t) => new Date(t).getHours() * 60 + new Date(t).getMinutes())).toEqual([630]);
     expect(freeSlots(rule(), [], [], "2026-05-12", "2026-05-12", now)).toEqual([]);
   });
+
+  it("does not offer slots before opening on either pass of a repeated hour", () => {
+    const availability = rule({ weekdays: [{ dow: 6, from: "01:30", to: "03:00" }] });
+    const slots = freeSlots(availability, [], [], "2026-11-01", "2026-11-01", new Date("2026-10-31T23:00Z"), "America/New_York");
+    expect(slots.map((time) => new Date(time).toISOString())).toEqual([
+      "2026-11-01T05:30:00.000Z", "2026-11-01T06:30:00.000Z",
+      "2026-11-01T07:00:00.000Z", "2026-11-01T07:30:00.000Z",
+    ]);
+  });
+
+  it("offers both occurrences of a slot before an ambiguous closing time", () => {
+    const availability = rule({ minutes: 40, weekdays: [{ dow: 6, from: "01:00", to: "01:55" }] });
+    const slots = freeSlots(availability, [], [], "2026-11-01", "2026-11-01", new Date("2026-10-31T23:00Z"), "America/New_York");
+    expect(slots.map((time) => new Date(time).toISOString())).toEqual([
+      "2026-11-01T05:00:00.000Z", "2026-11-01T06:00:00.000Z",
+    ]);
+  });
+});
+
+it("omits unchanged imports from a snapshot without leaking manual or rescheduled meeting times", () => {
+  const imported = meeting({ id: "request", source: "booking", startsAt: "2026-05-11T09:00:00Z" });
+  const holds = [{ id: imported.id, starts_at: imported.startsAt, ends_at: "2026-05-11T09:30:00Z" }];
+  const snapshot = (meetings: Meeting[]) => bookingSnapshot(rule(), meetings, [], "UTC", new Date("2026-05-11T08:00:00Z"), holds).p_slots;
+  expect(snapshot([imported])).toContain("2026-05-11T09:00:00.000Z");
+  expect(snapshot([{ ...imported, source: "manual" }])).not.toContain("2026-05-11T09:00:00.000Z");
+  expect(snapshot([{ ...imported, startsAt: "2026-05-11T09:30:00Z" }])).not.toContain("2026-05-11T09:30:00.000Z");
 });
 
 describe("meeting lists", () => {

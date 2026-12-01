@@ -1,3 +1,4 @@
+import { fromDate, parseDateTime } from "@internationalized/date";
 import { addDays, dayKey, isClockTime, weekdayOf } from "./dates";
 import { fold } from "./domain";
 import type { DayKey, ID, Locale, Task } from "./types";
@@ -155,17 +156,12 @@ interface Interval {
 const at = (day: DayKey, hm: string, zone?: string): number => {
   const [y, mo, d] = day.split("-").map(Number);
   const [h, mi] = hm.split(":").map(Number);
-  if (!zone || zone === Intl.DateTimeFormat().resolvedOptions().timeZone) return new Date(y, mo - 1, d, h, mi).getTime();
-  // Guess the wall time as UTC, then shift by the offset the zone reports at that guess.
-  const guess = Date.UTC(y, mo - 1, d, h, mi);
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(new Date(guess));
-  const num = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const wall = Date.UTC(num("year"), num("month") - 1, num("day"), num("hour") % 24, num("minute"), num("second"));
-  return guess - (wall - guess);
+  if (!zone) return new Date(y, mo - 1, d, h, mi).getTime();
+  return parseDateTime(`${day}T${hm}`).toDate(zone).getTime();
 };
 
 /** Day key of `instant` as it reads in `zone` — the host's "today" for horizon math. */
-const dayKeyInZone = (instant: Date, zone?: string): DayKey => {
+export const dayKeyInZone = (instant: Date, zone?: string): DayKey => {
   if (!zone) return dayKey(instant);
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(instant);
   const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
@@ -173,31 +169,55 @@ const dayKeyInZone = (instant: Date, zone?: string): DayKey => {
 };
 
 /**
- * Busy intervals on `day` in epoch ms, each widened by `buffer` minutes on both sides.
+ * Busy intervals in epoch ms, each widened by `buffer` minutes on both sides.
  * Meetings block their full duration; a dated task with a time blocks the default
  * half-hour slot used by the calendar export.
  */
-function busyIntervals(meetings: Meeting[], tasks: Task[], day: DayKey, buffer: number, zone?: string): Interval[] {
+function busyIntervals(meetings: Meeting[], tasks: Task[], buffer: number, zone?: string): Interval[] {
   const list: Interval[] = [];
-  const dayStart = at(day, "00:00", zone);
-  const dayEnd = at(addDays(day, 1), "00:00", zone);
   for (const m of meetings) {
     if (!blocksSlot(m)) continue;
     const start = startOf(m.startsAt);
     const end = endOf(m);
-    if (end <= dayStart || start >= dayEnd) continue; // keeps meetings spilling over midnight
     list.push({ start: start - buffer * 60_000, end: end + buffer * 60_000 });
   }
   for (const task of tasks) {
     if (task.status === "done" || !task.due || !isClockTime(task.time)) continue;
-    if (task.due !== day && task.due !== addDays(day, -1)) continue; // a 23:5x task's buffer may reach into `day`
     const start = at(task.due, task.time, zone);
     list.push({ start: start - buffer * 60_000, end: start + MINUTES_DEFAULT * 60_000 + buffer * 60_000 });
   }
-  return list;
+  const merged: Interval[] = [];
+  for (const interval of list.sort((a, b) => a.start - b.start)) {
+    const last = merged.at(-1);
+    if (last && interval.start <= last.end) last.end = Math.max(last.end, interval.end);
+    else merged.push(interval);
+  }
+  return merged;
 }
 
 const overlaps = (start: number, end: number, busy: Interval) => start < busy.end && end > busy.start;
+
+function* windowStarts(day: DayKey, window: BookingWindow, minutes: number, zone?: string, repeatedHourZone?: string) {
+  if (!repeatedHourZone) {
+    const step = minutes * 60_000;
+    const limit = at(day, window.to, zone);
+    for (let start = at(day, window.from, zone); start + step <= limit; start += step) yield start;
+    return;
+  }
+  const limit = parseDateTime(`${day}T${window.to}`);
+  const starts = new Set<number>();
+  for (let wall = parseDateTime(`${day}T${window.from}`); wall.add({ minutes }).compare(limit) <= 0; wall = wall.add({ minutes })) {
+    for (const disambiguation of ["earlier", "later"] as const) {
+      const date = wall.toDate(repeatedHourZone, disambiguation);
+      const finish = new Date(date.getTime() + minutes * 60_000 - 1);
+      const first = fromDate(date, repeatedHourZone);
+      if (first.hour === wall.hour && first.minute === wall.minute && first.offset === fromDate(finish, repeatedHourZone).offset) {
+        starts.add(date.getTime());
+      }
+    }
+  }
+  yield* [...starts].sort((a, b) => a - b);
+}
 
 /**
  * Bookable start instants (epoch ms) between `from` and `to` (inclusive days),
@@ -208,23 +228,30 @@ const overlaps = (start: number, end: number, busy: Interval) => start < busy.en
 export function freeSlots(rule: BookingRule, meetings: Meeting[], tasks: Task[], from: DayKey, to: DayKey, now: Date = new Date(), zone?: string): number[] {
   const horizonEnd = addDays(dayKeyInZone(now, zone), rule.horizonDays);
   const end = to < horizonEnd ? to : horizonEnd;
-  const slots: number[] = [];
+  const slots = new Set<number>();
+  const busy = busyIntervals(meetings, tasks, rule.bufferMinutes, zone);
+  let first = 0;
   for (let day = from; day <= end; day = addDays(day, 1)) {
     if (rule.blackoutDays?.includes(day)) continue;
     // `day` is a calendar date in the host's zone; ISO weekday (0 = Monday).
     const dow = ((weekdayOf(day) + 6) % 7) as BookingWindow["dow"];
-    const busy = busyIntervals(meetings, tasks, day, rule.bufferMinutes, zone);
+    const dayStart = at(day, "00:00", zone);
+    const repeatedHourZone = at(addDays(day, 1), "00:00", zone) - dayStart > 86_400_000
+      ? zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined;
+    while (first < busy.length && busy[first].end <= dayStart) first++;
     for (const window of rule.weekdays) {
       if (window.dow !== dow) continue;
-      for (let start = at(day, window.from, zone); start + rule.minutes * 60_000 <= at(day, window.to, zone); start += rule.minutes * 60_000) {
+      let next = first;
+      for (const start of windowStarts(day, window, rule.minutes, zone, repeatedHourZone)) {
         const finish = start + rule.minutes * 60_000;
         if (start <= now.getTime()) continue;
-        if (busy.some((b) => overlaps(start, finish, b))) continue;
-        slots.push(start);
+        while (next < busy.length && busy[next].end <= start) next++;
+        if (next < busy.length && overlaps(start, finish, busy[next])) continue;
+        slots.add(start);
       }
     }
   }
-  return slots.sort((a, b) => a - b);
+  return [...slots].sort((a, b) => a - b);
 }
 
 const DOW_NAMES: Record<Locale, string[]> = {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Close the month in one flow: review recorded hours, build invoices, check payments and export that period's accountant ZIP.
+- Publish an unlisted meeting link from Availability. Guests can request a real slot without an account; the same host's links cannot double-book overlapping time.
+- Refresh, pause, and import requests from Meetings. Availability is a published snapshot, not a live calendar connection; the host confirms requests separately.
+- Refined Skeuo materials and mobile layouts, including the Spotlight focus and dismissal behavior.
+
 ## 0.21.0
 
 - Added a Tax & time test panel on /finance: FIFO tax lots from the trade ledger with the Czech 3-year time test (časový test), per-lot unlock dates and days-left countdowns.

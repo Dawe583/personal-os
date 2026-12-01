@@ -25,29 +25,67 @@ test("adds a meeting and confirms a booked one", async ({ page }) => {
   await expect(page.getByText("Test call").first()).toBeVisible();
 });
 
-test("availability tab lists booking pages and the public page books a slot", async ({ page }) => {
+test("local availability rules are not published as guest links", async ({ page, browser }) => {
   await openSample(page, "/meet");
   await page.getByRole("button", { name: /Availability/ }).click();
   await expect(page.getByText("/meet/konzultace")).toBeVisible();
   await expect(page.getByText("/meet/hovor")).toBeVisible();
 
-  await page.goto("/meet/konzultace");
-  await expect(page.getByText("Pick a slot")).toBeVisible();
-  // Walk forward a day at a time until the rule exposes free slots.
-  const chips = page.locator("button", { hasText: /^\d{2}:\d{2}$/ });
-  for (let i = 1; i <= 31; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    const iso = d.toISOString().slice(0, 10);
-    await fillDate(page.getByRole("group", { name: "Pick a day" }), iso);
-    if (await chips.count() > 0) break;
+  await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
+  const url = new URL("/meet/konzultace", page.url()).href;
+  const guest = await browser.newPage({ locale: "en-US" });
+  try {
+    for (const visitor of [page, guest]) {
+      await visitor.goto(url);
+      await expect(visitor.getByText("This booking page does not exist or is not active.")).toBeVisible();
+      await expect(visitor.getByRole("button", { name: "Send request" })).toHaveCount(0);
+    }
+  } finally {
+    await guest.close();
   }
-  await expect(chips.first()).toBeVisible({ timeout: 10_000 });
-  await chips.first().click();
-  await page.getByRole("textbox", { name: "Name" }).fill("Eva Nováková");
-  await page.getByRole("textbox", { name: "Email" }).fill("eva.novakova@example.com");
-  await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page.getByText("Your consultation —")).toBeVisible();
+});
+
+test("a clean guest can recover when a republish shortens the booking dates", async ({ page }) => {
+  const origin = "https://booking-fixture.example";
+  test.skip(process.env.NEXT_PUBLIC_SUPABASE_URL !== origin, "Build with the booking fixture configuration from CI.");
+  const first = "2027-01-04";
+  const last = "2027-01-06";
+  const time = (day: string) => `${day}T08:00:00.000Z`;
+  const uuid = "40b032a7-96fb-4317-8d6e-7455669684b1";
+  let republished = false;
+  await page.route(`${origin}/rest/v1/rpc/**`, async (route) => {
+    const request = route.request();
+    const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, OPTIONS" };
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const args = request.postDataJSON();
+    expect(args.p_page).toBe(uuid);
+    if (request.url().endsWith("/booking_reserve")) {
+      expect(args.p_start).toBe(time(republished ? "2027-01-05" : last));
+      const outcome = republished ? "booked" : "taken";
+      republished = true;
+      return route.fulfill({ json: outcome, headers });
+    }
+    const maxDay = republished ? "2027-01-05" : last;
+    const day = args.p_day ? (args.p_day > maxDay ? maxDay : args.p_day) : first;
+    return route.fulfill({ json: { kind: "call", minutes: 30, zone: "Europe/Prague", version: uuid,
+      min_day: first, max_day: maxDay, day, slots: [time(day)] }, headers });
+  });
+
+  await page.goto(`/meet/fixture--${uuid}`);
+  const date = page.getByRole("combobox", { name: "Pick a day" });
+  await date.selectOption(last);
+  await page.getByRole("button", { name: "09:00" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill("Guest Example");
+  await page.getByRole("textbox", { name: "Email" }).fill("guest@example.com");
+  const submit = page.getByRole("button", { name: "Send request" });
+  await submit.click();
+  const booking = page.getByRole("main");
+  await expect(booking.getByRole("alert")).toContainText("That slot is no longer available");
+  await expect(date).toHaveValue("2027-01-05");
+  await page.getByRole("button", { name: "09:00" }).click();
+  await submit.click();
+  await expect(booking.getByRole("status")).toContainText("Request received");
+  await expect(booking.getByRole("status")).toContainText("no email is sent automatically");
 });
 
 async function waitForServiceWorker(page: Page) {

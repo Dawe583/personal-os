@@ -5,7 +5,7 @@ Two gaps close together: the open question from #73 — a real calendar picker i
 ## Screens
 
 - **Meetings (Schůzky).** Upcoming meetings with client, agenda notes and links to the job; past meetings with minutes filed as linked notes.
-- **Booking page (Rezervace).** A public shareable URL (`/meet/<slug>`): pick a slot type (call 30 min, consultation 60 min), see free slots computed from the studio's rules and busy times, book with name and e-mail. No account needed for the client.
+- **Booking page (Rezervace).** Each published rule gets an unlisted `/meet/<slug>--<id>` link. Guests select an available time and send their name and email without an account.
 - **Availability (Dostupnost).** Weekly working hours, slot lengths, buffer between meetings, blackout days — the rules that produce free slots.
 
 ## Data
@@ -51,23 +51,29 @@ interface BookingRule {
 
 ## Integrations
 
-- **People**: a booking creates or links a Contact; no duplicate clients.
+- **People**: adding a request to Meetings links a Contact if the email already matches, without creating duplicate clients.
 - **Jobs and offers**: a meeting can be linked; booked consultations on an open offer show on the offer card.
-- **Tasks**: busy times come from dated tasks with a time; the picker is used by every date input it touches.
+- **Tasks**: timed, incomplete tasks contribute to the busy intervals used when publishing.
 - **Reminders**: a `meeting` kind — "call with Acme in 1 hour" while the app runs, like other kinds.
 - **Portal**: a client portal can embed its booking link later; v1 is the standalone public page only.
 - **Studio overview**: today's meetings and "3 unconfirmed bookings".
 
-## The one thing v1 does not do
+## Public booking in 1.0.1
 
-No server-side state: a booking request is stored in the browser that opened the page and the page works because the PWA holds the owner's workspace. In practice the link resolves on a device that already holds that workspace — the owner's own device, where the request lands and the owner confirms it; a fresh browser has no published workspace and the page says the link resolves nothing there. Two people booking the same slot is possible until the owner confirms; the UI says the slot is a request, not a guarantee. A Supabase-backed booking store is a follow-up once portal infrastructure is reused.
+1. Sign in to Personal OS, then open **Meetings → Availability**. Create a rule and select **Publish link**. Copy or open the unlisted link; old local-only URLs are not guest links.
+2. The browser publishes only available start instants, duration, type and timezone for up to 90 days. It does not upload the underlying tasks or meetings. Republish after changing those sources or your rule. A snapshot expires after seven days; **Pause link** takes it offline immediately and preserves requests.
+3. Requests hold their time server-side, including conflicts across different links of the same account. Guests see the host's timezone. The host can refresh requests, add them to Meetings or decline and release the slot. Confirm the time directly with the guest; there are no automatic confirmation emails, guest cancellations or live calendar sync. Editing or removing a local meeting does not change the server request.
+
+Each account can have up to 50 live links. At the 100-link history limit, publishing a new rule can retire the oldest inactive link without outstanding booking holds or buffers. Retirement drops that link's old requests and cannot be undone.
+
+The deployment uses the workspace Supabase URL and publishable key (not the portal database). Apply the `20261201000000_public_booking.sql` migration before exposing the feature. Guest names and emails are stored in this project's booking database, separate from the encrypted Vault; the public RPCs never return those fields.
 
 ## Delivery slices
 
 1. ~~`calendar-picker.tsx` with tests + its own E2E (keyboard, min/max, Czech), then the migration replacing date inputs.~~ Shipped: `src/components/ui/calendar-picker.tsx`, now used by the date fields it covers.
 2. ~~`meetings` + `bookingRules` domains, `src/lib/meetings.ts` (freeSlots edge cases: buffers, DST, horizon), backup versions.~~ Shipped as backup versions 26.
-3. ~~`/meet` screens and the public `/meet/<slug>` page; Czech and English, desktop and mobile.~~ Shipped.
-4. ~~ICS feed extension, Contact linking, reminders kind, Studio overview signals.~~ Shipped: `buildCalendar` writes meetings, a booking creates or links a Contact, meetings join the daily reminder and the Today banners.
+3. ~~Meetings screens and public links; Czech and English, desktop and mobile.~~ Shipped with explicit server publication in 1.0.1.
+4. ~~ICS feed extension, Contact linking, reminders kind, Studio overview signals.~~ Shipped: `buildCalendar` writes meetings, imported bookings can link contacts, and meetings join the daily reminder and the Today banners.
 
 ## Risks
 
