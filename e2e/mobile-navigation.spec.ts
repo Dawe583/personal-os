@@ -144,6 +144,10 @@ test("a tiny keyboard viewport still allows opening a module result", async ({ p
     viewport.dispatchEvent(new Event("resize"));
   });
   await expect(menu).toHaveCSS("bottom", "604px");
+  const body = menu.getByTestId("mobile-nav-results").locator("..");
+  await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await menu.getByRole("group", { name: "Filter navigation by space" }).getByRole("button", { name: "All", exact: true }).click();
+  await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBe(0);
   const result = menu.getByRole("link", { name: "Subscriptions", exact: true });
   await result.scrollIntoViewIfNeeded();
   await expect(result).toBeInViewport();
@@ -164,6 +168,31 @@ test("Spotlight customization returns focus to the original phone control", asyn
   await page.keyboard.press("Enter");
   const editor = page.getByRole("dialog", { name: "Customize navigation", exact: true });
   await expect(editor).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("Spotlight over an existing editor restores its field without replacing the original entry point", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const trigger = page.locator(".workspace-dock").getByRole("button", { name: "More", exact: true });
+  await trigger.click();
+  await page.getByRole("button", { name: "Customize navigation", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Customize navigation", exact: true });
+  const field = editor.getByTestId("nav-row-/tasks").first().getByRole("combobox");
+  await field.focus();
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = page.getByRole("dialog", { name: "Search", exact: true });
+  await expect(palette).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(field).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+k");
+  await palette.getByRole("combobox").fill("Customize navigation");
+  await expect(palette.getByText("Customize navigation", { exact: true })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(palette).toBeHidden();
+  await expect(field).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
 });
