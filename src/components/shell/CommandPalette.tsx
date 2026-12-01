@@ -421,6 +421,7 @@ export function CommandPalette() {
   const open = useUI((s) => s.paletteOpen);
   const setPalette = useUI((s) => s.setPalette);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const editorWasOpen = useRef(false);
   return (
     <D.Root open={open} onOpenChange={setPalette}>
       <D.Portal>
@@ -431,10 +432,11 @@ export function CommandPalette() {
           onOpenAutoFocus={() => {
             const active = document.activeElement;
             returnFocus.current = active instanceof HTMLElement ? active : null;
+            editorWasOpen.current = useUI.getState().navEditorOpen;
           }}
           onCloseAutoFocus={(event) => {
             const { captureOpen, taskId, shortcutsOpen, navEditorOpen } = useUI.getState();
-            if (shortcutsOpen || navEditorOpen) {
+            if (shortcutsOpen || (navEditorOpen && !editorWasOpen.current)) {
               event.preventDefault();
               return;
             }
@@ -444,7 +446,10 @@ export function CommandPalette() {
           }}
         >
           <D.Title className="sr-only">{t("shell.search")}</D.Title>
-          <PaletteBody openShortcuts={() => useUI.getState().openShortcuts(returnFocus.current)} openNavEditor={() => useUI.getState().setNavEditor(true, returnFocus.current)} />
+          <PaletteBody openShortcuts={() => useUI.getState().openShortcuts(returnFocus.current)} openNavEditor={() => {
+            if (useUI.getState().navEditorOpen) setPalette(false);
+            else useUI.getState().setNavEditor(true, returnFocus.current);
+          }} />
         </D.Content>
       </D.Portal>
     </D.Root>
