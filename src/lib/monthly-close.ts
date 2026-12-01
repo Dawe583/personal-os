@@ -36,6 +36,11 @@ export function closeTime(entries: TimeEntry[], month: string) {
     group.amountMinor += amount;
     groups.set(key, group);
   }
+  for (const [key, group] of groups) {
+    if (group.amountMinor > 0) continue;
+    blockedMinutes += group.minutes;
+    groups.delete(key);
+  }
   return { groups, blockedMinutes, minutes: open.reduce((sum, entry) => sum + entry.minutes, 0) };
 }
 

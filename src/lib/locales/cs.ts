@@ -1847,7 +1847,7 @@ export const cs: Record<MessageKey, string> = {
   "close.report.title": "Vykázat čas",
   "close.report.description": "Vytvoř výkaz z dosud nevykázaných fakturovatelných hodin. Výkazy jsou oddělené podle klienta a měny.",
   "close.report.empty": "Za tento měsíc není žádný nevykázaný fakturovatelný čas.",
-  "close.report.blocked": "Čas k doplnění: {hours}. V evidenci času doplň klienta, měnu nebo sazbu.",
+  "close.report.blocked": "Čas k doplnění: {hours}. V evidenci času zkontroluj klienta, měnu a sazbu. Výkaz musí mít kladnou částku.",
   "close.report.createFor": "Vytvořit výkaz: {client} ({currency})",
   "close.report.error": "Výkaz se nepodařilo uložit. Zkontroluj záznamy v evidenci času.",
   "close.report.log": "Otevřít evidenci času",

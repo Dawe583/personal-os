@@ -1781,7 +1781,7 @@ export const en = {
   "close.report.title": "Report time",
   "close.report.description": "Create a timesheet from unreported billable hours. Timesheets are grouped by client and currency.",
   "close.report.empty": "There is no unreported billable time this month.",
-  "close.report.blocked": "Time to fix: {hours}. Add the missing client, currency or rate in Time.",
+  "close.report.blocked": "Time to fix: {hours}. Check the client, currency and rate in Time. Reports need a positive total.",
   "close.report.createFor": "Create timesheet: {client} ({currency})",
   "close.report.error": "The timesheet could not be saved. Check the entries in Time.",
   "close.report.log": "Open time tracking",

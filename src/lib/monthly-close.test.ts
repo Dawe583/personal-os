@@ -34,6 +34,18 @@ describe("monthly close", () => {
     expect(closeInvoices(invoices, [report], "2026-11").map((i) => i.id)).toEqual(["linked", "issued", "paid"]);
   });
 
+  it("keeps zero-total groups unlocked without excluding zero-rated lines from a positive group", () => {
+    const summary = closeTime([
+      entry("paid"), entry("included-zero", { rateMinorPerHour: 0 }),
+      entry("free", { currency: "EUR", rateMinorPerHour: 0 }),
+      entry("rounded-zero", { currency: "EUR", minutes: 1, rateMinorPerHour: 1 }),
+    ], "2026-11");
+    expect(summary.minutes).toBe(181);
+    expect(summary.blockedMinutes).toBe(61);
+    expect([...summary.groups.values()].map(({ entryIds, amountMinor }) => [entryIds, amountMinor]))
+      .toEqual([[["paid", "included-zero"], 120_000]]);
+  });
+
   it("offers recent months, historical months with data and deep-linked empty months", () => {
     expect(validCloseMonth("2026-13")).toBe(false);
     expect(validCloseMonth("0000-01")).toBe(false);
