@@ -112,16 +112,25 @@ function WorkspaceStart() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const t = useT();
   const hydrated = useStore((s) => s.hydrated);
   const needsWorkspaceChoice = useStore((s) => s.needsWorkspaceChoice);
   const collapsed = useStore((s) => s.settings.sidebarCollapsed);
   return (
     <div className={cn(hydrated && "workspace-frame", collapsed && "workspace-frame-collapsed")}>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-[60] focus:[inset-inline-start:max(1rem,env(safe-area-inset-left))] focus:top-[max(1rem,env(safe-area-inset-top))] focus:rounded-xl focus:bg-bg-elevated focus:px-4 focus:py-3 focus:text-sm focus:font-semibold" onClick={(event) => {
+        const main = document.getElementById("main");
+        if (!main) return;
+        event.preventDefault();
+        main.scrollIntoView({ block: "start" });
+        main.focus({ preventScroll: true });
+      }}>{t("shell.skipToContent")}</a>
       {hydrated && <Sidebar />}
       <main
         id="main"
+        tabIndex={-1}
         className={cn(
-          "pb-safe-dock min-h-dvh transition-[padding] duration-200 lg:pb-10",
+          "pb-safe-dock min-h-dvh outline-none transition-[padding] duration-200 lg:pb-10",
           hydrated && (collapsed ? "lg:pl-[68px]" : "lg:pl-(--sidebar-w)"),
         )}
       >

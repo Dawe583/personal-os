@@ -117,6 +117,8 @@ Focus, top priorities and the weekly agenda precede rituals and Smart Radar on
 phones; desktop pairs Focus with the day summary and priorities with the agenda.
 DOM order follows that reading order, including keyboard traversal to Focus
 before the attention disclosure, without positive tab indices or grid reordering.
+The day timeline follows the weekly agenda. Monthly close remains on Today,
+below the daily planning and Radar, rather than ahead of the day summary.
 Habits and weekly activity follow; assistant insights, goals, recent notes and
 markets remain below. Quick Capture stays in the sidebar and page header.
 

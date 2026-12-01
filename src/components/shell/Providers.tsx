@@ -15,7 +15,7 @@ import { useUI } from "@/lib/ui";
 import { useT } from "@/lib/i18n";
 import { CommandPalette } from "./CommandPalette";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
-import { isActive, NAV, SETTINGS_NAV } from "./nav";
+import { EXTRA_NAV, isActive, NAV, SETTINGS_NAV, WORKSPACE_SUBPAGE_LABEL } from "./nav";
 import { QuickCapture } from "./QuickCapture";
 
 function registerServiceWorker() {
@@ -34,8 +34,9 @@ function useLocalizedTitle(enabled: boolean) {
   const t = useT();
   useEffect(() => {
     if (!enabled) return;
-    const item = [...NAV, SETTINGS_NAV].find((n) => n.href !== "/" && isActive(pathname, n.href));
-    const title = item ? `${t(item.label)} · Personal OS` : "Personal OS";
+    const item = [...NAV, ...EXTRA_NAV, SETTINGS_NAV].find((n) => n.href !== "/" && isActive(pathname, n.href));
+    const label = WORKSPACE_SUBPAGE_LABEL[pathname] ?? item?.label;
+    const title = label ? `${t(label)} · Personal OS` : "Personal OS";
     const apply = () => {
       if (document.title !== title) document.title = title;
     };

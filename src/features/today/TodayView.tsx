@@ -169,20 +169,10 @@ export function TodayView() {
 
   return (
     <Page
-      compactActions
       title={name ? `${greeting}, ${name}` : greeting}
       subtitle={formatLongDate(locale)}
-      actions={<Button variant="primary" className="max-sm:size-10 max-sm:p-0" title={t("capture.title")} onClick={() => openCapture()}><Plus aria-hidden /><span className="max-sm:sr-only">{t("capture.title")}</span></Button>}
     >
       <div className="today-layout grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
-        <ShellLink href="/monthly-close" className="glass glass-interactive group flex min-h-14 items-center gap-3 rounded-(--radius-card) px-4 py-2.5 lg:col-span-12">
-          <span aria-hidden className="icon-tile size-8 shrink-0 rounded-[10px] text-accent-text"><ListChecks className="size-[18px]" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{t("nav.monthlyClose")}</span>
-            <span className="block text-xs text-fg-muted">{t("close.today")}</span>
-          </span>
-          <ArrowRight aria-hidden className="size-4 shrink-0 text-fg-muted group-hover:text-accent-text" />
-        </ShellLink>
         <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-56 lg:p-6">
           <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />
           <ProgressRing className="daily-progress-ring" value={progress} size={96} stroke={7} label={t("today.dayProgress")}>
@@ -261,11 +251,20 @@ export function TodayView() {
 
         <WeeklyAgenda tasks={tasks} today={today} overdue={agenda.filter((task) => task.due! < today)} onStartFocus={startTaskFocus} />
 
+        <DayTimeline tasks={tasks} meetings={meetings} today={today} />
+
         <Rituals today={today} />
 
         <SmartRadar today={today} />
 
-        <DayTimeline tasks={tasks} meetings={meetings} today={today} />
+        <ShellLink href="/monthly-close" className="glass glass-interactive group flex min-h-14 items-center gap-3 rounded-(--radius-card) px-4 py-2.5 lg:col-span-12">
+          <span aria-hidden className="icon-tile size-8 shrink-0 rounded-[10px] text-accent-text"><ListChecks className="size-[18px]" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{t("nav.monthlyClose")}</span>
+            <span className="block text-xs text-fg-muted">{t("close.today")}</span>
+          </span>
+          <ArrowRight aria-hidden className="size-4 shrink-0 text-fg-muted group-hover:text-accent-text" />
+        </ShellLink>
 
         <Card className="lg:col-span-4">
           <CardHeader

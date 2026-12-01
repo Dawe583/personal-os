@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/primitives";
 import { Dialog } from "@/components/ui/overlays";
 import { useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
-import { DOCK_SLOTS, NAV_USAGE_KEY, SPACES, STALE_DAYS, moveToSpace, readNavUsage, recordNavVisit, reorder, resolvePrefs, staleModules, toggleDock, toggleHidden, togglePin, type NavPrefs, type SpaceId } from "@/lib/nav-prefs";
+import { DOCK_SLOTS, NAV_USAGE_KEY, SPACES, STALE_DAYS, keepNavModule, moveToSpace, readNavUsage, recordNavVisit, reorder, resolvePrefs, staleModules, toggleDock, toggleHidden, togglePin, type NavPrefs, type SpaceId } from "@/lib/nav-prefs";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ export function NavUsageAgent() {
   const pathname = usePathname();
   useEffect(() => {
     const item = NAV.find((n) => isActive(pathname, n.href));
-    if (item) recordNavVisit([item.href]);
+    if (item) recordNavVisit(item.href);
   }, [pathname]);
   return null;
 }
@@ -167,8 +167,7 @@ function StaleSuggestion({ prefs, save }: { prefs: NavPrefs; save: (p: NavPrefs)
                 <motion.li layout key={n.href} className="flex items-center gap-1 rounded-full bg-bg-elevated py-0.5 pr-0.5 pl-2 text-[12px] font-medium ring-1 ring-hairline">
                   <n.icon aria-hidden weight="duotone" className="size-3.5 text-fg-muted" />
                   {t(n.label)}
-                  {/* Keeping counts as a visit, so it is not suggested again for another month. */}
-                  <button type="button" onClick={() => recordNavVisit([n.href])} aria-label={t("nav.keep", { name: t(n.label) })} title={t("nav.keep", { name: t(n.label) })} className="grid size-5 place-items-center rounded-full text-fg-subtle hover:bg-fill hover:text-fg"><X weight="bold" className="size-2.5" /></button>
+                  <button type="button" onClick={() => keepNavModule(n.href)} aria-label={t("nav.keep", { name: t(n.label) })} title={t("nav.keep", { name: t(n.label) })} className="grid size-5 place-items-center rounded-full text-fg-subtle hover:bg-fill hover:text-fg"><X weight="bold" className="size-2.5" /></button>
                   <button type="button" onClick={() => save(toggleHidden(prefs, n.href))} aria-label={t("nav.hideModule", { name: t(n.label) })} title={t("nav.hideModule", { name: t(n.label) })} className="grid size-5 place-items-center rounded-full text-fg-subtle hover:bg-fill hover:text-fg"><EyeSlash className="size-3" /></button>
                 </motion.li>
               ))}

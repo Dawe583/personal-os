@@ -126,8 +126,22 @@ export function toggleFolded(p: NavPrefs, space: SpaceId): NavPrefs {
 export interface NavUsage {
   /** When this device started recording visits. */
   since: string;
-  /** Last visit (or "keep") per href. */
+  /** Last visit or Keep action per href, for stale suggestions. */
   last: Record<string, string>;
+  /** Actual visits only; older saves have no way to distinguish these from Keep. */
+  opened?: Record<string, string>;
+}
+
+/** Most recent actual visits, ignoring hidden modules and the active module. */
+export function recentModules<T extends NavModule>(modules: T[], usage: NavUsage | null, excluded: readonly string[], limit = 3): T[] {
+  if (!usage) return [];
+  return modules
+    .filter((item) => !excluded.includes(item.href))
+    .map((item) => ({ item, visitedAt: Date.parse(usage.opened?.[item.href] ?? "") }))
+    .filter(({ visitedAt }) => Number.isFinite(visitedAt))
+    .sort((a, b) => b.visitedAt - a.visitedAt)
+    .slice(0, limit)
+    .map(({ item }) => item);
 }
 
 /** Visible modules not opened for STALE_DAYS, once this device has watched that long. Pinned and docked ones are never suggested. */
@@ -151,9 +165,18 @@ export function readNavUsage(): NavUsage | null {
   }
 }
 
-export function recordNavVisit(hrefs: string[], now = new Date()) {
+function recordNavActivity(href: string, opened: boolean, now: Date) {
   const usage = readNavUsage() ?? { since: now.toISOString(), last: {} };
-  for (const h of hrefs) usage.last[h] = now.toISOString();
+  usage.last[href] = now.toISOString();
+  if (opened) (usage.opened ??= {})[href] = usage.last[href];
   try { localStorage.setItem(NAV_USAGE_KEY, JSON.stringify(usage)); } catch { /* private mode: no suggestions */ }
   window.dispatchEvent(new Event(NAV_USAGE_KEY));
+}
+
+export function recordNavVisit(href: string, now = new Date()) {
+  recordNavActivity(href, true, now);
+}
+
+export function keepNavModule(href: string, now = new Date()) {
+  recordNavActivity(href, false, now);
 }
