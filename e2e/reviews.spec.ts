@@ -9,7 +9,8 @@ async function settled(page: Page) {
 }
 
 async function sample(page: Page) {
-  await page.clock.install({ time: new Date("2026-11-24T18:00:00Z") });
+  // Fix the reporting date without replacing Motion's animation timers.
+  await page.clock.setFixedTime(new Date("2026-11-24T18:00:00Z"));
   await page.goto("/");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
 }

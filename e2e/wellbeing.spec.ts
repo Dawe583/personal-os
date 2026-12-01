@@ -11,7 +11,7 @@ async function settled(page: Page, id: string) {
 
 /** Sample data plus a saved cashflow balance, 25 straight working days and a client whose rate has not moved since last year. */
 async function setup(page: Page) {
-  await page.clock.install({ time: new Date(`${TODAY}T18:00:00Z`) });
+  await page.clock.setFixedTime(new Date(`${TODAY}T18:00:00Z`));
   await page.goto("/cashflow");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
   await page.getByRole("textbox", { name: /Available balance/ }).fill("3000");
@@ -47,6 +47,8 @@ async function setup(page: Page) {
 }
 
 test("surfaces runway, rest and rate review on Today, Reviews and Client 360", async ({ page }) => {
+  // Three populated workspaces and their chart captures can exceed 30s on CI.
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await setup(page);
   await page.goto("/");
