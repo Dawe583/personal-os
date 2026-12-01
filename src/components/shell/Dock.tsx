@@ -6,6 +6,8 @@ import { motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { Dialog } from "@/components/ui/overlays";
 import { matches } from "@/lib/domain";
+import { resolvePrefs } from "@/lib/nav-prefs";
+import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
 import { useUI } from "@/lib/ui";
@@ -80,6 +82,7 @@ function MoreNavigation({ onNavigate, onCustomize }: { onNavigate: () => void; o
   const pathname = usePathname();
   const layout = useNavLayout();
   const [query, setQuery] = useState("");
+  const prefs = resolvePrefs(NAV, useStore((s) => s.settings.nav));
   const [space, setSpace] = useState("all");
   const [showHidden, setShowHidden] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -87,11 +90,11 @@ function MoreNavigation({ onNavigate, onCustomize }: { onNavigate: () => void; o
   const groups = [
     { id: "pinned", label: t("shell.pinned"), items: layout.pinned },
     ...layout.spaces.map((s) => ({ id: s.id, label: t(SPACE_LABEL[s.id]), items: s.items })),
-  ].filter((g) => g.items.length > 0);
+  ].filter((g) => g.items.length > 0 || layout.hidden.some((n) => prefs.spaces[n.href] === g.id));
   const filtered = groups.filter((g) => space === "all" || g.id === space)
     .map((g) => ({ ...g, items: g.items.filter((n) => matches(t(n.label), query.trim())) })).filter((g) => g.items.length > 0);
-  const hidden = layout.hidden.filter((n) => matches(t(n.label), query.trim()));
-  const count = filtered.reduce((n, g) => n + g.items.length, 0);
+  const hidden = layout.hidden.filter((n) => (space === "all" || prefs.spaces[n.href] === space) && matches(t(n.label), query.trim()));
+  const count = filtered.reduce((n, g) => n + g.items.length, 0) + (showHidden ? hidden.length : 0);
   const tile = (n: NavItem) => {
     const active = isActive(pathname, n.href);
     return <ShellLink key={n.href} href={n.href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={cn("mobile-nav-tile flex min-h-[72px] min-w-0 items-center gap-2.5 rounded-2xl border border-hairline p-2.5 text-[13px] leading-snug font-medium transition-[background,box-shadow,transform] hover:bg-fill-strong active:translate-y-px", active ? "border-accent/40 bg-accent-soft text-accent-text" : "bg-fill/40 text-fg")}>
@@ -118,9 +121,9 @@ function MoreNavigation({ onNavigate, onCustomize }: { onNavigate: () => void; o
         <div className="grid grid-cols-2 gap-2">{group.items.map(tile)}</div>
       </section>)}
       {count === 0 && <p className="rounded-2xl border border-dashed border-hairline-strong px-5 py-8 text-center text-sm text-fg-muted">{t("nav.noModules")}</p>}
-      {layout.hidden.length > 0 && <section className="border-t border-hairline pt-2">
+      {hidden.length > 0 && <section className="border-t border-hairline pt-2">
         <button type="button" aria-expanded={showHidden} onClick={() => setShowHidden(!showHidden)} className="flex min-h-11 w-full items-center gap-2 text-left text-[13px] font-medium text-fg-muted">
-          {t("shell.hidden")} <span className="tabular">{layout.hidden.length}</span><CaretDown aria-hidden weight="bold" className={cn("ml-auto size-4 transition-transform", !showHidden && "-rotate-90")} />
+          {t("shell.hidden")} <span className="tabular">{hidden.length}</span><CaretDown aria-hidden weight="bold" className={cn("ml-auto size-4 transition-transform", !showHidden && "-rotate-90")} />
         </button>
         {showHidden && <div className="grid grid-cols-2 gap-2 pt-2">{hidden.map(tile)}</div>}
       </section>}
