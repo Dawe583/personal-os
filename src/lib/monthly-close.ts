@@ -1,6 +1,6 @@
 import { addMonthsClamped } from "./dates";
 import { entryAmount, unbilled, type TimeEntry, type TimesheetPeriod } from "./time";
-import type { DayKey, Invoice } from "./types";
+import type { DayKey, Invoice, Transaction } from "./types";
 
 export const validCloseMonth = (month: string | null): month is string =>
   !!month && !month.startsWith("0000") && /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
@@ -45,8 +45,8 @@ export function closeTime(entries: TimeEntry[], month: string) {
 }
 
 /** Show linked invoices even when issued after the time-report month. The ZIP still uses issue dates. */
-export function closeInvoices(invoices: Invoice[], reports: TimesheetPeriod[], month: string) {
+export function closeInvoices(invoices: Invoice[], reports: TimesheetPeriod[], month: string, suggestions?: ReadonlyMap<string, Transaction>) {
   const linkedIds = new Set(reports.filter((report) => report.month === month && report.status === "invoiced").map((report) => report.invoiceId));
-  return invoices.filter((invoice) => invoice.issued.slice(0, 7) === month || invoice.paidOn?.slice(0, 7) === month || linkedIds.has(invoice.id))
+  return invoices.filter((invoice) => invoice.issued.slice(0, 7) === month || invoice.paidOn?.slice(0, 7) === month || linkedIds.has(invoice.id) || suggestions?.get(invoice.id)?.date.slice(0, 7) === month)
     .sort((a, b) => Number(!!a.paidOn) - Number(!!b.paidOn) || b.issued.localeCompare(a.issued) || a.number.localeCompare(b.number));
 }

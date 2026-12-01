@@ -31,6 +31,8 @@ export function BudgetView() {
   const today = useToday();
   const budget = useStore((s) => s.budget);
   const expenses = useStore((s) => s.expenses);
+  const invoices = useStore((s) => s.invoices);
+  const matched = useMemo(() => new Set(invoices.map((invoice) => invoice.paymentTransactionId)), [invoices]);
   const [month, setMonth] = useState(() => monthOf(today));
   const [editing, setEditing] = useState<BudgetCategory | "new" | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -145,7 +147,10 @@ export function BudgetView() {
               {summary.transactions.map((tx) => (
                 <li key={tx.id} className="group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 rounded-lg py-3 text-sm transition-colors hover:bg-fill sm:grid-cols-[4.5rem_minmax(0,1fr)_7rem_6rem_1.75rem]">
                   <span className="whitespace-nowrap text-xs text-fg-subtle tabular-nums">{formatDayMonth(locale, tx.date)}</span>
-                  <span className="col-span-2 min-w-0 truncate sm:col-span-1" title={tx.description}>{tx.description || "—"}</span>
+                  <span className="col-span-2 min-w-0 sm:col-span-1">
+                    <span className="block truncate" title={tx.description}>{tx.description || "—"}</span>
+                    {matched.has(tx.id) && <span className="block text-xs text-fg-muted">{t("close.payment.matched")}</span>}
+                  </span>
                   <Select
                     aria-label={t("budget.category")}
                     value={tx.categoryId && names.has(tx.categoryId) ? tx.categoryId : ""}
@@ -159,6 +164,7 @@ export function BudgetView() {
                   <Button
                     size="icon"
                     variant="ghost"
+                    isDisabled={matched.has(tx.id)}
                     className="size-7 opacity-70 hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                     aria-label={t("common.delete")}
                     onClick={() => {

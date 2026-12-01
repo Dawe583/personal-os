@@ -17,10 +17,12 @@ import { formatMonth, formatNumber, formatShortDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { invoiceStatus, MAX_INVOICE_ITEMS } from "@/lib/invoices";
+import { invoicePaymentSuggestions } from "@/lib/invoice-payments";
 import { closeInvoices, closeMonths, closeTime, validCloseMonth } from "@/lib/monthly-close";
 import { lockOn } from "@/lib/paperwork";
 import { useStore } from "@/lib/store";
 import { invoiceLines, invoiceTotal } from "@/lib/time";
+import type { Invoice, Transaction } from "@/lib/types";
 
 function ActionLink({ href, children }: { href: string; children: ReactNode }) {
   return <ShellLink href={href} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg text-sm font-medium text-accent-text hover:underline">
@@ -65,7 +67,9 @@ export function MonthlyCloseView() {
   const dateLocked = !!lockOn(paperwork, today);
   const makeInvoice = useInvoiceFromTimesheet();
   const time = useMemo(() => closeTime(entries, month), [entries, month]);
-  const payments = useMemo(() => closeInvoices(invoices, reports, month), [invoices, reports, month]);
+  const suggestions = useMemo(() => invoicePaymentSuggestions(invoices, budget.transactions), [invoices, budget.transactions]);
+  const movements = useMemo(() => new Map(budget.transactions.map((tx) => [tx.id, tx])), [budget.transactions]);
+  const payments = useMemo(() => closeInvoices(invoices, reports, month, suggestions), [invoices, reports, month, suggestions]);
   const openReports = useMemo(() => reports.filter((report) => report.month === month && report.status !== "invoiced"), [reports, month]);
   const entriesByReport = useMemo(() => {
     const byReport = new Map<string, typeof entries>();
@@ -160,6 +164,7 @@ export function MonthlyCloseView() {
         <ul className="divide-y divide-hairline">
           {payments.map((invoice) => {
             const status = invoiceStatus(invoice, today);
+            const tx = invoice.paymentTransactionId ? movements.get(invoice.paymentTransactionId) : suggestions.get(invoice.id);
             return <li key={invoice.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-hairline py-2">
               <div className="min-w-0 basis-40 grow">
                 <p className="wrap-anywhere text-sm font-semibold">{invoice.client} · {invoice.number}</p>
@@ -172,9 +177,11 @@ export function MonthlyCloseView() {
                 {invoice.issued.slice(0, 7) !== month && <p className="mt-1 text-xs text-fg-muted">{t("close.payment.otherMonth", { month: formatMonth(locale, invoice.issued.slice(0, 7)) })}</p>}
               </div>
               <ActionLink href={`/invoices?invoice=${encodeURIComponent(invoice.id)}&close=${month}#inv-detail`}>{t("close.payment.open", { number: invoice.number })}</ActionLink>
+              {tx && <PaymentMatch invoice={invoice} tx={tx} locked={!!(lockOn(paperwork, invoice.issued) || lockOn(paperwork, tx.date))} />}
             </li>;
           })}
         </ul>
+        <ActionLink href="/budget">{t("close.payment.budget")}</ActionLink>
       </Step>
 
       <Step number="04" title={t("close.export.title")} description={t("close.export.description")}>
@@ -182,6 +189,30 @@ export function MonthlyCloseView() {
       </Step>
     </ol>
   </Page>;
+}
+
+function PaymentMatch({ invoice, tx, locked }: { invoice: Invoice; tx: Transaction; locked: boolean }) {
+  const t = useT();
+  const locale = useLocale();
+  const { money } = useJobFormat();
+  const matched = invoice.paymentTransactionId === tx.id;
+  const label = t(matched ? "close.payment.unlink" : "close.payment.confirm");
+  return <div className="my-1.5 flex min-w-0 basis-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-hairline bg-fill px-3 py-2">
+    <div className="min-w-0 basis-44 grow">
+      <p className="text-sm font-semibold">{t(matched ? "close.payment.matched" : "close.payment.suggestion")}</p>
+      <p className="tabular wrap-anywhere mt-0.5 text-xs text-fg-muted">
+        {formatShortDay(locale, tx.date)} · {money(Math.round(tx.amount * 100), tx.bankCurrency ?? invoice.currency)} · {t("close.payment.reference", { reference: tx.bankVariableSymbol ?? "" })}
+      </p>
+      {tx.description && <p className="wrap-anywhere mt-0.5 text-xs text-fg-muted">{tx.description}</p>}
+      {locked && <p className="mt-0.5 text-xs text-fg-muted">{t("acct.lockedDate")}</p>}
+    </div>
+    <Button className="min-h-11" variant={matched ? "secondary" : "primary"} isDisabled={locked} aria-label={`${label}: ${invoice.number}`} onPress={() => {
+      const state = useStore.getState();
+      const saved = matched ? state.unmatchInvoicePayment(invoice.id, tx.id) : state.matchInvoicePayment(invoice.id, tx.id);
+      if (saved) toast.success(t(matched ? "close.payment.unlinked" : "close.payment.saved"));
+      else toast.error(t("close.payment.changed"));
+    }}>{label}</Button>
+  </div>;
 }
 
 function MonthExport({ month }: { month: string }) {

@@ -332,7 +332,7 @@ function InvoiceList({ today, currency, selected, onSelect }: { today: DayKey; c
                   </Table.Cell>
                   <Table.Cell className="tabular wrap-anywhere text-right text-xs font-semibold sm:text-sm">{money(inv.amount, inv.currency, inv.amount % 1 ? 2 : 0)}</Table.Cell>
                   <Table.Cell>
-                    <Button isIconOnly size="sm" variant="ghost" onPress={() => togglePaid(inv, today)} aria-label={`${t(inv.paidOn ? "inv.markUnpaid" : "inv.markPaid")} ${inv.number}`} className={cn("size-8 min-w-0 rounded-full", inv.paidOn ? "text-success" : "text-fg-subtle")}><CheckCircle /></Button>
+                    <Button isIconOnly size="sm" variant="ghost" isDisabled={!!inv.paymentTransactionId} onPress={() => togglePaid(inv, today)} aria-label={`${t(inv.paidOn ? "inv.markUnpaid" : "inv.markPaid")} ${inv.number}`} className={cn("size-8 min-w-0 rounded-full", inv.paidOn ? "text-success" : "text-fg-subtle")}><CheckCircle /></Button>
                   </Table.Cell>
                 </Table.Row>
               );
@@ -374,6 +374,10 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
           <p className="tabular mt-2 text-3xl font-semibold tracking-tight">{money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0)}</p>
           <p className="mt-1 text-xs opacity-90">{dueLabel(invoice, today)}{invoice.recurring && <span className="ml-2 rounded-full bg-white/20 px-2 py-0.5">{t("inv.recurring.badge")}</span>}</p>
         </div>
+        {invoice.paymentTransactionId && <p className="text-sm text-fg-muted">
+          {t("close.payment.matched")} · <ShellLink className="font-medium text-accent-text hover:underline" href={`/monthly-close?month=${invoice.paidOn?.slice(0, 7)}`}>{t("close.payment.manage")}</ShellLink>
+        </p>}
+        <fieldset disabled={!!invoice.paymentTransactionId} className="min-w-0 space-y-4">
         <div className="flex flex-wrap gap-2">
           <Button variant={invoice.paidOn ? "secondary" : "primary"} onPress={() => togglePaid(invoice, today)}><CheckCircle />{invoice.paidOn ? t("inv.markUnpaid") : t("inv.markPaid")}</Button>
         </div>
@@ -387,10 +391,11 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
           <Field label={t("inv.paidOn")}><CalendarPicker value={invoice.paidOn ?? ""} onChange={(v) => setInvoicePaid(invoice.id, v || undefined)} /></Field>
         </div>
         <LineItems items={invoice.items ?? []} currency={invoice.currency} onChange={(items) => updateInvoice(invoice.id, { items })} />
-        <PaymentPanel invoice={invoice} />
         <Field label={t("inv.description")}><Textarea value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => description !== (invoice.description ?? "") && updateInvoice(invoice.id, { description })} rows={2} maxLength={2000} /></Field>
+        </fieldset>
+        <PaymentPanel invoice={invoice} />
         {status === "overdue" && <DraftPanel kind="invoice_reminder" subject={invoice.number} context={{ number: invoice.number, client: invoice.client, amount: money(invoice.amount, invoice.currency, invoice.amount % 1 ? 2 : 0), currency: invoice.currency, due: formatShortDay(locale, invoice.due), daysOverdue: String(Math.max(0, -diffDays(invoice.due, today))) }} />}
-        <div className="flex justify-end"><Button variant="ghost" className="text-danger" onPress={remove}><Trash />{t("inv.delete")}</Button></div>
+        <div className="flex justify-end"><Button variant="ghost" className="text-danger" isDisabled={!!invoice.paymentTransactionId} onPress={remove}><Trash />{t("inv.delete")}</Button></div>
       </motion.div>
     </Card>
   );
