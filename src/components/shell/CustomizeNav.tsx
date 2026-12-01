@@ -182,7 +182,7 @@ function StaleSuggestion({ prefs, save }: { prefs: NavPrefs; save: (p: NavPrefs)
 
 export function CustomizeNav() {
   const t = useT();
-  const { navEditorOpen, navEditorReturnToMore, setNavEditor } = useUI();
+  const { navEditorOpen, setNavEditor } = useUI();
   const [prefs, save] = usePrefs();
   const layout = useNavLayout();
   const list = (items: NavItem[], key: "order" | "pinned") => (
@@ -191,10 +191,10 @@ export function CustomizeNav() {
     </Sortable>
   );
   return (
-    <Dialog open={navEditorOpen} onOpenChange={setNavEditor} title={t("nav.customize")} description={t("nav.customizeHint")} className="sm:max-w-xl" onCloseAutoFocus={(event) => {
-      if (!navEditorReturnToMore) return;
-      const trigger = document.querySelector<HTMLButtonElement>('.workspace-dock button[aria-haspopup="dialog"]');
-      if (trigger?.getClientRects().length) { event.preventDefault(); trigger.focus(); }
+    <Dialog open={navEditorOpen} onOpenChange={setNavEditor} title={t("nav.customize")} description={t("nav.customizeHint")} className="nav-editor-dialog sm:max-w-xl" onCloseAutoFocus={(event) => {
+      const trigger = useUI.getState().navEditorReturnFocus;
+      useUI.setState({ navEditorReturnFocus: null });
+      if (trigger?.isConnected && trigger.getClientRects().length) { event.preventDefault(); trigger.focus(); }
     }}>
       <div className="space-y-5">
         <StaleSuggestion prefs={prefs} save={save} />

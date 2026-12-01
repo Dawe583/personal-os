@@ -142,7 +142,9 @@ so words such as “Poznámky” stay intact; wider phones can use horizontal ke
 Do not shrink the type or break short module names to preserve an icon layout.
 Customization rows put the name above the space selector and 44px actions on
 phones. Dock removal has its own touch target rather than a tiny overlapping X.
-Escape/Close returns focus to More, including after the customization sheet.
+Escape/Close returns focus to the entry point: More for the drawer/editor
+handoff, or the original Settings/sidebar control when opened there. The drawer
+tracks the visual viewport so software keyboards cannot cover its footer.
 
 ## Motion
 

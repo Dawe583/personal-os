@@ -1105,6 +1105,8 @@
 
 /* The phone dock remains active in landscape and on tablets below lg. */
 @media (max-width: 1023px) {
+  .mobile-nav-dialog .dialog-close,
+  .nav-editor-dialog :is(.dialog-close, .workspace-button) { min-width: 44px; min-height: 44px; }
   .mobile-nav-dialog {
     top: auto;
     bottom: var(--nav-visual-bottom, 0px);

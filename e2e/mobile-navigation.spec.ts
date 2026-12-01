@@ -14,6 +14,24 @@ for (const width of [320, 390]) {
     const menu = page.getByRole("dialog", { name: "Více", exact: true });
     const search = menu.getByRole("textbox", { name: "Najít modul…", exact: true });
     await expect(search).not.toBeFocused();
+    await expect(menu.getByRole("group", { name: "Filtrovat navigaci podle prostoru" })).toHaveCSS("scrollbar-width", "none");
+    // A software keyboard can resize/pan only the visual viewport, not dvh.
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperty(viewport, "height", { configurable: true, value: 380 });
+      Object.defineProperty(viewport, "offsetTop", { configurable: true, value: 80 });
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    await expect(menu).toHaveCSS("bottom", "384px");
+    const keyboardFooter = (await menu.getByRole("button", { name: "Upravit navigaci", exact: true }).boundingBox())!;
+    expect(keyboardFooter.y).toBeGreaterThanOrEqual(80);
+    expect(keyboardFooter.y + keyboardFooter.height).toBeLessThanOrEqual(460);
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Reflect.deleteProperty(viewport, "height");
+      Reflect.deleteProperty(viewport, "offsetTop");
+      viewport.dispatchEvent(new Event("resize"));
+    });
     await page.evaluate(() => document.fonts.ready);
     const notes = menu.getByText("Poznámky", { exact: true });
     expect(await notes.evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getClientRects().length; })).toBe(1);
@@ -56,5 +74,50 @@ for (const width of [320, 390]) {
     }
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
+    await page.goto("/settings");
+    const settingsEntry = page.getByRole("button", { name: "Upravit navigaci", exact: true });
+    await settingsEntry.click();
+    await expect(editor).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(settingsEntry).toBeFocused();
   });
 }
+
+test("landscape customization keeps full-size dock actions", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 390 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.locator(".workspace-dock").getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "Customize navigation", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Customize navigation", exact: true });
+  for (const control of await editor.getByTestId("dock-preview").locator("li > button:last-child").all()) {
+    const box = (await control.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("hidden results follow their customized space and do not report an empty match", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const trigger = page.locator(".workspace-dock").getByRole("button", { name: "More", exact: true });
+  await trigger.click();
+  await page.getByRole("button", { name: "Customize navigation", exact: true }).click();
+  const row = page.getByTestId("nav-row-/health");
+  await row.getByRole("combobox").selectOption("markets");
+  await row.getByRole("button", { name: "Hide Health", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await trigger.click();
+  const menu = page.getByRole("dialog", { name: "More", exact: true });
+  await menu.getByRole("textbox", { name: "Find a module…", exact: true }).fill("Health");
+  await menu.getByRole("button", { name: /^Hidden/ }).click();
+  await expect(menu.getByRole("status")).toHaveText("Results: 1");
+  await expect(menu.getByText("No matching modules.", { exact: false })).toHaveCount(0);
+  const spaces = menu.getByRole("group", { name: "Filter navigation by space" });
+  await spaces.getByRole("button", { name: "Markets", exact: true }).click();
+  await expect(menu.getByRole("link", { name: "Health", exact: true })).toBeVisible();
+  await spaces.getByRole("button", { name: "Work", exact: true }).click();
+  await expect(menu.getByRole("link", { name: "Health", exact: true })).toHaveCount(0);
+  await expect(menu.getByRole("status")).toHaveText("Results: 0");
+});
