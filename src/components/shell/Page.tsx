@@ -40,7 +40,7 @@ export function Page({
         <Link href="/" className="transition-colors hover:text-fg">Personal OS</Link><CaretRight aria-hidden className="size-3" /><span className="text-fg-muted">{current ? t(current.label) : t("shell.workspace")}</span>
       </div>
       <motion.header initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={spring.gentle} className={cn("page-heading mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:mb-6 sm:gap-4 lg:mb-8", compactActions && "page-heading-compact")}>
-        <div className="page-heading-title flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3.5">
+        <div className="page-heading-title flex min-w-0 flex-1 items-center gap-2.5 sm:min-w-[200px] sm:gap-3.5">
           {PageIcon && <span className="page-icon grid size-10 shrink-0 place-items-center rounded-[11px] sm:size-13 sm:rounded-[17px]"><PageIcon aria-hidden weight="duotone" className="size-5 sm:size-7" /></span>}
           <div className="min-w-0">
             <h1 className="text-[22px] leading-[1.2] font-semibold tracking-[-0.045em] wrap-anywhere text-fg sm:text-[27px] lg:text-[32px]">{title}</h1>
