@@ -172,7 +172,9 @@ for (const width of [320, 390]) {
     for (const route of ["/", "/people", "/documents", "/budget", "/health", "/learning", "/notes", "/tasks"]) {
       await page.goto(route);
       await expect(page.locator("h1").first()).toBeVisible();
-      await expect(page.locator(".page-icon svg")).toBeVisible();
+      const icon = page.locator(".page-icon svg");
+      if (width < 380) await expect(icon).toBeHidden();
+      else await expect(icon).toBeVisible();
       // Wait for card entrance and chart layout, then sample several frames:
       // a single passing frame during animation can hide a persistent overflow.
       await page.locator(".workspace-page").evaluate(async () => {

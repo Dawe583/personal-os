@@ -76,6 +76,13 @@ test("puts daily planning before the monthly close link", async ({ page }) => {
   await expect(page).toHaveURL(/\/monthly-close$/);
 });
 
+test("keeps Quick Capture in the Today header on desktop", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start empty", exact: true }).click();
+  await page.getByRole("main").getByRole("button", { name: "Quick capture", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Quick capture" })).toBeVisible();
+});
+
 test.describe("Czech timeline at 320px", () => {
   test.use({ locale: "cs-CZ", viewport: { width: 320, height: 844 } });
 
@@ -86,13 +93,13 @@ test.describe("Czech timeline at 320px", () => {
     const date = timeline.getByTestId("timeline-date");
     const previous = timeline.getByRole("button", { name: "Předchozí den" });
     const status = timeline.getByTestId("day-load-status");
-    const endLabel = timeline.getByText("Konec dne", { exact: true });
+    const endHour = timeline.getByRole("spinbutton", { name: /hodina, Konec dne/ });
     await expect(date).toBeVisible();
-    expect(await date.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(await date.evaluate((el) => el.clientWidth));
+    expect(await date.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     const before = await date.textContent();
     await previous.click();
     await expect(date).not.toHaveText(before!);
-    const [statusBox, endBox] = await Promise.all([status.boundingBox(), endLabel.boundingBox()]);
+    const [statusBox, endBox] = await Promise.all([status.boundingBox(), endHour.boundingBox()]);
     expect(statusBox!.y + statusBox!.height).toBeLessThan(endBox!.y);
   });
 });
