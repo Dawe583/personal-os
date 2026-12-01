@@ -130,6 +130,18 @@ export interface NavUsage {
   last: Record<string, string>;
 }
 
+/** Most recent actual visits, ignoring hidden modules, the active module and keep markers. */
+export function recentModules<T extends NavModule>(modules: T[], usage: NavUsage | null, excluded: readonly string[], limit = 3): T[] {
+  if (!usage) return [];
+  return modules
+    .filter((item) => !excluded.includes(item.href))
+    .map((item) => ({ item, visitedAt: Date.parse(usage.last[item.href]) }))
+    .filter(({ visitedAt }) => Number.isFinite(visitedAt))
+    .sort((a, b) => b.visitedAt - a.visitedAt)
+    .slice(0, limit)
+    .map(({ item }) => item);
+}
+
 /** Visible modules not opened for STALE_DAYS, once this device has watched that long. Pinned and docked ones are never suggested. */
 export function staleModules(p: NavPrefs, usage: NavUsage | null, now: Date, days = STALE_DAYS): string[] {
   if (!usage) return [];

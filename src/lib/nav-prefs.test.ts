@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOCK_SLOTS, isNavPrefs, moveToSpace, navLayout, reorder, resolvePrefs, staleModules, toggleDock, toggleFolded, toggleHidden, togglePin, type NavModule } from "./nav-prefs";
+import { DOCK_SLOTS, isNavPrefs, moveToSpace, navLayout, recentModules, reorder, resolvePrefs, staleModules, toggleDock, toggleFolded, toggleHidden, togglePin, type NavModule } from "./nav-prefs";
 
 const MODS: NavModule[] = [
   { href: "/", space: "life", primary: true },
@@ -63,6 +63,16 @@ describe("nav prefs", () => {
     const usage = { since: "2026-09-01T00:00:00Z", last: { "/journal": "2026-11-20T00:00:00Z", "/jobs": "2026-10-01T00:00:00Z" } };
     expect(staleModules(p, usage, now)).toEqual(["/jobs", "/budget", "/taxes"]);
     expect(staleModules(toggleHidden(p, "/taxes"), usage, now)).toEqual(["/jobs", "/budget"]);
+  });
+
+  it("returns just the most recent actual visits, excluding the active and hidden modules", () => {
+    const usage = { since: "2026-11-01T00:00:00Z", last: {
+      "/": "2026-11-14T00:00:00Z", "/tasks": "2026-11-16T00:00:00Z", "/journal": "2026-11-20T00:00:00Z",
+      "/jobs": "keep", "/budget": "2026-11-18T00:00:00Z", "/taxes": "2026-11-21T00:00:00Z", "/removed": "2026-11-24T00:00:00Z",
+    } };
+    expect(recentModules(MODS, usage, ["/taxes", "/journal"]).map((m) => m.href)).toEqual(["/budget", "/tasks", "/"]);
+    expect(recentModules(MODS, usage, []).map((m) => m.href)).toEqual(["/taxes", "/journal", "/budget"]);
+    expect(recentModules(MODS, null, [])).toEqual([]);
   });
 
   it("moves modules from an old three-space layout into their new sections, keeping deliberate moves", () => {

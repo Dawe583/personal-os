@@ -31,7 +31,7 @@ import {
 } from "@/components/icons";
 import { Command } from "cmdk";
 import { AnimatePresence, motion } from "motion/react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Dialog as D } from "radix-ui";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -47,6 +47,7 @@ import { useToday } from "@/lib/hooks";
 import { translate, useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
 import { spring } from "@/lib/motion";
+import { readNavUsage, recentModules } from "@/lib/nav-prefs";
 import { navigateOffline, promptInstall, useInstallState } from "@/lib/pwa";
 import { resolveCapture } from "@/lib/capture";
 import { parseCapture, parseSpotlight, searchMarkets, SPOTLIGHT_PREFIXES, type SpotlightMode, type SpotlightPrefix } from "@/lib/spotlight";
@@ -55,7 +56,7 @@ import { copyText, missingValues } from "@/lib/snippets";
 import { resolveTheme, useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { writeClipboard } from "@/lib/utils";
-import { NAV, SETTINGS_NAV } from "./nav";
+import { isActive, NAV, SETTINGS_NAV, type NavItem } from "./nav";
 
 const itemCls =
   "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-1.5 text-sm outline-none select-none transition-colors data-[selected=true]:bg-fill-strong [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-fg-muted data-[selected=true]:[&_svg]:text-accent-text";
@@ -86,9 +87,12 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
   const t = useT();
   const locale = useLocale();
   const today = useToday();
+  const pathname = usePathname();
   const router = useRouter();
   const install = useInstallState();
   const [input, setInput] = useState("");
+  const [navUsage] = useState(readNavUsage);
+  const hiddenModules = useStore((s) => s.settings.nav?.hidden);
   const tasks = useStore((s) => s.tasks);
   const notes = useStore((s) => s.notes);
   const projects = useStore((s) => s.projects);
@@ -249,11 +253,12 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
         ]
       : []),
   ];
-  const navRows = (): Row[] => [...NAV, SETTINGS_NAV].map((n) => ({ key: `nav-${n.href}`, icon: <n.icon />, label: t(n.label), run: go(n.href) }));
+  const navRows = (items = [...NAV, SETTINGS_NAV]): Row[] => items.map((n) => ({ key: `nav-${n.href}`, icon: <n.icon />, label: t(n.label), run: go(n.href) }));
   const byLabel = (rows: Row[]) => rows.filter((r) => typeof r.label !== "string" || show(r.keywords ? `${r.label} ${r.keywords}` : r.label));
 
   const groups: { id?: string; heading: string; rows: Row[] }[] = [];
   if (mode === "search") {
+    let recent: NavItem[] = [];
     if (q) {
       groups.push({ heading: t("nav.tasks"), rows: taskRows(tasks.filter((x) => matches(x.title, q)).slice(0, 6)) });
       groups.push({ heading: t("nav.notes"), rows: noteRows(searchNotes(notes, q).slice(0, 6)) });
@@ -265,6 +270,9 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
     }
     groups.push({ heading: t("palette.actions"), rows: byLabel(commandRows(false)) });
     if (!q) {
+      const active = NAV.find((item) => isActive(pathname, item.href));
+      recent = recentModules(NAV, navUsage, [...(hiddenModules ?? []), ...(active ? [active.href] : [])]);
+      groups.push({ heading: t("palette.recent"), rows: navRows(recent) });
       groups.push({
         heading: t("palette.modes"),
         rows: MODE_ORDER.map((m) => {
@@ -275,7 +283,7 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
       // With nothing typed the watchlist is one keystroke away; a query lists its matches above instead.
       groups.push({ heading: t("palette.markets"), rows: marketRows("") });
     }
-    groups.push({ heading: t("palette.goTo"), rows: byLabel(navRows()) });
+    groups.push({ heading: t("palette.goTo"), rows: byLabel(navRows([...NAV, SETTINGS_NAV].filter((item) => !recent.includes(item)))) });
   } else if (mode === "task") {
     const parsed = parseCapture(q, today);
     const { title, projectId } = resolveCapture(parsed, projects, useUI.getState().activeProjectId ?? undefined);
