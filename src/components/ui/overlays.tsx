@@ -74,7 +74,7 @@ export function MenuContent({ className, ...props }: ComponentProps<typeof M.Con
       <M.Content
         sideOffset={6}
         collisionPadding={10}
-        className={cn("glass-strong pop-in z-50 min-w-44 rounded-2xl p-1.5 outline-none", className)}
+        className={cn("glass-strong pop-in z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto overscroll-contain rounded-2xl p-1.5 outline-none", className)}
         {...props}
       />
     </M.Portal>
