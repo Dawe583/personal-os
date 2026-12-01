@@ -1,7 +1,7 @@
 "use client";
 
 import { CaretDown, DotsThree, MagnifyingGlass, SlidersHorizontal, X } from "@/components/icons";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { Dialog } from "@/components/ui/overlays";
@@ -87,6 +87,26 @@ function MoreNavigation({ onNavigate, onCustomize }: { onNavigate: () => void; o
   const [showHidden, setShowHidden] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const dialog = scroller.current?.closest<HTMLElement>('[role="dialog"]');
+    if (!viewport || !dialog) return;
+    const sync = () => {
+      dialog.style.setProperty("--nav-visual-height", `${viewport.height}px`);
+      dialog.style.setProperty("--nav-visual-bottom", `${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px`);
+      dialog.toggleAttribute("data-compact-viewport", viewport.height < 480);
+    };
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+      dialog.style.removeProperty("--nav-visual-height");
+      dialog.style.removeProperty("--nav-visual-bottom");
+      dialog.removeAttribute("data-compact-viewport");
+    };
+  }, []);
   const groups = [
     { id: "pinned", label: t("shell.pinned"), items: layout.pinned },
     ...layout.spaces.map((s) => ({ id: s.id, label: t(SPACE_LABEL[s.id]), items: s.items })),

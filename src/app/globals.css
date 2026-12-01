@@ -1105,6 +1105,18 @@
 
 /* The phone dock remains active in landscape and on tablets below lg. */
 @media (max-width: 1023px) {
+  .mobile-nav-dialog {
+    top: auto;
+    bottom: var(--nav-visual-bottom, 0px);
+    left: 50%;
+    right: auto;
+    translate: -50% 0;
+    max-height: calc(var(--nav-visual-height, 100dvh) - 12px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .mobile-nav-dialog[data-compact-viewport] .dialog-description { display: none; }
+  .mobile-nav-dialog[data-compact-viewport] .mobile-nav-footer { padding-block: 8px; }
+  .mobile-nav-dialog[data-compact-viewport] .mobile-nav-action { min-height: 44px; }
   .nav-editor-row {
     display: grid;
     grid-template-columns: 44px 32px minmax(0, 1fr) repeat(3, 44px);
