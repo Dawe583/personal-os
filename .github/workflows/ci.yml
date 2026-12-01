@@ -39,6 +39,7 @@ jobs:
           psql -v ON_ERROR_STOP=1
           -f supabase/tests/web_push_setup.sql
           -f supabase/migrations/20261122130000_web_push.sql
+          -f supabase/migrations/20261129000000_web_push_reminders.sql
           -f supabase/tests/web_push.sql
       - run: npm run build
       - run: npx playwright install --with-deps chromium
