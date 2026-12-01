@@ -51,11 +51,12 @@ export function BudgetView() {
     if (!result.recognized) return void toast.error(t("budget.importUnreadable"));
     const room = MAX_TRANSACTIONS - useStore.getState().budget.transactions.length;
     backfillBankReferences(result.backfills);
-    addTransactions(result.added.slice(0, Math.max(0, room)));
-    toast.success(t("budget.imported", { count: String(Math.min(result.added.length, Math.max(0, room))) }), {
-      description: [result.duplicates && t("budget.importDuplicates", { count: String(result.duplicates) }), result.skipped && t("budget.importSkipped", { count: String(result.skipped) }), result.foreign && t("budget.importForeign", { count: String(result.foreign), currency })].filter(Boolean).join(" · ") || undefined,
+    const incoming = result.added.slice(0, Math.max(0, room));
+    const added = addTransactions(incoming);
+    toast.success(t("budget.imported", { count: String(added.length) }), {
+      description: [incoming.some((tx) => result.possibleDuplicates.has(tx)) && t("budget.importPossibleDuplicates"), result.duplicates && t("budget.importDuplicates", { count: String(result.duplicates) }), result.skipped && t("budget.importSkipped", { count: String(result.skipped) }), result.foreign && t("budget.importForeign", { count: String(result.foreign), currency })].filter(Boolean).join(" · ") || undefined,
     });
-    const latest = result.added.map((a) => a.date).sort().at(-1);
+    const latest = added.map((a) => a.date).sort().at(-1);
     if (latest) setMonth(monthOf(latest));
   };
 

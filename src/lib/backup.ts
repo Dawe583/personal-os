@@ -549,8 +549,9 @@ const transaction = (t: Obj, at: string): Transaction => {
   expectField(optional(t.bankRef, isStr), `${at}.bankRef`);
   expectField(optional(t.bankCurrency, (v) => isStr(v) && /^[A-Z]{3}$/.test(v)), `${at}.bankCurrency`);
   expectField(optional(t.bankVariableSymbol, (v) => isStr(v) && !!normalizeBankVariableSymbol(v)), `${at}.bankVariableSymbol`);
-  const { id, date, amount, description, categoryId, createdAt, categorizedAt, subscriptionId, assetId, chargeId, expenseId, accountId, bankRef, bankCurrency, bankVariableSymbol } = t as unknown as Transaction;
-  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}), ...(subscriptionId ? { subscriptionId } : {}), ...(assetId ? { assetId } : {}), ...(chargeId ? { chargeId } : {}), ...(expenseId ? { expenseId } : {}), ...(accountId ? { accountId } : {}), ...(bankRef ? { bankRef } : {}), ...(bankCurrency ? { bankCurrency } : {}), ...(bankVariableSymbol ? { bankVariableSymbol } : {}) };
+  expectField(optional(t.fromBankCsv, (v) => v === true), `${at}.fromBankCsv`);
+  const { id, date, amount, description, categoryId, createdAt, categorizedAt, subscriptionId, assetId, chargeId, expenseId, accountId, bankRef, bankCurrency, bankVariableSymbol, fromBankCsv } = t as unknown as Transaction;
+  return { id, date, amount, description, ...(categoryId ? { categoryId } : {}), createdAt, ...(categorizedAt ? { categorizedAt } : {}), ...(subscriptionId ? { subscriptionId } : {}), ...(assetId ? { assetId } : {}), ...(chargeId ? { chargeId } : {}), ...(expenseId ? { expenseId } : {}), ...(accountId ? { accountId } : {}), ...(bankRef ? { bankRef } : {}), ...(bankCurrency ? { bankCurrency } : {}), ...(bankVariableSymbol ? { bankVariableSymbol } : {}), ...(fromBankCsv ? { fromBankCsv } : {}) };
 };
 
 // Fio tokens live on the device only (see fio-token.ts); an account record never carries one.

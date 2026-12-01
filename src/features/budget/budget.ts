@@ -108,6 +108,7 @@ function groupBy<T>(items: T[], keyFor: (item: T) => string) {
 export interface ImportResult {
   added: StatementRow[];
   backfills: Map<ID, BankReference>;
+  possibleDuplicates: Set<StatementRow>;
   duplicates: number;
   skipped: number;
   /** Rows in another currency than the budget's, left out rather than counted at the wrong value. */
@@ -129,7 +130,7 @@ export function importStatement(text: string, existing: Transaction[], createdAt
     headerAt = rows.findIndex((row) => detectColumns(row));
     if (headerAt >= 0) break;
   }
-  const result: ImportResult = { added: [], backfills: new Map(), duplicates: 0, skipped: 0, foreign: 0, recognized: headerAt >= 0 };
+  const result: ImportResult = { added: [], backfills: new Map(), possibleDuplicates: new Set(), duplicates: 0, skipped: 0, foreign: 0, recognized: headerAt >= 0 };
   if (headerAt < 0) return { ...result, skipped: rows.length };
   const columns = detectColumns(rows[headerAt])!;
   const incoming: StatementRow[] = [];
@@ -157,15 +158,17 @@ export function importStatement(text: string, existing: Transaction[], createdAt
     const description = [...new Set(columns.description.map((i) => row[i]?.trim()).filter(Boolean))].join(" · ").slice(0, 200);
     const bankVariableSymbol = columns.variableSymbol === undefined ? undefined : normalizeBankVariableSymbol(row[columns.variableSymbol] ?? "");
     const bankCurrency = code;
-    incoming.push({ date, amount, description, ...(bankVariableSymbol && bankCurrency && /^[A-Z]{3}$/.test(bankCurrency) ? { bankVariableSymbol, bankCurrency } : {}), createdAt });
+    incoming.push({ date, amount, description, fromBankCsv: true, ...(bankVariableSymbol && bankCurrency && /^[A-Z]{3}$/.test(bankCurrency) ? { bankVariableSymbol, bankCurrency } : {}), createdAt });
   }
   const duplicates = new Set<StatementRow>();
+  const possibleDuplicates = new Set<StatementRow>();
   const previous = groupBy(existing, fingerprint);
   for (const [key, group] of groupBy(incoming, fingerprint)) {
     const before = previous.get(key);
     if (!before?.length) continue;
     const byReference = groupBy(before, referenceKey);
-    const referenceLess = byReference.get("") ?? [];
+    const unreferenced = byReference.get("") ?? [];
+    const referenceLess = unreferenced.filter((tx) => tx.fromBankCsv);
     const pending: StatementRow[] = [];
     // Retain multiplicity, but consume exact references before considering legacy rows.
     for (const tx of group) {
@@ -175,19 +178,31 @@ export function importStatement(text: string, existing: Transaction[], createdAt
     }
     const referenced = pending.filter((tx) => referenceKey(tx));
     const lone = referenceLess.length === 1 ? referenceLess[0] : undefined;
-    if (lone && pending.length === 1 && referenced.length === 1 && !lone.accountId && !lone.bankRef) {
-      const { bankCurrency, bankVariableSymbol } = referenced[0];
-      if (bankCurrency && bankVariableSymbol) result.backfills.set(lone.id, { bankCurrency, bankVariableSymbol });
-    }
-    for (const tx of referenced) if (referenceLess.pop()) duplicates.add(tx);
     let remaining = [...byReference.values()].reduce((sum, list) => sum + list.length, 0);
-    for (const tx of pending) if (!referenceKey(tx) && remaining-- > 0) duplicates.add(tx);
+    if (lone && pending.length === 1 && referenced.length === 1) {
+      const tx = referenced[0];
+      const { bankCurrency, bankVariableSymbol } = tx;
+      if (bankCurrency && bankVariableSymbol) {
+        result.backfills.set(lone.id, { bankCurrency, bankVariableSymbol });
+        duplicates.add(tx);
+      }
+    } else if (unreferenced.length) {
+      for (const tx of referenced) possibleDuplicates.add(tx);
+    }
+    for (const tx of pending) {
+      if (!referenceKey(tx) && remaining > 0) {
+        duplicates.add(tx);
+        remaining--;
+      }
+    }
   }
   result.duplicates = duplicates.size;
   for (const tx of incoming) {
     if (duplicates.has(tx)) continue;
     const categoryId = suggestCategory(tx.description, existing);
-    result.added.push({ ...tx, ...(categoryId ? { categoryId } : {}) });
+    const row = { ...tx, ...(categoryId ? { categoryId } : {}) };
+    result.added.push(row);
+    if (possibleDuplicates.has(tx)) result.possibleDuplicates.add(row);
   }
   return result;
 }

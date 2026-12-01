@@ -1598,6 +1598,7 @@ export const cs: Record<MessageKey, string> = {
   "budget.importSkipped": "{count} řádků bez data nebo částky",
   "budget.importForeign": "{count} v jiné měně než {currency} vynecháno",
   "budget.importUnreadable": "V souboru nejsou sloupce s datem a částkou",
+  "budget.importPossibleDuplicates": "Zkontroluj podobné položky: platby bez jednoznačné shody jsme importovali zvlášť.",
   "budget.prevMonth": "Předchozí měsíc",
   "budget.nextMonth": "Další měsíc",
   "budget.thisMonth": "Tento měsíc",

@@ -563,7 +563,7 @@ export const useStore = create<Store>()((set_, get_) => ({
     if (!references.size) return;
     set_((s) => ({ budget: { ...s.budget, transactions: s.budget.transactions.map((tx) => {
       const reference = references.get(tx.id);
-      return reference && !tx.bankVariableSymbol && !tx.bankRef && !tx.accountId && !lockOn(s.paperwork, tx.date)
+      return reference && tx.fromBankCsv && !tx.bankVariableSymbol && !lockOn(s.paperwork, tx.date)
         ? { ...tx, ...reference }
         : tx;
     }) } }));

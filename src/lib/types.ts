@@ -165,6 +165,8 @@ export interface Transaction {
   accountId?: ID;
   /** The bank's own id for the movement (Fio `ID pohybu`), so a download is imported once. */
   bankRef?: string;
+  /** This receipt came from a statement CSV, not manual entry. */
+  fromBankCsv?: true;
   /** Currency and structured payment reference captured at import, not inferred from the memo. */
   bankCurrency?: string;
   bankVariableSymbol?: string;

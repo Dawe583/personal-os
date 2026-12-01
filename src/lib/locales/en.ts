@@ -1532,6 +1532,7 @@ export const en = {
   "budget.importSkipped": "{count} rows without a date or amount",
   "budget.importForeign": "{count} in another currency than {currency} left out",
   "budget.importUnreadable": "No date and amount columns found in this file",
+  "budget.importPossibleDuplicates": "Check similar entries: payments that couldn't be matched were imported separately.",
   "budget.prevMonth": "Previous month",
   "budget.nextMonth": "Next month",
   "budget.thisMonth": "This month",
