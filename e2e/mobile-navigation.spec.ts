@@ -96,7 +96,9 @@ test("landscape customization keeps full-size dock actions", async ({ page }) =>
   await page.locator(".workspace-dock").getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("button", { name: "Customize navigation", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Customize navigation", exact: true });
-  for (const control of await editor.getByTestId("dock-preview").locator("li > button:last-child").all()) {
+  const removals = editor.getByTestId("dock-preview").locator("li > button:last-child");
+  await expect(removals).toHaveCount(4);
+  for (const control of await removals.all()) {
     const box = (await control.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
@@ -126,4 +128,42 @@ test("hidden results follow their customized space and do not report an empty ma
   await spaces.getByRole("button", { name: "Work", exact: true }).click();
   await expect(menu.getByRole("link", { name: "Health", exact: true })).toHaveCount(0);
   await expect(menu.getByRole("status")).toHaveText("Results: 0");
+});
+
+test("a tiny keyboard viewport still allows opening a module result", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.locator(".workspace-dock").getByRole("button", { name: "More", exact: true }).click();
+  const menu = page.getByRole("dialog", { name: "More", exact: true });
+  await menu.getByRole("textbox", { name: "Find a module…", exact: true }).fill("Subscriptions");
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, "height", { configurable: true, value: 180 });
+    Object.defineProperty(viewport, "offsetTop", { configurable: true, value: 60 });
+    viewport.dispatchEvent(new Event("resize"));
+  });
+  await expect(menu).toHaveCSS("bottom", "604px");
+  const result = menu.getByRole("link", { name: "Subscriptions", exact: true });
+  await result.scrollIntoViewIfNeeded();
+  await expect(result).toBeInViewport();
+  await result.click();
+  await expect(page).toHaveURL(/\/subscriptions$/);
+});
+
+test("Spotlight customization returns focus to the original phone control", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const trigger = page.locator(".workspace-dock").getByRole("button", { name: "More", exact: true });
+  await trigger.focus();
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = page.getByRole("dialog", { name: "Search", exact: true });
+  await palette.getByRole("combobox").fill("Customize navigation");
+  await expect(palette.getByText("Customize navigation", { exact: true })).toBeVisible();
+  await page.keyboard.press("Enter");
+  const editor = page.getByRole("dialog", { name: "Customize navigation", exact: true });
+  await expect(editor).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
 });
