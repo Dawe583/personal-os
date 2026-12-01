@@ -64,6 +64,8 @@ interface BookingRule {
 2. The browser publishes only available start instants, duration, type and timezone for up to 90 days. It does not upload the underlying tasks or meetings. Republish after changing those sources or your rule. A snapshot expires after seven days; **Pause link** takes it offline immediately and preserves requests.
 3. Requests hold their time server-side, including conflicts across different links of the same account. Guests see the host's timezone. The host can refresh requests, add them to Meetings or decline and release the slot. Confirm the time directly with the guest; there are no automatic confirmation emails, guest cancellations or live calendar sync. Editing or removing a local meeting does not change the server request.
 
+Each account can have up to 50 live links. At the 100-link history limit, publishing a new rule can retire the oldest inactive link with no upcoming requests; a retired URL cannot be reactivated.
+
 The deployment uses the workspace Supabase URL and publishable key (not the portal database). Apply the `20261201000000_public_booking.sql` migration before exposing the feature. Guest names and emails are stored in this project's booking database, separate from the encrypted Vault; the public RPCs never return those fields.
 
 ## Delivery slices

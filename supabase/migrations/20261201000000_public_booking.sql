@@ -76,6 +76,21 @@ begin
     and (select count(*) from public.booking_pages where owner = host and published and expires_at > cutoff) >= 50
   then raise exception 'booking page limit reached' using errcode = '22023'; end if;
 
+  delete from public.booking_slots s using public.booking_pages p
+  where s.page_id = p.id and p.owner = host and (not p.published or p.expires_at <= cutoff);
+
+  if not exists (select 1 from public.booking_pages where owner = host and rule_id = p_rule)
+    and (select count(*) from public.booking_pages where owner = host) >= 100
+  then
+    delete from public.booking_pages where id = (
+      select p.id from public.booking_pages p
+      where p.owner = host and (not p.published or p.expires_at <= cutoff)
+        and not exists (select 1 from public.booking_requests r where r.page_id = p.id and not r.declined and r.ends_at >= cutoff)
+      order by p.expires_at, p.id limit 1
+    );
+    if not found then raise exception 'booking history limit reached' using errcode = '22023'; end if;
+  end if;
+
   insert into public.booking_pages (owner, rule_id, slug, kind, minutes, buffer, zone, last_day, expires_at)
   values (host, p_rule, p_slug, p_kind, p_minutes, p_buffer, p_zone, p_last_day, cutoff + interval '7 days')
   on conflict (owner, rule_id) do update set
@@ -98,6 +113,7 @@ begin
   if host is null then raise exception 'sign-in required' using errcode = '42501'; end if;
   perform public.booking_lock(host);
   update public.booking_pages set published = false where owner = host and id = p_page;
+  if found then delete from public.booking_slots where page_id = p_page; end if;
 end;
 $$;
 

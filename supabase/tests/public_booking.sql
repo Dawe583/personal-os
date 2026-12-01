@@ -91,15 +91,26 @@ $$;
 
 reset role;
 -- Old or paused links do not consume the active limit; first-page requests stay bounded.
+do $$
+begin
+  assert not exists (select 1 from public.booking_slots where page_id = current_setting('booking.test_a')::uuid);
+  assert exists (select 1 from public.booking_slots where page_id = current_setting('booking.test_b')::uuid);
+end;
+$$;
+
 insert into public.booking_pages (owner, rule_id, slug, kind, minutes, buffer, zone, last_day, expires_at)
 select '00000000-0000-0000-0000-000000000001', 'old-' || i, 'old-' || i, 'call', 30, 0, 'UTC',
-  current_date, statement_timestamp() - interval '1 day' from generate_series(1, 51) i;
+  current_date, statement_timestamp() - interval '1 day' from generate_series(1, 98) i;
+insert into public.booking_slots (page_id, starts_at)
+select id, statement_timestamp() from public.booking_pages where rule_id like 'old-%';
 
 insert into public.booking_requests (id, page_id, owner, starts_at, ends_at, kind, buffer, guest_name, guest_email)
 select gen_random_uuid(), current_setting('booking.test_a')::uuid, '00000000-0000-0000-0000-000000000001',
   current_setting('booking.test_start')::timestamptz + make_interval(days => i),
   current_setting('booking.test_start')::timestamptz + make_interval(days => i, mins => 30),
   'call', 0, 'Guest ' || i, 'a@example.com' from generate_series(1, 102) i;
+update public.booking_pages set expires_at = statement_timestamp() - interval '2 days'
+where id = current_setting('booking.test_a')::uuid;
 
 set local role authenticated;
 do $$
@@ -112,6 +123,14 @@ begin
   assert jsonb_array_length(public.booking_dashboard(100)->'requests') = 2;
   assert public.booking_dashboard(100) #>> '{requests,0,guest_name}' = 'Guest 101';
   assert jsonb_array_length(public.booking_publishing_holds()) = 102;
+end;
+$$;
+
+reset role;
+do $$
+begin
+  assert (select count(*) from public.booking_pages) = 100;
+  assert not exists (select 1 from public.booking_slots s join public.booking_pages p on p.id = s.page_id where p.rule_id like 'old-%');
 end;
 $$;
 
