@@ -2888,7 +2888,7 @@ export const en = {
   "time.invoice.stale": "incl. {hours} older than 30 days",
   "time.invoice.go": "Invoice",
   "time.invoice.done": "Invoice {number} created",
-  "time.invoice.blocked": "Cannot create the invoice — some entries have no rate or use another currency.",
+  "time.invoice.blocked": "Cannot create the invoice. Check the rates, currency and number of items.",
   "time.today.unbilled": "Unbilled hours to invoice",
   "reminders.tracked": "Tracked time: {count} — {titles}",
   "reminders.contracts": "Contract obligations: {count} — {titles}",

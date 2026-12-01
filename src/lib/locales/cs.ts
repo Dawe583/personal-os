@@ -2889,7 +2889,7 @@ export const cs: Record<MessageKey, string> = {
   "time.invoice.stale": "z toho {hours} starší 30 dnů",
   "time.invoice.go": "Fakturovat",
   "time.invoice.done": "Faktura {number} vytvořena",
-  "time.invoice.blocked": "Fakturu nelze vytvořit — některé záznamy nemají sazbu nebo mají jinou měnu.",
+  "time.invoice.blocked": "Fakturu nelze vytvořit. Zkontroluj sazby, měnu a počet položek.",
   "time.today.unbilled": "Nefakturované hodiny k fakturaci",
   "reminders.tracked": "Zapsaný čas: {count} — {titles}",
   "reminders.contracts": "Smluvní závazky: {count} — {titles}",

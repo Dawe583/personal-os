@@ -17,7 +17,9 @@ import { APPLE_THEME, AppleSelect, ClientPicker, minor, useJobFormat } from "@/f
 import { GithubSuggestions } from "./GithubSuggestions";
 import { dayKey } from "@/lib/dates";
 import { formatDayMonth, formatMonth } from "@/lib/format";
-import { dayGaps, eligibleEntries, entryAmount, invoiceLines, invoiceTotal, jobRateMinorPerHour, staleUnbilled, timesheetTotals, unbilled, unbilledMonths, type TimeEntry, type TimesheetPeriod } from "@/lib/time";
+import { MAX_INVOICE_ITEMS } from "@/lib/invoices";
+import { lockOn } from "@/lib/paperwork";
+import { dayGaps, eligibleEntries, entryAmount, invoiceLines, invoiceTotal, jobRateMinorPerHour, MAX_TIMESHEETS, staleUnbilled, timesheetTotals, unbilled, unbilledMonths, type TimeEntry, type TimesheetPeriod } from "@/lib/time";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
@@ -315,6 +317,7 @@ function NewTimesheet({ onCreated }: { onCreated: () => void }) {
 function InvoiceTab({ onTimesheet }: { onTimesheet: () => void }) {
   const t = useT();
   const locale = useLocale();
+  const today = useToday();
   const entries = useStore((s) => s.timeEntries);
   const jobs = useStore((s) => s.jobs);
   const { hours, money } = useJobFormat();
@@ -333,23 +336,33 @@ function InvoiceTab({ onTimesheet }: { onTimesheet: () => void }) {
     const list = open.filter((e) => ids.includes(e.id));
     const months = [...new Set(list.map((e) => e.date.slice(0, 7)))].sort();
     const state = useStore.getState();
+    if (lockOn(state.paperwork, today)) {
+      toast.error(t("acct.lockedDate"));
+      return;
+    }
     const sheets = months.map((m) => {
       const monthList = list.filter((e) => e.date.startsWith(m));
       const entryIds = monthList.map((e) => e.id);
       const lines = invoiceLines({ entryIds }, monthList, state.jobs);
       return { month: m, entryIds, lines };
     });
-    // Check every month is fully priced in one currency before any timesheet locks its entries.
-    if (sheets.some((s) => !invoiceTotal(s.lines).amountMinor)) {
+    if (state.timesheets.length + sheets.length > MAX_TIMESHEETS
+      || sheets.some(({ lines }) => lines.length > MAX_INVOICE_ITEMS || !invoiceTotal(lines).amountMinor)) {
       toast.error(t("time.invoice.blocked"));
       return;
     }
     let last: string | undefined;
     for (const sheet of sheets) {
       const period = state.saveTimesheet({ clientId: client, month: sheet.month, entryIds: sheet.entryIds });
-      if (!period) break;
+      if (!period) {
+        toast.error(t("time.invoice.blocked"));
+        return;
+      }
       const created = makeInvoice(period.id);
-      if (!created) break;
+      if (!created) {
+        state.deleteTimesheet(period.id);
+        return;
+      }
       last = created.id;
     }
     if (last) router.push(`/invoices?invoice=${encodeURIComponent(last)}#inv-detail`);
