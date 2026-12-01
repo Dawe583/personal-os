@@ -75,3 +75,24 @@ test("puts daily planning before the monthly close link", async ({ page }) => {
   await monthlyClose.click();
   await expect(page).toHaveURL(/\/monthly-close$/);
 });
+
+test.describe("Czech timeline at 320px", () => {
+  test.use({ locale: "cs-CZ", viewport: { width: 320, height: 844 } });
+
+  test("gives the date and workday load room to read", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Vyzkoušet ukázku" }).click();
+    const timeline = page.getByTestId("day-timeline");
+    const date = timeline.getByTestId("timeline-date");
+    const previous = timeline.getByRole("button", { name: "Předchozí den" });
+    const status = timeline.getByTestId("day-load-status");
+    const endLabel = timeline.getByText("Konec dne", { exact: true });
+    await expect(date).toBeVisible();
+    expect(await date.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(await date.evaluate((el) => el.clientWidth));
+    const before = await date.textContent();
+    await previous.click();
+    await expect(date).not.toHaveText(before!);
+    const [statusBox, endBox] = await Promise.all([status.boundingBox(), endLabel.boundingBox()]);
+    expect(statusBox!.y + statusBox!.height).toBeLessThan(endBox!.y);
+  });
+});

@@ -205,12 +205,12 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
         }
       />
       <div className="mb-3 flex flex-wrap items-center gap-2">
+        <p className="min-w-0 basis-full text-[15px] font-semibold wrap-anywhere sm:flex-1 sm:basis-auto" aria-live="polite" data-testid="timeline-date">{formatLongDate(locale, fromDayKey(day))}</p>
         <div className="flex items-center rounded-xl border border-hairline bg-fill p-0.5">
           <Button size="icon-sm" variant="ghost" aria-label={t("today.timelinePrev")} onClick={() => setOffset(offset - 1)}><CaretLeft /></Button>
           <Button size="sm" variant="ghost" disabled={offset === 0} onClick={() => setOffset(0)}>{t("due.today")}</Button>
           <Button size="icon-sm" variant="ghost" aria-label={t("today.timelineNext")} onClick={() => setOffset(offset + 1)}><CaretRight /></Button>
         </div>
-        <p className="min-w-0 flex-1 truncate text-[15px] font-semibold" aria-live="polite">{formatLongDate(locale, fromDayKey(day))}</p>
         {feeds.length > 0 && (!online || failing) && (
           <span className="flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-xs text-warning" data-testid="calendar-offline">
             <WifiSlash className="size-3.5" />{!online ? t("calendar.feedOffline") : t("calendar.feedError.unreachable")}
@@ -277,7 +277,7 @@ function LoadMeter({ load, workdayEnd, past }: { load: ReturnType<typeof dayLoad
   const over = !past && load.over > 0;
   const fill = over ? 1 : load.free > 0 ? Math.min(1, load.demand / load.free) : 0;
   return (
-    <div data-testid="day-load" data-over={over || undefined} className={cn("mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border px-3 py-2.5 transition-colors", over ? "border-danger/30 bg-danger/[0.06]" : "border-hairline bg-fill/60")}>
+    <div data-testid="day-load" data-over={over || undefined} className={cn("mb-4 flex flex-col gap-x-4 gap-y-3 rounded-2xl border px-3 py-2.5 transition-colors sm:flex-row sm:flex-wrap sm:items-center", over ? "border-danger/30 bg-danger/[0.06]" : "border-hairline bg-fill/60")}>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px]">
           <motion.span key={over ? "over" : "fits"} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={spring.gentle} className={cn("font-semibold", over ? "text-danger" : "text-fg")} aria-live="polite" data-testid="day-load-status">
@@ -291,7 +291,7 @@ function LoadMeter({ load, workdayEnd, past }: { load: ReturnType<typeof dayLoad
           <motion.div className={cn("h-full rounded-full", over ? "bg-danger" : fill > 0.85 ? "bg-warning" : "bg-accent")} initial={false} animate={{ width: `${Math.round(fill * 100)}%` }} transition={reduce ? { duration: 0 } : spring.gentle} />
         </div>
       </div>
-      <label className="flex items-center gap-2 text-xs text-fg-muted">
+      <label className="flex items-center justify-between gap-2 text-xs text-fg-muted">
         {t("plan.workdayEnd")}
         <TimeInput className="w-24" aria-label={t("plan.workdayEnd")} value={workdayEnd} onChange={(v) => v && setSettings({ workdayEnd: v })} />
       </label>
