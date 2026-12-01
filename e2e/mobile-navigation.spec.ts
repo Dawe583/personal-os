@@ -196,3 +196,41 @@ test("Spotlight over an existing editor restores its field without replacing the
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
 });
+
+test("rapid Escape closes only Spotlight during its entrance animation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const trigger = page.locator(".workspace-dock").getByRole("button", { name: "More", exact: true });
+  await trigger.click();
+  await page.getByRole("button", { name: "Customize navigation", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Customize navigation", exact: true });
+  await editor.evaluate(async (el) => { await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))); });
+  const field = editor.getByTestId("nav-row-/tasks").first().getByRole("combobox");
+  for (let i = 0; i < 3; i++) {
+    await field.focus();
+    await expect(field).toBeFocused();
+    // Send Escape as soon as Spotlight owns focus. A locator action could wait
+    // past its entrance animation and miss the double-dismiss race.
+    await page.evaluate(() => {
+      document.body.dataset.rapidSpotlightFocus = "pending";
+      const onFocus = (event: FocusEvent) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || !input.closest(".spotlight-in")) return;
+        document.removeEventListener("focusin", onFocus, true);
+        document.body.dataset.rapidSpotlightFocus = document.activeElement === input ? "owned" : "missing";
+        queueMicrotask(() => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+      };
+      document.addEventListener("focusin", onFocus, true);
+    });
+    await page.keyboard.press("ControlOrMeta+k");
+    const palette = page.getByRole("dialog", { name: "Search", exact: true });
+    await expect(page.locator("body")).toHaveAttribute("data-rapid-spotlight-focus", "owned");
+    await expect(palette).toBeHidden();
+    await expect(editor).toBeVisible();
+    await expect(field).toBeFocused();
+  }
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
