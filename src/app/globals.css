@@ -977,6 +977,17 @@
   background: var(--accent-soft);
   box-shadow: inset 0 1px 0 var(--specular), inset 0 0 0 1px var(--hairline), 0 1px 2px rgb(0 0 0 / 0.1);
 }
+[data-look="skeuo"] :is(.mobile-nav-tile, .mobile-nav-action) {
+  background-image: var(--button-face);
+  box-shadow: inset 0 1px 0 var(--specular), 0 1px 2px var(--key-contact);
+}
+[data-look="skeuo"] :is(.mobile-nav-tile, .mobile-nav-action):active {
+  box-shadow: var(--key-pressed);
+}
+[data-look="skeuo"] .mobile-nav-filter[aria-pressed="true"] {
+  background: var(--well-bg);
+  box-shadow: var(--well-shadow);
+}
 
 /* A small set of physical parts, not a bevel on every row. */
 [data-look="skeuo"] .card-heading {
@@ -1088,6 +1099,29 @@
   #focus-timer .segmented-track { flex-wrap: nowrap; overflow-x: auto; }
   #focus-timer .segmented-track > button { padding-inline: 7px; font-size: 12px; }
   .workspace-dialog { max-height: 92dvh; }
+  .nav-editor-row {
+    display: grid;
+    grid-template-columns: 44px 32px minmax(0, 1fr) repeat(3, 44px);
+    gap: 6px 4px;
+    margin-block: 6px;
+    padding: 8px;
+    border: 1px solid var(--hairline);
+  }
+  .nav-editor-row > button { width: 44px; height: 44px; }
+  .nav-editor-label { grid-column: 3 / -1; font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+  .nav-editor-row > select { grid-column: 1 / 4; max-width: none; height: 44px; }
+  .nav-stale-panel li button { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-height: 480px) {
+  .mobile-nav-dialog .dialog-description { display: none; }
+  .mobile-nav-footer { padding-block: 8px; }
+  .mobile-nav-action { min-height: 44px; }
+}
+
+@media (forced-colors: active) {
+  .mobile-nav-tile[aria-current="page"],
+  .mobile-nav-filter[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
 }
 
 @media (prefers-reduced-transparency: reduce) {

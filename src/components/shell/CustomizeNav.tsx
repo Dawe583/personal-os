@@ -68,13 +68,13 @@ function ModuleRow({ item, prefs, save }: { item: NavItem; prefs: NavPrefs; save
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       data-testid={`nav-row-${item.href}`}
-      className={cn("flex items-center gap-1.5 rounded-xl py-1 pr-1 pl-0.5 transition-[background,box-shadow]", isDragging ? "relative z-10 bg-bg-elevated shadow-lg ring-1 ring-hairline-strong" : "hover:bg-fill")}
+      className={cn("nav-editor-row flex items-center gap-1.5 rounded-xl py-1 pr-1 pl-0.5 transition-[background,box-shadow]", isDragging ? "relative z-10 bg-bg-elevated shadow-lg ring-1 ring-hairline-strong" : "hover:bg-fill")}
     >
       <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={t("nav.reorderModule", { name })} className={cn(iconBtn, "cursor-grab touch-none active:cursor-grabbing")}>
         <DotsSixVertical weight="bold" className="size-4" />
       </button>
       <span data-module-tone={item.tone} className="module-tile grid size-8 shrink-0 place-items-center rounded-[10px]"><item.icon aria-hidden weight="duotone" className="size-[18px]" /></span>
-      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{name}</span>
+      <span className="nav-editor-label min-w-0 flex-1 truncate text-[13px] font-medium">{name}</span>
       <select
         aria-label={t("nav.moveModule", { name })}
         value={prefs.spaces[item.href]}
@@ -115,7 +115,7 @@ function DockPreview({ prefs, save }: { prefs: NavPrefs; save: (p: NavPrefs) => 
     <Section title={t("nav.dock")}>
       <p className="mb-2 px-1 text-[12px] text-fg-muted">{t("nav.dockHint")}</p>
       <Sortable ids={prefs.dock} horizontal onMove={(h, o) => save(reorder(prefs, "dock", h, o))}>
-        <ol data-testid="dock-preview" className="glass-strong flex h-[68px] items-stretch gap-1 rounded-[18px] p-1.5">
+        <ol data-testid="dock-preview" className="glass-strong flex h-28 items-stretch gap-1 rounded-[18px] p-1.5 sm:h-[68px]">
           {dock.map((n) => <DockSlot key={n.href} item={n} onRemove={() => save(toggleDock(prefs, n.href))} />)}
           {Array.from({ length: DOCK_SLOTS - dock.length }, (_, i) => (
             <li key={`free-${i}`} className="flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-hairline-strong text-[10px] text-fg-subtle">
@@ -135,13 +135,13 @@ function DockSlot({ item, onRemove }: { item: NavItem; onRemove: () => void }) {
   const name = t(item.label);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.href });
   return (
-    <motion.li layout transition={spring.snappy} ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cn("group relative flex min-w-0 flex-1", isDragging && "z-10")}>
+    <motion.li layout transition={spring.snappy} ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cn("group relative flex min-w-0 flex-1 max-sm:flex-col", isDragging && "z-10")}>
       <button type="button" {...attributes} {...listeners} aria-label={t("nav.reorderModule", { name })} className={cn("flex min-w-0 flex-1 cursor-grab touch-none flex-col items-center justify-center gap-0.5 rounded-xl bg-accent-soft text-[10.5px] font-medium text-accent-text active:cursor-grabbing", isDragging && "shadow-lg")}>
         <item.icon aria-hidden weight="fill" className="size-5" />
-        <span className="max-w-full truncate px-1">{name}</span>
+        <span className="max-w-full px-1 text-center leading-tight wrap-anywhere sm:truncate">{name}</span>
       </button>
-      <button type="button" onClick={onRemove} aria-label={t("nav.undockModule", { name })} className="absolute -top-1.5 -right-1 grid size-5 place-items-center rounded-full bg-bg-elevated text-fg-muted shadow ring-1 ring-hairline hover:text-fg">
-        <X weight="bold" className="size-2.5" />
+      <button type="button" onClick={onRemove} aria-label={t("nav.undockModule", { name })} className="grid h-11 w-full shrink-0 place-items-center rounded-lg text-fg-muted hover:bg-fill hover:text-fg sm:absolute sm:-top-1.5 sm:-right-1 sm:size-5 sm:rounded-full sm:bg-bg-elevated sm:shadow sm:ring-1 sm:ring-hairline">
+        <X weight="bold" className="size-4 sm:size-2.5" />
       </button>
     </motion.li>
   );
@@ -154,7 +154,7 @@ function StaleSuggestion({ prefs, save }: { prefs: NavPrefs; save: (p: NavPrefs)
     <AnimatePresence initial={false}>
       {stale.length > 0 && (
         <motion.section initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={spring.snappy} className="overflow-hidden" data-testid="nav-stale">
-          <div className="rounded-2xl border border-warning/25 bg-warning/8 p-3">
+          <div className="nav-stale-panel rounded-2xl border border-warning/25 bg-warning/8 p-3">
             <div className="flex flex-wrap items-start gap-2">
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-semibold">{t("nav.staleTitle", { days: STALE_DAYS })}</p>
@@ -191,7 +191,10 @@ export function CustomizeNav() {
     </Sortable>
   );
   return (
-    <Dialog open={navEditorOpen} onOpenChange={setNavEditor} title={t("nav.customize")} description={t("nav.customizeHint")} className="sm:max-w-xl">
+    <Dialog open={navEditorOpen} onOpenChange={setNavEditor} title={t("nav.customize")} description={t("nav.customizeHint")} className="sm:max-w-xl" onCloseAutoFocus={(event) => {
+      const trigger = document.querySelector<HTMLButtonElement>('.workspace-dock button[aria-haspopup="dialog"]');
+      if (trigger?.getClientRects().length) { event.preventDefault(); trigger.focus(); }
+    }}>
       <div className="space-y-5">
         <StaleSuggestion prefs={prefs} save={save} />
         <DockPreview prefs={prefs} save={save} />
@@ -205,7 +208,7 @@ export function CustomizeNav() {
             <ul className="flex flex-wrap gap-1.5" data-testid="nav-hidden">
               {layout.hidden.map((n) => (
                 <li key={n.href}>
-                  <button type="button" onClick={() => save(toggleHidden(prefs, n.href))} aria-label={t("nav.showModule", { name: t(n.label) })} className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-hairline-strong px-2.5 text-[12px] font-medium text-fg-muted transition-colors hover:border-solid hover:bg-fill hover:text-fg">
+                  <button type="button" onClick={() => save(toggleHidden(prefs, n.href))} aria-label={t("nav.showModule", { name: t(n.label) })} className="flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-hairline-strong px-2.5 text-[12px] font-medium text-fg-muted transition-colors hover:border-solid hover:bg-fill hover:text-fg sm:min-h-8">
                     <n.icon aria-hidden weight="duotone" className="size-4" />
                     {t(n.label)}
                     <Eye aria-hidden className="size-3.5" />

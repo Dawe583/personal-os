@@ -17,6 +17,7 @@ export function Dialog({
   description,
   children,
   className,
+  bodyClassName,
   hideTitle,
   onOpenAutoFocus,
   onCloseAutoFocus,
@@ -27,6 +28,7 @@ export function Dialog({
   description?: string;
   children: ReactNode;
   className?: string;
+  bodyClassName?: string;
   hideTitle?: boolean;
   onOpenAutoFocus?: ComponentProps<typeof D.Content>["onOpenAutoFocus"];
   onCloseAutoFocus?: ComponentProps<typeof D.Content>["onCloseAutoFocus"];
@@ -52,13 +54,13 @@ export function Dialog({
           <div className={cn("flex items-start justify-between gap-3 px-4 pt-4 sm:gap-4 sm:px-5 sm:pt-5", hideTitle && "sr-only")}>
             <div className="min-w-0">
               <D.Title className="text-[16px] font-semibold tracking-tight sm:text-[17px]">{title}</D.Title>
-              {description ? <D.Description className="mt-0.5 text-[13px] text-fg-muted">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
+              {description ? <D.Description className="dialog-description mt-0.5 text-[13px] text-fg-muted">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
             </div>
             <D.Close className="dialog-close -mt-1 -mr-1 grid size-10 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-fill hover:text-fg" aria-label={t("common.close")}>
               <X weight="bold" className="size-4" />
             </D.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">{children}</div>
+          <div className={cn("min-h-0 flex-1 overflow-y-auto p-4 sm:p-5", bodyClassName)}>{children}</div>
         </D.Content>
       </D.Portal>
     </D.Root>
