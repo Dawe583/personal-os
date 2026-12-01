@@ -203,6 +203,8 @@ export function TodayView() {
           </div>
         </Card>
 
+        <FocusCard compact className="lg:col-span-4" />
+
         <AttentionPanel items={attention} />
 
         <Card className="lg:col-span-7">
@@ -247,8 +249,6 @@ export function TodayView() {
             ))}
           </ol>
         </Card>
-
-        <FocusCard compact className="lg:col-span-4 lg:col-start-9 lg:row-start-1" />
 
         <WeeklyAgenda tasks={tasks} today={today} overdue={agenda.filter((task) => task.due! < today)} onStartFocus={startTaskFocus} />
 

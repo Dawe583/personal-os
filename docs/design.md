@@ -95,9 +95,9 @@ provide explicit outlines for selections, switches and completion marks.
   padding and 16px body text in fields (avoids iOS focus zoom).
 - Body text is 14px, supporting copy 12px. Page tools wrap below the title;
   an explicitly compact icon action can share its row with search.
-- Fields, navigation cells, icon actions and menu rows have at least 44px height.
-  Secondary text buttons may be 40px; segmented choices are at least 38px inside
-  a 44px track. Do not restore density by shrinking all touch targets.
+- Fields, buttons, navigation cells, menu rows and segmented choices have at
+  least 44px height. A scrolling tool rail reserves space for its scrollbar.
+  Do not restore density by shrinking all touch targets.
 - Short appearance choices remain fully visible; long tool rails scroll locally
   and focused options reveal themselves. They must not scroll the document.
 - At 320, 390, 768 and 1024px, both themes must retain every page action without
@@ -113,8 +113,10 @@ Enter/Space expands every notice; all original destinations remain available.
 Empty workspaces omit it. Czech counts use `plural()` (1 položka, 2–4 položky,
 5+ položek), English uses item/items.
 
-Top priorities, Focus and the weekly agenda precede rituals and Smart Radar on
+Focus, top priorities and the weekly agenda precede rituals and Smart Radar on
 phones; desktop pairs Focus with the day summary and priorities with the agenda.
+DOM order follows that reading order, including keyboard traversal to Focus
+before the attention disclosure, without positive tab indices or grid reordering.
 Habits and weekly activity follow; assistant insights, goals, recent notes and
 markets remain below. Quick Capture stays in the sidebar and page header.
 
