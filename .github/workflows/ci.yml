@@ -9,6 +9,9 @@ jobs:
   check:
     # Playwright 1.58 does not support ubuntu-latest's Ubuntu 26.04 image yet.
     runs-on: ubuntu-24.04
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://booking-fixture.example
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_booking_fixture
     services:
       postgres:
         image: postgres:17

@@ -114,7 +114,7 @@ export function BookMeet({ slug }: { slug: string }) {
           <Card className="space-y-4 p-5">
             <label className="block space-y-2 text-sm font-medium">
               <span>{t("booking.picker.date")}</span>
-              <select className="block w-full rounded-lg border border-hairline bg-bg-elevated p-2.5" value={query.day ?? availability.day}
+              <select className="block w-full rounded-lg border border-hairline bg-bg-elevated p-2.5" value={loading ? query.day ?? availability.day : availability.day}
                 disabled={pending} onChange={(event) => { setSlot(undefined); setAttempt(undefined); setNotice(undefined); setQuery({ day: event.target.value }); }}>
                 {days.map((day) => <option key={day} value={day}>{dateFormatter.format(new Date(day + "T12:00:00Z"))}</option>)}
               </select>

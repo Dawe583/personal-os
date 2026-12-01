@@ -1,4 +1,4 @@
-import { parseDateTime } from "@internationalized/date";
+import { fromDate, parseDateTime } from "@internationalized/date";
 import { addDays, dayKey, isClockTime, weekdayOf } from "./dates";
 import { fold } from "./domain";
 import type { DayKey, ID, Locale, Task } from "./types";
@@ -214,14 +214,25 @@ export function freeSlots(rule: BookingRule, meetings: Meeting[], tasks: Task[],
     // `day` is a calendar date in the host's zone; ISO weekday (0 = Monday).
     const dow = ((weekdayOf(day) + 6) % 7) as BookingWindow["dow"];
     const dayStart = at(day, "00:00", zone);
+    const repeatedHourZone = at(addDays(day, 1), "00:00", zone) - dayStart > 86_400_000
+      ? zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined;
     while (first < busy.length && busy[first].end <= dayStart) first++;
     for (const window of rule.weekdays) {
       if (window.dow !== dow) continue;
       const limit = at(day, window.to, zone);
+      const opens = Number(window.from.replace(":", ""));
+      const closes = Number(window.to.replace(":", ""));
       let next = first;
       for (let start = at(day, window.from, zone); start + rule.minutes * 60_000 <= limit; start += rule.minutes * 60_000) {
         const finish = start + rule.minutes * 60_000;
         if (start <= now.getTime()) continue;
+        if (repeatedHourZone) {
+          const firstMinute = fromDate(new Date(start), repeatedHourZone);
+          const lastMinute = fromDate(new Date(finish - 1), repeatedHourZone);
+          // A slot cannot cross backward through a repeated hour.
+          if (firstMinute.offset !== lastMinute.offset || firstMinute.hour * 100 + firstMinute.minute < opens
+            || lastMinute.hour * 100 + lastMinute.minute >= closes) continue;
+        }
         while (next < busy.length && busy[next].end <= start) next++;
         if (next < busy.length && overlaps(start, finish, busy[next])) continue;
         slots.add(start);
