@@ -1,4 +1,4 @@
-import { FileSignature, Bank, BookOpen, ChartBar, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse, Handshake, Lightning } from "@/components/icons";
+import { FileSignature, Bank, BookOpen, ChartBar, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse, Handshake, Lightning, ListChecks } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
 import { navLayout, type SpaceId } from "@/lib/nav-prefs";
 import { useStore } from "@/lib/store";
@@ -26,6 +26,7 @@ export const NAV: NavItem[] = [
   { href: "/learning", space: "life", label: "nav.learning", icon: Brain, tone: "violet" },
   { href: "/people", space: "life", label: "nav.people", icon: UsersThree, tone: "rose" },
   { href: "/documents", space: "life", label: "nav.documents", icon: CalendarClock, tone: "blue" },
+  { href: "/monthly-close", space: "money", label: "nav.monthlyClose", icon: ListChecks, tone: "green" },
   { href: "/invoices", space: "money", label: "nav.invoices", icon: ReceiptText, tone: "green" },
   { href: "/cashflow", space: "money", label: "nav.cashflow", icon: ChartLineUp, tone: "green" },
   { href: "/taxes", space: "money", label: "nav.taxes", icon: Bank, tone: "amber" },

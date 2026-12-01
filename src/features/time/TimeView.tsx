@@ -15,16 +15,16 @@ import { TimeInput } from "@/components/ui/date-fields";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, ClientPicker, minor, useJobFormat } from "@/features/jobs/ui";
 import { GithubSuggestions } from "./GithubSuggestions";
-import { addDays, dayKey } from "@/lib/dates";
+import { dayKey } from "@/lib/dates";
 import { formatDayMonth, formatMonth } from "@/lib/format";
-import { DEFAULT_TERMS, itemsFromTime } from "@/lib/invoices";
-import { dayGaps, eligibleEntries, entryAmount, invoiceDescription, invoiceLines, invoiceTotal, jobRateMinorPerHour, staleUnbilled, timesheetTotals, unbilled, unbilledMonths, type TimeEntry, type TimesheetPeriod } from "@/lib/time";
+import { dayGaps, eligibleEntries, entryAmount, invoiceLines, invoiceTotal, jobRateMinorPerHour, staleUnbilled, timesheetTotals, unbilled, unbilledMonths, type TimeEntry, type TimesheetPeriod } from "@/lib/time";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import { useFocus } from "@/features/focus/state";
 import type { DayKey, ID } from "@/lib/types";
-import { cn, uid } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { useInvoiceFromTimesheet } from "./useInvoiceFromTimesheet";
 
 type Tab = "timer" | "timesheets" | "invoice";
 
@@ -219,40 +219,6 @@ function DayLog({ onLog, onEdit }: { onLog: () => void; onEdit: (entry: TimeEntr
   );
 }
 
-/** Creates an invoice from a timesheet and marks it invoiced. */
-function useInvoiceFromTimesheet() {
-  const t = useT();
-  const locale = useLocale();
-  const router = useRouter();
-  const { money } = useJobFormat();
-  const today = useToday();
-  return (period: TimesheetPeriod, entries: TimeEntry[]) => {
-    const state = useStore.getState();
-    const lines = invoiceLines(period, entries, state.jobs);
-    const total = invoiceTotal(lines);
-    if (total.amountMinor === undefined || !total.currency) {
-      toast.error(t("time.invoice.blocked"));
-      return;
-    }
-    const invoice = state.addInvoice({
-      client: period.clientId,
-      issued: today,
-      due: addDays(today, DEFAULT_TERMS),
-      amount: total.amountMinor / 100,
-      currency: total.currency,
-      description: invoiceDescription(lines, locale, money),
-      items: itemsFromTime(lines, uid, t("time.timer.none")),
-    });
-    if (!invoice) {
-      toast.error(t("acct.lockedDate"));
-      return;
-    }
-    state.markTimesheetInvoiced(period.id, invoice.id);
-    toast.success(t("time.invoice.done", { number: invoice.number }));
-    router.push("/invoices");
-  };
-}
-
 function TimesheetCard({ period }: { period: TimesheetPeriod }) {
   const t = useT();
   const locale = useLocale();
@@ -260,6 +226,7 @@ function TimesheetCard({ period }: { period: TimesheetPeriod }) {
   const jobs = useStore((s) => s.jobs);
   const { hours, money } = useJobFormat();
   const makeInvoice = useInvoiceFromTimesheet();
+  const router = useRouter();
   const periodEntries = useMemo(() => entries.filter((e) => period.entryIds.includes(e.id)), [entries, period]);
   const groups = useMemo(() => timesheetTotals(periodEntries, jobs), [periodEntries, jobs]);
   const minutes = periodEntries.reduce((s, e) => s + e.minutes, 0);
@@ -290,7 +257,10 @@ function TimesheetCard({ period }: { period: TimesheetPeriod }) {
           <Button variant="glass" size="sm" onPress={() => useStore.getState().setTimesheetStatus(period.id, "sent")}>{t("time.sheets.markSent")}</Button>
           <Button variant="glass" size="sm" onPress={() => useStore.getState().deleteTimesheet(period.id)}>{t("time.sheets.delete")}</Button>
         </>}
-        {period.status !== "invoiced" && <Button size="sm" onPress={() => makeInvoice(period, periodEntries)}>{t("time.sheets.invoice")}</Button>}
+        {period.status !== "invoiced" && <Button size="sm" onPress={() => {
+          const created = makeInvoice(period.id);
+          if (created) router.push(`/invoices?invoice=${encodeURIComponent(created.id)}#inv-detail`);
+        }}>{t("time.sheets.invoice")}</Button>}
         <Button variant="glass" size="sm" onPress={() => window.print()}><Printer />{t("time.sheets.print")}</Button>
       </div>
     </Card>
@@ -349,6 +319,7 @@ function InvoiceTab({ onTimesheet }: { onTimesheet: () => void }) {
   const jobs = useStore((s) => s.jobs);
   const { hours, money } = useJobFormat();
   const makeInvoice = useInvoiceFromTimesheet();
+  const router = useRouter();
   const open = useMemo(() => unbilled(entries), [entries]);
   const staleMinutes = staleUnbilled(entries, dayKey()).reduce((s, e) => s + e.minutes, 0);
   const byClient = useMemo(() => {
@@ -365,19 +336,23 @@ function InvoiceTab({ onTimesheet }: { onTimesheet: () => void }) {
     const sheets = months.map((m) => {
       const monthList = list.filter((e) => e.date.startsWith(m));
       const entryIds = monthList.map((e) => e.id);
-      const lines = invoiceLines({ entryIds } as TimesheetPeriod, monthList, state.jobs);
-      return { month: m, list: monthList, entryIds, lines };
+      const lines = invoiceLines({ entryIds }, monthList, state.jobs);
+      return { month: m, entryIds, lines };
     });
     // Check every month is fully priced in one currency before any timesheet locks its entries.
-    if (sheets.some((s) => invoiceTotal(s.lines).amountMinor === undefined)) {
+    if (sheets.some((s) => !invoiceTotal(s.lines).amountMinor)) {
       toast.error(t("time.invoice.blocked"));
       return;
     }
+    let last: string | undefined;
     for (const sheet of sheets) {
       const period = state.saveTimesheet({ clientId: client, month: sheet.month, entryIds: sheet.entryIds });
-      if (!period) return;
-      makeInvoice(period, sheet.list);
+      if (!period) break;
+      const created = makeInvoice(period.id);
+      if (!created) break;
+      last = created.id;
     }
+    if (last) router.push(`/invoices?invoice=${encodeURIComponent(last)}#inv-detail`);
   };
   if (open.length === 0) return <Card><EmptyState icon={<Hourglass />} title={t("time.invoice.empty")} /></Card>;
   return (

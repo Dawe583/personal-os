@@ -224,7 +224,7 @@ export function SettingsView() {
 
         <BackupCard />
 
-        <Card>
+        <Card id="workspace-data" className="scroll-mt-6">
           <CardHeader icon={<Database />} title={t("settings.data")} />
           <Row label={t("storage.workspace")}>
             <p role="status" className="text-sm text-fg-muted">{t(`storage.${saveStatus}`)}</p>

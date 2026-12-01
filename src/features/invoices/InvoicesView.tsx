@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartLine, CheckCircle, DownloadSimple, MagnifyingGlass, Plus, ReceiptText, Trash, UsersThree } from "@/components/icons";
+import { ArrowLeft, ChartLine, CheckCircle, DownloadSimple, MagnifyingGlass, Plus, ReceiptText, Trash, UsersThree } from "@/components/icons";
 import { ClientLink } from "@/features/clients/ClientLink";
 import { Button } from "@heroui/react/button";
 import { Input } from "@heroui/react/input";
@@ -9,9 +9,11 @@ import { Table } from "@heroui/react/table";
 import { TextArea as Textarea } from "@heroui/react/textarea";
 import { I18nProvider } from "react-aria-components/I18nProvider";
 import { motion } from "motion/react";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
+import { ShellLink } from "@/components/shell/ShellLink";
 import { AnimatedNumber, Card, CardHeader, EmptyState, Field, ProgressRing, Stagger } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
@@ -24,6 +26,7 @@ import { DEFAULT_TERMS, FLAT_RATES, itemsTotal, incomeByClient, incomeByMonth, i
 import { formatMonthShort, formatNumber, formatShortDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
+import { validCloseMonth } from "@/lib/monthly-close";
 import { useStore } from "@/lib/store";
 import type { DayKey, ID, Invoice, InvoiceItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -394,6 +397,13 @@ function Detail({ invoice, today, onDeleted }: { invoice: Invoice; today: DayKey
 }
 
 export function InvoicesView() {
+  const params = useSearchParams();
+  const invoiceId = params.get("invoice") ?? undefined;
+  const closeMonth = params.get("close");
+  return <InvoiceWorkspace key={invoiceId} invoiceId={invoiceId} closeMonth={validCloseMonth(closeMonth) ? closeMonth : undefined} />;
+}
+
+function InvoiceWorkspace({ invoiceId, closeMonth }: { invoiceId?: string; closeMonth?: string }) {
   const t = useT();
   const locale = useLocale();
   const today = useToday();
@@ -402,7 +412,7 @@ export function InvoicesView() {
   const thisYear = Number(today.slice(0, 4));
   const years = invoiceYears(invoices, thisYear);
   const [year, setYear] = useState(thisYear);
-  const [selectedId, setSelectedId] = useState<ID>();
+  const [selectedId, setSelectedId] = useState<ID | undefined>(invoiceId);
   const [reportCurrency, setReportCurrency] = useState<string>();
   const currencies = [...new Set(invoices.map((i) => i.currency))].sort();
   const currency = reportCurrency && currencies.includes(reportCurrency)
@@ -441,7 +451,10 @@ export function InvoicesView() {
       <Overview year={year} currency={currency} today={today} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />
-        <div id="inv-detail" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+        <div id="inv-detail" className="min-w-0 scroll-mt-4 lg:sticky lg:top-4 lg:self-start">
+          {closeMonth && <ShellLink href={`/monthly-close?month=${closeMonth}`} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent-text hover:underline">
+            <ArrowLeft aria-hidden className="size-4" />{t("close.back")}
+          </ShellLink>}
           {selected && <Detail key={selected.id} invoice={selected} today={today} onDeleted={() => setSelectedId(undefined)} />}
         </div>
       </div>
