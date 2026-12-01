@@ -117,6 +117,11 @@ function MoreNavigation({ onNavigate, onCustomize }: { onNavigate: () => void; o
     .map((g) => ({ ...g, items: g.items.filter((n) => matches(t(n.label), query.trim())) })).filter((g) => g.items.length > 0);
   const hidden = layout.hidden.filter((n) => (space === "all" || prefs.spaces[n.href] === space) && matches(t(n.label), query.trim()));
   const count = filtered.reduce((n, g) => n + g.items.length, 0) + (showHidden ? hidden.length : 0);
+  const resetScroll = () => {
+    const results = scroller.current;
+    results?.scrollTo({ top: 0 });
+    if (results?.closest("[data-tiny-viewport]")) results.parentElement?.scrollTo({ top: 0 });
+  };
   const tile = (n: NavItem) => {
     const active = isActive(pathname, n.href);
     return <ShellLink key={n.href} href={n.href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={cn("mobile-nav-tile flex min-h-[72px] min-w-0 items-center gap-2.5 rounded-2xl border border-hairline p-2.5 text-[13px] leading-snug font-medium transition-[background,box-shadow,transform] hover:bg-fill-strong active:translate-y-px", active ? "border-accent/40 bg-accent-soft text-accent-text" : "bg-fill/40 text-fg")}>
@@ -129,13 +134,13 @@ function MoreNavigation({ onNavigate, onCustomize }: { onNavigate: () => void; o
     <div className="shrink-0 px-4 pt-3 sm:px-5">
       <div className="relative">
         <MagnifyingGlass aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-fg-muted" />
-        <input ref={search} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" spellCheck={false} aria-label={t("nav.searchModules")} placeholder={t("nav.searchModules")} value={query} onChange={(e) => { setQuery(e.target.value); scroller.current?.scrollTo({ top: 0 }); }} className="workspace-field h-12 w-full rounded-xl border border-hairline bg-fill pl-10 pr-12 text-base outline-none focus:border-accent" />
-        {query && <button type="button" aria-label={t("nav.clearSearch")} onClick={() => { setQuery(""); search.current?.focus(); }} className="absolute top-0 right-0 grid size-12 place-items-center rounded-xl text-fg-muted hover:text-fg"><X aria-hidden className="size-4" /></button>}
+        <input ref={search} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" spellCheck={false} aria-label={t("nav.searchModules")} placeholder={t("nav.searchModules")} value={query} onChange={(e) => { setQuery(e.target.value); resetScroll(); }} className="workspace-field h-12 w-full rounded-xl border border-hairline bg-fill pl-10 pr-12 text-base outline-none focus:border-accent" />
+        {query && <button type="button" aria-label={t("nav.clearSearch")} onClick={() => { setQuery(""); resetScroll(); search.current?.focus(); }} className="absolute top-0 right-0 grid size-12 place-items-center rounded-xl text-fg-muted hover:text-fg"><X aria-hidden className="size-4" /></button>}
       </div>
     </div>
     <div ref={scroller} className="mobile-nav-results min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 sm:px-5" data-testid="mobile-nav-results">
       <div role="group" aria-label={t("nav.spaces")} className="mobile-nav-filters -mx-4 flex gap-1.5 overflow-x-auto px-4 py-3 sm:-mx-5 sm:px-5">
-        {[{ id: "all", label: t("nav.allSpaces") }, ...groups].map((g) => <button key={g.id} type="button" aria-pressed={space === g.id} onClick={() => { setSpace(g.id); scroller.current?.scrollTo({ top: 0 }); }} className={cn("mobile-nav-filter min-h-11 shrink-0 rounded-xl border px-3.5 text-[13px] font-medium transition-colors", space === g.id ? "border-hairline-strong bg-bg-elevated text-fg" : "border-transparent text-fg-muted hover:bg-fill")}>{g.label}</button>)}
+        {[{ id: "all", label: t("nav.allSpaces") }, ...groups].map((g) => <button key={g.id} type="button" aria-pressed={space === g.id} onClick={() => { setSpace(g.id); resetScroll(); }} className={cn("mobile-nav-filter min-h-11 shrink-0 rounded-xl border px-3.5 text-[13px] font-medium transition-colors", space === g.id ? "border-hairline-strong bg-bg-elevated text-fg" : "border-transparent text-fg-muted hover:bg-fill")}>{g.label}</button>)}
       </div>
       <p role="status" className="sr-only">{t("nav.searchResults", { n: count })}</p>
       {filtered.map((group) => <section key={group.id} className="mb-5">
