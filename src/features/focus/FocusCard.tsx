@@ -83,7 +83,7 @@ export function FocusCard({ className, compact = false }: { className?: string; 
               <button
                 type="button"
                 className={cn(
-                  "flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-3 font-medium transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0",
+                  "flex h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-3 font-medium transition-colors sm:h-8 [&_svg]:size-3.5 [&_svg]:shrink-0",
                   linked ? "border-transparent bg-accent-soft text-accent-text" : "border-dashed border-hairline-strong text-fg-muted hover:border-accent hover:text-accent-text",
                 )}
               >

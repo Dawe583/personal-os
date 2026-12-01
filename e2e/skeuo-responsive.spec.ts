@@ -58,6 +58,11 @@ for (const width of [320, 390, 768, 1024]) {
         const field = page.getByRole("textbox", { name: "Your name", exact: true });
         expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         expect(await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+        for (const swatch of await page.locator(".appearance-swatches > button").all()) {
+          const box = (await swatch.boundingBox())!;
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+        }
         const nav = page.locator(".workspace-dock");
         for (const item of await nav.locator("a,button").all()) {
           const box = (await item.boundingBox())!;
@@ -68,3 +73,20 @@ for (const width of [320, 390, 768, 1024]) {
     }
   });
 }
+
+test("keeps Focus task picking and capture actions reachable on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const picker = page.locator('#focus-timer button[aria-haspopup="menu"]');
+  expect((await picker.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.getByRole("button", { name: "Quick capture", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Quick capture" });
+  const save = dialog.getByRole("button", { name: "Save", exact: true });
+  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await dialog.getByRole("textbox", { name: "What needs to be done?" }).fill("Phone capture target check");
+  await expect(save).toBeEnabled();
+  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await save.click();
+  await expect(dialog).toBeHidden();
+});

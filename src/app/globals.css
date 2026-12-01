@@ -1075,7 +1075,7 @@
      scrollbar when a radio's touch target fills the track. */
   .workspace-toolrail { min-height: 60px; scrollbar-width: thin; scroll-padding-inline: 4px; }
   .appearance-swatches { gap: 4px; }
-  .appearance-swatches > button { width: 40px; height: 40px; border: 4px solid var(--glass); }
+  .appearance-swatches > button { width: 44px; height: 44px; border: 4px solid var(--glass); }
   /* 16px prevents iOS focus zoom without enlarging the surrounding form. */
   :is(input, textarea, select, .date-input-group__input) { font-size: 16px; }
   :is(.workspace-field, .workspace-select, .date-input-group, .select__trigger, .number-field__group, .combo-box__input-group) { min-height: 44px; }
