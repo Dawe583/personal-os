@@ -82,7 +82,7 @@ interface Row {
   run: () => void;
 }
 
-function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
+function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => void; openNavEditor: () => void }) {
   const t = useT();
   const locale = useLocale();
   const today = useToday();
@@ -234,7 +234,7 @@ function PaletteBody({ openShortcuts }: { openShortcuts: () => void }) {
       keywords: "language jazyk english čeština czech",
       run: close(() => useStore.getState().setSettings({ locale: otherLocale })),
     },
-    { key: "customize-nav", icon: <SlidersHorizontal />, label: t("nav.customize"), keywords: "sidebar dock pin hide spaces menu", run: () => useUI.getState().setNavEditor(true) },
+    { key: "customize-nav", icon: <SlidersHorizontal />, label: t("nav.customize"), keywords: "sidebar dock pin hide spaces menu", run: openNavEditor },
     { key: "shortcuts", icon: <Keyboard />, label: t("shortcuts.title"), run: openShortcuts, meta: <Kbd>?</Kbd> },
     ...(install === "available" ? [{ key: "install", icon: <DownloadSimple />, label: t("settings.installApp"), run: close(() => void promptInstall()) }] : []),
     ...(all
@@ -433,8 +433,8 @@ export function CommandPalette() {
             returnFocus.current = active instanceof HTMLElement ? active : null;
           }}
           onCloseAutoFocus={(event) => {
-            const { captureOpen, taskId, shortcutsOpen } = useUI.getState();
-            if (shortcutsOpen) {
+            const { captureOpen, taskId, shortcutsOpen, navEditorOpen } = useUI.getState();
+            if (shortcutsOpen || navEditorOpen) {
               event.preventDefault();
               return;
             }
@@ -444,7 +444,7 @@ export function CommandPalette() {
           }}
         >
           <D.Title className="sr-only">{t("shell.search")}</D.Title>
-          <PaletteBody openShortcuts={() => useUI.getState().openShortcuts(returnFocus.current)} />
+          <PaletteBody openShortcuts={() => useUI.getState().openShortcuts(returnFocus.current)} openNavEditor={() => useUI.getState().setNavEditor(true, returnFocus.current)} />
         </D.Content>
       </D.Portal>
     </D.Root>
