@@ -151,7 +151,7 @@ describe("backup", () => {
     const files = [{ blobKey: "blob-1", mime: "application/pdf", name: "policy.pdf" }, { blobKey: "blob-2", mime: "image/jpeg", name: "photo.jpg" }];
     const withScans = { ...data, documents: data.documents.map((d, i) => (i === 0 ? { ...d, files } : d)) };
     const backup = createBackup(withScans, NOW);
-    expect(backup.version).toBe(31);
+    expect(backup.version).toBe(BACKUP_VERSION);
     expect(parseBackup(JSON.stringify(backup)).data.documents[0].files).toEqual(files);
     expect(JSON.stringify(backup)).not.toContain("base64");
     const old = parseBackup(JSON.stringify({ ...backup, version: 30, data: { ...backup.data, documents: data.documents } }));

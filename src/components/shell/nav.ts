@@ -1,4 +1,4 @@
-import { FileSignature, Bank, BookOpen, ChartBar, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse, Handshake, Lightning, ListChecks } from "@/components/icons";
+import { FileSignature, Bank, BookOpen, ChartBar, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse, Handshake, Lightning, ListChecks, Flask } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
 import { navLayout, type SpaceId } from "@/lib/nav-prefs";
 import { useStore } from "@/lib/store";
@@ -22,6 +22,7 @@ export const NAV: NavItem[] = [
   { href: "/habits", space: "life", label: "nav.habits", icon: Target, tone: "green", primary: true },
   { href: "/journal", space: "life", label: "nav.journal", icon: BookOpen, tone: "amber" },
   { href: "/reviews", space: "life", label: "nav.reviews", icon: ChartBar, tone: "violet" },
+  { href: "/decision-lab", space: "life", label: "nav.decisions", icon: Flask, tone: "slate" },
   { href: "/health", space: "life", label: "nav.health", icon: HeartPulse, tone: "rose" },
   { href: "/learning", space: "life", label: "nav.learning", icon: Brain, tone: "violet" },
   { href: "/people", space: "life", label: "nav.people", icon: UsersThree, tone: "rose" },

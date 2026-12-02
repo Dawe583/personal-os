@@ -15,7 +15,7 @@ export {
   CheckSquare, CheckSquareOffset, Circle, CircleHalf, Code, Coffee,
   Columns, CornersIn, Cpu, CurrencyBtc, CurrencyCircleDollar, Database,
   Desktop, DeviceMobile, Diamond, DotsThree, DotsThreeOutline,
-  DownloadSimple, Export, Eye, FileCsv, FileMd, FileText, Flag, Flame,
+  DownloadSimple, Export, Eye, FileCsv, FileMd, FileText, Flag, Flame, Flask,
   FolderPlus, FunnelSimple, FunnelX, Gauge, GearSix, Graph, GridFour,
   HardDrives, Kanban, Lock, Keyboard, LinkBreak, LinkSimple,
   ListBullets, ListChecks, MapPinSimple, MagnifyingGlass, MagnifyingGlassMinus,
