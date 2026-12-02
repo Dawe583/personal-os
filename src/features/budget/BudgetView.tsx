@@ -31,6 +31,8 @@ export function BudgetView() {
   const today = useToday();
   const budget = useStore((s) => s.budget);
   const expenses = useStore((s) => s.expenses);
+  const invoices = useStore((s) => s.invoices);
+  const matched = useMemo(() => new Set(invoices.map((invoice) => invoice.paymentTransactionId)), [invoices]);
   const [month, setMonth] = useState(() => monthOf(today));
   const [editing, setEditing] = useState<BudgetCategory | "new" | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -42,16 +44,19 @@ export function BudgetView() {
 
   const importFile = async (picked: File | undefined) => {
     if (!picked) return;
-    const { addTransactions } = useStore.getState();
+    const csv = await picked.text();
+    const { addTransactions, backfillBankReferences } = useStore.getState();
     const { transactions, currency } = useStore.getState().budget;
-    const result = importStatement(await picked.text(), transactions, new Date().toISOString(), currency);
+    const result = importStatement(csv, transactions, new Date().toISOString(), currency);
     if (!result.recognized) return void toast.error(t("budget.importUnreadable"));
     const room = MAX_TRANSACTIONS - useStore.getState().budget.transactions.length;
-    addTransactions(result.added.slice(0, Math.max(0, room)));
-    toast.success(t("budget.imported", { count: String(Math.min(result.added.length, Math.max(0, room))) }), {
-      description: [result.duplicates && t("budget.importDuplicates", { count: String(result.duplicates) }), result.skipped && t("budget.importSkipped", { count: String(result.skipped) }), result.foreign && t("budget.importForeign", { count: String(result.foreign), currency })].filter(Boolean).join(" · ") || undefined,
+    backfillBankReferences(result.backfills);
+    const incoming = result.added.slice(0, Math.max(0, room));
+    const added = addTransactions(incoming);
+    toast.success(t("budget.imported", { count: String(added.length) }), {
+      description: [incoming.some((tx) => result.possibleDuplicates.has(tx)) && t("budget.importPossibleDuplicates"), result.duplicates && t("budget.importDuplicates", { count: String(result.duplicates) }), result.skipped && t("budget.importSkipped", { count: String(result.skipped) }), result.foreign && t("budget.importForeign", { count: String(result.foreign), currency })].filter(Boolean).join(" · ") || undefined,
     });
-    const latest = result.added.map((a) => a.date).sort().at(-1);
+    const latest = added.map((a) => a.date).sort().at(-1);
     if (latest) setMonth(monthOf(latest));
   };
 
@@ -145,7 +150,10 @@ export function BudgetView() {
               {summary.transactions.map((tx) => (
                 <li key={tx.id} className="group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-2 rounded-lg py-3 text-sm transition-colors hover:bg-fill sm:grid-cols-[4.5rem_minmax(0,1fr)_7rem_6rem_1.75rem]">
                   <span className="whitespace-nowrap text-xs text-fg-subtle tabular-nums">{formatDayMonth(locale, tx.date)}</span>
-                  <span className="col-span-2 min-w-0 truncate sm:col-span-1" title={tx.description}>{tx.description || "—"}</span>
+                  <span className="col-span-2 min-w-0 sm:col-span-1">
+                    <span className="block truncate" title={tx.description}>{tx.description || "—"}</span>
+                    {matched.has(tx.id) && <span className="block text-xs text-fg-muted">{t("close.payment.matched")}</span>}
+                  </span>
                   <Select
                     aria-label={t("budget.category")}
                     value={tx.categoryId && names.has(tx.categoryId) ? tx.categoryId : ""}
@@ -159,6 +167,7 @@ export function BudgetView() {
                   <Button
                     size="icon"
                     variant="ghost"
+                    isDisabled={matched.has(tx.id)}
                     className="size-7 opacity-70 hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                     aria-label={t("common.delete")}
                     onClick={() => {

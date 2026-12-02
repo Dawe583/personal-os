@@ -165,6 +165,11 @@ export interface Transaction {
   accountId?: ID;
   /** The bank's own id for the movement (Fio `ID pohybu`), so a download is imported once. */
   bankRef?: string;
+  /** This receipt came from a statement CSV, not manual entry. */
+  fromBankCsv?: true;
+  /** Currency and structured payment reference captured at import, not inferred from the memo. */
+  bankCurrency?: string;
+  bankVariableSymbol?: string;
 }
 
 /** A bank or cash account with its last known real balance. */
@@ -457,6 +462,8 @@ export interface Invoice {
   amount: number;
   currency: string;
   paidOn?: DayKey;
+  /** The bank movement used to confirm this full payment. */
+  paymentTransactionId?: ID;
   description?: string;
   /** Structured lines; when present `amount` is their sum. */
   items?: InvoiceItem[];

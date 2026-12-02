@@ -85,9 +85,9 @@ describe("importStatement", () => {
     const result = importStatement(csv, known, "2026-11-21T10:00:00.000Z");
     expect(result).toMatchObject({ recognized: true, duplicates: 0, skipped: 2 });
     expect(result.added).toEqual([
-      { date: "2026-11-01", amount: -1240, description: "Albert · Nákup", categoryId: "food", createdAt: "2026-11-21T10:00:00.000Z" },
-      { date: "2026-11-01", amount: -1240, description: "Albert · Nákup", categoryId: "food", createdAt: "2026-11-21T10:00:00.000Z" },
-      { date: "2026-11-02", amount: 42000, description: "Zaměstnavatel · Výplata", createdAt: "2026-11-21T10:00:00.000Z" },
+      { date: "2026-11-01", amount: -1240, description: "Albert · Nákup", categoryId: "food", createdAt: "2026-11-21T10:00:00.000Z", fromBankCsv: true },
+      { date: "2026-11-01", amount: -1240, description: "Albert · Nákup", categoryId: "food", createdAt: "2026-11-21T10:00:00.000Z", fromBankCsv: true },
+      { date: "2026-11-02", amount: 42000, description: "Zaměstnavatel · Výplata", createdAt: "2026-11-21T10:00:00.000Z", fromBankCsv: true },
     ]);
   });
 
@@ -101,6 +101,27 @@ describe("importStatement", () => {
     const result = importStatement("Date,Details,Debit,Credit\n2026-11-04,Coffee,3.50,\n2026-11-05,Refund,,10", [], "2026-11-21T10:00:00.000Z");
     expect(result.added.map((t) => t.amount)).toEqual([-3.5, 10]);
     expect(importStatement("a,b\n1,2", [], "x")).toMatchObject({ recognized: false, added: [] });
+  });
+
+  it("keeps distinct references and backfills only an unambiguous CSV receipt", () => {
+    const at = "2026-11-22T10:00:00.000Z";
+    const statement = (...symbols: string[]) => ["Datum;Částka;Měna;Variabilní symbol;Popis", ...symbols.map((ref) => `2026-11-03;42;CZK;${ref};Payer`)].join("\n");
+    const manual = tx("m", "2026-11-03", 42, "Payer");
+    const first = importStatement(statement("000100"), [manual], at, "CZK");
+    expect(first.backfills.size).toBe(0);
+    expect(first.added).toMatchObject([{ bankVariableSymbol: "100", fromBankCsv: true }]);
+    expect(first.possibleDuplicates.has(first.added[0])).toBe(true);
+    const csvReceipt: Transaction = { ...manual, id: "k", fromBankCsv: true };
+    const reimport = importStatement(statement("000100"), [manual, csvReceipt], at, "CZK");
+    expect(reimport.added).toEqual([]);
+    expect(reimport.backfills.get("k")).toEqual({ bankVariableSymbol: "100", bankCurrency: "CZK" });
+    const saved = { ...csvReceipt, ...reimport.backfills.get("k") };
+    expect(importStatement(statement("100"), [saved], at, "CZK").duplicates).toBe(1);
+    expect(importStatement(statement("101"), [saved], at, "CZK").added).toMatchObject([{ bankVariableSymbol: "101" }]);
+    const ambiguous = importStatement(statement("100", "101"), [csvReceipt], at, "CZK");
+    expect(ambiguous.backfills.size).toBe(0);
+    expect(ambiguous.added.map((tx) => tx.bankVariableSymbol)).toEqual(["100", "101"]);
+    expect(ambiguous.possibleDuplicates.size).toBe(2);
   });
 });
 

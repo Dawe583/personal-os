@@ -6,6 +6,37 @@ import { freezeDate } from "./fixed-date";
 test.use({ ...devices["Pixel 7"], locale: "cs-CZ" });
 const today = new Date("2026-11-24T12:00:00Z");
 
+test("confirms and reverses an imported bank payment in Czech Monthly Close", async ({ page }) => {
+  await freezeDate(page, new Date("2026-12-03T12:00:00Z"));
+  await page.goto("/monthly-close?month=2026-12");
+  await page.getByRole("button", { name: "Vyzkoušet ukázku" }).click();
+  await page.getByRole("link", { name: "Importovat bankovní výpis v Rozpočtu" }).click();
+  const importCsv = page.getByTestId("budget-import");
+  await importCsv.setInputFiles({
+    name: "legacy.csv", mimeType: "text/csv",
+    buffer: Buffer.from("Datum;Částka;Měna;Popis\n2026-12-02;16000;CZK;Fitko Praha – úhrada"),
+  });
+  await expect(page.getByText("Importováno transakcí: 1")).toBeVisible();
+  await importCsv.setInputFiles({
+    name: "bank.csv", mimeType: "text/csv",
+    buffer: Buffer.from("Datum;Částka;Měna;Variabilní symbol;Popis\n2026-12-02;16000;CZK;0002026007;Fitko Praha – úhrada"),
+  });
+  await expect(page.getByText("Importováno transakcí: 0")).toBeVisible();
+  await page.goto("/monthly-close?month=2026-12");
+  const confirm = page.getByRole("button", { name: "Potvrdit úhradu: 2026007" });
+  const undo = page.getByRole("button", { name: "Zrušit párování úhrady: 2026007" });
+  await expect(confirm).toBeVisible();
+  await expect(page.getByText("Fitko Praha – úhrada")).toBeVisible();
+  await confirm.click();
+  await expect(undo).toBeVisible();
+  await expect(page.getByText("Zaplaceno", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(undo).toBeVisible();
+  await undo.click();
+  await expect(confirm).toBeVisible();
+  await expect(page.getByText("Zaplaceno", { exact: true })).toHaveCount(0);
+});
+
 test("takes a Czech sample workspace from timesheet to paid invoice and a month-only ZIP", async ({ page }) => {
   await freezeDate(page, today);
   await page.goto("/");
