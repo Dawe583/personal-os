@@ -9,6 +9,11 @@ test("starts and reviews a Czech experiment offline without rewriting the foreca
   await context.setOffline(true);
   await page.goto("/decision-lab");
   await expect(page.getByRole("heading", { name: "Laboratoř rozhodnutí" })).toBeVisible();
+  const task = "Přeskládat hovory v kalendáři";
+  await page.getByRole("button", { name: "Rychlý zápis", exact: true }).click();
+  const capture = page.getByRole("dialog", { name: "Rychlý zápis" });
+  await capture.getByRole("textbox", { name: "Co je potřeba udělat?" }).fill(task);
+  await capture.getByRole("button", { name: "Uložit", exact: true }).click();
   await page.getByRole("button", { name: "Nové rozhodnutí" }).click();
   const dialog = page.getByRole("dialog");
   const question = "Mám soustředit hovory do dvou dnů?";
@@ -21,6 +26,7 @@ test("starts and reviews a Czech experiment offline without rewriting the foreca
   await dialog.getByRole("textbox", { name: "Malý, vratný pokus" }).fill("Jeden týden jen úterý a čtvrtek");
   await dialog.getByRole("textbox", { name: "Očekávaný výsledek" }).fill(forecast);
   await dialog.getByRole("textbox", { name: "Podle čeho poznáš úspěch?" }).fill("Odpověď nejpozději další pracovní den");
+  await dialog.getByRole("combobox", { name: /Připojit existující úkol/ }).selectOption({ label: task });
   await dialog.getByRole("button", { name: "Spustit pokus" }).click();
   await expect(page.getByRole("heading", { name: question })).toBeVisible();
   await expect(page).toHaveURL(/\?decision=/);
@@ -35,6 +41,11 @@ test("starts and reviews a Czech experiment offline without rewriting the foreca
   await expect(page.getByText(forecast)).toBeVisible();
   await expect(page.getByText("Tři pracovní bloky")).toBeVisible();
   await expect(page.getByRole("button", { name: "Zapsat vyhodnocení" })).toHaveCount(0);
+  await page.getByRole("button", { name: task, exact: true }).click();
+  const taskDialog = page.getByRole("dialog", { name: "Upravit úkol" });
+  await expect(taskDialog.getByRole("textbox", { name: "Název úkolu" })).toHaveValue(task);
+  await page.keyboard.press("Escape");
+  await expect(taskDialog).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole("link", { name: "Všechna rozhodnutí" }).click();
   await expect(page.getByRole("link", { name: new RegExp(question.slice(0, -1)) })).toBeVisible();

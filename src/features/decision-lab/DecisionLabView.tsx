@@ -15,6 +15,7 @@ import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { DayKey } from "@/lib/types";
+import { useUI } from "@/lib/ui";
 
 const PLAN_FIELDS = ["reason", "experiment", "forecast", "criteria"] as const;
 const text = (data: FormData, name: string) => String(data.get(name) ?? "").trim();
@@ -175,7 +176,7 @@ function DecisionDetail({ decision, today }: { decision: Decision; today: DayKey
           <DetailRow label={t("decision.choice")} value={decision.options[decision.choice]} />
           {PLAN_FIELDS.map((field) => <DetailRow key={field} label={t(`decision.${field}`)} value={decision[field]} />)}
           {decision.taskId && <DetailRow label={t("decision.linkedTask")} value={task
-            ? <ShellLink href="/tasks" className="text-accent-text underline">{task.title}</ShellLink>
+            ? <button type="button" className="min-h-8 text-left text-accent-text underline" onClick={() => useUI.getState().openTask(task.id)}>{task.title}</button>
             : t("decision.missingTask")} />}
         </dl>
       </Card>
