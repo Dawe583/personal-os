@@ -1,15 +1,16 @@
 import { fold } from "./domain";
+import { decisionHref } from "./decisions";
 import type { AppData, ID } from "./types";
 
 /** Module records Spotlight finds besides tasks and notes, which keep their own richer rows. */
 export type SearchKind =
   | "person" | "document" | "snippet" | "contract" | "invoice" | "job" | "offer" | "launch" | "meeting"
-  | "project" | "habit" | "goal" | "journal" | "book" | "asset" | "expense" | "trip" | "subscription" | "site";
+  | "project" | "habit" | "goal" | "journal" | "book" | "asset" | "expense" | "trip" | "subscription" | "site" | "decision";
 
 export type SearchData = Pick<
   AppData,
   | "people" | "documents" | "snippets" | "contracts" | "invoices" | "jobs" | "offers" | "launches" | "meetings"
-  | "projects" | "habits" | "goals" | "diary" | "learning" | "assets" | "expenses" | "trips" | "budget" | "sites"
+  | "projects" | "habits" | "goals" | "diary" | "learning" | "assets" | "expenses" | "trips" | "budget" | "sites" | "decisions"
 >;
 
 export interface SearchHit {
@@ -27,7 +28,7 @@ export const SEARCH_HOME: Record<SearchKind, string> = {
   person: "/people", document: "/documents", snippet: "/snippets", contract: "/contracts", invoice: "/invoices",
   job: "/jobs", offer: "/offers", launch: "/launches", meeting: "/meet", project: "/tasks", habit: "/habits",
   goal: "/habits", journal: "/journal", book: "/learning", asset: "/assets", expense: "/expenses", trip: "/trips",
-  subscription: "/subscriptions", site: "/status",
+  subscription: "/subscriptions", site: "/status", decision: "/decision-lab",
 };
 
 interface Source { kind: SearchKind; id: ID; title: string; sub?: string; rest?: string; href?: string }
@@ -40,6 +41,7 @@ function sources(d: SearchData): Source[] {
     ...d.people.map((x) => ({ kind: "person" as const, id: x.id, title: x.name, sub: opt(x.email, x.phone), rest: x.notes, href: `/people${q("id", x.id)}` })),
     ...d.documents.map((x) => ({ kind: "document" as const, id: x.id, title: x.title, sub: opt(x.provider, x.expires), rest: x.number, href: `/documents${q("id", x.id)}` })),
     ...d.snippets.map((x) => ({ kind: "snippet" as const, id: x.id, title: x.title, sub: x.tags.map((t) => `#${t}`).join(" ") || undefined, rest: x.body, href: `/snippets${q("id", x.id)}` })),
+    ...d.decisions.map((x) => ({ kind: "decision" as const, id: x.id, title: x.question, rest: opt(x.experiment, x.review?.learning), href: decisionHref(x.id) })),
     ...d.contracts.map((x) => ({ kind: "contract" as const, id: x.id, title: x.title, sub: x.client })),
     ...d.invoices.map((x) => ({ kind: "invoice" as const, id: x.id, title: `${x.number} · ${x.client}`, sub: x.description })),
     ...d.jobs.map((x) => ({ kind: "job" as const, id: x.id, title: x.title, sub: x.client, rest: x.baselineScope, href: `/jobs${q("job", x.id)}` })),

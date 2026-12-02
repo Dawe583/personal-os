@@ -354,7 +354,7 @@ export function SettingsView() {
   );
 }
 
-const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "transactions", "subscriptions", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "launches", "focusDays", "focusSessions", "positions", "trades", "alerts", "customTickers", "taxYears", "paperwork", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "meetings", "bookingRules", "snippets", "sites"] as const satisfies readonly (keyof BackupSummary)[];
+const SUMMARY_KEYS = ["tasks", "projects", "notes", "bookmarks", "habits", "goals", "transactions", "subscriptions", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "launches", "focusDays", "focusSessions", "positions", "trades", "alerts", "customTickers", "taxYears", "paperwork", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "meetings", "bookingRules", "snippets", "decisions", "sites"] as const satisfies readonly (keyof BackupSummary)[];
 
 function RestorePreview({
   file,
