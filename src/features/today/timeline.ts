@@ -86,7 +86,7 @@ export function firstFreeSlot(items: Pick<TimelineItem, "start" | "end">[], from
   const roundUp = (minutes: number) => Math.ceil(minutes / SLOT) * SLOT;
   let next = roundUp(Math.max(from, WORKDAY_START));
   for (const { start, end } of [...items].sort((a, b) => a.start - b.start)) {
-    if (end <= next) continue;
+    if (end <= start || end <= next) continue;
     if (next + length <= Math.min(start, to)) return next;
     next = roundUp(Math.max(next, end));
   }

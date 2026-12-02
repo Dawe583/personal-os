@@ -93,3 +93,30 @@ test("plans a Radar follow-up offline and preserves its source without marking i
   await expect(page.getByRole("link", { name: "Open original item" })).toHaveAttribute("href", source);
   await context.setOffline(false);
 });
+
+test("offers tomorrow instead of double-booking a busy all-day event", async ({ page, context }) => {
+  await page.clock.setFixedTime(new Date(2026, 10, 24, 7));
+  await context.route("**/api/calendar/feed", (route) => route.fulfill({ contentType: "text/calendar", body: [
+    "BEGIN:VCALENDAR", "VERSION:2.0",
+    "BEGIN:VEVENT", "UID:offsite", "SUMMARY:Offsite", "DTSTART;VALUE=DATE:20261124", "END:VEVENT",
+    "BEGIN:VEVENT", "UID:holiday", "SUMMARY:Holiday", "DTSTART;VALUE=DATE:20261125", "TRANSP:TRANSPARENT", "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n") }));
+  const radar = await open(page);
+  await page.getByTestId("calendar-feeds").click();
+  const feeds = page.getByRole("dialog");
+  await feeds.getByRole("textbox", { name: "iCal address" }).fill("https://calendar.example.com/calendar.ics");
+  await feeds.getByRole("textbox", { name: "Name" }).fill("Work calendar");
+  await feeds.getByRole("button", { name: "Subscribe" }).click();
+  await expect(feeds.getByText("Work calendar", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  const more = radar.getByRole("button", { name: /^Show \d+ more$/ });
+  if (await more.count()) await more.click();
+  await radar.getByRole("button", { name: /^Plan / }).first().click();
+  const plan = page.getByRole("dialog", { name: "Add to day plan" });
+  const date = plan.getByRole("combobox");
+  await expect(date).toHaveValue("2026-11-25");
+  await expect(plan.getByTestId("radar-plan-slot")).toContainText("First free slot");
+  await date.selectOption("2026-11-24");
+  await expect(plan.getByTestId("radar-plan-slot")).toContainText("No 30-minute slot");
+});

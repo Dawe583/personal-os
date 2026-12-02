@@ -20,6 +20,10 @@ describe("firstFreeSlot", () => {
     expect(firstFreeSlot([item("meeting", 580, 620), item("task", 500, 528), item("event", 480, 504)], 480, 630, 30)).toBe(540);
     expect(firstFreeSlot([item("day", 480, 1020)], 0, 1020, 15)).toBeUndefined();
   });
+
+  it("does not block a free slot for a point-in-time calendar reminder", () => {
+    expect(firstFreeSlot([item("reminder", 495, 495)], 480, 510, 30)).toBe(480);
+  });
 });
 
 describe("dayTimeline", () => {

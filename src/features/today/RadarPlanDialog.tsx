@@ -21,7 +21,8 @@ function suggestion(day: DayKey, now: Date) {
   const { tasks, meetings, settings } = useStore.getState();
   const { feeds } = useCalendarFeeds.getState();
   const events = feedEventsBetween(feeds, fromDayKey(day).getTime(), fromDayKey(addDays(day, 1)).getTime());
-  const { items } = dayTimeline(day, tasks, meetings, events);
+  const { items, allDay } = dayTimeline(day, tasks, meetings, events.filter((event) => !event.transparent));
+  if (allDay.length > 0) return;
   const from = day === today ? now.getHours() * 60 + now.getMinutes() + 1 : 0;
   return firstFreeSlot(items, from, minutesOf(settings.workdayEnd ?? DEFAULT_WORKDAY_END), TASK_MINUTES);
 }

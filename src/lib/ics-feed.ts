@@ -9,6 +9,7 @@ export interface FeedEvent {
   start: number;
   end: number;
   allDay: boolean;
+  transparent?: boolean;
 }
 
 interface Wall { y: number; m: number; d: number; h: number; mi: number; s: number }
@@ -27,6 +28,7 @@ export interface ParsedEvent {
   exdates: Stamp[];
   recurrenceId?: Stamp;
   cancelled: boolean;
+  transparent?: boolean;
 }
 
 /** Feeds larger than this are refused before parsing. */
@@ -132,6 +134,7 @@ function toEvent(props: Record<string, { value: string; params: Record<string, s
     exdates: (props.EXDATE ?? []).flatMap((p) => p.value.split(",").flatMap((v) => stamp(v, p.params) ?? [])),
     recurrenceId: recurrenceId ? stamp(recurrenceId.value, recurrenceId.params) : undefined,
     cancelled: one("STATUS")?.value.trim().toUpperCase() === "CANCELLED",
+    ...(one("TRANSP")?.value.trim().toUpperCase() === "TRANSPARENT" ? { transparent: true } : {}),
   };
 }
 
@@ -233,7 +236,7 @@ export function occurrences(events: ParsedEvent[], fromMs: number, toMs: number)
     const stampAt = { ...e.start, wall };
     const start = instant(stampAt);
     const end = e.start.date ? new Date(wall.y, wall.m - 1, wall.d + e.days).getTime() : start + e.ms;
-    if (start < toMs && (end > fromMs || (end === start && start >= fromMs))) out.push({ uid: e.uid, title: e.title, location: e.location, start, end, allDay: e.start.date });
+    if (start < toMs && (end > fromMs || (end === start && start >= fromMs))) out.push({ uid: e.uid, title: e.title, location: e.location, start, end, allDay: e.start.date, ...(e.transparent ? { transparent: true } : {}) });
   };
   for (const e of events) {
     if (e.cancelled) continue;
