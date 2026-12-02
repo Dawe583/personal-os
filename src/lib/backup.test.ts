@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BACKUP_VERSION, BackupParseError, backupFileName, createBackup, parseBackup, summarizeBackup } from "./backup";
 import { dayKey } from "./dates";
+import { createTask } from "./domain";
 import { DEFAULT_SETTINGS, emptyData, seedData } from "./seed";
 import type { FinanceBackup } from "./backup";
 import { readFinanceBackup } from "@/features/finance/portfolioState";
@@ -29,6 +30,16 @@ vi.hoisted(() => {
 });
 
 const NOW = new Date(2026, 10, 19, 10);
+
+it("restores a Radar follow-up with a local source and rejects an external URL", () => {
+  const data = emptyData();
+  const radarSource = { id: "invoice:demo@2026-11-19", href: "/invoices?invoice=demo" };
+  data.tasks = [createTask([], { title: "Follow up", due: "2026-11-19", time: "10:00", radarSource })];
+  const restore = () => parseBackup(JSON.stringify(createBackup(data, NOW))).data;
+  expect(restore().tasks[0].radarSource).toEqual(radarSource);
+  data.tasks[0].radarSource = { ...radarSource, href: "//example.com/invoices?invoice=demo" };
+  expect(restore).toThrow(BackupParseError);
+});
 
 it("round-trips confirmed bank payments while keeping the date on an orphaned link", () => {
   const data = emptyData();

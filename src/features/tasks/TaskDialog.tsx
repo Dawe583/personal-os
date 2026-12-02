@@ -4,6 +4,7 @@ import { CaretDown, ListChecks, Repeat, Star, Trash } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/overlays";
+import { ShellLink } from "@/components/shell/ShellLink";
 import { Button, Field, Input, ProgressBar, Segmented, Select, Textarea } from "@/components/ui/primitives";
 import { TimeInput } from "@/components/ui/date-fields";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
@@ -13,6 +14,7 @@ import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { cleanEstimate, formatEstimate, suggestEstimate } from "@/lib/planning";
+import { radarTaskSourceExists, validRadarTaskSource } from "@/lib/radar-task";
 import { useStore } from "@/lib/store";
 import { useFocus } from "@/features/focus/state";
 import type { Priority, Recurrence, TaskStatus } from "@/lib/types";
@@ -30,6 +32,8 @@ export function TaskDialog() {
   const taskId = useUI((s) => s.taskId);
   const openTask = useUI((s) => s.openTask);
   const task = useStore((s) => s.tasks.find((x) => x.id === taskId));
+  const source = validRadarTaskSource(task?.radarSource) ? task.radarSource : undefined;
+  const sourceExists = useStore((s) => !!source && radarTaskSourceExists(source, s));
   const projects = useStore((s) => s.projects);
   const tasks = useStore((s) => s.tasks);
   const entries = useStore((s) => s.timeEntries);
@@ -174,6 +178,9 @@ export function TaskDialog() {
           <Field label={t("tasks.note")}>
             <Textarea rows={3} value={task.note ?? ""} placeholder={t("tasks.notePlaceholder")} onChange={(e) => updateTask(task.id, { note: e.target.value || undefined })} />
           </Field>
+          {source && (sourceExists ?
+            <ShellLink href={source.href} onClick={() => openTask(null)} className="self-start rounded text-sm text-accent-text underline">{t("radar.plan.source")}</ShellLink> :
+            <p className="text-sm text-fg-muted">{t("radar.plan.sourceMissing")}</p>)}
           <div className="flex items-center justify-between gap-2 pt-1">
             <Button
               variant="danger"

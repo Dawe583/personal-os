@@ -6,6 +6,7 @@ import { cleanTrades, ledgerIsConsistent, MAX_TRADES, type PortfolioTrade } from
 import type { FocusHistory } from "./focus";
 import { isClockTime } from "./dates";
 import { isEstimate } from "./planning";
+import { validRadarTaskSource } from "./radar-task";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning } from "./seed";
 import { isBirthday, MAX_CONTACT_TEXT, MAX_TOUCHES } from "./people";
 import { MAX_DOC_FILES, MAX_DOC_TEXT, validDocFile } from "./documents";
@@ -238,6 +239,7 @@ const task = (t: Obj, at: string): Task => {
   expectField(optional(t.note, isStr), `${at}.note`);
   expectField(optional(t.recurrence, oneOf(["none", "daily", "weekdays", "weekly", "monthly"] as const)), `${at}.recurrence`);
   expectField(optional(t.estimateMin, isEstimate), `${at}.estimateMin`);
+  expectField(optional(t.radarSource, validRadarTaskSource), `${at}.radarSource`);
   // Backups older than version 4 have neither field. An empty checklist and "none" are dropped, as the app stores them.
   const { subtasks: rawSubtasks, recurrence, ...rest } = t;
   const subtasks = rawSubtasks === undefined || rawSubtasks === null ? [] : list(rawSubtasks, `${at}.subtasks`, subtask);

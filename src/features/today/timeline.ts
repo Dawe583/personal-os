@@ -82,6 +82,17 @@ export function hourRange(items: TimelineItem[]): [number, number] {
 /** Planning starts no earlier than this on any day. */
 export const WORKDAY_START = 8 * 60;
 
+export function firstFreeSlot(items: Pick<TimelineItem, "start" | "end">[], from: number, to: number, length: number): number | undefined {
+  const roundUp = (minutes: number) => Math.ceil(minutes / SLOT) * SLOT;
+  let next = roundUp(Math.max(from, WORKDAY_START));
+  for (const { start, end } of [...items].sort((a, b) => a.start - b.start)) {
+    if (end <= start || end <= next) continue;
+    if (next + length <= Math.min(start, to)) return next;
+    next = roundUp(Math.max(next, end));
+  }
+  if (next + length <= to) return next;
+}
+
 /** Minutes covered by the union of `items` inside `[from, to)`. */
 function covered(items: Pick<TimelineItem, "start" | "end">[], from: number, to: number) {
   let total = 0, cursor = from;

@@ -45,6 +45,15 @@ describe("parseFeed", () => {
     expect(isCalendarText("\uFEFF BEGIN:VCALENDAR\r\n")).toBe(true);
     expect(isCalendarText("<html>")).toBe(false);
   });
+
+  it("keeps transparent events visible without marking them busy", () => {
+    const text = cal("UID:holiday\nDTSTART;VALUE=DATE:20261124\nTRANSP:TRANSPARENT",
+      "UID:offsite\nDTSTART;VALUE=DATE:20261124");
+    const [holiday, offsite] = occurrences(parseFeed(text), new Date(2026, 10, 24).getTime(), new Date(2026, 10, 25).getTime());
+    expect(holiday).toMatchObject({ uid: "holiday", allDay: true, transparent: true });
+    expect(offsite).toMatchObject({ uid: "offsite", allDay: true });
+    expect(offsite.transparent).toBeUndefined();
+  });
 });
 
 describe("occurrences", () => {
