@@ -45,7 +45,7 @@ The portal is on main and does not depend on Web Push or workspace sync. `/porta
 
 ## Studio modules
 
-All twelve studio modules are on main: the six inspired by YC's Winter 2027 Requests for Startups (cashflow, taxes, official records, studio voice, My AI and assets) and the [next round](plans/next-round.md) of six more (time tracking, expenses, contracts, vehicle logbook, booking and watch/band health import). The remaining follow-ups include a per-source cashflow filter, a Huawei adapter beyond generic CSV import, and the optional cloud `expense_read` mode. The reserve warning is already in Smart Radar; cloud `tax_explain` and local receipt OCR already exist. The WebGPU model remains unsupported until a runtime is bundled and measured on a device.
+All twelve studio modules are on main: the six inspired by YC's Winter 2027 Requests for Startups (cashflow, taxes, official records, studio voice, My AI and assets) and the [next round](plans/next-round.md) of six more (time tracking, expenses, contracts, vehicle logbook, booking and watch/band health import). Cashflow shows a filterable monthly breakdown by source without changing the forecast. The remaining follow-ups include a Huawei adapter beyond generic CSV import and the optional cloud `expense_read` mode. The reserve warning is already in Smart Radar; cloud `tax_explain` and local receipt OCR already exist. The WebGPU model remains unsupported until a runtime is bundled and measured on a device.
 
 ## Later
 
