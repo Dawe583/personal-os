@@ -26,6 +26,7 @@ import { dayKey, diffDays } from "@/lib/dates";
 import { useLocale } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { CashflowPlan } from "@/lib/types";
+import { CashflowSources } from "./CashflowSources";
 
 type DateDraft = { isComplete: () => boolean };
 function PlanDateInput({ inputRef }: { inputRef: Ref<DateDraft> }) {
@@ -153,6 +154,7 @@ export function CashflowView() {
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-fg-muted"><span>— {currency} · {cs ? "očekávaný zůstatek" : "expected balance"}</span><span className="text-danger">┄ {cs ? "minimální rezerva" : "minimum reserve"}</span></div>
         <div className="mt-5 overflow-x-auto rounded-lg" tabIndex={0} role="region" aria-label={cs ? "Měsíční výhled" : "Monthly outlook"}><table className="w-full min-w-[540px] text-left text-xs tabular" aria-label={cs ? "Měsíční výhled" : "Monthly outlook"}><thead className="text-fg-muted"><tr>{[cs ? "Měsíc" : "Month", cs ? "Faktury" : "Invoices", cs ? "Pipeline" : "Pipeline", cs ? "Výdaje" : "Costs", cs ? "Čistý tok" : "Net flow", cs ? "Zůstatek" : "Balance"].map((h) => <th key={h} scope="col" className="px-2 py-3 font-medium">{h}</th>)}</tr></thead><tbody>{result.months.map((row) => <tr key={row.month} className="border-t border-hairline"><th scope="row" className="px-2 py-3 font-medium">{month(row.month)}</th>{[row.invoices, row.pipeline, -row.expenses, row.net, row.balance].map((n, i) => <td key={i} className={`px-2 py-3 whitespace-nowrap ${n < 0 ? "text-danger" : "text-fg"}`}>{money(n)}</td>)}</tr>)}</tbody></table></div>
       </Card>
+      <CashflowSources months={result.months} events={result.events} cs={cs} money={money} month={month} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card><CardHeader title={cs ? "Zaplatí pozdě?" : "Will they pay late?"} action={<Link href="/invoices" className="text-accent-text" aria-label={cs ? "Faktury" : "Invoices"}><ArrowRight aria-hidden className="size-4" /></Link>} />
           {!base.invoiceRisks.length && <p className="text-sm text-fg-muted">{cs ? "Žádné neuhrazené faktury v této měně." : "No unpaid invoices in this currency."}</p>}

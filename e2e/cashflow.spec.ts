@@ -1,5 +1,30 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test("filters the monthly cash movements without changing the forecast", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.clock.setFixedTime(new Date(2026, 10, 20, 12));
+  await page.goto("/cashflow?currency=EUR");
+  await page.getByRole("button", { name: "Try sample data" }).click();
+  await page.getByRole("textbox", { name: "Available balance (EUR)" }).fill("900");
+  await page.getByRole("textbox", { name: "Minimum reserve (EUR)" }).fill("60");
+  await page.getByRole("button", { name: "Save plan", exact: true }).click();
+  const metrics = page.getByTestId("cashflow-metrics");
+  await expect(metrics).not.toContainText("—");
+  const before = await metrics.innerText();
+  const breakdown = page.getByTestId("cashflow-sources");
+  const filter = breakdown.getByRole("combobox", { name: "Cashflow source" });
+  await filter.selectOption("subscription");
+  const month = breakdown.getByRole("row").nth(1);
+  await expect(month.getByRole("cell").nth(0)).toHaveText("€0");
+  await expect(month.getByRole("cell").nth(1)).not.toHaveText("€0");
+  await filter.selectOption("tax");
+  await expect(breakdown.getByRole("status")).toHaveText("No matching movements in this period.");
+  await filter.selectOption("");
+  await expect(breakdown.getByRole("table")).toBeVisible();
+  await expect.poll(() => metrics.innerText()).toBe(before);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 async function tab(page: Page, name: string) {
   await page.getByRole("radiogroup", { name: "Cashflow view" }).getByText(name, { exact: true }).click();
 }

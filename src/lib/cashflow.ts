@@ -50,6 +50,21 @@ export function offerAcceptance(offer: Offer, offers: Offer[], today: string) {
 export interface CashEvent { date: string; amountMinor: number; source: "invoice" | "job" | "offer" | "budget" | "subscription" | "tax" | "asset" | "contract"; id: string }
 export interface CashMonth { month: string; invoices: number; pipeline: number; expenses: number; net: number; balance: number }
 
+export function cashflowByMonth(months: Pick<CashMonth, "month">[], events: CashEvent[], source?: CashEvent["source"]) {
+  const rows = new Map(months.map(({ month }) => [month, { month, inflow: 0, outflow: 0, net: 0 }]));
+  let matches = 0;
+  for (const event of events) {
+    if (source && event.source !== source) continue;
+    const row = rows.get(event.date.slice(0, 7));
+    if (!row) continue;
+    if (event.amountMinor > 0) row.inflow += event.amountMinor;
+    else row.outflow -= event.amountMinor;
+    row.net += event.amountMinor;
+    matches++;
+  }
+  return { rows: [...rows.values()], matches };
+}
+
 /** All amounts are integer hundredths. No FX, inferred income, or network requests. */
 export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offers" | "budget" | "contracts">, plan: CashflowPlan, scenario = false, extraEvents: CashEvent[] = []) {
   const { asOf: today, currency } = plan;

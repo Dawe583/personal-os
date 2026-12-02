@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { forecastCashflow, latePaymentRisk, newCashflowPlan, offerAcceptance, upcomingReserveBreach, validCashflowPlan } from "./cashflow";
+import { cashflowByMonth, forecastCashflow, latePaymentRisk, newCashflowPlan, offerAcceptance, upcomingReserveBreach, validCashflowPlan } from "./cashflow";
 import { createBackup, parseBackup, summarizeBackup } from "./backup";
 import { emptyData, seedData } from "./seed";
 import type { Invoice, Job, Offer, Subscription } from "./types";
@@ -12,6 +12,19 @@ const offer = (patch: Partial<Offer> = {}): Offer => ({ id: "o", title: "Campaig
 const sub = (patch: Partial<Subscription> = {}): Subscription => ({ id: "s", name: "Hosting", amount: 100, currency: "CZK", cycle: "monthly", next: "2026-01-31", createdAt: today, ...patch });
 
 describe("local cashflow", () => {
+  it("breaks down source contributions without changing the forecast", () => {
+    const data = emptyData();
+    data.invoices = [invoice()];
+    data.budget.subscriptions = [sub()];
+    const f = forecastCashflow(data, plan());
+    const combined = cashflowByMonth(f.months, f.events);
+    expect(combined.rows.map((row) => row.net)).toEqual(f.months.map((row) => row.net));
+    expect(cashflowByMonth(f.months, f.events, "invoice").rows[0]).toEqual({ month: "2026-02", inflow: 100000, outflow: 0, net: 100000 });
+    expect(cashflowByMonth(f.months, f.events, "subscription").rows[0]).toEqual({ month: "2026-02", inflow: 0, outflow: 10000, net: -10000 });
+    expect(cashflowByMonth(f.months, f.events, "asset").matches).toBe(0);
+    expect(f.months[0].balance).toBe(190000);
+  });
+
   it("splits invoices into on-time and delayed portions without creating money", () => {
     const data = { ...emptyData(), invoices: [invoice()] };
     const f = forecastCashflow(data, plan());
