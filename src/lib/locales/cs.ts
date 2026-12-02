@@ -3676,6 +3676,7 @@ export const cs: Record<MessageKey, string> = {
   "radar.plan.changed": "Plán se změnil. Zkontroluj upravený návrh a potvrď ho znovu.",
   "radar.plan.duplicate": "K tomuhle upozornění už máš úkol.",
   "radar.plan.source": "Otevřít původní položku",
+  "radar.plan.sourceMissing": "Původní položka už na tomto zařízení není dostupná.",
   "radar.plan.save": "Přidat úkol do plánu",
   "radar.plan.saved": "Úkol je v denním plánu",
   "radar.snoozeUntil": "Odložit do",

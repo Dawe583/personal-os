@@ -3677,6 +3677,7 @@ export const en = {
   "radar.plan.changed": "The plan changed. Check the updated suggestion and confirm again.",
   "radar.plan.duplicate": "This Radar alert already has a task.",
   "radar.plan.source": "Open original item",
+  "radar.plan.sourceMissing": "The original item is no longer available on this device.",
   "radar.plan.save": "Add task to plan",
   "radar.plan.saved": "Task added to your day plan",
   "radar.toast.done": "Done: {title}",

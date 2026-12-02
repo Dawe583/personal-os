@@ -89,8 +89,18 @@ test("plans a Radar follow-up offline and preserves its source without marking i
   await expect(row.getByRole("button", { name: /^Mark .+ paid$/ })).toBeVisible();
   await expect(row.getByRole("button", { name: /^Plan / })).toHaveCount(0);
   await page.reload();
-  await page.getByTestId("day-timeline").getByText("Call about the invoice", { exact: true }).click();
-  await expect(page.getByRole("link", { name: "Open original item" })).toHaveAttribute("href", source);
+  const followUp = page.getByTestId("day-timeline").getByText("Call about the invoice", { exact: true });
+  await followUp.click();
+  const original = page.getByRole("link", { name: "Open original item" });
+  await expect(original).toHaveAttribute("href", source);
+  await original.click();
+  await expect(page).toHaveURL((url) => url.pathname + url.search === source);
+  await page.getByTestId("inv-detail").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText(/^Invoice .+ deleted$/)).toBeVisible();
+  await page.goto("/");
+  await followUp.click();
+  await expect(original).toHaveCount(0);
+  await expect(page.getByText("The original item is no longer available on this device.")).toBeVisible();
   await context.setOffline(false);
 });
 

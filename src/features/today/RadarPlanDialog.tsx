@@ -11,6 +11,7 @@ import { formatDue } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n";
 import { DEFAULT_WORKDAY_END, formatEstimate } from "@/lib/planning";
 import type { RadarItem } from "@/lib/radar";
+import { radarTaskSourceExists } from "@/lib/radar-task";
 import { useStore } from "@/lib/store";
 import type { DayKey } from "@/lib/types";
 import { clock, dayTimeline, firstFreeSlot, minutesOf, TASK_MINUTES } from "./timeline";
@@ -37,6 +38,7 @@ export function RadarPlanDialog({ item, title, today, onClose }: { item: RadarIt
   const [problem, setProblem] = useState<"changed" | "duplicate">();
   const [proposed, setProposed] = useState<number>();
   const loaded = useCalendarFeeds((s) => s.loaded);
+  const sourceExists = useStore((s) => radarTaskSourceExists(item, s));
 
   useEffect(() => {
     let canceled = false;
@@ -60,7 +62,7 @@ export function RadarPlanDialog({ item, title, today, onClose }: { item: RadarIt
   return <Dialog open onOpenChange={onClose} title={t("radar.plan.title")} description={t("radar.plan.hint")}>
     <form className="space-y-4" onSubmit={(event) => {
       event.preventDefault();
-      if (!loaded || !name.trim()) return;
+      if (!loaded || !name.trim() || !sourceExists) return;
       const store = useStore.getState();
       if (store.tasks.some((task) => task.radarSource?.id === item.id)) {
         setProblem("duplicate");
@@ -101,8 +103,9 @@ export function RadarPlanDialog({ item, title, today, onClose }: { item: RadarIt
       </label>}
       {problem && <p className="text-sm text-danger" role="alert">{t(`radar.plan.${problem}`)}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ShellLink href={item.href} className="text-sm text-accent-text underline" onClick={onClose}>{t("radar.plan.source")}</ShellLink>
-        <Button type="submit" variant="primary" disabled={!loaded || !name.trim() || problem === "duplicate"}>{t("radar.plan.save")}</Button>
+        {sourceExists ? <ShellLink href={item.href} className="text-sm text-accent-text underline" onClick={onClose}>{t("radar.plan.source")}</ShellLink> :
+          <p className="text-sm text-fg-muted">{t("radar.plan.sourceMissing")}</p>}
+        <Button type="submit" variant="primary" disabled={!loaded || !name.trim() || !sourceExists || problem === "duplicate"}>{t("radar.plan.save")}</Button>
       </div>
     </form>
   </Dialog>;
