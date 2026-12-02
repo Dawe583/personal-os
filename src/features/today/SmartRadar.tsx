@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Bell, Check, CheckCircle, Pulse, type Icon } from "@/components/icons";
+import { ArrowRight, Bell, CalendarCheck, Check, CheckCircle, Pulse, type Icon } from "@/components/icons";
 import { NAV } from "@/components/shell/nav";
 import { ShellLink } from "@/components/shell/ShellLink";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
@@ -14,10 +14,12 @@ import { useLocale, useT } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/locales/en";
 import { spring } from "@/lib/motion";
 import { RADAR_DONE, RADAR_HORIZON, RADAR_SOON, isHidden, radarCounts, radarItems, type RadarItem, type RadarModule, type RadarUrgency } from "@/lib/radar";
+import { validRadarTaskSource } from "@/lib/radar-task";
 import { useStore } from "@/lib/store";
 import type { DayKey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useRadarHidden } from "./radar-hidden";
+import { RadarPlanDialog } from "./RadarPlanDialog";
 
 type Filter = RadarUrgency | "all";
 const COLLAPSED = 6;
@@ -62,6 +64,9 @@ export function SmartRadar({ today }: { today: DayKey }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [expanded, setExpanded] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
+  const [planning, setPlanning] = useState<RadarItem | null>(null);
+  const tasks = useStore((s) => s.tasks);
+  const planned = new Set(tasks.flatMap((task) => validRadarTaskSource(task.radarSource) ? [task.radarSource.id] : []));
 
   const counts = radarCounts(visible);
   const filtered = filter === "all" ? visible : visible.filter((item) => item.urgency === filter);
@@ -117,6 +122,7 @@ export function SmartRadar({ today }: { today: DayKey }) {
               {shown.map((item) => {
                 const nav = moduleNav(item.module);
                 const ModuleIcon = nav.icon;
+                const canPlan = validRadarTaskSource(item) && !planned.has(item.id);
                 return (
                   <motion.li
                     key={item.id}
@@ -144,6 +150,9 @@ export function SmartRadar({ today }: { today: DayKey }) {
                       </p>
                     </div>
                     <div className="-mr-1 flex shrink-0 items-center sm:mr-0 sm:gap-0.5">
+                      {canPlan && <Button variant="ghost" size="icon-sm" className="size-8 sm:size-9" aria-label={t("radar.plan.action", { title: title(item) })} onPress={() => setPlanning(item)}>
+                        <CalendarCheck weight="duotone" />
+                      </Button>}
                       <Button variant="ghost" size="icon-sm" className="size-8 sm:size-9" aria-label={t(item.action === "paid" ? "radar.markPaid" : item.action === "touch" ? "radar.logTouch" : "radar.done", { title: title(item) })} onPress={() => done(item)}>
                         <Check weight="bold" />
                       </Button>
@@ -180,6 +189,7 @@ export function SmartRadar({ today }: { today: DayKey }) {
           )}
         </>
       )}
+      {planning && <RadarPlanDialog item={planning} title={title(planning)} today={today} onClose={() => setPlanning(null)} />}
     </Card>
   );
 }

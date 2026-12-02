@@ -66,3 +66,30 @@ test("fits a phone screen", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
   await expect(radar.getByTestId("radar-item").first().getByRole("link", { name: /^Open in / })).toBeInViewport();
 });
+
+test("plans a Radar follow-up offline and preserves its source without marking it done", async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.clock.setFixedTime(new Date(2026, 10, 24, 7));
+  const radar = await open(page);
+  const more = radar.getByRole("button", { name: /^Show \d+ more$/ });
+  if (await more.count()) await more.click();
+  const row = radar.getByTestId("radar-item").filter({ has: page.getByRole("link", { name: "Open in Invoices" }) }).first();
+  const source = (await row.getByRole("link", { name: "Open in Invoices" }).getAttribute("href"))!;
+  await page.waitForFunction(async () => {
+    await navigator.serviceWorker.ready;
+    return !!navigator.serviceWorker.controller;
+  });
+  await context.setOffline(true);
+  await row.getByRole("button", { name: /^Plan / }).click();
+  const dialog = page.getByRole("dialog", { name: "Add to day plan" });
+  await expect(dialog.getByTestId("radar-plan-slot")).toContainText("First free slot:");
+  await dialog.getByRole("textbox", { name: "Task title" }).fill("Call about the invoice");
+  await dialog.getByRole("button", { name: "Add task to plan" }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(row.getByRole("button", { name: /^Mark .+ paid$/ })).toBeVisible();
+  await expect(row.getByRole("button", { name: /^Plan / })).toHaveCount(0);
+  await page.reload();
+  await page.getByTestId("day-timeline").getByText("Call about the invoice", { exact: true }).click();
+  await expect(page.getByRole("link", { name: "Open original item" })).toHaveAttribute("href", source);
+  await context.setOffline(false);
+});

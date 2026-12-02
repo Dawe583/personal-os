@@ -50,6 +50,7 @@ export interface Task {
   recurrence?: Recurrence;
   /** Planned effort in minutes; sizes the task's block on the Day timeline. */
   estimateMin?: number;
+  radarSource?: import("./radar-task").RadarTaskSource;
 }
 
 export interface Note {

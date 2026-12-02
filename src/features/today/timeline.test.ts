@@ -2,12 +2,25 @@ import { describe, expect, it } from "vitest";
 import type { DayFeedEvent } from "@/lib/calendar-feeds";
 import type { Meeting } from "@/lib/meetings";
 import type { Task } from "@/lib/types";
-import { clock, dayLoad, dayTimeline, hourRange, layoutColumns, snap, type TimelineItem } from "./timeline";
+import { clock, dayLoad, dayTimeline, firstFreeSlot, hourRange, layoutColumns, snap, type TimelineItem } from "./timeline";
 
 const task = (id: string, extra: Partial<Task>): Task => ({ id, title: id, status: "todo", priority: 0, order: 0, createdAt: "2026-11-01T00:00:00Z", ...extra });
 const meeting = (id: string, startsAt: Date, minutes: number, extra: Partial<Meeting> = {}): Meeting => ({ id, title: id, startsAt: startsAt.toISOString(), minutes, kind: "call", status: "booked", source: "manual", createdAt: "", updatedAt: "", ...extra });
 const event = (uid: string, start: Date, end: Date, allDay = false): DayFeedEvent => ({ uid, title: uid, start: start.getTime(), end: end.getTime(), allDay, feedId: "f", color: "#0a84ff" });
 const item = (key: string, start: number, end: number): TimelineItem => ({ key, kind: "task", id: key, title: key, start, end });
+
+describe("firstFreeSlot", () => {
+  it("rounds up past the current time and stops at the end of the workday", () => {
+    expect(firstFreeSlot([], 496, 540, 30)).toBe(510);
+    expect(firstFreeSlot([], 496, 539, 30)).toBeUndefined();
+    expect(firstFreeSlot([], 0, 1020, 30)).toBe(480);
+  });
+
+  it("skips overlapping blocks and fits before a later meeting", () => {
+    expect(firstFreeSlot([item("meeting", 580, 620), item("task", 500, 528), item("event", 480, 504)], 480, 630, 30)).toBe(540);
+    expect(firstFreeSlot([item("day", 480, 1020)], 0, 1020, 15)).toBeUndefined();
+  });
+});
 
 describe("dayTimeline", () => {
   it("places events by local wall-clock time on daylight-saving days", () => {

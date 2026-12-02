@@ -30,6 +30,7 @@ export interface NewTask {
   subtasks?: Subtask[];
   recurrence?: Recurrence;
   estimateMin?: number;
+  radarSource?: Task["radarSource"];
 }
 
 export function createTask(tasks: Task[], input: NewTask, now: Date = new Date()): Task {
@@ -50,6 +51,7 @@ export function createTask(tasks: Task[], input: NewTask, now: Date = new Date()
     ...(input.subtasks?.length ? { subtasks: input.subtasks } : {}),
     ...(isRecurring(input) ? { recurrence: input.recurrence } : {}),
     ...(input.estimateMin ? { estimateMin: input.estimateMin } : {}),
+    ...(input.radarSource ? { radarSource: input.radarSource } : {}),
   };
 }
 

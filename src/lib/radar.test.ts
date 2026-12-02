@@ -23,7 +23,7 @@ describe("radar", () => {
     const inv = (id: string, due: string, paidOn?: string) => ({ id, number: id, client: "ACME", issued: "2026-11-01", due, amount: 100, currency: "CZK", paidOn, createdAt: at, updatedAt: at });
     const items = radarItems(data({ invoices: [inv("late", "2027-02-01"), inv("soon", "2026-12-03"), inv("over", "2026-11-10"), inv("paid", "2026-11-10", "2026-11-11")] }), today);
     expect(items.map((i) => [i.ref, i.urgency, i.action])).toEqual([["over", "now", "paid"], ["soon", "soon", "paid"]]);
-    expect(items[0].href).toBe("/invoices");
+    expect(items[0].href).toBe("/invoices?invoice=over");
   });
 
   it("flags down and slow sites from Project status, keyed by when the problem started", () => {
