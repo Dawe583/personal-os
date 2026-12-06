@@ -2,7 +2,7 @@
 
 import { ArrowCounterClockwise, ArrowSquareOut, Check, CheckSquareOffset, Lightning, LinkSimple, ListChecks, Notebook, PencilSimple, Plus, ReceiptText, ShareNetwork, Tray, X } from "@/components/icons";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { Page } from "@/components/shell/Page";
@@ -80,6 +80,15 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
     setEditing(false);
     toast.success(t("inbox.updated"));
   };
+
+  const editKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      saveEdit();
+    }
+    if (event.key === "Escape") setEditing(false);
+  };
   return (
     <motion.li layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -12, height: 0, marginTop: 0, marginBottom: 0 }} transition={spring.gentle} className="inbox-item overflow-hidden">
       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -96,16 +105,9 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
                 aria-label={t("inbox.editText")}
                 className="text-[15px]"
                 autoFocus
-                onKeyDown={(event) => {
-                  if (event.nativeEvent.isComposing) return;
-                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                    event.preventDefault();
-                    saveEdit();
-                  }
-                  if (event.key === "Escape") setEditing(false);
-                }}
+                onKeyDown={editKeyDown}
               />
-              <Input value={draftUrl} onChange={(event) => { setDraftUrl(event.target.value); setUrlTouched(true); }} type="text" inputMode="url" aria-label={t("inbox.editUrl")} placeholder={t("inbox.urlPlaceholder")} className="h-9" />
+              <Input value={draftUrl} onChange={(event) => { setDraftUrl(event.target.value); setUrlTouched(true); }} type="text" inputMode="url" aria-label={t("inbox.editUrl")} placeholder={t("inbox.urlPlaceholder")} className="h-9" onKeyDown={editKeyDown} />
               <div className="flex gap-1.5">
                 <Button size="sm" variant="primary" onClick={saveEdit} disabled={!draft.trim()}><Check />{t("common.save")}</Button>
                 <Button size="sm" variant="ghost" onClick={() => setEditing(false)}><X />{t("common.cancel")}</Button>
