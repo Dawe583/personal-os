@@ -348,8 +348,12 @@ test("Glass look turns the sidebar, panels, hero and neutral canvas into clear L
   await expect(page.locator("html")).toHaveAttribute("data-look", "glass");
   await page.goto("/");
   const glass = await surface();
+  const alphaOf = (color: string) => Number(color.match(/rgba\([^)]+, ([\d.]+)\)/)?.[1] ?? 1);
+  const blurOf = (filter: string) => Number(filter.match(/blur\(([\d.]+)px\)/)?.[1] ?? 0);
   expect(glass.bg).not.toBe(ink.bg);
   expect(glass.blur).toContain("blur");
+  expect(alphaOf(glass.bg)).toBeLessThanOrEqual(0.42);
+  expect(blurOf(glass.blur)).toBeLessThanOrEqual(24);
   const body = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
   expect(body).toContain("url(");
   const tints = [...body.matchAll(/rgba?\((\d+), (\d+), (\d+)/g)].map((m) => m.slice(1, 4).map(Number));
@@ -357,8 +361,10 @@ test("Glass look turns the sidebar, panels, hero and neutral canvas into clear L
   for (const [r, g, b] of tints) expect(Math.max(r, g, b) - Math.min(r, g, b)).toBe(0);
   const hero = page.locator(".daily-overview");
   await expect(hero).toBeVisible();
-  const heroStyle = await hero.evaluate((el) => ({ bg: getComputedStyle(el).backgroundImage, blur: getComputedStyle(el).backdropFilter, color: getComputedStyle(el).color }));
+  const heroStyle = await hero.evaluate((el) => ({ bg: getComputedStyle(el).backgroundImage, blur: getComputedStyle(el).backdropFilter, color: getComputedStyle(el).color, fill: getComputedStyle(el).backgroundColor }));
   expect(heroStyle.blur).toContain("blur");
+  expect(blurOf(heroStyle.blur)).toBeLessThanOrEqual(24);
+  expect(alphaOf(heroStyle.fill)).toBeLessThanOrEqual(0.24);
   expect(heroStyle.bg).not.toMatch(/oklch/);
   expect(heroStyle.color).not.toBe("rgb(247, 248, 252)");
   await page.locator(".attention-panel > summary").click();
