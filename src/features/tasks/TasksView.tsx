@@ -62,6 +62,7 @@ function ListView({ tasks, today, showProject }: { tasks: Task[]; today: DayKey;
             <h2 className={cn("mb-1 flex items-center gap-2 px-2.5 text-xs font-semibold tracking-wide uppercase", group === "overdue" ? "text-danger" : "text-fg-subtle")}>
               {t(`tasks.group.${group}`)}
               <span className="tabular font-medium opacity-70">{items.length}</span>
+              <span aria-hidden className="h-px flex-1 bg-hairline" />
             </h2>
             {items.map((x) => (
               <TaskRow key={x.id} task={x} today={today} showProject={showProject} />
@@ -173,11 +174,11 @@ export function TasksView() {
       aria-selected={effective === id}
       onClick={() => setFilter(id)}
       className={cn(
-        "relative flex h-10 shrink-0 items-center rounded-lg border px-3.5 text-[13px] font-semibold transition-colors [&_svg]:size-3.5",
+        "relative flex h-10 shrink-0 items-center rounded-xl border px-3.5 text-[13px] font-semibold transition-colors [&_svg]:size-3.5",
         effective === id ? "border-transparent text-accent-text" : "border-transparent text-fg-muted hover:bg-fill hover:text-fg",
       )}
     >
-      {effective === id && <motion.span layoutId="tasks-list-filter" aria-hidden className="absolute inset-0 rounded-lg bg-accent-soft" transition={spring.indicator} />}
+      {effective === id && <motion.span layoutId="tasks-list-filter" aria-hidden className="absolute inset-0 rounded-xl bg-accent-soft shadow-[inset_0_1px_0_var(--specular),0_1px_2px_rgb(0_0_0/0.04)]" transition={spring.indicator} />}
       <span className="relative flex items-center gap-2">
         {opts.color && <span className="size-2 rounded-full" style={{ background: opts.color, boxShadow: `0 0 0 3px color-mix(in oklab, ${opts.color} 18%, transparent)` }} />}
         {opts.icon}
@@ -210,7 +211,7 @@ export function TasksView() {
         </>
       }
     >
-      <div className="scrollbar-none mb-3 flex items-center gap-1 overflow-x-auto rounded-xl border border-hairline bg-bg-elevated p-1.5 lg:flex-wrap">
+      <div className="task-project-bar scrollbar-none mb-3 flex items-center gap-1 overflow-x-auto lg:flex-wrap">
         <div role="tablist" aria-label={t("tasks.projects")} className="flex shrink-0 items-center gap-1 lg:shrink lg:flex-wrap">
           {chip("all", t("common.all"), { count: countOpen(() => true) })}
           {chip("inbox", t("tasks.inbox"), { icon: <Tray />, count: countOpen((x) => !x.projectId) })}
@@ -222,7 +223,7 @@ export function TasksView() {
         </button>
       </div>
 
-      <div role="group" aria-label={t("tasks.filter")} className="scrollbar-none -mx-4 mb-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">
+      <div role="group" aria-label={t("tasks.filter")} className="task-quickbar scrollbar-none -mx-4 mb-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">
         <FunnelSimple aria-hidden className="mr-0.5 size-4 shrink-0 text-fg-subtle" />
         {QUICK_FILTERS.map((id) => {
           const on = quick === id;
@@ -234,8 +235,8 @@ export function TasksView() {
               data-filter={id}
               onClick={() => setQuick(on ? "all" : id)}
               className={cn(
-                "relative flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors [&_svg]:size-3.5",
-                on ? "border-transparent text-accent-text" : "border-hairline text-fg-muted hover:bg-fill hover:text-fg",
+                "relative flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-[background,border-color,color,box-shadow] [&_svg]:size-3.5",
+                on ? "border-transparent text-accent-text" : "border-hairline bg-bg-elevated/72 text-fg-muted shadow-[inset_0_1px_0_var(--specular)] hover:bg-fill hover:text-fg",
               )}
             >
               {on && <motion.span layoutId="tasks-quick-filter" aria-hidden className="absolute inset-0 rounded-full bg-accent-soft shadow-[inset_0_1px_0_var(--specular)]" transition={spring.indicator} />}
@@ -321,7 +322,7 @@ export function TasksView() {
             {view === "list" ? (
             <Card className="task-list-card px-2.5 sm:px-4">
               <form
-                className="mb-4 flex gap-2 border-b border-hairline px-1 pb-4"
+                className="task-composer mb-4 flex gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!draft.trim()) return;
@@ -329,7 +330,7 @@ export function TasksView() {
                   setDraft("");
                 }}
               >
-                <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("tasks.addPlaceholder")} aria-label={t("tasks.addPlaceholder")} />
+                <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("tasks.addPlaceholder")} aria-label={t("tasks.addPlaceholder")} className="task-composer-input" />
                 <Button type="submit" variant="primary" size="icon" aria-label={t("common.add")} disabled={!draft.trim()}>
                   <Plus />
                 </Button>

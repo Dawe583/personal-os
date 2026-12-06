@@ -794,6 +794,59 @@
 }
 .empty-state-icon::after { transform: rotate(13deg); }
 
+.task-project-bar {
+  padding: 5px;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--bg-elevated) 76%, var(--glass-soft));
+  box-shadow: inset 0 1px 0 var(--specular), 0 1px 2px rgb(20 25 40 / 0.025);
+}
+.task-quickbar > button {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.task-composer {
+  margin-inline: 2px;
+  padding: 5px;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--glass-soft) 72%, var(--bg-elevated));
+  box-shadow: inset 0 1px 0 var(--specular), 0 1px 2px rgb(20 25 40 / 0.025);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.task-composer:focus-within {
+  border-color: color-mix(in oklab, var(--accent) 52%, var(--hairline));
+  background: var(--bg-elevated);
+  box-shadow: inset 0 1px 0 var(--specular), 0 0 0 3px var(--accent-soft);
+}
+.task-composer .task-composer-input,
+.task-composer .task-composer-input:hover,
+.task-composer .task-composer-input:focus {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.task-composer .task-composer-input {
+  min-height: 42px;
+  padding-inline: 11px 4px;
+}
+.task-composer .workspace-button {
+  border-radius: 13px;
+}
+.task-row {
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.task-row + .task-row::before {
+  content: "";
+  display: block;
+  height: 1px;
+  margin-inline: 46px 10px;
+  background: color-mix(in oklab, var(--hairline) 68%, transparent);
+}
+.task-row:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hairline) 58%, transparent);
+}
+
 .look-picker {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
