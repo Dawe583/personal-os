@@ -795,6 +795,28 @@
 }
 .empty-state-icon::after { transform: rotate(13deg); }
 
+.journal-writing-surface,
+.journal-writing-surface:hover {
+  border-color: transparent;
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--fill) 72%, transparent);
+  box-shadow: inset 0 1px 2px rgb(20 25 40 / 0.025);
+}
+.journal-writing-surface:focus {
+  border-color: color-mix(in oklab, var(--accent) 48%, var(--hairline));
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.journal-entry-row {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 14px;
+  transition: background-color 0.16s ease;
+}
+.journal-entry-row:hover {
+  background: color-mix(in oklab, var(--fill) 72%, transparent);
+}
+
 .health-sleep-slider {
   height: 32px;
   margin-block: 0;

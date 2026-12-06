@@ -66,7 +66,7 @@ function PageEditor({ date, entry, today }: { date: DayKey; entry?: DiaryEntry; 
     <form onSubmit={save} className="space-y-4" data-testid="journal-editor">
       <MoodPicker value={mood} onChange={setMood} />
       <Field label={date === today ? t("journal.todayPrompt") : t("journal.dayPrompt")}>
-        <Textarea rows={8} value={text} maxLength={MAX_DIARY_TEXT} onChange={(e) => setText(e.target.value)} placeholder={t("journal.placeholder")} />
+        <Textarea rows={8} className="journal-writing-surface" value={text} maxLength={MAX_DIARY_TEXT} onChange={(e) => setText(e.target.value)} placeholder={t("journal.placeholder")} />
       </Field>
       <div className="flex items-center justify-end gap-2">
         {!mood && <span className="text-xs text-fg-muted">{t("journal.pickMood")}</span>}
@@ -166,13 +166,13 @@ export function JournalView() {
           <ul className="relative divide-y divide-hairline" data-testid="journal-pages">
             <AnimatePresence mode="popLayout" initial={false}>
             {past.map((e) => (
-              <motion.li key={e.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -16, transition: { duration: 0.15 } }} transition={spring.gentle} className="group flex items-start gap-3 py-3">
+              <motion.li key={e.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -16, transition: { duration: 0.15 } }} transition={spring.gentle} className="journal-entry-row group flex items-start gap-3 py-3">
                 <span className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", MOOD_COLOR[e.mood])} title={t(`journal.mood.${e.mood}`)} />
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { setPicked(e.date); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
                   <span className="text-xs text-fg-muted">{formatDue(locale, e.date, today)} · {t(`journal.mood.${e.mood}`)}</span>
                   <p className="line-clamp-3 text-sm whitespace-pre-line text-fg">{e.text}</p>
                 </button>
-                <Button size="icon" variant="ghost" aria-label={t("common.delete")} onClick={() => remove(e)} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"><Trash /></Button>
+                <Button size="icon" variant="ghost" aria-label={t("common.delete")} onClick={() => remove(e)} className="max-sm:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"><Trash /></Button>
               </motion.li>
             ))}
             </AnimatePresence>
