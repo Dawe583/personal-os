@@ -64,6 +64,17 @@ test("keeps mobile daily progress visible in forced colors", async ({ page }) =>
   expect(metrics.fill).not.toBe("rgba(0, 0, 0, 0)");
 });
 
+test("keeps the selected workspace look visible in forced colors", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/settings");
+  const selected = page.locator(".look-option:has(input:checked)").first();
+  await expect(selected).toBeVisible();
+  const outline = await selected.evaluate((element) => parseFloat(getComputedStyle(element).outlineWidth));
+  expect(outline).toBeGreaterThanOrEqual(2);
+});
+
 test("keeps Quick capture select values readable on narrow phones", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/");

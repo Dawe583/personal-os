@@ -837,6 +837,18 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+@media (forced-colors: active) {
+  .look-option {
+    border-color: canvastext;
+    box-shadow: none;
+  }
+  .look-option:has(input:checked) {
+    outline: 2px solid highlight;
+    outline-offset: 2px;
+    background: canvas;
+    box-shadow: none;
+  }
+}
 .look-preview,
 .look-option-label {
   pointer-events: none;
