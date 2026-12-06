@@ -811,6 +811,17 @@
   box-shadow: 0 0 14px color-mix(in oklab, var(--accent) 34%, transparent);
   transition: width 0.45s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
+@media (forced-colors: active) {
+  .daily-mobile-progress {
+    border: 1px solid canvastext;
+    background: canvas;
+    box-shadow: none;
+  }
+  .daily-mobile-progress > span {
+    background: highlight;
+    box-shadow: none;
+  }
+}
 
 @media (max-width: 639px) {
   .compact-overview > .workspace-card { padding: 16px; gap: 12px; }
@@ -1407,6 +1418,6 @@
 }
 @media (forced-colors: active) {
   .completion-mark, .workspace-switch, .workspace-switch > span { border: 1px solid ButtonText; }
-  .completion-mark[data-checked="true"], .workspace-switch[data-state="checked"] { background: Highlight; color: HighlightText; }
+  .completion-mark[data-checked="true"], .workspace-switch[data-state="checked"] { background: highlight; color: HighlightText; }
   .glass-pill, .dock-active { outline: 1px solid Highlight; }
 }

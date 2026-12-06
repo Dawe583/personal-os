@@ -32,6 +32,22 @@ test("keeps daily progress visible and accessible on phones", async ({ page }) =
   await expect(progress).toBeHidden();
 });
 
+test("keeps mobile daily progress visible in forced colors", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const progress = page.locator(".daily-mobile-progress");
+  await expect(progress).toBeVisible();
+  const metrics = await progress.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const fill = getComputedStyle(element.firstElementChild!);
+    return { border: parseFloat(style.borderTopWidth), fill: fill.backgroundColor };
+  });
+  expect(metrics.border).toBeGreaterThanOrEqual(1);
+  expect(metrics.fill).not.toBe("rgba(0, 0, 0, 0)");
+});
+
 test("keeps Quick capture select values readable on narrow phones", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/");
