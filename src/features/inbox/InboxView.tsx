@@ -8,9 +8,9 @@ import { AnimatePresence, motion } from "motion/react";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, EmptyState, Input, Textarea } from "@/components/ui/primitives";
 import { captureEntry, captureNote } from "@/lib/capture-link";
+import { dayKey } from "@/lib/dates";
 import { formatRelativeTime } from "@/lib/format";
 import type { MessageKey } from "@/lib/locales/en";
-import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { openInboxItems, type InboxItem, type InboxSource } from "@/lib/inbox";
 import { spring } from "@/lib/motion";
@@ -104,7 +104,6 @@ function ProcessedRow({ item, onOpen, onReopen }: { item: InboxItem; onOpen: () 
 export function InboxView() {
   const t = useT();
   const router = useRouter();
-  const today = useToday();
   const inbox = useStore((s) => s.inbox);
   const projects = useStore((s) => s.projects);
   const [text, setText] = useState("");
@@ -129,7 +128,7 @@ export function InboxView() {
 
   const fileAsTask = (item: InboxItem) => {
     const s = useStore.getState();
-    const entry = captureEntry(item.text, "task", today, projects, item.url, null);
+    const entry = captureEntry(item.text, "task", dayKey(new Date(item.createdAt)), projects, item.url, null);
     if (entry.kind !== "task") return;
     const task = s.addTask(entry.task);
     if (!s.fileInboxItem(item.id, "task", task.id)) {

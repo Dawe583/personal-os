@@ -43,6 +43,20 @@ test("captures, files, reopens and archives inbox items", async ({ page }) => {
   await expect(page.getByTestId("inbox-list").locator("li", { hasText: "Someday maybe" })).toBeVisible();
 });
 
+test("anchors relative task deadlines to the capture day", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 20, 12) });
+  await startEmpty(page);
+  await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Call the bank tomorrow");
+  await page.getByTestId("inbox-capture").getByRole("button", { name: "Capture", exact: true }).click();
+
+  await page.clock.setFixedTime(new Date(2026, 10, 21, 12));
+  await page.getByTestId("inbox-list").locator("li").first().getByRole("button", { name: "Task", exact: true }).click();
+  await page.goto("/tasks");
+  const task = page.getByRole("button", { name: /^Call the bank/ });
+  await expect(task).toContainText("Today");
+  await expect(task).not.toContainText("Tomorrow");
+});
+
 test("keeps the inbox queue readable on phones", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/inbox");
