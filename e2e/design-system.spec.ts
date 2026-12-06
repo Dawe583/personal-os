@@ -116,6 +116,20 @@ test("keeps health log controls refined and usable on narrow phones", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
+test("keeps journal writing and entry actions refined on narrow phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/journal");
+  const writing = page.getByRole("textbox", { name: "How was today?" });
+  await expect(writing).toBeVisible();
+  const radius = await writing.evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
+  expect(radius).toBeGreaterThanOrEqual(18);
+  const firstRow = page.getByTestId("journal-pages").locator("li").first();
+  await expect(firstRow.getByRole("button", { name: "Delete", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
 test("keeps the market overview carousel inset on narrow phones", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
