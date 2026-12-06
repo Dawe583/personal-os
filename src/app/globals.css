@@ -966,6 +966,65 @@
   margin-top: 2px;
 }
 
+.inbox-composer {
+  position: relative;
+  overflow: hidden;
+}
+.inbox-composer::before {
+  content: "";
+  position: absolute;
+  inset: -32% -18% auto auto;
+  width: 280px;
+  height: 280px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--accent) 9%, transparent);
+  filter: blur(42px);
+  pointer-events: none;
+}
+.inbox-composer > * {
+  position: relative;
+}
+.inbox-capture-input,
+.inbox-capture-input:hover {
+  border-color: transparent;
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--fill) 74%, transparent);
+  box-shadow: inset 0 1px 2px rgb(20 25 40 / 0.025);
+}
+.inbox-capture-input:focus {
+  border-color: color-mix(in oklab, var(--accent) 52%, var(--hairline));
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.inbox-list {
+  display: flex;
+  flex-direction: column;
+}
+.inbox-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-inline: -10px;
+  padding: 14px 10px;
+  border-radius: 18px;
+  transition: background-color 0.16s ease;
+}
+.inbox-item + .inbox-item {
+  border-top: 1px solid color-mix(in oklab, var(--hairline) 58%, transparent);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.inbox-item:hover {
+  background: color-mix(in oklab, var(--fill) 72%, transparent);
+}
+@media (max-width: 639px) {
+  .inbox-item {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
 .snippets-library .snippet-search,
 .snippets-library .snippet-search:hover {
   border-color: transparent;
