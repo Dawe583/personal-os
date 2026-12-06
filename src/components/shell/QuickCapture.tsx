@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowElbowDownLeft, CheckSquareOffset, Lightning, Notebook } from "@/components/icons";
+import { ArrowElbowDownLeft, CheckSquareOffset, Lightning, Notebook, Tray } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -21,7 +21,7 @@ import { useUI } from "@/lib/ui";
 const RECURRENCES: Recurrence[] = ["none", "daily", "weekdays", "weekly", "monthly"];
 
 /** Quick capture's editor; `/capture` renders it inline with shared text and asks to hear about each save. */
-export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: string; url?: string; onSaved?: (saved: { kind: "task" | "note"; id: string }) => void }) {
+export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: string; url?: string; onSaved?: (saved: { kind: "inbox" | "task" | "note"; id: string }) => void }) {
   const t = useT();
   const router = useRouter();
   const today = useToday();
@@ -61,8 +61,19 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
   const save = () => {
     const value = text.trim();
     if (!value) return;
-    const { addTask, addNote } = useStore.getState();
-    if (kind === "task") {
+    const { addTask, addNote, addInboxItem } = useStore.getState();
+    if (kind === "inbox") {
+      const item = addInboxItem({ text: value, url, source: "capture" });
+      if (!item) {
+        toast.error(t("inbox.captureError"));
+        return;
+      }
+      toast(t("capture.inboxSaved"), {
+        description: item.text,
+        action: { label: t("common.open"), onClick: () => router.push("/inbox") },
+      });
+      onSaved?.({ kind: "inbox", id: item.id });
+    } else if (kind === "task") {
       const task = addTask({
         title: resolved.title || value.replace(/\s*\n\s*/g, " "),
         priority: effective.priority,
@@ -104,6 +115,7 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
         value={kind}
         onChange={setCaptureKind}
         options={[
+          { value: "inbox", label: t("capture.inbox"), icon: <Tray /> },
           { value: "task", label: t("capture.task"), icon: <CheckSquareOffset /> },
           { value: "note", label: t("capture.note"), icon: <Notebook /> },
         ]}
@@ -111,7 +123,7 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
       />
       <Textarea
         autoFocus
-        rows={kind === "task" ? 2 : 5}
+        rows={kind === "task" ? 2 : kind === "inbox" ? 3 : 5}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -120,8 +132,8 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
             save();
           }
         }}
-        placeholder={kind === "task" ? t("capture.taskPlaceholder") : t("capture.notePlaceholder")}
-        aria-label={kind === "task" ? t("capture.taskPlaceholder") : t("capture.notePlaceholder")}
+        placeholder={kind === "task" ? t("capture.taskPlaceholder") : kind === "inbox" ? t("capture.inboxPlaceholder") : t("capture.notePlaceholder")}
+        aria-label={kind === "task" ? t("capture.taskPlaceholder") : kind === "inbox" ? t("capture.inboxPlaceholder") : t("capture.notePlaceholder")}
         className="text-base"
       />
       {kind === "task" && (

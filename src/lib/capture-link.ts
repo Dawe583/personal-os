@@ -2,7 +2,8 @@ import { parseCapture, resolveCapture } from "./capture";
 import { parseTags, type NewTask } from "./domain";
 import type { DayKey, Note, Project } from "./types";
 
-export type CaptureKind = "task" | "note";
+export type CaptureKind = "inbox" | "task" | "note";
+export type CaptureTarget = "task" | "note";
 
 /** Longest capture a link may carry; a longer one is cut so a pasted page cannot flood the workspace. */
 export const MAX_LINK_TEXT = 4000;
@@ -36,7 +37,7 @@ export function readCaptureLink(params: URLSearchParams): CaptureLink {
   if (!url && httpUrl(text)) [url, text] = [httpUrl(text), ""];
   const body = [title, text].filter(Boolean).filter((part, i, all) => all.indexOf(part) === i).join("\n").slice(0, MAX_LINK_TEXT);
   const asked = params.get("kind");
-  const kind: CaptureKind = asked === "note" || asked === "task" ? asked : url && (shared || !body) ? "note" : shared && body.includes("\n") ? "note" : "task";
+  const kind: CaptureKind = asked === "inbox" || asked === "note" || asked === "task" ? asked : url && (shared || !body) ? "note" : shared && body.includes("\n") ? "note" : "task";
   return { kind, text: body || (url ?? ""), url, auto: !shared && !!(body || url) };
 }
 
@@ -50,7 +51,7 @@ export function captureNote(text: string, url?: string): Pick<Note, "title" | "b
 }
 
 /** A task or note from capture text, read the same way Quick capture reads it. */
-export function captureEntry(text: string, kind: CaptureKind, today: DayKey, projects: Pick<Project, "id" | "name">[], url?: string):
+export function captureEntry(text: string, kind: CaptureTarget, today: DayKey, projects: Pick<Project, "id" | "name">[], url?: string):
   | { kind: "task"; task: NewTask }
   | { kind: "note"; note: Pick<Note, "title" | "body" | "tags" | "url"> } {
   if (kind === "note") return { kind, note: captureNote(text, url) };
@@ -73,6 +74,6 @@ export function captureEntry(text: string, kind: CaptureKind, today: DayKey, pro
 }
 
 /** The link a Shortcut opens, with `text` left as the spot where the Shortcut inserts what was said. */
-export function captureLinkTemplate(origin: string, kind: CaptureKind = "task") {
+export function captureLinkTemplate(origin: string, kind: CaptureTarget = "task") {
   return `${origin}/capture?${kind === "note" ? "kind=note&" : ""}text=`;
 }

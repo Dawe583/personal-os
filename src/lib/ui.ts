@@ -14,7 +14,7 @@ interface UIState {
   paletteOpen: boolean;
   shortcutsOpen: boolean;
   captureOpen: boolean;
-  captureKind: "task" | "note";
+  captureKind: "inbox" | "task" | "note";
   captureDue?: DayKey;
   /** Task open in the editor dialog. */
   taskId: ID | null;
@@ -34,9 +34,9 @@ interface UIState {
   setPalette: (open: boolean) => void;
   openShortcuts: (returnFocus?: HTMLElement | null) => void;
   closeShortcuts: () => void;
-  openCapture: (kind?: "task" | "note", due?: DayKey) => void;
+  openCapture: (kind?: "inbox" | "task" | "note", due?: DayKey) => void;
   closeCapture: () => void;
-  setCaptureKind: (kind: "task" | "note") => void;
+  setCaptureKind: (kind: "inbox" | "task" | "note") => void;
   openTask: (id: ID | null) => void;
   openNote: (id: ID | null) => void;
   /** Opens a freshly created note in writing mode. */
