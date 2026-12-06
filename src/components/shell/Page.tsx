@@ -72,7 +72,7 @@ export function Page({
             </button>
           </div>
         </div>
-        <div className="page-heading-actions flex max-w-full min-w-0 flex-wrap items-center gap-2 empty:hidden">
+        <div className="page-heading-actions flex max-w-full min-w-0 flex-wrap items-center gap-2 empty:hidden max-sm:w-full max-sm:justify-end">
           {actions}
         </div>
       </motion.header>

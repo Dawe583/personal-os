@@ -362,7 +362,7 @@ export function HabitsView() {
       actions={
         <Button variant="primary" aria-label={t("habits.new")} onClick={() => setHabitDialog({})}>
           <Plus />
-          <span className="hidden sm:inline">{t("habits.new")}</span>
+          <span>{t("habits.new")}</span>
         </Button>
       }
     >
