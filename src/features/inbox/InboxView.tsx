@@ -113,7 +113,8 @@ export function InboxView() {
 
   const capture = (event: FormEvent) => {
     event.preventDefault();
-    const item = useStore.getState().addInboxItem({ text, url: url.trim() || undefined, source: "manual" });
+    const rawUrl = url.trim();
+    const item = useStore.getState().addInboxItem({ text, url: rawUrl ? (/^[a-z][a-z\d+.-]*:/i.test(rawUrl) ? rawUrl : `https://${rawUrl}`) : undefined, source: "manual" });
     if (!item) {
       toast.error(t("inbox.captureError"));
       return;
@@ -202,7 +203,7 @@ export function InboxView() {
                 }}
               />
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <Input value={url} onChange={(event) => setUrl(event.target.value)} type="url" inputMode="url" placeholder={t("inbox.urlPlaceholder")} aria-label={t("inbox.urlPlaceholder")} className="h-10 flex-1" />
+                <Input value={url} onChange={(event) => setUrl(event.target.value)} type="text" inputMode="url" placeholder={t("inbox.urlPlaceholder")} aria-label={t("inbox.urlPlaceholder")} className="h-10 flex-1" />
                 <Button type="submit" variant="primary" disabled={!text.trim()} className="sm:w-auto"><Plus weight="bold" />{t("inbox.captureAction")}</Button>
               </div>
               <p className="text-xs text-fg-subtle">{t("inbox.captureFootnote")}</p>

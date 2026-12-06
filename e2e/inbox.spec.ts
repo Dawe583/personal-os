@@ -10,7 +10,7 @@ test("captures, files, reopens and archives inbox items", async ({ page }) => {
   await expect(page.getByText("Inbox zero")).toBeVisible();
 
   await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Buy train tickets");
-  await page.getByRole("textbox", { name: "Optional link" }).fill("https://example.com/tickets");
+  await page.getByRole("textbox", { name: "Optional link" }).fill("example.com/tickets");
   await page.getByTestId("inbox-capture").getByRole("button", { name: "Capture", exact: true }).click();
   const row = page.getByTestId("inbox-list").locator("li", { hasText: "Buy train tickets" });
   await expect(row).toBeVisible();
