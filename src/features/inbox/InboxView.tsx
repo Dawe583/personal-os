@@ -87,7 +87,21 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
         <div className="min-w-0 flex-1">
           {editing ? (
             <div className="flex flex-col gap-2.5">
-              <Textarea rows={3} value={draft} onChange={(event) => setDraft(event.target.value)} aria-label={t("inbox.editText")} className="text-[15px]" autoFocus />
+              <Textarea
+                rows={3}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                aria-label={t("inbox.editText")}
+                className="text-[15px]"
+                autoFocus
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                    event.preventDefault();
+                    saveEdit();
+                  }
+                  if (event.key === "Escape") setEditing(false);
+                }}
+              />
               <Input value={draftUrl} onChange={(event) => setDraftUrl(event.target.value)} type="text" inputMode="url" aria-label={t("inbox.editUrl")} placeholder={t("inbox.urlPlaceholder")} className="h-9" />
               <div className="flex gap-1.5">
                 <Button size="sm" variant="primary" onClick={saveEdit} disabled={!draft.trim()}><Check />{t("common.save")}</Button>
