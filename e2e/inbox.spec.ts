@@ -12,11 +12,19 @@ test("captures, files, reopens and archives inbox items", async ({ page }) => {
   await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Buy train tickets tomorrow !!!");
   await page.getByRole("textbox", { name: "Optional link" }).fill("example.com/tickets");
   await page.getByTestId("inbox-capture").getByRole("button", { name: "Capture", exact: true }).click();
-  const row = page.getByTestId("inbox-list").locator("li", { hasText: "Buy train tickets tomorrow !!!" });
+  const row = page.getByTestId("inbox-list").locator("li").first();
   await expect(row).toBeVisible();
   await expect(row.getByRole("link", { name: "example.com" })).toBeVisible();
 
-  await row.getByRole("button", { name: "Task", exact: true }).click();
+  await row.getByRole("button", { name: "Edit", exact: true }).click();
+  await row.getByRole("textbox", { name: "Edit capture" }).fill("Buy train tickets tomorrow !!");
+  await row.getByRole("textbox", { name: "Edit link" }).fill("example.org/rail");
+  await row.getByRole("button", { name: "Save", exact: true }).click();
+  const edited = page.getByTestId("inbox-list").locator("li", { hasText: "Buy train tickets tomorrow !!" });
+  await expect(edited).toBeVisible();
+  await expect(edited.getByRole("link", { name: "example.org" })).toBeVisible();
+
+  await edited.getByRole("button", { name: "Task", exact: true }).click();
   await expect(page.getByText("Inbox zero")).toBeVisible();
   await expect(page.getByTestId("inbox-processed").getByText("Buy train tickets")).toBeVisible();
   await page.goto("/tasks");
