@@ -584,6 +584,7 @@ export interface CashflowPlan {
 }
 
 export interface AppData {
+  inbox: import("./inbox").InboxItem[];
   projects: Project[];
   tasks: Task[];
   notes: Note[];
