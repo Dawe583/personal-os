@@ -1,5 +1,17 @@
 import { expect, test } from "@playwright/test";
 
+test("keeps the first-run welcome contained on phones and staged on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Welcome to Personal OS", exact: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Studio", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  await expect(page.locator(".onboarding-preview")).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator(".onboarding-preview")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
 test("keeps Quick capture select values readable on narrow phones", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/");
