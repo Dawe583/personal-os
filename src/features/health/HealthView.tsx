@@ -113,9 +113,11 @@ function WeightField({ date, value }: { date: DayKey; value?: number }) {
   };
   return (
     <div className="flex items-center gap-2">
-      <Button type="button" size="icon" variant="ghost" aria-label={t("health.lighter")} onClick={() => step(-0.1)}><Minus /></Button>
-      <Input inputMode="decimal" aria-label={t("health.weightLabel")} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => e.key === "Enter" && commit(e.currentTarget.value)} className="tabular w-24 text-center text-lg font-semibold" placeholder="—" />
-      <Button type="button" size="icon" variant="ghost" aria-label={t("health.heavier")} onClick={() => step(0.1)}><Plus /></Button>
+      <div className="health-weight-stepper">
+        <Button type="button" size="icon" variant="ghost" aria-label={t("health.lighter")} onClick={() => step(-0.1)}><Minus /></Button>
+        <Input inputMode="decimal" aria-label={t("health.weightLabel")} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => e.key === "Enter" && commit(e.currentTarget.value)} className="health-weight-input tabular w-24 text-center text-lg font-semibold" placeholder="—" />
+        <Button type="button" size="icon" variant="ghost" aria-label={t("health.heavier")} onClick={() => step(0.1)}><Plus /></Button>
+      </div>
       <span className="text-sm text-fg-muted">{t("health.kg")}</span>
     </div>
   );
@@ -153,7 +155,8 @@ function DayLog({ date, setDate, today }: { date: DayKey; setDate: (d: DayKey) =
             aria-label={t("health.sleptHours")}
             value={sleep ?? goal}
             onChange={(e) => logHealth(date, { sleep: Number(e.target.value) })}
-            className={cn("w-full accent-[#818cf8]", sleep === undefined && "opacity-50")}
+            className={cn("health-sleep-slider w-full", sleep === undefined && "opacity-50")}
+            style={{ backgroundImage: `linear-gradient(90deg, #818cf8 ${((sleep ?? goal) / 24) * 100}%, var(--fill-strong) ${((sleep ?? goal) / 24) * 100}%)` }}
           />
           <div className="mt-2 flex flex-wrap gap-1.5">
             {SLEEP_PRESETS.map((h) => (

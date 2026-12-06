@@ -90,6 +90,32 @@ test("keeps the notes library cohesive and searchable on narrow phones", async (
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
+test("keeps health log controls refined and usable on narrow phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/health");
+  const slider = page.getByRole("slider", { name: "Hours slept" });
+  await expect(slider).toBeVisible();
+  const sliderStyle = await slider.evaluate((element) => ({ height: parseFloat(getComputedStyle(element).height), background: getComputedStyle(element).backgroundImage, size: getComputedStyle(element).backgroundSize }));
+  expect(sliderStyle.height).toBeGreaterThanOrEqual(32);
+  expect(sliderStyle.background).toContain("linear-gradient");
+  expect(sliderStyle.size).toContain("8px");
+  const stepper = page.locator(".health-weight-stepper");
+  const weight = page.getByRole("textbox", { name: "Weight in kilograms" });
+  const [stepperBox, weightBox] = await Promise.all([stepper.boundingBox(), weight.boundingBox()]);
+  if (!stepperBox || !weightBox) throw new Error("Health weight controls have no visible bounds");
+  expect(weightBox.x).toBeGreaterThanOrEqual(stepperBox.x);
+  expect(weightBox.x + weightBox.width).toBeLessThanOrEqual(stepperBox.x + stepperBox.width);
+  await page.getByRole("button", { name: "8 h", exact: true }).click();
+  await expect(slider).toHaveValue("8");
+  await page.emulateMedia({ forcedColors: "active" });
+  await slider.focus();
+  const focusOutline = await slider.evaluate((element) => parseFloat(getComputedStyle(element).outlineWidth));
+  expect(focusOutline).toBeGreaterThanOrEqual(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
 test("keeps mobile daily progress visible in forced colors", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ forcedColors: "active" });
