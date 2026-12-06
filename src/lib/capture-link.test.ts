@@ -38,6 +38,7 @@ describe("captureEntry", () => {
     });
     expect(captureEntry("Water plants", "task", today, [])).toMatchObject({ task: { title: "Water plants", due: today } });
     expect(captureEntry("Standup tomorrow 9:30", "task", today, [])).toMatchObject({ task: { title: "Standup", due: "2026-11-21", time: "09:30" } });
+    expect(captureEntry("Water plants", "task", today, [], undefined, null)).toMatchObject({ task: { title: "Water plants", due: undefined } });
   });
 
   it("makes a note from the first line, the rest and its tags", () => {

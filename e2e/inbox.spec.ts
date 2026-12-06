@@ -9,10 +9,10 @@ test("captures, files, reopens and archives inbox items", async ({ page }) => {
   await startEmpty(page);
   await expect(page.getByText("Inbox zero")).toBeVisible();
 
-  await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Buy train tickets");
+  await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Buy train tickets tomorrow !!!");
   await page.getByRole("textbox", { name: "Optional link" }).fill("example.com/tickets");
   await page.getByTestId("inbox-capture").getByRole("button", { name: "Capture", exact: true }).click();
-  const row = page.getByTestId("inbox-list").locator("li", { hasText: "Buy train tickets" });
+  const row = page.getByTestId("inbox-list").locator("li", { hasText: "Buy train tickets tomorrow !!!" });
   await expect(row).toBeVisible();
   await expect(row.getByRole("link", { name: "example.com" })).toBeVisible();
 
@@ -20,7 +20,8 @@ test("captures, files, reopens and archives inbox items", async ({ page }) => {
   await expect(page.getByText("Inbox zero")).toBeVisible();
   await expect(page.getByTestId("inbox-processed").getByText("Buy train tickets")).toBeVisible();
   await page.goto("/tasks");
-  await expect(page.getByText("Buy train tickets")).toBeVisible();
+  await expect(page.getByText("Buy train tickets", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tomorrow", { exact: true })).toBeVisible();
 
   await page.goto("/inbox");
   await page.getByTestId("inbox-processed").locator("li", { hasText: "Buy train tickets" }).getByRole("button", { name: "Move back to Inbox" }).click();
