@@ -184,6 +184,16 @@ export function TodayView() {
           <div className="relative min-w-0 flex-1 sm:border-l sm:border-hairline sm:pl-6">
             <p className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] text-fg-muted uppercase"><SunHorizon aria-hidden weight="duotone" className="size-4" />{t("today.dayProgress")}</p>
             <p className="max-w-2xl text-[14px] leading-relaxed font-medium tracking-tight wrap-anywhere text-fg sm:text-[18px]">{brief.headline}</p>
+            <div
+              className="daily-mobile-progress"
+              role="progressbar"
+              aria-label={t("today.dayProgress")}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress * 100)}
+            >
+              <span style={{ width: `${Math.round(progress * 100)}%` }} />
+            </div>
             <div className="mt-5 grid grid-cols-3 gap-2.5">
               {[
                 { icon: <CalendarCheck />, value: `${doneToday.length}/${doneToday.length + planned}`, label: t("today.stat.tasks") },
