@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowElbowDownLeft, CheckSquareOffset, Lightning, Notebook, Tray } from "@/components/icons";
+import { ArrowElbowDownLeft, CheckSquareOffset, Lightning, LinkSimple, Notebook, Tray, X } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
   const { setCaptureKind, closeCapture, openTask, openNote } = useUI.getState();
   const projects = useStore((s) => s.projects);
   const [text, setText] = useState(initialText);
+  const [linkUrl, setLinkUrl] = useState(url);
   const [due, setDue] = useState(() => useUI.getState().captureDue ?? today);
   const [priority, setPriority] = useState<Priority>(0);
   // Opened from a project view, a new task belongs to that project unless the user picks another.
@@ -63,7 +64,7 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
     if (!value) return;
     const { addTask, addNote, addInboxItem } = useStore.getState();
     if (kind === "inbox") {
-      const item = addInboxItem({ text: value, url, source: "capture" });
+      const item = addInboxItem({ text: value, url: linkUrl, source: "capture" });
       if (!item) {
         toast.error(t("inbox.captureError"));
         return;
@@ -81,12 +82,12 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
         due: effective.due || undefined,
         time: (effective.due && effective.time) || undefined,
         recurrence: effective.recurrence,
-        ...(url ? { note: url } : {}),
+        ...(linkUrl ? { note: linkUrl } : {}),
       });
       onSaved?.({ kind: "task", id: task.id });
       toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
     } else {
-      const note = addNote(captureNote(value, url));
+      const note = addNote(captureNote(value, linkUrl));
       toast(t("capture.noteSaved"), {
         description: note.title,
         action: {
@@ -121,6 +122,15 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
         ]}
         className="self-start"
       />
+      {linkUrl && (
+        <div data-testid="capture-url" className="flex items-center gap-2 rounded-xl border border-hairline bg-fill/45 px-3 py-2 text-xs text-fg-muted">
+          <LinkSimple aria-hidden className="size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{linkUrl}</span>
+          <button type="button" aria-label={t("capture.removeLink")} title={t("capture.removeLink")} onClick={() => setLinkUrl(undefined)} className="grid size-6 shrink-0 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-fill hover:text-fg">
+            <X aria-hidden className="size-3" />
+          </button>
+        </div>
+      )}
       <Textarea
         autoFocus
         rows={kind === "task" ? 2 : kind === "inbox" ? 3 : 5}

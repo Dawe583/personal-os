@@ -224,6 +224,7 @@ export const cs: Record<MessageKey, string> = {
   "capture.receiptHint": "Přetáhni fotku účtenky nebo PDF — přečte se v zařízení a otevře jako výdaj.",
   "capture.inbox": "Inbox",
   "capture.inboxPlaceholder": "Nejdřív to zachyť — zařadíš později",
+  "capture.removeLink": "Odebrat odkaz",
   "capture.inboxSaved": "Zachyceno v Inboxu",
   "capture.taskSaved": "Úkol přidán",
   "capture.noteSaved": "Poznámka uložena",

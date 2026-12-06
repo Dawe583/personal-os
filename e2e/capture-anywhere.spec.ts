@@ -43,6 +43,17 @@ test("an over-limit shortcut capture falls back to the editor", async ({ page })
   await expect(page.getByTestId("capture-saved")).toHaveCount(0);
 });
 
+test("an over-limit shortcut link can be removed before saving", async ({ page }) => {
+  const longUrl = `https://example.com/${"x".repeat(2050)}`;
+  await startEmpty(page, `/capture?kind=inbox&text=Recipe ideas&url=${encodeURIComponent(longUrl)}`);
+  const editor = page.getByTestId("capture-editor");
+  await expect(editor).toBeVisible();
+  await expect(editor.getByTestId("capture-url")).toBeVisible();
+  await editor.getByRole("button", { name: "Remove link" }).click();
+  await editor.locator("textarea").first().press("ControlOrMeta+Enter");
+  await expect(page.getByTestId("capture-saved").getByRole("heading", { name: "Recipe ideas" })).toBeVisible();
+});
+
 test("undoing an Inbox capture removes it completely", async ({ page }) => {
   await startEmpty(page, "/capture?text=" + encodeURIComponent("Accidental capture"));
   await page.getByTestId("capture-saved").getByRole("button", { name: "Undo" }).click();

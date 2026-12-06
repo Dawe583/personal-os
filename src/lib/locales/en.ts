@@ -158,6 +158,7 @@ export const en = {
   "capture.receiptHint": "Drop a receipt photo or PDF — it reads on your device and opens as an expense.",
   "capture.inbox": "Inbox",
   "capture.inboxPlaceholder": "Capture it first — file it later",
+  "capture.removeLink": "Remove link",
   "capture.inboxSaved": "Captured in Inbox",
   "capture.taskSaved": "Task added",
   "capture.noteSaved": "Note saved",
