@@ -184,7 +184,7 @@ function Row({ s, query, active, onSelect, onQuickCopy }: { s: Snippet; query: s
   const t = useT();
   const preview = s.body.replace(/\s+/g, " ").slice(0, 140);
   return (
-    <motion.li layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} className="relative">
+    <motion.li layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} className="snippet-list-item relative">
       {active && <motion.span layoutId="snippet-active" className="absolute inset-0 rounded-2xl bg-accent/10 ring-1 ring-accent/40" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
       <div className="group relative flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-fill">
         <button type="button" onClick={onSelect} aria-current={active || undefined} className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-xl">
@@ -198,7 +198,7 @@ function Row({ s, query, active, onSelect, onQuickCopy }: { s: Snippet; query: s
           </span>
         </button>
         {s.uses > 0 && <span className="hidden text-[11px] tabular-nums text-fg-subtle sm:inline">{s.uses}×</span>}
-        <Button variant="ghost" size="icon" title={t("snip.copy")} aria-label={`${t("snip.copy")}: ${s.title}`} onPress={onQuickCopy} className="shrink-0 opacity-70 group-hover:opacity-100"><Copy /></Button>
+        <Button variant="glass" size="icon" title={t("snip.copy")} aria-label={`${t("snip.copy")}: ${s.title}`} onPress={onQuickCopy} className="shrink-0 opacity-70 group-hover:opacity-100"><Copy /></Button>
       </div>
     </motion.li>
   );
@@ -300,10 +300,10 @@ export function SnippetsView() {
       </Stagger>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <Card className="p-3 sm:p-4">
+        <Card className="snippets-library p-3 sm:p-4">
           <div className="relative">
             <MagnifyingGlass aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" />
-            <Input ref={search} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onSearchKey} placeholder={t("snip.search")} aria-label={t("snip.search")} className="h-11 pr-16 pl-9 text-[15px]" data-testid="snippet-search" />
+            <Input ref={search} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onSearchKey} placeholder={t("snip.search")} aria-label={t("snip.search")} className="snippet-search h-11 pr-16 pl-9 text-[15px]" data-testid="snippet-search" />
             <span className="absolute top-1/2 right-3 hidden -translate-y-1/2 sm:block">{query ? <button type="button" onClick={() => setQuery("")} aria-label={t("common.close")} className="grid size-6 place-items-center rounded-full text-fg-muted hover:bg-fill"><X className="size-3.5" /></button> : <Kbd>/</Kbd>}</span>
           </div>
           <div className="mt-3 overflow-x-auto pb-1">
