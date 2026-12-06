@@ -13,7 +13,7 @@ export function OverviewCards({ instruments, quotes, loading, onSelect }: { inst
   const locale = useLocale();
   const selected = useFinance((s) => s.selected);
   return (
-    <section aria-label={t("finance.overview")} className="scrollbar-none -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-4">
+    <section aria-label={t("finance.overview")} className="scrollbar-none -mx-4 flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:scroll-px-0 sm:px-0 sm:pb-0 xl:grid-cols-4">
       {instruments.map((x) => {
         const quote = quotes[x.id];
         const Icon = CLASS_ICON[x.assetClass];
