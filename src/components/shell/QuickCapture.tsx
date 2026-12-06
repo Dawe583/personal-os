@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowElbowDownLeft, CheckSquareOffset, Lightning, Notebook } from "@/components/icons";
+import { ArrowElbowDownLeft, CheckSquareOffset, Lightning, LinkSimple, Notebook, Tray, X } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -21,7 +21,7 @@ import { useUI } from "@/lib/ui";
 const RECURRENCES: Recurrence[] = ["none", "daily", "weekdays", "weekly", "monthly"];
 
 /** Quick capture's editor; `/capture` renders it inline with shared text and asks to hear about each save. */
-export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: string; url?: string; onSaved?: (saved: { kind: "task" | "note"; id: string }) => void }) {
+export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: string; url?: string; onSaved?: (saved: { kind: "inbox" | "task" | "note"; id: string }) => void }) {
   const t = useT();
   const router = useRouter();
   const today = useToday();
@@ -29,6 +29,7 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
   const { setCaptureKind, closeCapture, openTask, openNote } = useUI.getState();
   const projects = useStore((s) => s.projects);
   const [text, setText] = useState(initialText);
+  const [linkUrl, setLinkUrl] = useState(url);
   const [due, setDue] = useState(() => useUI.getState().captureDue ?? today);
   const [priority, setPriority] = useState<Priority>(0);
   // Opened from a project view, a new task belongs to that project unless the user picks another.
@@ -61,8 +62,19 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
   const save = () => {
     const value = text.trim();
     if (!value) return;
-    const { addTask, addNote } = useStore.getState();
-    if (kind === "task") {
+    const { addTask, addNote, addInboxItem } = useStore.getState();
+    if (kind === "inbox") {
+      const item = addInboxItem({ text: value, url: linkUrl, source: "capture" });
+      if (!item) {
+        toast.error(t("inbox.captureError"));
+        return;
+      }
+      toast(t("capture.inboxSaved"), {
+        description: item.text,
+        action: { label: t("common.open"), onClick: () => router.push("/inbox") },
+      });
+      onSaved?.({ kind: "inbox", id: item.id });
+    } else if (kind === "task") {
       const task = addTask({
         title: resolved.title || value.replace(/\s*\n\s*/g, " "),
         priority: effective.priority,
@@ -70,12 +82,12 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
         due: effective.due || undefined,
         time: (effective.due && effective.time) || undefined,
         recurrence: effective.recurrence,
-        ...(url ? { note: url } : {}),
+        ...(linkUrl ? { note: linkUrl } : {}),
       });
       onSaved?.({ kind: "task", id: task.id });
       toast(t("capture.taskSaved"), { description: task.title, action: { label: t("common.open"), onClick: () => openTask(task.id) } });
     } else {
-      const note = addNote(captureNote(value, url));
+      const note = addNote(captureNote(value, linkUrl));
       toast(t("capture.noteSaved"), {
         description: note.title,
         action: {
@@ -104,14 +116,24 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
         value={kind}
         onChange={setCaptureKind}
         options={[
+          { value: "inbox", label: t("capture.inbox"), icon: <Tray /> },
           { value: "task", label: t("capture.task"), icon: <CheckSquareOffset /> },
           { value: "note", label: t("capture.note"), icon: <Notebook /> },
         ]}
         className="self-start"
       />
+      {linkUrl && (
+        <div data-testid="capture-url" className="flex items-center gap-2 rounded-xl border border-hairline bg-fill/45 px-3 py-2 text-xs text-fg-muted">
+          <LinkSimple aria-hidden className="size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{linkUrl}</span>
+          <button type="button" aria-label={t("capture.removeLink")} title={t("capture.removeLink")} onClick={() => setLinkUrl(undefined)} className="grid size-6 shrink-0 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-fill hover:text-fg">
+            <X aria-hidden className="size-3" />
+          </button>
+        </div>
+      )}
       <Textarea
         autoFocus
-        rows={kind === "task" ? 2 : 5}
+        rows={kind === "task" ? 2 : kind === "inbox" ? 3 : 5}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -120,8 +142,8 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
             save();
           }
         }}
-        placeholder={kind === "task" ? t("capture.taskPlaceholder") : t("capture.notePlaceholder")}
-        aria-label={kind === "task" ? t("capture.taskPlaceholder") : t("capture.notePlaceholder")}
+        placeholder={kind === "task" ? t("capture.taskPlaceholder") : kind === "inbox" ? t("capture.inboxPlaceholder") : t("capture.notePlaceholder")}
+        aria-label={kind === "task" ? t("capture.taskPlaceholder") : kind === "inbox" ? t("capture.inboxPlaceholder") : t("capture.notePlaceholder")}
         className="text-base"
       />
       {kind === "task" && (

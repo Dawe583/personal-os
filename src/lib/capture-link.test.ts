@@ -8,6 +8,7 @@ describe("readCaptureLink", () => {
   it("saves a Shortcuts text at once as a task", () => {
     expect(read("text=Call%20Anna%20friday%20!!")).toEqual({ kind: "task", text: "Call Anna friday !!", url: undefined, auto: true });
     expect(read("kind=note&text=Idea")).toMatchObject({ kind: "note", auto: true });
+    expect(read("kind=inbox&text=Idea")).toMatchObject({ kind: "inbox", auto: true });
   });
 
   it("opens the editor for an empty link or a share", () => {

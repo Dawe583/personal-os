@@ -14,7 +14,7 @@ import { APPLE_THEME } from "@/features/jobs/ui";
 import { ExpenseDialog } from "@/features/expenses/ExpensesView";
 import { useReceiptScan } from "@/features/expenses/useReceiptScan";
 import type { Expense } from "@/lib/expenses";
-import { captureEntry, captureLinkTemplate, readCaptureLink, type CaptureKind } from "@/lib/capture-link";
+import { captureLinkTemplate, readCaptureLink, type CaptureKind } from "@/lib/capture-link";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -31,6 +31,56 @@ interface Saved {
 
 function Tile({ color, children }: { color: string; children: ReactNode }) {
   return <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl [&_svg]:size-5" style={{ color, background: `color-mix(in oklab, ${color} 16%, transparent)` }}>{children}</span>;
+}
+
+
+function inboxUrlHost(url: string) {
+  try {
+    return new URL(url).host.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+function InboxSavedCard({ saved, onAnother }: { saved: Saved; onAnother: () => void }) {
+  const t = useT();
+  const item = useStore((s) => s.inbox.find((x) => x.id === saved.id));
+  if (!item) return null;
+  const undo = () => {
+    useStore.getState().deleteInboxItem(item.id);
+    toast(t("capture.removed"));
+    onAnother();
+  };
+  return (
+    <Card strong data-testid="capture-saved" className="relative overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-success/15 blur-3xl" />
+      <div className="relative flex flex-col gap-6">
+        <div className="flex items-center gap-3">
+          <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring.snappy} className="grid size-11 place-items-center rounded-full bg-success text-white shadow-[0_8px_24px_-8px_var(--color-success)]">
+            <Check weight="bold" className="size-5" />
+          </motion.span>
+          <div>
+            <p role="status" className="text-sm font-semibold text-fg">{t("capture.inboxSaved")}</p>
+            <p className="text-xs text-fg-muted">{t(saved.fromLink ? "capture.savedFrom" : "capture.savedHere")}</p>
+          </div>
+        </div>
+        <div>
+          <h2 className="text-[22px] leading-tight font-semibold tracking-[-0.03em] wrap-anywhere whitespace-pre-line text-fg sm:text-2xl">{item.text}</h2>
+          <div className="mt-3 flex flex-wrap gap-1.5" data-testid="capture-chips">
+            <Badge className="bg-accent/12 text-accent-text">{t("inbox.title")}</Badge>
+            {item.url && <Badge className="bg-accent/12 text-accent-text">{inboxUrlHost(item.url)}</Badge>}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={onAnother}><Plus weight="bold" />{t("capture.another")}</Button>
+          <ShellLink href="/inbox" className="workspace-button inline-flex h-10 items-center gap-2 rounded-[10px] px-4 text-sm font-medium [&_svg]:size-[1.15em]">
+            <ArrowSquareOut />{t("common.open")}
+          </ShellLink>
+          <Button variant="ghost" onClick={undo}><ArrowCounterClockwise />{t("common.undo")}</Button>
+        </div>
+      </div>
+    </Card>
+  );
 }
 
 function SavedCard({ saved, onAnother }: { saved: Saved; onAnother: () => void }) {
@@ -190,13 +240,13 @@ function ReceiptZone({ onPrefill }: { onPrefill: (p: Partial<Expense>) => void }
 /** `/capture`: saves a Shortcuts or Siri link at once, opens a share or the app-icon shortcut in the editor. */
 export function CaptureView() {
   const t = useT();
-  const today = useToday();
   const params = useSearchParams();
   const [link] = useState(() => readCaptureLink(new URLSearchParams(params.toString())));
   const [saved, setSaved] = useState<Saved | null>(null);
   const [round, setRound] = useState(0);
   const [origin, setOrigin] = useState("");
   const [prefill, setPrefill] = useState<Partial<Expense> | undefined>();
+  const [autoFailed, setAutoFailed] = useState(false);
   const handled = useRef(false);
   const { scan } = useReceiptScan();
 
@@ -221,14 +271,19 @@ export function CaptureView() {
       return;
     }
     if (link.auto) {
-      const entry = captureEntry(link.text, link.kind, today, useStore.getState().projects, link.url);
-      const { addTask, addNote } = useStore.getState();
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- saving into the outside store must run once, after hydration
-      setSaved({ kind: entry.kind, id: entry.kind === "task" ? addTask(entry.task).id : addNote(entry.note).id, fromLink: true });
-      // Reloading or reopening the page must not save the capture a second time.
-      window.history.replaceState(null, "", "/capture");
+      const item = useStore.getState().addInboxItem({ text: link.text, url: link.url, source: "capture" });
+      if (item) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- saving into the outside store must run once, after hydration
+        setSaved({ kind: "inbox", id: item.id, fromLink: true });
+        // Reloading or reopening the page must not save the capture a second time.
+        window.history.replaceState(null, "", "/capture");
+      } else {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- a rejected automatic save must fall back to the editable draft
+        setAutoFailed(true);
+        toast.error(t("inbox.captureError"));
+      }
     }
-  }, [link, today, params, scan, t]);
+  }, [link, params, scan, t]);
 
   const another = () => {
     setSaved(null);
@@ -241,7 +296,7 @@ export function CaptureView() {
         <AnimatePresence mode="wait" initial={false}>
           {saved ? (
             <motion.div key={`saved-${saved.id}`} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={spring.gentle}>
-              <SavedCard saved={saved} onAnother={another} />
+              {saved.kind === "inbox" ? <InboxSavedCard saved={saved} onAnother={another} /> : <SavedCard saved={saved} onAnother={another} />}
             </motion.div>
           ) : (
             <motion.div key={`editor-${round}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={spring.gentle}>
@@ -250,8 +305,9 @@ export function CaptureView() {
                 <p className="-mt-1 mb-4 text-sm text-fg-muted">{t("capture.description")}</p>
                 {origin && (
                   <CaptureForm
-                    initialText={round === 0 && !link.auto ? link.text : ""}
-                    url={round === 0 && !link.auto ? link.url : undefined}
+                    key={autoFailed ? "auto-failed" : "initial"}
+                    initialText={round === 0 && (!link.auto || autoFailed) ? link.text : ""}
+                    url={round === 0 && (!link.auto || autoFailed) ? link.url : undefined}
                     onSaved={(s) => setSaved({ ...s, fromLink: false })}
                   />
                 )}

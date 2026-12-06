@@ -124,6 +124,7 @@ interface Actions {
 
   addInboxItem: (input: { text: string; url?: string; source?: InboxSource }) => InboxItem | undefined;
   updateInboxItem: (id: ID, patch: Partial<Pick<InboxItem, "text" | "url">>) => boolean;
+  deleteInboxItem: (id: ID) => boolean;
   fileInboxItem: (id: ID, targetType: InboxTarget, targetId: ID) => boolean;
   archiveInboxItem: (id: ID) => boolean;
   reopenInboxItem: (id: ID) => boolean;
@@ -452,6 +453,12 @@ export const useStore = create<Store>()((set_, get_) => ({
     }
     if (!validInboxItem(next)) return false;
     set_({ inbox: inbox.map((item) => (item.id === id ? next : item)) });
+    return true;
+  },
+  deleteInboxItem: (id) => {
+    const { inbox } = get_();
+    if (!inbox.some((item) => item.id === id)) return false;
+    set_({ inbox: inbox.filter((item) => item.id !== id) });
     return true;
   },
   fileInboxItem: (id, targetType, targetId) => {
