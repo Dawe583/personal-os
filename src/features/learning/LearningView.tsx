@@ -46,9 +46,9 @@ function Overview({ today }: { today: DayKey }) {
             <Trophy className="size-5 text-warning" />
           </ProgressRing>
           <p className="min-w-0 flex-1 text-xs font-medium text-fg-muted">{t("learning.goal", { year: String(year) })}</p>
-          <div className="flex shrink-0 flex-col">
-            <Button size="icon-sm" variant="ghost" aria-label={t("learning.goalMore")} onClick={() => setYearlyBooks(yearlyBooks + 1)}><Plus /></Button>
+          <div className="learning-goal-stepper metric-stepper" data-testid="learning-goal-stepper">
             <Button size="icon-sm" variant="ghost" aria-label={t("learning.goalLess")} disabled={yearlyBooks <= 1} onClick={() => setYearlyBooks(yearlyBooks - 1)}><Minus /></Button>
+            <Button size="icon-sm" variant="ghost" aria-label={t("learning.goalMore")} onClick={() => setYearlyBooks(yearlyBooks + 1)}><Plus /></Button>
           </div>
         </div>
         <div className="min-w-0">
@@ -160,8 +160,8 @@ function Review({ today }: { today: DayKey }) {
               transition={{ type: "spring", stiffness: 260, damping: 26 }}
               className="relative grid h-52 w-full cursor-pointer [transform-style:preserve-3d] focus-visible:outline-none"
             >
-              <span className="glass-strong absolute inset-0 grid place-items-center rounded-2xl p-6 text-center text-xl font-semibold tracking-tight [backface-visibility:hidden]">{card.front}</span>
-              <span className="glass-strong absolute inset-0 grid place-items-center rounded-2xl bg-[linear-gradient(135deg,color-mix(in_oklab,var(--accent)_14%,transparent),transparent)] p-6 text-center text-lg [backface-visibility:hidden] [transform:rotateY(180deg)]" data-testid="flashcard-back">
+              <span className="learning-flashcard-face glass-strong absolute inset-0 grid place-items-center rounded-2xl p-6 text-center text-xl font-semibold tracking-tight [backface-visibility:hidden]">{card.front}</span>
+              <span className="learning-flashcard-face glass-strong absolute inset-0 grid place-items-center rounded-2xl bg-[linear-gradient(135deg,color-mix(in_oklab,var(--accent)_14%,transparent),transparent)] p-6 text-center text-lg [backface-visibility:hidden] [transform:rotateY(180deg)]" data-testid="flashcard-back">
                 {card.back}
               </span>
             </motion.button>
