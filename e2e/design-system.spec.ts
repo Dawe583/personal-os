@@ -12,6 +12,22 @@ test("keeps the first-run welcome contained on phones and staged on desktop", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
+test("keeps appearance style previews usable on narrow phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/settings");
+  const picker = page.getByRole("radiogroup", { name: "Style", exact: true });
+  await expect(picker.getByRole("radio", { name: "Ink & Paper", exact: true })).toBeVisible();
+  await expect(picker.getByRole("radio", { name: "Glass", exact: true })).toBeVisible();
+  await expect(picker.getByRole("radio", { name: "Skeuo", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  await picker.getByRole("radio", { name: "Skeuo", exact: true }).click();
+  await expect(picker.getByRole("radio", { name: "Skeuo", exact: true })).toBeChecked();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
 test("keeps Quick capture select values readable on narrow phones", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/");
