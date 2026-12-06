@@ -70,6 +70,26 @@ test("keeps the task composer focused and usable on narrow phones", async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
+test("keeps the notes library cohesive and searchable on narrow phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/notes");
+  const library = page.locator(".notes-library");
+  const search = page.getByRole("searchbox", { name: "Search notes" });
+  await expect(search).toBeVisible();
+  const [libraryBox, searchBox] = await Promise.all([library.boundingBox(), search.boundingBox()]);
+  if (!libraryBox || !searchBox) throw new Error("Notes library controls have no visible bounds");
+  expect(searchBox.x).toBeGreaterThanOrEqual(libraryBox.x);
+  expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(libraryBox.x + libraryBox.width);
+  const secondRowBorder = await page.locator(".note-list-item").nth(1).evaluate((element) => parseFloat(getComputedStyle(element).borderTopWidth));
+  expect(secondRowBorder).toBeGreaterThanOrEqual(1);
+  await search.fill("OpenTerminal");
+  await expect(page.getByRole("button", { name: /OpenTerminal/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Weekly review/ })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
 test("keeps mobile daily progress visible in forced colors", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ forcedColors: "active" });

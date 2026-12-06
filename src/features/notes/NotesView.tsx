@@ -529,70 +529,72 @@ export function NotesView() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           <div className={cn("flex min-w-0 flex-col gap-3", selected && "hidden lg:flex")}>
-            <div className="relative">
-              <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-fg-subtle" />
-              <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("notes.search")} aria-label={t("notes.search")} className="glass h-11 pl-10" />
-            </div>
-            {tags.length > 0 && (
-              <div className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
-                {tags.map((x) => (
-                  <button
-                    key={x.tag}
-                    type="button"
-                    aria-pressed={activeTag === x.tag}
-                    onClick={() => setTag(activeTag === x.tag ? null : x.tag)}
-                    className={cn("h-7 shrink-0 rounded-full border px-2.5 text-xs font-medium", activeTag === x.tag ? "border-transparent bg-accent-soft text-accent-text" : "border-hairline text-fg-muted hover:bg-fill")}
-                  >
-                    #{x.tag} <span className="tabular opacity-60">{x.count}</span>
-                  </button>
-                ))}
+            <Card className="notes-library flex min-w-0 flex-col gap-3 p-3">
+              <div className="relative">
+                <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-fg-subtle" />
+                <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("notes.search")} aria-label={t("notes.search")} className="notes-search h-10 pl-10" />
               </div>
-            )}
-            <Card className="p-2">
-              {list.length === 0 ? (
-                <EmptyState
-                  icon={<Notebook />}
-                  title={query || activeTag ? t("notes.noResults") : t("notes.empty")}
-                  hint={query || activeTag ? undefined : t("notes.emptyHint")}
-                  action={
-                    <Button size="sm" onClick={() => create(query.trim())}>
-                      <Plus />
-                      {query.trim() ? t("notes.createNamed", { title: query.trim() }) : t("notes.new")}
-                    </Button>
-                  }
-                />
-              ) : (
-                <ul className="flex flex-col gap-1.5">
-                  {list.map((n) => (
-                    <li key={n.id}>
-                      <button
-                        type="button"
-                        onClick={() => openNote(n.id)}
-                        aria-current={n.id === noteId ? "true" : undefined}
-                        className={cn("relative flex w-full flex-col gap-2 rounded-xl border border-transparent px-4 py-4 text-left transition-colors", n.id !== noteId && "hover:border-hairline hover:bg-fill")}
-                      >
-                        {n.id === noteId && (
-                          <motion.span layoutId="notes-active" aria-hidden transition={spring.indicator} className="absolute inset-0 rounded-xl border border-accent/20 bg-accent-soft/60">
-                            <span className="absolute top-1/2 left-0 h-6 w-[3px] -translate-y-1/2 rounded-full bg-accent" />
-                          </motion.span>
-                        )}
-                        <span className="relative flex items-center gap-2">
-                          {n.url && <BookmarkSimple className="size-3.5 shrink-0 text-accent-text" />}
-                          <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium">{n.title || t("notes.untitled")}</span>
-                          {n.pinned && <PushPin className="size-3.5 shrink-0 text-fg-subtle" weight="fill" />}
-                        </span>
-                        <span className="relative line-clamp-2 text-[13px] leading-snug text-fg-muted">{preview(n)}</span>
-                        <span className="relative flex items-center gap-2 text-[11.5px] text-fg-subtle">
-                          {formatRelativeTime(locale, n.updatedAt)}
-                          {n.tags.slice(0, 3).map((x) => (
-                            <span key={x} className="rounded-full bg-fill px-1.5 py-px">#{x}</span>
-                          ))}
-                        </span>
-                      </button>
-                    </li>
+              {tags.length > 0 && (
+                <div className="scrollbar-none flex gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap">
+                  {tags.map((x) => (
+                    <button
+                      key={x.tag}
+                      type="button"
+                      aria-pressed={activeTag === x.tag}
+                      onClick={() => setTag(activeTag === x.tag ? null : x.tag)}
+                      className={cn("h-7 shrink-0 rounded-full border px-2.5 text-xs font-medium transition-colors", activeTag === x.tag ? "border-transparent bg-accent-soft text-accent-text" : "border-hairline text-fg-muted hover:bg-fill")}
+                    >
+                      #{x.tag} <span className="tabular opacity-60">{x.count}</span>
+                    </button>
                   ))}
-                </ul>
+                </div>
               )}
+              <div className="notes-list min-w-0">
+                {list.length === 0 ? (
+                  <EmptyState
+                    icon={<Notebook />}
+                    title={query || activeTag ? t("notes.noResults") : t("notes.empty")}
+                    hint={query || activeTag ? undefined : t("notes.emptyHint")}
+                    action={
+                      <Button size="sm" onClick={() => create(query.trim())}>
+                        <Plus />
+                        {query.trim() ? t("notes.createNamed", { title: query.trim() }) : t("notes.new")}
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <ul className="flex flex-col">
+                    {list.map((n) => (
+                      <li key={n.id} className="note-list-item">
+                        <button
+                          type="button"
+                          onClick={() => openNote(n.id)}
+                          aria-current={n.id === noteId ? "true" : undefined}
+                          className={cn("relative flex w-full flex-col gap-1.5 rounded-xl border border-transparent px-3.5 py-3 text-left transition-colors", n.id !== noteId && "hover:border-hairline hover:bg-fill")}
+                        >
+                          {n.id === noteId && (
+                            <motion.span layoutId="notes-active" aria-hidden transition={spring.indicator} className="absolute inset-0 rounded-xl border border-accent/20 bg-accent-soft/60">
+                              <span className="absolute top-1/2 left-0 h-6 w-[3px] -translate-y-1/2 rounded-full bg-accent" />
+                            </motion.span>
+                          )}
+                          <span className="relative flex items-center gap-2">
+                            {n.url && <BookmarkSimple className="size-3.5 shrink-0 text-accent-text" />}
+                            <span className="min-w-0 flex-1 truncate text-[14px] font-medium tracking-[-0.005em]">{n.title || t("notes.untitled")}</span>
+                            {n.pinned && <PushPin className="size-3.5 shrink-0 text-fg-subtle" weight="fill" />}
+                          </span>
+                          <span className="relative line-clamp-2 text-[12.5px] leading-snug text-fg-muted">{preview(n)}</span>
+                          <span className="relative flex items-center gap-1.5 text-[11px] text-fg-subtle">
+                            {formatRelativeTime(locale, n.updatedAt)}
+                            {n.tags.slice(0, 3).map((x) => (
+                              <span key={x} className="rounded-full bg-fill px-1.5 py-px">#{x}</span>
+                            ))}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </Card>
           </div>
 
