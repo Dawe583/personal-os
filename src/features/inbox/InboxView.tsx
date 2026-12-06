@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, EmptyState, Input, Textarea } from "@/components/ui/primitives";
-import { captureNote } from "@/lib/capture-link";
+import { captureEntry, captureNote } from "@/lib/capture-link";
+import { dayKey } from "@/lib/dates";
 import { formatRelativeTime } from "@/lib/format";
 import type { MessageKey } from "@/lib/locales/en";
 import { useLocale, useT } from "@/lib/i18n";
@@ -104,6 +105,7 @@ export function InboxView() {
   const t = useT();
   const router = useRouter();
   const inbox = useStore((s) => s.inbox);
+  const projects = useStore((s) => s.projects);
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const openItems = useMemo(() => openInboxItems(inbox), [inbox]);
@@ -126,7 +128,9 @@ export function InboxView() {
 
   const fileAsTask = (item: InboxItem) => {
     const s = useStore.getState();
-    const task = s.addTask({ title: item.text.replace(/\s*\n\s*/g, " "), priority: 0, note: item.url });
+    const entry = captureEntry(item.text, "task", dayKey(new Date(item.createdAt)), projects, item.url, null);
+    if (entry.kind !== "task") return;
+    const task = s.addTask(entry.task);
     if (!s.fileInboxItem(item.id, "task", task.id)) {
       s.deleteTask(task.id);
       toast.error(t("inbox.fileError"));

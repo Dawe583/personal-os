@@ -9,10 +9,10 @@ test("captures, files, reopens and archives inbox items", async ({ page }) => {
   await startEmpty(page);
   await expect(page.getByText("Inbox zero")).toBeVisible();
 
-  await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Buy train tickets");
+  await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Buy train tickets tomorrow !!!");
   await page.getByRole("textbox", { name: "Optional link" }).fill("example.com/tickets");
   await page.getByTestId("inbox-capture").getByRole("button", { name: "Capture", exact: true }).click();
-  const row = page.getByTestId("inbox-list").locator("li", { hasText: "Buy train tickets" });
+  const row = page.getByTestId("inbox-list").locator("li", { hasText: "Buy train tickets tomorrow !!!" });
   await expect(row).toBeVisible();
   await expect(row.getByRole("link", { name: "example.com" })).toBeVisible();
 
@@ -20,7 +20,8 @@ test("captures, files, reopens and archives inbox items", async ({ page }) => {
   await expect(page.getByText("Inbox zero")).toBeVisible();
   await expect(page.getByTestId("inbox-processed").getByText("Buy train tickets")).toBeVisible();
   await page.goto("/tasks");
-  await expect(page.getByText("Buy train tickets")).toBeVisible();
+  await expect(page.getByText("Buy train tickets", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tomorrow", { exact: true })).toBeVisible();
 
   await page.goto("/inbox");
   await page.getByTestId("inbox-processed").locator("li", { hasText: "Buy train tickets" }).getByRole("button", { name: "Move back to Inbox" }).click();
@@ -40,6 +41,20 @@ test("captures, files, reopens and archives inbox items", async ({ page }) => {
   await expect(someday).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByTestId("inbox-list").locator("li", { hasText: "Someday maybe" })).toBeVisible();
+});
+
+test("anchors relative task deadlines to the capture day", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 20, 12) });
+  await startEmpty(page);
+  await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Call the bank tomorrow");
+  await page.getByTestId("inbox-capture").getByRole("button", { name: "Capture", exact: true }).click();
+
+  await page.clock.setFixedTime(new Date(2026, 10, 21, 12));
+  await page.getByTestId("inbox-list").locator("li").first().getByRole("button", { name: "Task", exact: true }).click();
+  await page.goto("/tasks");
+  const task = page.getByRole("button", { name: /^Call the bank/ });
+  await expect(task).toContainText("Today");
+  await expect(task).not.toContainText("Tomorrow");
 });
 
 test("keeps the inbox queue readable on phones", async ({ page }) => {

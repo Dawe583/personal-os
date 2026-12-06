@@ -51,22 +51,23 @@ export function captureNote(text: string, url?: string): Pick<Note, "title" | "b
 }
 
 /** A task or note from capture text, read the same way Quick capture reads it. */
-export function captureEntry(text: string, kind: CaptureTarget, today: DayKey, projects: Pick<Project, "id" | "name">[], url?: string):
+export function captureEntry(text: string, kind: CaptureTarget, today: DayKey, projects: Pick<Project, "id" | "name">[], url?: string, undatedDue: DayKey | null = today):
   | { kind: "task"; task: NewTask }
   | { kind: "note"; note: Pick<Note, "title" | "body" | "tags" | "url"> } {
   if (kind === "note") return { kind, note: captureNote(text, url) };
   const line = text.trim().replace(/\s*\n\s*/g, " ");
   const parsed = parseCapture(line, today);
   const resolved = resolveCapture(parsed, projects);
+  const due = parsed.due ?? (undatedDue === null ? undefined : undatedDue);
   return {
     kind,
     task: {
       title: resolved.title || line,
       priority: parsed.priority,
       projectId: resolved.projectId,
-      // Undated text lands on today, as it does in Quick capture.
-      due: parsed.due ?? today,
-      time: parsed.time || undefined,
+      // Automatic capture lands on today; deliberate inbox filing can leave it undated.
+      due,
+      time: due ? parsed.time || undefined : undefined,
       recurrence: parsed.recurrence,
       ...(url ? { note: url } : {}),
     },
