@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ListChecks, UploadSimple, WifiSlash } from "@/components/icons";
+import { UploadSimple, WifiSlash } from "@/components/icons";
 import { Button, Card } from "@/components/ui/primitives";
 import { FocusPill, FocusPillSpacer } from "@/features/focus/FocusPill";
 import { downloadDeviceBackup } from "@/lib/backup-device";
@@ -15,6 +15,7 @@ import { CustomizeNav, NavUsageAgent } from "./CustomizeNav";
 import { Dock } from "./Dock";
 import { Sidebar } from "./Sidebar";
 import { ReminderAgent } from "./ReminderAgent";
+import { Logo } from "./Logo";
 
 function OfflineStatus() {
   const online = useOnline();
@@ -79,33 +80,62 @@ function WorkspaceStart() {
   const t = useT();
   const router = useRouter();
   const [guide, setGuide] = useState<"freelancer" | "studio">("freelancer");
-  return <div className="mx-auto max-w-lg px-4 pt-10 sm:pt-24">
-    <Card strong className="sm:p-6">
-      <span className="icon-tile mb-3 size-10 rounded-xl" aria-hidden><ListChecks className="size-5" /></span>
-      <h1 className="text-2xl font-semibold tracking-tight">{t("onboarding.title")}</h1>
-      <p className="mt-2 text-sm leading-relaxed text-fg-muted">{t("onboarding.description")}</p>
-      <fieldset className="mt-5 min-w-0">
-        <legend className="mb-2 text-sm font-semibold">{t("onboarding.guide")}</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {(["freelancer", "studio"] as const).map((option) => <label key={option} className="min-w-0 cursor-pointer">
-            <input type="radio" name="work-guide" value={option} checked={guide === option} onChange={() => setGuide(option)} className="peer sr-only" />
-            <span className="flex min-h-11 items-center justify-center rounded-[10px] border border-hairline px-2 text-center text-sm font-medium peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
-              {t(`onboarding.${option}`)}
-            </span>
-          </label>)}
+  return <div className="onboarding-shell px-4">
+    <Card strong className="onboarding-card">
+      <div className="onboarding-layout">
+        <div className="min-w-0">
+          <div className="mb-5 flex items-center gap-3">
+            <Logo className="onboarding-logo size-11 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold tracking-tight">Personal OS</p>
+              <p className="mt-0.5 text-xs font-medium text-fg-subtle">{t("shell.workspace")}</p>
+            </div>
+          </div>
+          <h1 className="max-w-md text-[28px] leading-[1.08] font-semibold tracking-[-0.045em] sm:text-[36px]">{t("onboarding.title")}</h1>
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-fg-muted sm:text-[15px]">{t("onboarding.description")}</p>
+          <fieldset className="mt-6 min-w-0">
+            <legend className="mb-2 text-sm font-semibold">{t("onboarding.guide")}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {(["freelancer", "studio"] as const).map((option) => <label key={option} className="min-w-0 cursor-pointer">
+                <input type="radio" name="work-guide" value={option} checked={guide === option} onChange={() => setGuide(option)} className="peer sr-only" />
+                <span className="flex min-h-11 items-center justify-center rounded-[12px] border border-hairline bg-glass px-2 text-center text-sm font-medium shadow-[inset_0_1px_0_var(--specular)] transition-[border-color,background,color,box-shadow] peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent-text peer-checked:shadow-[inset_0_1px_0_var(--specular),0_0_0_3px_var(--accent-soft)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+                  {t(`onboarding.${option}`)}
+                </span>
+              </label>)}
+            </div>
+            <p className="mt-2.5 min-h-10 text-sm leading-relaxed text-fg-muted" aria-live="polite">{t(`onboarding.${guide}Hint`)}</p>
+          </fieldset>
+          <div className="mt-5 border-t border-hairline pt-4">
+            <p className="text-sm leading-relaxed text-fg-muted">{t("onboarding.demoHint")}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button className="min-h-11" variant="primary" onPress={() => useStore.getState().startWorkspace(true)}>{t("onboarding.sample")}</Button>
+              <Button className="min-h-11" onPress={() => useStore.getState().startWorkspace(false)}>{t("onboarding.empty")}</Button>
+            </div>
+            <Button className="mt-2 min-h-11" variant="ghost" onPress={() => {
+              useStore.getState().startWorkspace(false);
+              router.push("/settings#workspace-data");
+            }}><UploadSimple aria-hidden />{t("onboarding.import")}</Button>
+          </div>
         </div>
-        <p className="mt-2 text-sm leading-relaxed text-fg-muted" aria-live="polite">{t(`onboarding.${guide}Hint`)}</p>
-      </fieldset>
-      <div className="mt-5 border-t border-hairline pt-4">
-        <p className="text-sm leading-relaxed text-fg-muted">{t("onboarding.demoHint")}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button className="min-h-11" variant="primary" onPress={() => useStore.getState().startWorkspace(true)}>{t("onboarding.sample")}</Button>
-          <Button className="min-h-11" onPress={() => useStore.getState().startWorkspace(false)}>{t("onboarding.empty")}</Button>
+        <div className="onboarding-visual" aria-hidden>
+          <div className="onboarding-preview">
+            <div className="preview-sidebar">
+              <span />
+              <i />
+              <i />
+              <i />
+            </div>
+            <div className="preview-main">
+              <div className="preview-heading"><span /><b /></div>
+              <div className="preview-hero">
+                <div className="preview-ring"><span>14%</span></div>
+                <div className="preview-lines"><i /><i /><i /></div>
+              </div>
+              <div className="preview-cards"><span /><span /><span /></div>
+            </div>
+            <div className="preview-capture">+</div>
+          </div>
         </div>
-        <Button className="mt-2 min-h-11" variant="ghost" onPress={() => {
-          useStore.getState().startWorkspace(false);
-          router.push("/settings#workspace-data");
-        }}><UploadSimple aria-hidden />{t("onboarding.import")}</Button>
       </div>
     </Card>
   </div>;
