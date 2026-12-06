@@ -133,6 +133,7 @@ describe("resolveCapture", () => {
     const parsed = parseCapture("Fix roof #home #urgent", today);
     expect(resolveCapture(parsed, projects)).toEqual({ title: "Fix roof #urgent", projectId: "p2", taggedProject: true });
     expect(resolveCapture(parseCapture("Ship #side-project", today), projects).projectId).toBe("p1");
+    expect(resolveCapture(parseCapture("Plan #home #side-project", today), projects)).toEqual({ title: "Plan #side-project", projectId: "p2", taggedProject: true });
   });
 
   it("falls back to the given project", () => {

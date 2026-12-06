@@ -211,7 +211,8 @@ export function parseCapture(text: string, today: DayKey, fallbackDue: DayKey = 
 export function resolveCapture(parsed: ParsedCapture, projects: Pick<Project, "id" | "name">[], fallbackProjectId?: string) {
   const norm = (s: string) => s.toLocaleLowerCase().replace(/[\s_-]+/g, "");
   const tagged = parsed.tags.map((tag) => ({ tag, project: projects.find((p) => norm(p.name) === norm(tag)) }));
-  const project = tagged.find((x) => x.project)?.project ?? projects.find((p) => p.id === fallbackProjectId);
-  const title = [parsed.title, ...tagged.filter((x) => !x.project).map((x) => `#${x.tag}`)].filter(Boolean).join(" ");
+  const projectIndex = tagged.findIndex((x) => x.project);
+  const project = (projectIndex >= 0 ? tagged[projectIndex].project : undefined) ?? projects.find((p) => p.id === fallbackProjectId);
+  const title = [parsed.title, ...tagged.filter((x, index) => !x.project || index !== projectIndex).map((x) => `#${x.tag}`)].filter(Boolean).join(" ");
   return { title, projectId: project?.id, taggedProject: tagged.some((x) => x.project) };
 }
