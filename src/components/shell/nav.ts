@@ -18,6 +18,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { href: "/", space: "life", label: "nav.today", icon: SunHorizon, tone: "blue", primary: true },
   { href: "/tasks", space: "work", label: "nav.tasks", icon: CheckSquareOffset, tone: "blue", primary: true },
+  { href: "/inbox", space: "work", label: "nav.inbox", icon: Tray, tone: "blue" },
   { href: "/notes", space: "work", label: "nav.notes", icon: Notebook, tone: "amber", primary: true },
   { href: "/habits", space: "life", label: "nav.habits", icon: Target, tone: "green", primary: true },
   { href: "/journal", space: "life", label: "nav.journal", icon: BookOpen, tone: "amber" },
