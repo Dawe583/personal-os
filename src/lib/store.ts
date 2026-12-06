@@ -1166,7 +1166,7 @@ export function applyAppearance(settings: Pick<Settings, "theme" | "look" | "acc
   const root = document.documentElement;
   const theme = resolveTheme(settings.theme);
   root.dataset.theme = theme;
-  root.dataset.look = settings.look ?? "ink";
+  root.dataset.look = settings.look ?? "glass";
   root.lang = settings.locale;
   const accent = ACCENTS[settings.accent] ?? ACCENTS.blue;
   root.style.setProperty("--accent-h", String(accent.h));
@@ -1176,7 +1176,7 @@ export function applyAppearance(settings: Pick<Settings, "theme" | "look" | "acc
     : settings.look === "glass" ? "#e9ebef" : settings.look === "skeuo" ? "#eae8e2" : "#f5f5f7";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
   try {
-    localStorage.setItem(THEME_KEY, JSON.stringify({ theme: settings.theme, look: settings.look ?? "ink", accent: settings.accent, locale: settings.locale }));
+    localStorage.setItem(THEME_KEY, JSON.stringify({ theme: settings.theme, look: settings.look ?? "glass", accent: settings.accent, locale: settings.locale }));
   } catch {}
 }
 
