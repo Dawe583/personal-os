@@ -156,7 +156,7 @@ function DayLog({ date, setDate, today }: { date: DayKey; setDate: (d: DayKey) =
             value={sleep ?? goal}
             onChange={(e) => logHealth(date, { sleep: Number(e.target.value) })}
             className={cn("health-sleep-slider w-full", sleep === undefined && "opacity-50")}
-            style={{ background: `linear-gradient(90deg, #818cf8 ${((sleep ?? goal) / 24) * 100}%, var(--fill-strong) ${((sleep ?? goal) / 24) * 100}%)` }}
+            style={{ backgroundImage: `linear-gradient(90deg, #818cf8 ${((sleep ?? goal) / 24) * 100}%, var(--fill-strong) ${((sleep ?? goal) / 24) * 100}%)` }}
           />
           <div className="mt-2 flex flex-wrap gap-1.5">
             {SLEEP_PRESETS.map((h) => (

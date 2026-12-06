@@ -97,9 +97,10 @@ test("keeps health log controls refined and usable on narrow phones", async ({ p
   await page.goto("/health");
   const slider = page.getByRole("slider", { name: "Hours slept" });
   await expect(slider).toBeVisible();
-  const sliderStyle = await slider.evaluate((element) => ({ height: parseFloat(getComputedStyle(element).height), background: getComputedStyle(element).backgroundImage }));
-  expect(sliderStyle.height).toBeLessThanOrEqual(10);
+  const sliderStyle = await slider.evaluate((element) => ({ height: parseFloat(getComputedStyle(element).height), background: getComputedStyle(element).backgroundImage, size: getComputedStyle(element).backgroundSize }));
+  expect(sliderStyle.height).toBeGreaterThanOrEqual(32);
   expect(sliderStyle.background).toContain("linear-gradient");
+  expect(sliderStyle.size).toContain("8px");
   const stepper = page.locator(".health-weight-stepper");
   const weight = page.getByRole("textbox", { name: "Weight in kilograms" });
   const [stepperBox, weightBox] = await Promise.all([stepper.boundingBox(), weight.boundingBox()]);

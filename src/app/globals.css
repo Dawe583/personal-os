@@ -795,8 +795,11 @@
 .empty-state-icon::after { transform: rotate(13deg); }
 
 .health-sleep-slider {
-  height: 8px;
-  margin-block: 8px;
+  height: 32px;
+  margin-block: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 8px;
   -webkit-appearance: none;
   appearance: none;
   border-radius: 999px;
