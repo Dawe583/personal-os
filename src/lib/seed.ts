@@ -4,7 +4,7 @@ import type { Invoice, Doc, Contact, AppData, Budget, DiaryEntry, Flashcard, Hab
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
-  look: "glass",
+  look: "ink",
   accent: "blue",
   locale: "cs",
   name: "",

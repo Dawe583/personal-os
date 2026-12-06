@@ -25,13 +25,13 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e9ebef" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0c10" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0d10" },
   ],
 };
 
 /** Runs before first paint so the saved theme and accent apply without a flash. Keep in sync with applyAppearance(). */
-const themeScript = `(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem("personal-os:theme")||"{}"),m=s.theme||"system",a={blue:[252,.1],sage:[155,.07],lavender:[295,.09],amber:[70,.1],rose:[12,.1],graphite:[260,.015]}[s.accent];d.dataset.theme=m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m;d.dataset.look=s.look||"glass";if(a){d.style.setProperty("--accent-h",a[0]);d.style.setProperty("--accent-c",a[1])}if(s.locale)d.lang=s.locale}catch(e){}})()`;
+const themeScript = `(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem("personal-os:theme")||"{}"),m=s.theme||"system",a={blue:[252,.1],sage:[155,.07],lavender:[295,.09],amber:[70,.1],rose:[12,.1],graphite:[260,.015]}[s.accent];d.dataset.theme=m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m;d.dataset.look=s.look||"ink";if(a){d.style.setProperty("--accent-h",a[0]);d.style.setProperty("--accent-c",a[1])}if(s.locale)d.lang=s.locale}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
