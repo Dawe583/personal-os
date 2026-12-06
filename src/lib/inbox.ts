@@ -79,8 +79,10 @@ export function archiveInboxItem(item: InboxItem, at: string): InboxItem | undef
 
 export function reopenInboxItem(item: InboxItem, at: string): InboxItem | undefined {
   if (item.status === "open") return undefined;
-  const { filedAt: _filedAt, targetType: _targetType, targetId: _targetId, ...rest } = item;
-  const opened: InboxItem = { ...rest, status: "open", updatedAt: at };
+  const opened: InboxItem = { ...item, status: "open", updatedAt: at };
+  delete opened.filedAt;
+  delete opened.targetType;
+  delete opened.targetId;
   return validInboxItem(opened) ? opened : undefined;
 }
 
