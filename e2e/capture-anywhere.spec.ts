@@ -1,22 +1,23 @@
 import { expect, test } from "@playwright/test";
-import { freezeDate } from "./fixed-date";
 
 async function startEmpty(page: import("@playwright/test").Page, path: string) {
   await page.goto(path);
   await page.getByRole("button", { name: "Start empty" }).click();
 }
 
-test("a Shortcuts or Siri link saves a parsed task once, offline too", async ({ page, context }) => {
-  await freezeDate(page, new Date("2026-11-21T12:00:00"));
+test("a Shortcuts or Siri link lands in Inbox once, offline too", async ({ page, context }) => {
   await startEmpty(page, "/capture?text=" + encodeURIComponent("Call the bank tomorrow at 9:30 !!!"));
+  const text = "Call the bank tomorrow at 9:30 !!!";
   const saved = page.getByTestId("capture-saved");
-  await expect(saved.getByRole("heading", { name: "Call the bank", exact: true })).toBeVisible();
+  await expect(saved.getByRole("heading", { name: text, exact: true })).toBeVisible();
   await expect(saved.getByText("Saved from a link")).toBeVisible();
-  await expect(saved.getByTestId("capture-chips")).toContainText(["Tomorrow", "09:30", "High"].join(""));
+  await expect(saved.getByTestId("capture-chips")).toContainText("Inbox");
   await expect(page).toHaveURL(/\/capture$/);
   await expect(page.getByTestId("capture-link")).toHaveText(/\/capture\?text=$/);
 
-  await page.reload();
+  await page.goto("/inbox");
+  await expect(page.getByTestId("inbox-list").locator("li", { hasText: text })).toHaveCount(1);
+  await page.goto("/capture");
   await expect(page.getByTestId("capture-editor")).toBeVisible();
   await page.waitForFunction(async () => {
     await navigator.serviceWorker.ready;
@@ -25,9 +26,26 @@ test("a Shortcuts or Siri link saves a parsed task once, offline too", async ({ 
   await context.setOffline(true);
   await page.goto("/capture?text=" + encodeURIComponent("Buy stamps"));
   await expect(page.getByTestId("capture-saved").getByRole("heading", { name: "Buy stamps" })).toBeVisible();
+  await page.goto("/inbox");
+  await expect(page.getByTestId("inbox-list").locator("li", { hasText: text })).toHaveCount(1);
+  await expect(page.getByTestId("inbox-list").locator("li", { hasText: "Buy stamps" })).toHaveCount(1);
   await page.goto("/tasks");
-  await expect(page.getByRole("button", { name: /^Call the bank/ })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: /^Buy stamps/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Call the bank/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Buy stamps/ })).toHaveCount(0);
+});
+
+test("the capture editor can deliberately save to Inbox", async ({ page }) => {
+  await startEmpty(page, "/capture");
+  const editor = page.getByTestId("capture-editor");
+  await editor.getByRole("radio", { name: "Inbox", exact: true }).click();
+  const draft = editor.getByRole("textbox", { name: "Capture it first — file it later" });
+  await draft.fill("Research summer trains");
+  await draft.press("ControlOrMeta+Enter");
+  const saved = page.getByTestId("capture-saved");
+  await expect(saved.getByRole("heading", { name: "Research summer trains" })).toBeVisible();
+  await saved.getByRole("link", { name: "Open" }).click();
+  await expect(page).toHaveURL(/\/inbox$/);
+  await expect(page.getByTestId("inbox-list").locator("li", { hasText: "Research summer trains" })).toHaveCount(1);
 });
 
 test("a shared page opens in the note editor, and undo removes it", async ({ page }) => {
