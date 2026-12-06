@@ -1,0 +1,55 @@
+import { expect, test } from "@playwright/test";
+
+async function startEmpty(page: import("@playwright/test").Page) {
+  await page.goto("/inbox");
+  await page.getByRole("button", { name: "Start empty", exact: true }).click();
+}
+
+test("captures, files, reopens and archives inbox items", async ({ page }) => {
+  await startEmpty(page);
+  await expect(page.getByText("Inbox zero")).toBeVisible();
+
+  await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Buy train tickets");
+  await page.getByRole("textbox", { name: "Optional link" }).fill("https://example.com/tickets");
+  await page.getByTestId("inbox-capture").getByRole("button", { name: "Capture", exact: true }).click();
+  const row = page.getByTestId("inbox-list").locator("li", { hasText: "Buy train tickets" });
+  await expect(row).toBeVisible();
+  await expect(row.getByRole("link", { name: "example.com" })).toBeVisible();
+
+  await row.getByRole("button", { name: "Task", exact: true }).click();
+  await expect(page.getByText("Inbox zero")).toBeVisible();
+  await expect(page.getByTestId("inbox-processed").getByText("Buy train tickets")).toBeVisible();
+  await page.goto("/tasks");
+  await expect(page.getByText("Buy train tickets")).toBeVisible();
+
+  await page.goto("/inbox");
+  await page.getByTestId("inbox-processed").locator("li", { hasText: "Buy train tickets" }).getByRole("button", { name: "Move back to Inbox" }).click();
+  const reopened = page.getByTestId("inbox-list").locator("li", { hasText: "Buy train tickets" });
+  await expect(reopened).toBeVisible();
+
+  await reopened.getByRole("button", { name: "Note", exact: true }).click();
+  await expect(page.getByText("Inbox zero")).toBeVisible();
+  await page.goto("/notes");
+  await expect(page.getByText("Buy train tickets")).toBeVisible();
+
+  await page.goto("/inbox");
+  await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Someday maybe");
+  await page.getByTestId("inbox-capture").getByRole("button", { name: "Capture", exact: true }).click();
+  const someday = page.getByTestId("inbox-list").locator("li", { hasText: "Someday maybe" });
+  await someday.getByRole("button", { name: "Archive" }).click();
+  await expect(someday).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByTestId("inbox-list").locator("li", { hasText: "Someday maybe" })).toBeVisible();
+});
+
+test("keeps the inbox queue readable on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/inbox");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await expect(page.getByTestId("inbox-queue")).toBeVisible();
+  const rows = page.getByTestId("inbox-list").locator("li");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().getByRole("button", { name: "Task", exact: true })).toBeVisible();
+  await expect(rows.first().getByRole("button", { name: "Note", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
