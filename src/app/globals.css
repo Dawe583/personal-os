@@ -794,6 +794,32 @@
 }
 .empty-state-icon::after { transform: rotate(13deg); }
 
+.notes-library {
+  padding: 12px;
+}
+.notes-library .notes-search,
+.notes-library .notes-search:hover {
+  border-color: transparent;
+  background: var(--fill);
+  box-shadow: inset 0 1px 2px rgb(20 25 40 / 0.025);
+}
+.notes-library .notes-search:focus {
+  border-color: color-mix(in oklab, var(--accent) 52%, var(--hairline));
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.notes-list {
+  margin-inline: -4px;
+  border-top: 1px solid color-mix(in oklab, var(--hairline) 70%, transparent);
+  padding-top: 4px;
+}
+.note-list-item + .note-list-item {
+  border-top: 1px solid color-mix(in oklab, var(--hairline) 58%, transparent);
+}
+.note-list-item + .note-list-item > button {
+  margin-top: 2px;
+}
+
 .task-project-bar {
   padding: 5px;
   border: 1px solid var(--hairline);
