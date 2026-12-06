@@ -843,6 +843,18 @@
 .health-sleep-slider:focus-visible {
   box-shadow: 0 0 0 4px rgb(129 140 248 / 0.2);
 }
+@media (forced-colors: active) {
+  .health-sleep-slider:focus {
+    outline: 2px solid highlight;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+  .health-weight-stepper:focus-within {
+    outline: 2px solid highlight;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+}
 .health-weight-stepper {
   display: inline-flex;
   align-items: center;

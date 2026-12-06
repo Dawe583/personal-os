@@ -109,6 +109,10 @@ test("keeps health log controls refined and usable on narrow phones", async ({ p
   expect(weightBox.x + weightBox.width).toBeLessThanOrEqual(stepperBox.x + stepperBox.width);
   await page.getByRole("button", { name: "8 h", exact: true }).click();
   await expect(slider).toHaveValue("8");
+  await page.emulateMedia({ forcedColors: "active" });
+  await slider.focus();
+  const focusOutline = await slider.evaluate((element) => parseFloat(getComputedStyle(element).outlineWidth));
+  expect(focusOutline).toBeGreaterThanOrEqual(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
