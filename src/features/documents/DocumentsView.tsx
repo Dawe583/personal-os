@@ -175,7 +175,7 @@ function Timeline({ today, selected, onSelect }: { today: DayKey; selected?: ID;
       <div className="-mx-1 overflow-x-auto pb-1">
         <div className="grid min-w-[640px] grid-cols-12 gap-1 px-1">
           {months.map(({ month, docs: inMonth }, i) => (
-            <div key={month} className={cn("flex min-h-28 flex-col items-center justify-end gap-1.5 rounded-xl py-2", i === 0 ? "bg-accent/8" : "hover:bg-fill")}>
+            <div key={month} className={cn("flex min-h-30 flex-col items-center justify-end gap-1.5 rounded-xl py-2", i === 0 ? "bg-fill" : "hover:bg-fill")}>
               <div className="flex flex-col-reverse items-center gap-1.5">
                 {inMonth.map((d, j) => {
                   const status = docStatus(d, today);
@@ -190,7 +190,7 @@ function Timeline({ today, selected, onSelect }: { today: DayKey; selected?: ID;
                       animate={{ scale: 1, opacity: 1 }}
                       whileHover={{ scale: 1.35 }}
                       transition={{ type: "spring", stiffness: 260, damping: 18, delay: i * 0.03 + j * 0.05 }}
-                      className={cn("grid size-6 place-items-center rounded-full text-white shadow-sm ring-offset-2 ring-offset-transparent [&_svg]:size-3", selected === d.id && "ring-2 ring-accent")}
+                      className={cn("grid size-7 place-items-center rounded-full text-white shadow-sm ring-offset-2 ring-offset-transparent focus-visible:ring-2 focus-visible:ring-accent [&_svg]:size-3.5", selected === d.id && "ring-2 ring-accent")}
                       style={{ background: status === "ok" ? `hsl(${KIND_HUE[d.kind]} 70% 52%)` : STATUS_COLOR[status] }}
                     >
                       {KIND_ICON[d.kind]}

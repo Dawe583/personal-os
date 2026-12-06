@@ -79,3 +79,17 @@ test("attaches scans to a document, opens one and keeps the rest after reload", 
   await expect(page.getByTestId("docs-detail").getByTestId("docs-files").getByRole("button", { name: "Open file: lease.pdf" })).toBeVisible();
   await expect(page.getByTestId("docs-detail").getByTestId("docs-files").getByRole("button", { name: "Open file: handover.jpg" })).toHaveCount(0);
 });
+
+test("keeps document timeline markers legible on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/documents");
+  const marker = page.getByTestId("docs-timeline").getByRole("button", { name: /Car insurance/ }).first();
+  await expect(marker).toBeVisible();
+  const box = await marker.boundingBox();
+  if (!box) throw new Error("Document timeline marker has no visible bounds");
+  expect(box.width).toBeGreaterThanOrEqual(28);
+  expect(box.height).toBeGreaterThanOrEqual(28);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
