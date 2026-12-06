@@ -47,7 +47,7 @@ function InboxSavedCard({ saved, onAnother }: { saved: Saved; onAnother: () => v
   const item = useStore((s) => s.inbox.find((x) => x.id === saved.id));
   if (!item) return null;
   const undo = () => {
-    useStore.getState().archiveInboxItem(item.id);
+    useStore.getState().deleteInboxItem(item.id);
     toast(t("capture.removed"));
     onAnother();
   };
@@ -246,6 +246,7 @@ export function CaptureView() {
   const [round, setRound] = useState(0);
   const [origin, setOrigin] = useState("");
   const [prefill, setPrefill] = useState<Partial<Expense> | undefined>();
+  const [autoFailed, setAutoFailed] = useState(false);
   const handled = useRef(false);
   const { scan } = useReceiptScan();
 
@@ -276,6 +277,10 @@ export function CaptureView() {
         setSaved({ kind: "inbox", id: item.id, fromLink: true });
         // Reloading or reopening the page must not save the capture a second time.
         window.history.replaceState(null, "", "/capture");
+      } else {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- a rejected automatic save must fall back to the editable draft
+        setAutoFailed(true);
+        toast.error(t("inbox.captureError"));
       }
     }
   }, [link, params, scan, t]);
@@ -300,8 +305,9 @@ export function CaptureView() {
                 <p className="-mt-1 mb-4 text-sm text-fg-muted">{t("capture.description")}</p>
                 {origin && (
                   <CaptureForm
-                    initialText={round === 0 && !link.auto ? link.text : ""}
-                    url={round === 0 && !link.auto ? link.url : undefined}
+                    key={autoFailed ? "auto-failed" : "initial"}
+                    initialText={round === 0 && (!link.auto || autoFailed) ? link.text : ""}
+                    url={round === 0 && (!link.auto || autoFailed) ? link.url : undefined}
                     onSaved={(s) => setSaved({ ...s, fromLink: false })}
                   />
                 )}

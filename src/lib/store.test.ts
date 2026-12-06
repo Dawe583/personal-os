@@ -974,5 +974,9 @@ describe("inbox", () => {
     expect(reopened.targetId).toBeUndefined();
 
     expect(parseBackup(JSON.stringify(createBackup(useStore.getState()))).data.inbox).toEqual([reopened]);
+
+    expect(s.deleteInboxItem(item.id)).toBe(true);
+    expect(useStore.getState().inbox).toHaveLength(0);
+    expect(s.deleteInboxItem(item.id)).toBe(false);
   });
 });

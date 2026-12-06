@@ -34,6 +34,24 @@ test("a Shortcuts or Siri link lands in Inbox once, offline too", async ({ page,
   await expect(page.getByRole("button", { name: /^Buy stamps/ })).toHaveCount(0);
 });
 
+test("an over-limit shortcut capture falls back to the editor", async ({ page }) => {
+  const longText = `A long capture ${"x".repeat(2400)}`;
+  await startEmpty(page, "/capture?text=" + encodeURIComponent(longText));
+  const editor = page.getByTestId("capture-editor");
+  await expect(editor).toBeVisible();
+  await expect(editor.locator("textarea").first()).toHaveValue(longText);
+  await expect(page.getByTestId("capture-saved")).toHaveCount(0);
+});
+
+test("undoing an Inbox capture removes it completely", async ({ page }) => {
+  await startEmpty(page, "/capture?text=" + encodeURIComponent("Accidental capture"));
+  await page.getByTestId("capture-saved").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByTestId("capture-editor")).toBeVisible();
+  await page.goto("/inbox");
+  await expect(page.getByText("Accidental capture")).toHaveCount(0);
+  await expect(page.getByText("Inbox zero")).toBeVisible();
+});
+
 test("the capture editor can deliberately save to Inbox", async ({ page }) => {
   await startEmpty(page, "/capture");
   const editor = page.getByTestId("capture-editor");
