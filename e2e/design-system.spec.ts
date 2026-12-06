@@ -12,6 +12,26 @@ test("keeps the first-run welcome contained on phones and staged on desktop", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
+test("keeps daily progress visible and accessible on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  const progress = page.locator(".daily-mobile-progress");
+  await expect(progress).toHaveAttribute("role", "progressbar");
+  await expect(progress).toHaveAttribute("aria-label", "Progress today");
+  await expect(progress).toBeVisible();
+  const metrics = await progress.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const fill = element.firstElementChild!.getBoundingClientRect();
+    return { height: box.height, fillWidth: fill.width, value: element.getAttribute("aria-valuenow") };
+  });
+  expect(metrics.height).toBeGreaterThanOrEqual(4);
+  expect(metrics.fillWidth).toBeGreaterThan(0);
+  expect(Number(metrics.value)).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(progress).toBeHidden();
+});
+
 test("keeps Quick capture select values readable on narrow phones", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/");
