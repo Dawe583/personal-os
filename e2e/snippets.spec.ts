@@ -104,3 +104,19 @@ test("snippets survive a backup export and restore", async ({ page, browser }) =
   await fresh.goto("/snippets");
   await expect(fresh.getByTestId("snippet-list").getByRole("button", { name: /useDebounced/ }).first()).toBeVisible();
 });
+
+test("keeps the snippets library refined on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "Try sample data");
+  const search = page.getByTestId("snippet-search");
+  await expect(search).toBeVisible();
+  const searchBg = await search.evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(searchBg).not.toBe("rgba(0, 0, 0, 0)");
+  const rows = page.getByTestId("snippet-list").locator("li");
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.nth(1).evaluate((element) => parseFloat(getComputedStyle(element).borderTopWidth))).toBeGreaterThanOrEqual(1);
+  const copy = rows.first().getByRole("button", { name: /Copy/ }).first();
+  await expect(copy).toBeVisible();
+  expect(await copy.evaluate((element) => parseFloat(getComputedStyle(element).borderTopWidth))).toBeGreaterThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
