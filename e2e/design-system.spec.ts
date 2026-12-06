@@ -116,6 +116,21 @@ test("keeps health log controls refined and usable on narrow phones", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
+test("keeps the market overview carousel inset on narrow phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/finance");
+  const overview = page.getByRole("region", { name: "Market overview", exact: true });
+  await expect(overview).toBeVisible();
+  const firstCard = overview.getByRole("button").first();
+  await expect(firstCard).toBeVisible();
+  const cardBox = await firstCard.boundingBox();
+  if (!cardBox) throw new Error("Market overview card has no visible bounds");
+  expect(cardBox.x).toBeGreaterThanOrEqual(12);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
 test("keeps mobile daily progress visible in forced colors", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ forcedColors: "active" });
