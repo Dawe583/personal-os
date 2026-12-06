@@ -12,6 +12,22 @@ test("keeps the first-run welcome contained on phones and staged on desktop", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
+test("keeps appearance style previews usable on narrow phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/settings");
+  const picker = page.getByRole("radiogroup", { name: "Style", exact: true });
+  await expect(picker.getByRole("radio", { name: "Ink & Paper", exact: true })).toBeVisible();
+  await expect(picker.getByRole("radio", { name: "Glass", exact: true })).toBeVisible();
+  await expect(picker.getByRole("radio", { name: "Skeuo", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  await picker.getByRole("radio", { name: "Skeuo", exact: true }).click();
+  await expect(picker.getByRole("radio", { name: "Skeuo", exact: true })).toBeChecked();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
 test("keeps daily progress visible and accessible on phones", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -46,6 +62,20 @@ test("keeps mobile daily progress visible in forced colors", async ({ page }) =>
   });
   expect(metrics.border).toBeGreaterThanOrEqual(1);
   expect(metrics.fill).not.toBe("rgba(0, 0, 0, 0)");
+});
+
+test("keeps the selected workspace look visible in forced colors", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.goto("/settings");
+  const selected = page.locator(".look-option:has(input:checked)").first();
+  await expect(selected).toBeVisible();
+  const outline = await selected.evaluate((element) => parseFloat(getComputedStyle(element).outlineWidth));
+  expect(outline).toBeGreaterThanOrEqual(2);
+  await selected.locator("input").focus();
+  const focusOutline = await selected.evaluate((element) => parseFloat(getComputedStyle(element).outlineWidth));
+  expect(focusOutline).toBeGreaterThan(outline);
 });
 
 test("keeps Quick capture select values readable on narrow phones", async ({ page }) => {
