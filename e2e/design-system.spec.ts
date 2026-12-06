@@ -73,6 +73,9 @@ test("keeps the selected workspace look visible in forced colors", async ({ page
   await expect(selected).toBeVisible();
   const outline = await selected.evaluate((element) => parseFloat(getComputedStyle(element).outlineWidth));
   expect(outline).toBeGreaterThanOrEqual(2);
+  await selected.locator("input").focus();
+  const focusOutline = await selected.evaluate((element) => parseFloat(getComputedStyle(element).outlineWidth));
+  expect(focusOutline).toBeGreaterThan(outline);
 });
 
 test("keeps Quick capture select values readable on narrow phones", async ({ page }) => {

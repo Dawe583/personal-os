@@ -848,6 +848,10 @@
     background: canvas;
     box-shadow: none;
   }
+  .look-option:has(input:focus-visible) {
+    outline-width: 3px;
+    outline-offset: 3px;
+  }
 }
 .look-preview,
 .look-option-label {
