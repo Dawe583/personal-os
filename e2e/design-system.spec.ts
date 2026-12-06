@@ -194,6 +194,11 @@ test("Glass look turns the sidebar, panels, hero and neutral canvas into clear L
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "glass");
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Ink & Paper", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-look", "ink");
+  await page.goto("/");
   const sidebar = page.locator(".workspace-sidebar");
   const surface = () => sidebar.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, blur: getComputedStyle(el).backdropFilter }));
   const ink = await surface();
