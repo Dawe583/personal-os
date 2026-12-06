@@ -74,7 +74,7 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
           </div>
         </div>
       </div>
-      <div className="inbox-item-actions flex shrink-0 items-center gap-1.5 max-sm:w-full max-sm:justify-end">
+      <div className="inbox-item-actions flex shrink-0 items-center gap-1.5 max-sm:w-full max-sm:justify-start max-sm:pl-12">
         <Button size="sm" variant="glass" onClick={onTask}><CheckSquareOffset />{t("inbox.toTask")}</Button>
         <Button size="sm" variant="glass" onClick={onNote}><Notebook />{t("inbox.toNote")}</Button>
         <Button size="icon-sm" variant="ghost" aria-label={t("inbox.archive")} title={t("inbox.archive")} onClick={onArchive}><Tray /></Button>
