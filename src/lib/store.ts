@@ -6,6 +6,7 @@ import { ACCENTS } from "./accents";
 import { loadLocale } from "./locale-loader";
 import { addDays, dayKey } from "./dates";
 import { finishDecision, MAX_DECISIONS, startDecision, validDecision, type Decision, type DecisionPlan, type DecisionReview } from "./decisions";
+import { archiveInboxItem as archiveInboxRecord, createInboxItem, fileInboxItem as fileInboxRecord, MAX_INBOX_ITEMS, reopenInboxItem as reopenInboxRecord, validInboxItem, type InboxItem, type InboxSource, type InboxTarget } from "./inbox";
 import { addSubtask, changeStatus, createTask, findNoteByTitle, isAppData, moveTask, patchGoal, patchSubtask, removeSubtask, restoreDue, rollOver, rollToTomorrow, toggleFocus, toggleHabitDay, undoCompletion, type DueChange, type NewTask } from "./domain";
 import { patchBook, schedule, START_EASE } from "./learning";
 import { DEFAULT_SETTINGS, emptyBudget, emptyData, emptyHealth, emptyLearning, seedData } from "./seed";
@@ -66,7 +67,7 @@ export const MEETINGS_KEY = "personal-os:meetings:v1";
 export const BOOKING_RULES_KEY = "personal-os:bookingRules:v1";
 export const SNIPPETS_KEY = "personal-os:snippets:v1";
 export const SITES_KEY = "personal-os:sites:v1";
-const SIDE_DOMAINS = [{ field: "jobs", valid: validJob }, { field: "offers", valid: validOffer }, { field: "cashflow", valid: validCashflowPlan }, { field: "launches", valid: validLaunch }, { field: "taxYears", valid: validTaxYear }, { field: "paperwork", valid: validPaperwork }, { field: "voice", valid: validVoiceProfile }, { field: "aiExamples", valid: validAiExample }, { field: "assets", valid: validAsset }, { field: "timeEntries", valid: validTimeEntry }, { field: "timesheets", valid: validTimesheet }, { field: "expenses", valid: validExpense }, { field: "contracts", valid: validContract }, { field: "vehicles", valid: validVehicle }, { field: "trips", valid: validTrip }, { field: "meetings", valid: validMeeting }, { field: "bookingRules", valid: validBookingRule }, { field: "snippets", valid: validSnippet }, { field: "sites", valid: validSite }, { field: "decisions", valid: validDecision }] as const;
+const SIDE_DOMAINS = [{ field: "jobs", valid: validJob }, { field: "offers", valid: validOffer }, { field: "cashflow", valid: validCashflowPlan }, { field: "launches", valid: validLaunch }, { field: "taxYears", valid: validTaxYear }, { field: "paperwork", valid: validPaperwork }, { field: "voice", valid: validVoiceProfile }, { field: "aiExamples", valid: validAiExample }, { field: "assets", valid: validAsset }, { field: "timeEntries", valid: validTimeEntry }, { field: "timesheets", valid: validTimesheet }, { field: "expenses", valid: validExpense }, { field: "contracts", valid: validContract }, { field: "vehicles", valid: validVehicle }, { field: "trips", valid: validTrip }, { field: "meetings", valid: validMeeting }, { field: "bookingRules", valid: validBookingRule }, { field: "snippets", valid: validSnippet }, { field: "sites", valid: validSite }, { field: "decisions", valid: validDecision }, { field: "inbox", valid: validInboxItem }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 function isDomainWorkspace(value: unknown): value is { format: typeof WORKSPACE_FORMAT; stamp: string } {
@@ -108,7 +109,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "meetings", "bookingRules", "snippets", "sites", "decisions", "settings"] as const;
+const DATA_KEYS = ["inbox", "projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "meetings", "bookingRules", "snippets", "sites", "decisions", "settings"] as const;
 
 interface Actions {
   saveCashflowPlan: (plan: CashflowPlan) => void;
@@ -120,6 +121,12 @@ interface Actions {
   deletePaperwork: (id: ID) => void;
   hydrate: () => Promise<void>;
   startWorkspace: (sample: boolean) => void;
+
+  addInboxItem: (input: { text: string; url?: string; source?: InboxSource }) => InboxItem | undefined;
+  updateInboxItem: (id: ID, patch: Partial<Pick<InboxItem, "text" | "url">>) => boolean;
+  fileInboxItem: (id: ID, targetType: InboxTarget, targetId: ID) => boolean;
+  archiveInboxItem: (id: ID) => boolean;
+  reopenInboxItem: (id: ID) => boolean;
 
   addTask: (input: NewTask) => Task;
   updateTask: (id: ID, patch: Partial<Task>) => void;
@@ -422,6 +429,54 @@ export const useStore = create<Store>()((set_, get_) => ({
     applySavedWorkspace(data, { hydrated: true, needsWorkspaceChoice: false });
     persisted = {};
     queueSave();
+  },
+
+
+  addInboxItem: (input) => {
+    const { inbox } = get_();
+    if (inbox.length >= MAX_INBOX_ITEMS) return;
+    const item = createInboxItem(input, uid(), now());
+    if (!item) return;
+    set_({ inbox: [item, ...inbox] });
+    return item;
+  },
+  updateInboxItem: (id, patch) => {
+    const { inbox } = get_();
+    const current = inbox.find((item) => item.id === id);
+    if (!current) return false;
+    const next: InboxItem = { ...current, ...patch, text: patch.text?.trim() ?? current.text, updatedAt: now() };
+    if (patch.url !== undefined) {
+      const url = patch.url.trim();
+      if (url) next.url = url;
+      else delete next.url;
+    }
+    if (!validInboxItem(next)) return false;
+    set_({ inbox: inbox.map((item) => (item.id === id ? next : item)) });
+    return true;
+  },
+  fileInboxItem: (id, targetType, targetId) => {
+    const { inbox } = get_();
+    const current = inbox.find((item) => item.id === id);
+    const filed = current && fileInboxRecord(current, targetType, targetId, now());
+    if (!filed) return false;
+    set_({ inbox: inbox.map((item) => (item.id === id ? filed : item)) });
+    return true;
+  },
+  archiveInboxItem: (id) => {
+    const { inbox } = get_();
+    const current = inbox.find((item) => item.id === id);
+    const archived = current && archiveInboxRecord(current, now());
+    if (!archived) return false;
+    set_({ inbox: inbox.map((item) => (item.id === id ? archived : item)) });
+    return true;
+  },
+  reopenInboxItem: (id) => {
+    const { inbox } = get_();
+    const current = inbox.find((item) => item.id === id);
+    const opened = current && reopenInboxRecord(current, now());
+    if (!opened) return false;
+    set_({ inbox: inbox.map((item) => (item.id === id ? opened : item)) });
+    return true;
   },
 
   addTask: (input) => {
@@ -1305,7 +1360,7 @@ function editOffer(offers: Offer[], id: ID, change: (offer: Offer) => Offer): Of
 }
 
 function snapshotData(data: AppData): AppData {
-  return { ...snapshot(data), budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], expenses: data.expenses ?? [], contracts: data.contracts ?? [], vehicles: data.vehicles ?? [], trips: data.trips ?? [], meetings: data.meetings ?? [], bookingRules: data.bookingRules ?? [], snippets: data.snippets ?? [], decisions: data.decisions ?? [], sites: data.sites ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings, runningTimer: sanitizeRunningTimer(data.settings?.runningTimer) } };
+  return { ...snapshot(data), inbox: data.inbox ?? [], budget: { ...emptyBudget(), ...data.budget }, diary: data.diary ?? [], health: { ...emptyHealth(), ...data.health }, learning: { ...emptyLearning(), ...data.learning }, people: data.people ?? [], documents: data.documents ?? [], invoices: data.invoices ?? [], jobs: data.jobs ?? [], offers: data.offers ?? [], cashflow: data.cashflow ?? [], taxYears: data.taxYears ?? [], paperwork: data.paperwork ?? [], launches: data.launches ?? [], voice: data.voice ?? [], aiExamples: data.aiExamples ?? [], assets: data.assets ?? [], timeEntries: data.timeEntries ?? [], timesheets: data.timesheets ?? [], expenses: data.expenses ?? [], contracts: data.contracts ?? [], vehicles: data.vehicles ?? [], trips: data.trips ?? [], meetings: data.meetings ?? [], bookingRules: data.bookingRules ?? [], snippets: data.snippets ?? [], decisions: data.decisions ?? [], sites: data.sites ?? [], settings: { ...DEFAULT_SETTINGS, ...data.settings, runningTimer: sanitizeRunningTimer(data.settings?.runningTimer) } };
 }
 
 function queueSave() {

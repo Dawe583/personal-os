@@ -20,7 +20,7 @@ export const emptyHealth = (): Health => ({ goals: { sleep: 8, activeMinutes: 15
 export const emptyLearning = (): Learning => ({ books: [], articles: [], cards: [], yearlyBooks: 12, reviews: {} });
 
 export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
-  return { projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], vehicles: [], trips: [], meetings: [], bookingRules: [], snippets: [], decisions: [], sites: [], settings };
+  return { inbox: [], projects: [], tasks: [], notes: [], habits: [], goals: [], chat: [], budget: emptyBudget(), diary: [], health: emptyHealth(), learning: emptyLearning(), people: [], documents: [], invoices: [], jobs: [], offers: [], cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets: [], timeEntries: [], timesheets: [], expenses: [], contracts: [], vehicles: [], trips: [], meetings: [], bookingRules: [], snippets: [], decisions: [], sites: [], settings };
 }
 
 const L = (locale: Locale, cs: string, en: string) => (locale === "cs" ? cs : en);
@@ -40,6 +40,11 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     { id: "p-os", name: "Personal OS", color: PALETTE[0], createdAt: iso(-20) },
     { id: "p-home", name: t("Domov", "Home"), color: PALETTE[1], createdAt: iso(-18) },
     { id: "p-portal", name: t("Klientský portál", "Client portal"), color: PALETTE[2], createdAt: iso(-6) },
+  ];
+
+  const inbox: AppData["inbox"] = [
+    { id: "in1", text: t("Zavolat účetní kvůli daním", "Call the accountant about taxes"), source: "capture", status: "open", createdAt: iso(-1, 8), updatedAt: iso(-1, 8) },
+    { id: "in2", text: t("Článek o time-blockingu", "Time-blocking article"), url: "https://example.com/time-blocking", source: "share", status: "open", createdAt: iso(0, 8), updatedAt: iso(0, 8) },
   ];
 
   const tasks: AppData["tasks"] = [
@@ -399,5 +404,5 @@ export function seedData(locale: Locale, now: Date = new Date()): AppData {
     { id: "rule-demo-1", slug: "konzultace", kind: "consultation", minutes: 60, weekdays: [{ dow: 1, from: "09:00", to: "12:00" }, { dow: 3, from: "13:00", to: "17:00" }], bufferMinutes: 15, horizonDays: 30, blackoutDays: [], active: true },
     { id: "rule-demo-2", slug: "hovor", kind: "call", minutes: 30, weekdays: [{ dow: 2, from: "09:00", to: "16:00" }, { dow: 4, from: "09:00", to: "16:00" }], bufferMinutes: 0, horizonDays: 14, blackoutDays: [], active: true },
   ];
-  return { projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, vehicles, trips, meetings, bookingRules, snippets, decisions: [], sites, settings: { ...DEFAULT_SETTINGS, locale } };
+  return { inbox, projects, tasks, notes, habits, goals, chat: [], budget, diary, health, learning, people, documents, invoices, jobs, offers, cashflow: [], taxYears: [], paperwork: [], launches: [], voice: [], aiExamples: [], assets, timeEntries, timesheets, expenses, contracts, vehicles, trips, meetings, bookingRules, snippets, decisions: [], sites, settings: { ...DEFAULT_SETTINGS, locale } };
 }

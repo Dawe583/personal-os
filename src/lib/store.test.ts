@@ -946,3 +946,33 @@ describe("period locks", () => {
     expect(now.invoices[0].amount).toBe(1);
   });
 });
+
+
+describe("inbox", () => {
+  it("captures, edits, files, archives and reopens items without partial writes", () => {
+    const s = useStore.getState();
+    expect(s.addInboxItem({ text: " ", source: "capture" })).toBeUndefined();
+    const item = s.addInboxItem({ text: "  Scan insurance letter  ", url: "https://example.com/doc", source: "scan" })!;
+    expect(item).toMatchObject({ text: "Scan insurance letter", source: "scan", status: "open" });
+    expect(useStore.getState().inbox[0]).toEqual(item);
+
+    expect(s.updateInboxItem(item.id, { text: "  " })).toBe(false);
+    expect(s.updateInboxItem(item.id, { text: "Scan car insurance", url: "" })).toBe(true);
+    expect(useStore.getState().inbox[0]).toMatchObject({ text: "Scan car insurance" });
+    expect(useStore.getState().inbox[0].url).toBeUndefined();
+
+    expect(s.fileInboxItem(item.id, "task", "task-1")).toBe(true);
+    expect(useStore.getState().inbox[0]).toMatchObject({ status: "filed", targetType: "task", targetId: "task-1" });
+    expect(s.fileInboxItem(item.id, "note", "note-1")).toBe(false);
+    expect(useStore.getState().inbox[0].targetType).toBe("task");
+
+    expect(s.archiveInboxItem(item.id)).toBe(true);
+    expect(useStore.getState().inbox[0].status).toBe("archived");
+    expect(s.reopenInboxItem(item.id)).toBe(true);
+    const reopened = useStore.getState().inbox[0];
+    expect(reopened).toMatchObject({ status: "open" });
+    expect(reopened.targetId).toBeUndefined();
+
+    expect(parseBackup(JSON.stringify(createBackup(useStore.getState()))).data.inbox).toEqual([reopened]);
+  });
+});

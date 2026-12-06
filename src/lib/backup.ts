@@ -24,6 +24,7 @@ import { validVoiceProfile, type VoiceProfile } from "./voice";
 import { validGithubLogin } from "./github";
 import { MAX_SNIPPETS, validSnippet, type Snippet } from "./snippets";
 import { MAX_DECISIONS, validDecision, type Decision } from "./decisions";
+import { MAX_INBOX_ITEMS, validInboxItem, type InboxItem } from "./inbox";
 import { MAX_CHECKS, MAX_SITES, validSite, type Site } from "./sites";
 import { MAX_AI_EXAMPLES, validAiExample, type AiExample } from "./ai/evals";
 import { MAX_ASSETS, validAsset, type Asset } from "./assets";
@@ -40,9 +41,9 @@ import { isNavPrefs } from "./nav-prefs";
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 32;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets, 28 sites, 29 finance trades, 30 Budget accounts, rules and envelopes, 31 document scans, 32 local decisions. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, BACKUP_VERSION];
+export const BACKUP_VERSION = 33;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets, 28 sites, 29 finance trades, 30 Budget accounts, rules and envelopes, 31 document scans, 32 local decisions, 33 the unified inbox. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -64,6 +65,7 @@ export interface Backup {
 }
 
 export interface BackupSummary {
+  inbox: number;
   tasks: number;
   projects: number;
   notes: number;
@@ -137,6 +139,7 @@ export function summarizeBackup(data: AppData, finance?: FinanceBackup, focus?: 
   const bookmarks = data.notes.filter((n) => n.url).length;
   const focusDays = Object.values(focus?.log ?? {});
   return {
+    inbox: data.inbox?.length ?? 0,
     tasks: data.tasks.length,
     projects: data.projects.length,
     notes: data.notes.length - bookmarks,
@@ -347,6 +350,15 @@ export function parseBackup(text: string): Backup {
   const projectIds = new Set(projects.map((p) => p.id));
   const data: AppData = {
     ...emptyData(),
+    inbox: raw.inbox === undefined ? [] : (() => {
+      expectField(Array.isArray(raw.inbox) && raw.inbox.length <= MAX_INBOX_ITEMS, "inbox");
+      const items = list(raw.inbox, "inbox", (value, at): InboxItem => {
+        expectField(validInboxItem(value), at);
+        return value as unknown as InboxItem;
+      });
+      expectField(new Set(items.map((item) => item.id)).size === items.length, "inbox");
+      return items;
+    })(),
     projects,
     // A task filed under a project that is not in the backup goes back to the inbox instead of disappearing.
     tasks: tasks.map((t) => (t.projectId && !projectIds.has(t.projectId) ? { ...t, projectId: undefined } : t)),
