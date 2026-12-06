@@ -48,6 +48,28 @@ test("keeps daily progress visible and accessible on phones", async ({ page }) =
   await expect(progress).toBeHidden();
 });
 
+test("keeps the task composer focused and usable on narrow phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start empty", exact: true }).click();
+  await page.goto("/tasks");
+  const composer = page.locator(".task-composer");
+  const input = page.getByRole("textbox", { name: "Add a task…" });
+  await expect(input).toBeVisible();
+  await input.focus();
+  const focusShell = await composer.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { radius: parseFloat(style.borderTopLeftRadius), shadow: style.boxShadow };
+  });
+  expect(focusShell.radius).toBeGreaterThanOrEqual(14);
+  expect(focusShell.shadow).not.toBe("none");
+  await input.fill("Call the accountant");
+  await input.press("Enter");
+  await expect(page.getByRole("button", { name: /Call the accountant/ })).toBeVisible();
+  await expect(input).toHaveValue("");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
 test("keeps mobile daily progress visible in forced colors", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ forcedColors: "active" });

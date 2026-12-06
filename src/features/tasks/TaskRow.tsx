@@ -87,7 +87,7 @@ export function TaskRow({
   const checklistId = useId();
 
   return (
-    <div className={cn("group/row rounded-xl transition-colors hover:bg-fill", className)}>
+    <div className={cn("task-row group/row rounded-xl transition-colors hover:bg-fill", className)}>
       <div className={cn(
         "min-h-12 gap-3 px-2.5 py-2",
         stacked ? "grid items-start gap-x-2 gap-y-1" : "flex items-center",
@@ -95,7 +95,7 @@ export function TaskRow({
       )}>
         <CheckCircle checked={done} onChange={() => toggle(task)} label={done ? t("tasks.markTodo") : t("tasks.markDone")} color={task.priority >= 2 ? PRIORITY_COLOR[task.priority] : undefined} />
         <button type="button" onClick={() => openTask(task.id)} className={cn("flex min-w-0 flex-1 flex-col items-start gap-1 text-left", !stacked && "sm:flex-row sm:items-center sm:gap-3")}>
-          <span className={cn("min-w-0 max-w-full flex-1 text-[13px] sm:text-[14.5px] leading-snug wrap-anywhere", !stacked && "sm:truncate", done && "text-fg-subtle line-through decoration-fg-subtle/50")}>{task.title}</span>
+          <span className={cn("min-w-0 max-w-full flex-1 text-[13px] font-medium tracking-[-0.005em] sm:text-[14.5px] leading-snug wrap-anywhere", !stacked && "sm:truncate", done && "text-fg-subtle line-through decoration-fg-subtle/50")}>{task.title}</span>
           <span className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
             {task.priority > 0 && !done && <Flag className="size-3.5" style={{ color: PRIORITY_COLOR[task.priority] }} weight="fill" aria-label={t(`priority.${task.priority}`)} />}
             {showProject && project && <Badge color={project.color}>{project.name}</Badge>}
