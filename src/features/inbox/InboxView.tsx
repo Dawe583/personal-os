@@ -1,13 +1,18 @@
 "use client";
 
-import { ArrowCounterClockwise, ArrowSquareOut, Check, CheckSquareOffset, Lightning, LinkSimple, ListChecks, Notebook, PencilSimple, Plus, ReceiptText, ShareNetwork, Tray, X } from "@/components/icons";
+import { ArrowCounterClockwise, ArrowSquareOut, Check, CheckSquareOffset, Lightning, LinkSimple, ListChecks, Notebook, PencilSimple, Plus, ReceiptText, ShareNetwork, Tray, Wallet, X } from "@/components/icons";
+import { Modal } from "@heroui/react/modal";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, EmptyState, Input, Textarea } from "@/components/ui/primitives";
+import { ExpenseDialog } from "@/features/expenses/ExpensesView";
+import { APPLE_THEME } from "@/features/jobs/ui";
 import { captureEntry, captureNote } from "@/lib/capture-link";
+import { isExpenseCategory, parseExpense } from "@/lib/expense-capture";
+import type { Expense } from "@/lib/expenses";
 import { dayKey } from "@/lib/dates";
 import { formatRelativeTime } from "@/lib/format";
 import type { MessageKey } from "@/lib/locales/en";
@@ -56,7 +61,7 @@ function Metric({ label, value, tone }: { label: string; value: number; tone?: "
   );
 }
 
-function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask: () => void; onNote: () => void; onArchive: () => void }) {
+function InboxRow({ item, onTask, onNote, onExpense, onArchive }: { item: InboxItem; onTask: () => void; onNote: () => void; onExpense: () => void; onArchive: () => void }) {
   const t = useT();
   const locale = useLocale();
   const source = SOURCE_META[item.source];
@@ -134,6 +139,7 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
         <div className="inbox-item-actions flex flex-wrap shrink-0 items-center gap-1.5 max-sm:w-full max-sm:justify-start max-sm:pl-12">
           <Button size="sm" variant="glass" onClick={onTask}><CheckSquareOffset />{t("inbox.toTask")}</Button>
           <Button size="sm" variant="glass" onClick={onNote}><Notebook />{t("inbox.toNote")}</Button>
+          <Button size="sm" variant="glass" onClick={onExpense}><Wallet />{t("inbox.toExpense")}</Button>
           <Button size="icon-sm" variant="ghost" aria-label={t("common.edit")} title={t("common.edit")} onClick={startEdit}><PencilSimple /></Button>
           <Button size="icon-sm" variant="ghost" aria-label={t("inbox.archive")} title={t("inbox.archive")} onClick={onArchive}><Tray /></Button>
         </div>
@@ -166,6 +172,7 @@ export function InboxView() {
   const projects = useStore((s) => s.projects);
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
+  const [expenseFiling, setExpenseFiling] = useState<{ item: InboxItem; prefill: Partial<Expense> }>();
   const openItems = useMemo(() => openInboxItems(inbox), [inbox]);
   const processed = useMemo(() => inbox.filter((item) => item.status !== "open").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6), [inbox]);
   const filedCount = inbox.filter((item) => item.status === "filed").length;
@@ -220,6 +227,37 @@ export function InboxView() {
     });
   };
 
+  const fileAsExpense = (item: InboxItem) => {
+    const s = useStore.getState();
+    const capturedOn = dayKey(new Date(item.createdAt));
+    const parsed = parseExpense(item.text, capturedOn, s.budget.currency);
+    const vendor = parsed?.title ?? item.text.replace(/\s*\n\s*/g, " ").slice(0, 200);
+    const prefill: Partial<Expense> = {
+      date: parsed?.due ?? capturedOn,
+      currency: parsed?.currency ?? s.budget.currency,
+      vendor,
+      note: item.url,
+    };
+    if (parsed?.amountMinor) prefill.totalMinor = parsed.amountMinor;
+    if (isExpenseCategory(parsed?.category)) prefill.category = parsed.category;
+    setExpenseFiling({ item, prefill });
+  };
+
+  const expenseSaved = (expense: Expense) => {
+    const filing = expenseFiling;
+    if (!filing) return;
+    const s = useStore.getState();
+    if (!s.fileInboxItem(filing.item.id, "expense", expense.id)) {
+      s.deleteExpense(expense.id);
+      toast.error(t("inbox.fileError"));
+      return;
+    }
+    toast.success(t("inbox.filedExpense"), {
+      description: expense.vendor || expense.note,
+      action: { label: t("common.open"), onClick: () => router.push("/expenses") },
+    });
+  };
+
   const archive = (item: InboxItem) => {
     if (!useStore.getState().archiveInboxItem(item.id)) return;
     toast(t("inbox.archiveDone"), {
@@ -237,6 +275,10 @@ export function InboxView() {
     if (item.targetType === "note" && item.targetId && s.notes.some((note) => note.id === item.targetId)) {
       useUI.getState().openNote(item.targetId);
       router.push("/notes");
+      return;
+    }
+    if (item.targetType === "expense" && item.targetId && s.expenses.some((expense) => expense.id === item.targetId)) {
+      router.push("/expenses");
       return;
     }
     toast.error(t("inbox.targetMissing"));
@@ -280,7 +322,7 @@ export function InboxView() {
               <ul className="inbox-list" data-testid="inbox-list">
                 <AnimatePresence initial={false}>
                   {openItems.map((item) => (
-                    <InboxRow key={item.id} item={item} onTask={() => fileAsTask(item)} onNote={() => fileAsNote(item)} onArchive={() => archive(item)} />
+                    <InboxRow key={item.id} item={item} onTask={() => fileAsTask(item)} onNote={() => fileAsNote(item)} onExpense={() => fileAsExpense(item)} onArchive={() => archive(item)} />
                   ))}
                 </AnimatePresence>
               </ul>
@@ -313,6 +355,11 @@ export function InboxView() {
           </Card>
         </aside>
       </div>
+      {expenseFiling && (
+        <Modal isOpen onOpenChange={(open) => { if (!open) setExpenseFiling(undefined); }}>
+          <Modal.Backdrop className={APPLE_THEME}><Modal.Container><ExpenseDialog prefill={expenseFiling.prefill} onClose={() => setExpenseFiling(undefined)} onSaved={expenseSaved} /></Modal.Container></Modal.Backdrop>
+        </Modal>
+      )}
     </Page>
   );
 }
