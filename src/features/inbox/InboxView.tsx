@@ -63,15 +63,17 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.text);
   const [draftUrl, setDraftUrl] = useState(item.url ?? "");
+  const [urlTouched, setUrlTouched] = useState(false);
 
   const startEdit = () => {
     setDraft(item.text);
     setDraftUrl(item.url ?? "");
+    setUrlTouched(false);
     setEditing(true);
   };
 
   const saveEdit = () => {
-    if (!useStore.getState().updateInboxItem(item.id, { text: draft, url: normalizeInboxUrl(draftUrl) })) {
+    if (!useStore.getState().updateInboxItem(item.id, { text: draft, ...(urlTouched ? { url: normalizeInboxUrl(draftUrl) } : {}) })) {
       toast.error(t("inbox.captureError"));
       return;
     }
@@ -95,6 +97,7 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
                 className="text-[15px]"
                 autoFocus
                 onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing) return;
                   if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
                     event.preventDefault();
                     saveEdit();
@@ -102,7 +105,7 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
                   if (event.key === "Escape") setEditing(false);
                 }}
               />
-              <Input value={draftUrl} onChange={(event) => setDraftUrl(event.target.value)} type="text" inputMode="url" aria-label={t("inbox.editUrl")} placeholder={t("inbox.urlPlaceholder")} className="h-9" />
+              <Input value={draftUrl} onChange={(event) => { setDraftUrl(event.target.value); setUrlTouched(true); }} type="text" inputMode="url" aria-label={t("inbox.editUrl")} placeholder={t("inbox.urlPlaceholder")} className="h-9" />
               <div className="flex gap-1.5">
                 <Button size="sm" variant="primary" onClick={saveEdit} disabled={!draft.trim()}><Check />{t("common.save")}</Button>
                 <Button size="sm" variant="ghost" onClick={() => setEditing(false)}><X />{t("common.cancel")}</Button>
@@ -126,7 +129,7 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
         </div>
       </div>
       {!editing && (
-        <div className="inbox-item-actions flex shrink-0 items-center gap-1.5 max-sm:w-full max-sm:justify-start max-sm:pl-12">
+        <div className="inbox-item-actions flex flex-wrap shrink-0 items-center gap-1.5 max-sm:w-full max-sm:justify-start max-sm:pl-12">
           <Button size="sm" variant="glass" onClick={onTask}><CheckSquareOffset />{t("inbox.toTask")}</Button>
           <Button size="sm" variant="glass" onClick={onNote}><Notebook />{t("inbox.toNote")}</Button>
           <Button size="icon-sm" variant="ghost" aria-label={t("common.edit")} title={t("common.edit")} onClick={startEdit}><PencilSimple /></Button>
