@@ -25,8 +25,8 @@ export function useNetWorth() {
   const { latest } = useQuotes(symbols, { spark: false });
   const instruments = useInstruments();
   const currencies = useMemo(
-    () => new Set([...trades.map((x) => x.currency), budget.currency, ...invoices.map((i) => i.currency), ...assets.map((a) => a.currency)].filter((c) => c !== BASE_CURRENCY)),
-    [trades, budget.currency, invoices, assets],
+    () => new Set([...trades.map((x) => x.currency), budget.currency, ...invoices.map((i) => i.currency), ...assets.map((a) => a.currency), ...(budget.accounts ?? []).map((a) => a.currency)].filter((c) => c !== BASE_CURRENCY)),
+    [trades, budget.currency, budget.accounts, invoices, assets],
   );
   const first = useMemo(
     () => netWorthStart([trades[0]?.date, ...budget.transactions.map((x) => x.date), ...(budget.accounts ?? []).map((a) => a.balanceOn), ...invoices.map((i) => i.issued), ...assets.map((a) => a.purchasedOn)]),
