@@ -32,6 +32,27 @@ const KIND_META: Record<UnifiedEventKind, { icon: ReactNode; color: string }> = 
   feed: { icon: <CalendarDots weight="duotone" />, color: "#8e8e93" },
 };
 
+const GRID_PRIORITY: Record<UnifiedEventKind, number> = {
+  meeting: 0,
+  task: 1,
+  invoice: 2,
+  subscription: 3,
+  document: 4,
+  goal: 5,
+  feed: 6,
+  habit: 7,
+};
+
+const prioritySort = (a: UnifiedCalendarEvent, b: UnifiedCalendarEvent) =>
+  GRID_PRIORITY[a.kind] - GRID_PRIORITY[b.kind]
+  || (a.time ?? "99:99").localeCompare(b.time ?? "99:99")
+  || a.title.localeCompare(b.title);
+
+const agendaSort = (a: UnifiedCalendarEvent, b: UnifiedCalendarEvent) =>
+  (a.time ? 0 : 1) - (b.time ? 0 : 1)
+  || (a.time ?? "").localeCompare(b.time ?? "")
+  || prioritySort(a, b);
+
 const eventColor = (event: UnifiedCalendarEvent) => event.color ?? KIND_META[event.kind].color;
 
 function visibleDay(date: Date) {
@@ -86,8 +107,17 @@ function DayCell({
   label: string;
   onSelect: () => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const isToday = day === today;
   const attention = events.some((event) => isAttentionEvent(event, day, today));
+  const habits = events.filter((event) => event.kind === "habit");
+  const chips = events.filter((event) => event.kind !== "habit").sort(prioritySort).map((event) => ({ key: event.id, title: event.title, color: eventColor(event), time: event.time, dimmed: event.done || event.cancelled, danger: isAttentionEvent(event, day, today), count: 1 }));
+  if (habits.length > 0) {
+    const habitWord = plural(locale, habits.length, [t("unified.habitCount.one"), t("unified.habitCount.few"), t("unified.habitCount.many")]);
+    chips.push({ key: `habits:${day}`, title: `${habits.length} ${habitWord}`, color: KIND_META.habit.color, time: undefined, dimmed: false, danger: false, count: habits.length });
+  }
+  const hiddenCount = chips.slice(MAX_CHIPS).reduce((sum, chip) => sum + chip.count, 0);
   return (
     <div role="gridcell" aria-selected={selected} className="min-w-0">
       <button
@@ -111,21 +141,21 @@ function DayCell({
         </span>
 
         <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
-          {events.slice(0, MAX_CHIPS).map((event) => (
-            <span key={event.id} className={cn("flex h-[19px] items-center gap-1.5 rounded-md px-1.5 text-[11px] leading-none", attention && event.kind !== "habit" && event.kind !== "feed" ? "bg-danger/10 text-danger" : "bg-fill text-fg", (event.done || event.cancelled) && "text-fg-subtle line-through")}>
-              <span className="size-1.5 shrink-0 rounded-full" style={{ background: eventColor(event) }} />
-              {event.time && <span className="tabular shrink-0 text-[10px] text-fg-subtle">{event.time}</span>}
-              <span className="min-w-0 flex-1 truncate">{event.title}</span>
+          {chips.slice(0, MAX_CHIPS).map((chip) => (
+            <span key={chip.key} className={cn("flex h-[19px] items-center gap-1.5 rounded-md px-1.5 text-[11px] leading-none", chip.danger ? "bg-danger/10 text-danger" : "bg-fill text-fg", chip.dimmed && "text-fg-subtle line-through")}>
+              <span className="size-1.5 shrink-0 rounded-full" style={{ background: chip.color }} />
+              {chip.time && <span className="tabular shrink-0 text-[10px] text-fg-subtle">{chip.time}</span>}
+              <span className="min-w-0 flex-1 truncate">{chip.title}</span>
             </span>
           ))}
-          {events.length > MAX_CHIPS && <span className="tabular px-1.5 text-[11px] font-medium text-fg-muted">+{events.length - MAX_CHIPS}</span>}
+          {hiddenCount > 0 && <span className="tabular px-1.5 text-[11px] font-medium text-fg-muted">+{hiddenCount}</span>}
         </span>
 
         <span className="flex h-1.5 items-center gap-[3px] sm:hidden" aria-hidden>
-          {events.slice(0, MAX_DOTS).map((event) => (
-            <span key={event.id} className={cn("size-1.5 rounded-full", (event.done || event.cancelled) && "opacity-45")} style={{ background: eventColor(event) }} />
+          {chips.slice(0, MAX_DOTS).map((chip) => (
+            <span key={chip.key} className={cn("size-1.5 rounded-full", chip.dimmed && "opacity-45")} style={{ background: chip.color }} />
           ))}
-          {events.length > MAX_DOTS && <span className="size-1 rounded-full bg-fg-subtle" />}
+          {chips.length > MAX_DOTS && <span className="size-1 rounded-full bg-fg-subtle" />}
         </span>
       </button>
     </div>
@@ -197,7 +227,7 @@ export function UnifiedCalendarView() {
     for (const event of events) map.set(event.date, [...(map.get(event.date) ?? []), event]);
     return map;
   }, [events]);
-  const selectedEvents = byDay.get(selected) ?? [];
+  const selectedEvents = useMemo(() => [...(byDay.get(selected) ?? [])].sort(agendaSort), [byDay, selected]);
   const attention = selectedEvents.some((event) => isAttentionEvent(event, selected, today));
   const eventWord = (n: number) => plural(locale, n, [t("unified.events.one"), t("unified.events.few"), t("unified.events.many")]);
 
