@@ -155,7 +155,7 @@ describe("moneyHomeSnapshot", () => {
   it("orders attention by severity and due date with stable source links", () => {
     const taxYear = { ...newTaxYear(2026, "flat_tax"), filedOn: [] };
     const snapshot = moneyHomeSnapshot(input({ taxYears: [taxYear] }), today);
-    expect(snapshot.attention[0]).toMatchObject({ kind: "invoice", tone: "danger", id: "invoice:late", href: "/invoices" });
+    expect(snapshot.attention[0]).toMatchObject({ kind: "invoice", tone: "danger", id: "invoice:late", href: "/invoices?invoice=late#inv-detail" });
     expect(snapshot.attention.map((row) => row.kind)).toEqual(expect.arrayContaining(["reserve", "zero", "unbilled", "subscription", "document"]));
     expect(snapshot.attention.find((row) => row.kind === "reserve")).toMatchObject({ currency: "CZK", href: "/cashflow?currency=CZK" });
     expect(snapshot.attention.filter((row) => row.kind === "subscription").length).toBeGreaterThan(0);

@@ -29,6 +29,7 @@ export const NAV: NavItem[] = [
   { href: "/learning", space: "life", label: "nav.learning", icon: Brain, tone: "violet" },
   { href: "/people", space: "life", label: "nav.people", icon: UsersThree, tone: "rose" },
   { href: "/documents", space: "life", label: "nav.documents", icon: CalendarClock, tone: "blue" },
+  { href: "/money", space: "money", label: "nav.money", icon: Wallet, tone: "green", primary: true },
   { href: "/monthly-close", space: "money", label: "nav.monthlyClose", icon: ListChecks, tone: "green" },
   { href: "/invoices", space: "money", label: "nav.invoices", icon: ReceiptText, tone: "green" },
   { href: "/cashflow", space: "money", label: "nav.cashflow", icon: ChartLineUp, tone: "green" },
