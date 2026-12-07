@@ -132,7 +132,12 @@ function MissionDetail({ mission }: { mission: MissionSnapshot }) {
   const moneyText = (minor: number, currency: string) => money(locale, minor, currency);
   const linkedInvoices = mission.invoices.slice(0, 3);
   const openTasks = mission.tasks.filter((task) => task.status !== "done").slice(0, 3);
-  const linkedJobs = mission.jobs.slice(0, 3);
+  const linkedJobs = [...mission.jobs].sort((a, b) => {
+    const weight = (job: typeof a) => (job.status === "active" ? 2 : 0)
+      + (mission.timeEntries.some((entry) => entry.jobId === job.id && entry.billable && !entry.lockedBy) ? 1 : 0)
+      + (job.changes.some((change) => change.status === "proposed") ? 1 : 0);
+    return weight(b) - weight(a);
+  }).slice(0, 3);
   const openOffers = mission.offers.filter((offer) => offer.status === "open" || offer.status === "sent").slice(0, 3);
   const moneyRows = mission.money.filter((row) => row.pipelineMinor || row.outstandingMinor || row.unbilledMinor);
   return <Card className="xl:col-span-8" data-testid="mission-detail">
