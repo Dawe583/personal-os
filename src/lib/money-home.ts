@@ -1,7 +1,7 @@
 import { monthProgress, summarizeMonth } from "@/features/budget/budget";
 import { costTotals } from "@/features/subscriptions/subscriptions";
 import { assetEvents } from "./assets";
-import { forecastCashflow, type CashMonth } from "./cashflow";
+import { forecastCashflow, upcomingReserveBreach, type CashMonth } from "./cashflow";
 import { addDays, diffDays } from "./dates";
 import { docStatus } from "./documents";
 import { invoiceStatus } from "./invoices";
@@ -183,6 +183,7 @@ function moneyCashflow(input: MoneyHomeInput, today: DayKey): MoneyCashflowSumma
         ...assetEvents(input.assets.filter((asset) => asset.currency === plan.currency), today),
       ];
       const forecast = forecastCashflow(data, plan, false, extra);
+      const reserveOn = upcomingReserveBreach(forecast, plan, today);
       const run = runway(plan, forecast.monthlyBurnMinor);
       return {
         currency: plan.currency,
@@ -191,7 +192,7 @@ function moneyCashflow(input: MoneyHomeInput, today: DayKey): MoneyCashflowSumma
         burnMinor: forecast.monthlyBurnMinor,
         endBalanceMinor: forecast.months.at(-1)?.balance ?? plan.balanceMinor,
         ...(run ? { runwayMonths: run.months, reserveMonths: run.reserveMonths } : {}),
-        ...(forecast.reserveOn ? { reserveOn: forecast.reserveOn } : {}),
+        ...(reserveOn ? { reserveOn } : {}),
         ...(forecast.zeroOn ? { zeroOn: forecast.zeroOn } : {}),
         months: forecast.months,
         dailyBalances: forecast.dailyBalances,
