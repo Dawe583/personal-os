@@ -92,7 +92,9 @@ describe("resolveUnifiedGoalProgress", () => {
       { id: "g-missing", title: "Missing", due: "2026-12-10", unit: "CZK", target: 9000, current: 9000, source: { kind: "account" as const, refId: "missing" } },
       { id: "g-manual", title: "Manual", due: "2026-12-10", unit: "km", target: 10, current: 4 },
     ];
-    expect(resolveUnifiedGoalProgress(goals, budget, null, "2026-12-07").map((goal) => goal.current)).toEqual([10000, 0, 4]);
+    const resolved = resolveUnifiedGoalProgress(goals, budget, null, "2026-12-07");
+    expect(resolved.map((goal) => goal.current)).toEqual([10000, 0, 4]);
+    expect(resolved.map((goal) => goal.unit)).toEqual(["CZK", "CZK", "km"]);
   });
 });
 

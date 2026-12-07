@@ -64,7 +64,7 @@ const timed = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${Str
 export function resolveUnifiedGoalProgress(goals: UnifiedCalendarInput["goals"], budget: Budget, netWorth: number | null, today: DayKey): UnifiedCalendarInput["goals"] {
   return goals.map((goal) => {
     if (!goal.source) return goal;
-    return { ...goal, current: sourceProgress(goal.source, { budget, netWorth }, today) ?? 0 };
+    return { ...goal, current: sourceProgress(goal.source, { budget, netWorth }, today) ?? 0, unit: budget.currency };
   });
 }
 
