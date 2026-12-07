@@ -14,6 +14,7 @@ import { plural, useLocale, useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
+import { useFxRates } from "@/features/finance/fx";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import type { DayKey } from "@/lib/types";
 import { compareUnifiedEvents, resolveUnifiedGoalProgress, unifiedCalendarEvents, type UnifiedCalendarEvent, type UnifiedEventKind } from "@/lib/unified-calendar";
@@ -191,7 +192,7 @@ function EventRow({ event, onOpen }: { event: UnifiedCalendarEvent; onOpen: () =
 }
 
 /** `/calendar`: one read-only month command surface across internal deadlines and subscribed calendars. */
-function UnifiedCalendarContent({ netWorth }: { netWorth: number | null }) {
+function UnifiedCalendarContent({ netWorth, fxRates }: { netWorth: number | null; fxRates?: Record<string, number> }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -219,7 +220,7 @@ function UnifiedCalendarContent({ netWorth }: { netWorth: number | null }) {
   const days = useMemo(() => monthGrid(month, weekStartsOn), [month, weekStartsOn]);
   const from = days[0];
   const to = days[days.length - 1];
-  const calendarGoals = useMemo(() => resolveUnifiedGoalProgress(goals, budget, netWorth, today), [goals, budget, netWorth, today]);
+  const calendarGoals = useMemo(() => resolveUnifiedGoalProgress(goals, budget, netWorth, today, fxRates), [goals, budget, netWorth, today, fxRates]);
   const allEvents = useMemo(() => {
     const internal = unifiedCalendarEvents({ tasks, meetings, habits, invoices, subscriptions, documents, goals: calendarGoals }, from, to);
     return [...internal, ...feedCalendarEvents(feeds, from, to)].sort(compareUnifiedEvents);
@@ -343,12 +344,19 @@ function UnifiedCalendarContent({ netWorth }: { netWorth: number | null }) {
 }
 
 function UnifiedCalendarWithNetWorth() {
-  const { result } = useNetWorth();
-  return <UnifiedCalendarContent netWorth={result?.points.at(-1)?.total ?? null} />;
+  const { result, fx } = useNetWorth();
+  return <UnifiedCalendarContent netWorth={result?.points.at(-1)?.total ?? null} fxRates={fx.rates} />;
+}
+
+function UnifiedCalendarWithoutNetWorth() {
+  const { rates } = useFxRates();
+  return <UnifiedCalendarContent netWorth={null} fxRates={rates} />;
 }
 
 /** Reads net worth only when a goal actually uses it; account/category goals resolve without the market ledger. */
 export function UnifiedCalendarView() {
   const needsNetWorth = useStore((s) => s.goals.some((goal) => goal.source?.kind === "netWorth"));
-  return needsNetWorth ? <UnifiedCalendarWithNetWorth /> : <UnifiedCalendarContent netWorth={null} />;
+  const needsAccountRates = useStore((s) => s.goals.some((goal) => goal.source?.kind === "account" && (s.budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? s.budget.currency) !== s.budget.currency));
+  if (needsNetWorth) return <UnifiedCalendarWithNetWorth />;
+  return needsAccountRates ? <UnifiedCalendarWithoutNetWorth /> : <UnifiedCalendarContent netWorth={null} />;
 }
