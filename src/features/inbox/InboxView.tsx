@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowCounterClockwise, ArrowSquareOut, CheckSquareOffset, Lightning, LinkSimple, ListChecks, Notebook, PencilSimple, Plus, ReceiptText, ShareNetwork, Tray } from "@/components/icons";
+import { ArrowCounterClockwise, ArrowSquareOut, Check, CheckSquareOffset, Lightning, LinkSimple, ListChecks, Notebook, PencilSimple, Plus, ReceiptText, ShareNetwork, Tray, X } from "@/components/icons";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { Page } from "@/components/shell/Page";
@@ -42,6 +42,11 @@ function hostOf(url: string) {
   }
 }
 
+function normalizeInboxUrl(value: string) {
+  const raw = value.trim();
+  return raw ? (/^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw}`) : "";
+}
+
 function Metric({ label, value, tone }: { label: string; value: number; tone?: "accent" | "success" }) {
   return (
     <div className="rounded-2xl border border-hairline bg-fill/55 px-3 py-3">
@@ -55,6 +60,35 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
   const t = useT();
   const locale = useLocale();
   const source = SOURCE_META[item.source];
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(item.text);
+  const [draftUrl, setDraftUrl] = useState(item.url ?? "");
+  const [urlTouched, setUrlTouched] = useState(false);
+
+  const startEdit = () => {
+    setDraft(item.text);
+    setDraftUrl(item.url ?? "");
+    setUrlTouched(false);
+    setEditing(true);
+  };
+
+  const saveEdit = () => {
+    if (!useStore.getState().updateInboxItem(item.id, { text: draft, ...(urlTouched ? { url: normalizeInboxUrl(draftUrl) } : {}) })) {
+      toast.error(t("inbox.captureError"));
+      return;
+    }
+    setEditing(false);
+    toast.success(t("inbox.updated"));
+  };
+
+  const editKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      saveEdit();
+    }
+    if (event.key === "Escape") setEditing(false);
+  };
   return (
     <motion.li layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -12, height: 0, marginTop: 0, marginBottom: 0 }} transition={spring.gentle} className="inbox-item overflow-hidden">
       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -62,24 +96,48 @@ function InboxRow({ item, onTask, onNote, onArchive }: { item: InboxItem; onTask
           {source.icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] leading-snug font-medium wrap-anywhere whitespace-pre-line text-fg">{item.text}</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
-            <span>{t(`inbox.source.${item.source}`)}</span>
-            <span aria-hidden>·</span>
-            <span>{formatRelativeTime(locale, item.createdAt)}</span>
-            {item.url && (
-              <a href={item.url} target="_blank" rel="noreferrer noopener" className="inline-flex max-w-full items-center gap-1 rounded-full bg-fill px-1.5 py-0.5 font-medium text-fg-muted transition-colors hover:text-accent-text [&_svg]:size-3">
-                <LinkSimple /><span className="max-w-40 truncate">{hostOf(item.url)}</span>
-              </a>
-            )}
-          </div>
+          {editing ? (
+            <div className="flex flex-col gap-2.5">
+              <Textarea
+                rows={3}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                aria-label={t("inbox.editText")}
+                className="text-[15px]"
+                autoFocus
+                onKeyDown={editKeyDown}
+              />
+              <Input value={draftUrl} onChange={(event) => { setDraftUrl(event.target.value); setUrlTouched(true); }} type="text" inputMode="url" aria-label={t("inbox.editUrl")} placeholder={t("inbox.urlPlaceholder")} className="h-9" onKeyDown={editKeyDown} />
+              <div className="flex gap-1.5">
+                <Button size="sm" variant="primary" onClick={saveEdit} disabled={!draft.trim()}><Check />{t("common.save")}</Button>
+                <Button size="sm" variant="ghost" onClick={() => setEditing(false)}><X />{t("common.cancel")}</Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <p className="text-[15px] leading-snug font-medium wrap-anywhere whitespace-pre-line text-fg">{item.text}</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
+                <span>{t(`inbox.source.${item.source}`)}</span>
+                <span aria-hidden>·</span>
+                <span>{formatRelativeTime(locale, item.createdAt)}</span>
+                {item.url && (
+                  <a href={item.url} target="_blank" rel="noreferrer noopener" className="inline-flex max-w-full items-center gap-1 rounded-full bg-fill px-1.5 py-0.5 font-medium text-fg-muted transition-colors hover:text-accent-text [&_svg]:size-3">
+                    <LinkSimple /><span className="max-w-40 truncate">{hostOf(item.url)}</span>
+                  </a>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
-      <div className="inbox-item-actions flex shrink-0 items-center gap-1.5 max-sm:w-full max-sm:justify-start max-sm:pl-12">
-        <Button size="sm" variant="glass" onClick={onTask}><CheckSquareOffset />{t("inbox.toTask")}</Button>
-        <Button size="sm" variant="glass" onClick={onNote}><Notebook />{t("inbox.toNote")}</Button>
-        <Button size="icon-sm" variant="ghost" aria-label={t("inbox.archive")} title={t("inbox.archive")} onClick={onArchive}><Tray /></Button>
-      </div>
+      {!editing && (
+        <div className="inbox-item-actions flex flex-wrap shrink-0 items-center gap-1.5 max-sm:w-full max-sm:justify-start max-sm:pl-12">
+          <Button size="sm" variant="glass" onClick={onTask}><CheckSquareOffset />{t("inbox.toTask")}</Button>
+          <Button size="sm" variant="glass" onClick={onNote}><Notebook />{t("inbox.toNote")}</Button>
+          <Button size="icon-sm" variant="ghost" aria-label={t("common.edit")} title={t("common.edit")} onClick={startEdit}><PencilSimple /></Button>
+          <Button size="icon-sm" variant="ghost" aria-label={t("inbox.archive")} title={t("inbox.archive")} onClick={onArchive}><Tray /></Button>
+        </div>
+      )}
     </motion.li>
   );
 }
@@ -115,8 +173,8 @@ export function InboxView() {
 
   const capture = (event: FormEvent) => {
     event.preventDefault();
-    const rawUrl = url.trim();
-    const item = useStore.getState().addInboxItem({ text, url: rawUrl ? (/^[a-z][a-z\d+.-]*:/i.test(rawUrl) ? rawUrl : `https://${rawUrl}`) : undefined, source: "manual" });
+    const normalizedUrl = normalizeInboxUrl(url);
+    const item = useStore.getState().addInboxItem({ text, url: normalizedUrl || undefined, source: "manual" });
     if (!item) {
       toast.error(t("inbox.captureError"));
       return;
