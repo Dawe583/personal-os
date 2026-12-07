@@ -137,9 +137,9 @@ function InboxRow({ item, onTask, onNote, onExpense, onArchive }: { item: InboxI
       </div>
       {!editing && (
         <div className="inbox-item-actions flex flex-wrap shrink-0 items-center gap-1.5 max-sm:w-full max-sm:justify-start max-sm:pl-12">
-          <Button size="sm" variant="glass" onClick={onTask}><CheckSquareOffset />{t("inbox.toTask")}</Button>
-          <Button size="sm" variant="glass" onClick={onNote}><Notebook />{t("inbox.toNote")}</Button>
-          <Button size="sm" variant="glass" onClick={onExpense}><Wallet />{t("inbox.toExpense")}</Button>
+          <Button size="sm" variant="glass" aria-label={t("inbox.toTask")} onClick={onTask}><CheckSquareOffset /><span className="max-sm:hidden">{t("inbox.toTask")}</span></Button>
+          <Button size="sm" variant="glass" aria-label={t("inbox.toNote")} onClick={onNote}><Notebook /><span className="max-sm:hidden">{t("inbox.toNote")}</span></Button>
+          <Button size="sm" variant="glass" aria-label={t("inbox.toExpense")} onClick={onExpense}><Wallet /><span className="max-sm:hidden">{t("inbox.toExpense")}</span></Button>
           <Button size="icon-sm" variant="ghost" aria-label={t("common.edit")} title={t("common.edit")} onClick={startEdit}><PencilSimple /></Button>
           <Button size="icon-sm" variant="ghost" aria-label={t("inbox.archive")} title={t("inbox.archive")} onClick={onArchive}><Tray /></Button>
         </div>
