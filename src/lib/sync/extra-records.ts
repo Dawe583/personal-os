@@ -39,9 +39,9 @@ export function decodeExtra(kind: ExtraKind, id: string, value: unknown): Habit 
   if (kind === "habit") {
     if (!text(value.name) || !text(value.emoji) || !Array.isArray(value.days) || !Array.isArray(value.log)
         || !value.days.every((day) => Number.isInteger(day) && day >= 0 && day <= 6) || !value.log.every(realDay)
-        || (value.archived != null && typeof value.archived !== "boolean")) return;
+        || (value.archived != null && typeof value.archived !== "boolean") || (value.goalId != null && !text(value.goalId))) return;
     return { ...common, name: value.name, emoji: value.emoji, days: unique<number>(value.days), log: unique(value.log),
-      ...(typeof value.archived === "boolean" ? { archived: value.archived } : {}) };
+      ...(typeof value.archived === "boolean" ? { archived: value.archived } : {}), ...(text(value.goalId) ? { goalId: value.goalId } : {}) };
   }
   if (!text(value.title) || !text(value.unit) || !finite(value.target) || value.target <= 0
       || !finite(value.current) || value.current < 0 || value.current > value.target

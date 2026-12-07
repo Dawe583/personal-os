@@ -980,3 +980,17 @@ describe("inbox", () => {
     expect(s.deleteInboxItem(item.id)).toBe(false);
   });
 });
+
+describe("goals", () => {
+  it("detaches linked work when a goal is deleted", () => {
+    const store = useStore.getState();
+    const goal = store.addGoal({ title: "Launch", target: 1, unit: "launch", color: "#000", milestones: [] });
+    const linkedTask = store.addTask({ title: "Ship it", goalId: goal.id });
+    const linkedHabit = store.addHabit({ name: "Build daily", emoji: "🚀", color: "#000", days: [1], goalId: goal.id });
+
+    store.deleteGoal(goal.id);
+
+    expect(useStore.getState().tasks.find((task) => task.id === linkedTask.id)?.goalId).toBeUndefined();
+    expect(useStore.getState().habits.find((entry) => entry.id === linkedHabit.id)?.goalId).toBeUndefined();
+  });
+});

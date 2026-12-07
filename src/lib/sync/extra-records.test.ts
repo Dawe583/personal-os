@@ -34,12 +34,12 @@ function device(server: MemoryServer, data: ExtraData) {
 describe("habit and goal sync records", () => {
   it("projects only the allowed fields without changing the v1 scope", () => {
     const data = {
-      habits: [{ ...habit({ log: ["2026-11-22", "2026-11-21", "2026-11-22"] }), importedMetadata: "private" }],
+      habits: [{ ...habit({ log: ["2026-11-22", "2026-11-21", "2026-11-22"], goalId: "g" }), importedMetadata: "private" }],
       goals: [goal()],
       notes: [], tasks: [], projects: [],
     };
     expect([...extraRecords(data).keys()]).toEqual(["habit:h", "goal:g"]);
-    expect(extraRecords(data).get("habit:h")).toEqual(habit({ log: ["2026-11-21", "2026-11-22"] }));
+    expect(extraRecords(data).get("habit:h")).toEqual(habit({ log: ["2026-11-21", "2026-11-22"], goalId: "g" }));
     expect(recordsOf(data).size).toBe(0);
   });
 
@@ -63,6 +63,7 @@ describe("habit and goal sync records", () => {
     expect(extraRecords({ habits: [imported], goals: [] }).get("habit:h")).toMatchObject({ createdAt, emoji: "📕" });
     expect(decodeExtra("habit", "h", habit({ createdAt: "2026-02-29T00:00:00Z" }))).toBeUndefined();
     expect(decodeExtra("habit", "h", habit({ name: "\ud800" }))).toBeUndefined();
+    expect(decodeExtra("habit", "h", habit({ goalId: 4 as never }))).toBeUndefined();
   });
 
   it("merges milestones by ID in stable order, but not two resolutions of the same edit", () => {

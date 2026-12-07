@@ -159,7 +159,7 @@ interface Actions {
   deleteNote: (id: ID) => void;
   restoreNote: (note: Note) => void;
 
-  addHabit: (input: Pick<Habit, "name" | "emoji" | "color" | "days">) => Habit;
+  addHabit: (input: Pick<Habit, "name" | "emoji" | "color" | "days" | "goalId">) => Habit;
   updateHabit: (id: ID, patch: Partial<Habit>) => void;
   toggleHabit: (id: ID, day?: DayKey) => void;
   deleteHabit: (id: ID) => void;
@@ -530,7 +530,7 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   deleteTask: (id) => set_((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
   restoreTask: (task) => set_((s) => (s.tasks.some((t) => t.id === task.id) ? s : {
-    tasks: [...s.tasks, { ...task, projectId: s.projects.some((p) => p.id === task.projectId) ? task.projectId : undefined }],
+    tasks: [...s.tasks, { ...task, projectId: s.projects.some((p) => p.id === task.projectId) ? task.projectId : undefined, goalId: s.goals.some((g) => g.id === task.goalId) ? task.goalId : undefined }],
   })),
 
   addProject: (name, color) => {
@@ -588,7 +588,11 @@ export const useStore = create<Store>()((set_, get_) => ({
     return goal;
   },
   updateGoal: (id, patch) => set_((s) => ({ goals: s.goals.map((g) => g.id === id ? patchGoal(g, patch) : g) })),
-  deleteGoal: (id) => set_((s) => ({ goals: s.goals.filter((g) => g.id !== id) })),
+  deleteGoal: (id) => set_((s) => ({
+    goals: s.goals.filter((g) => g.id !== id),
+    tasks: s.tasks.map((task) => (task.goalId === id ? { ...task, goalId: undefined } : task)),
+    habits: s.habits.map((habit) => (habit.goalId === id ? { ...habit, goalId: undefined } : habit)),
+  })),
 
   pushChat: (message) => {
     const full: ChatMessage = { ...message, id: uid(), createdAt: now() };
