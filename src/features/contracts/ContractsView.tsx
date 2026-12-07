@@ -50,6 +50,11 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
   const [retainerStart, setRetainerStart] = useState(contract?.retainer?.startsOn ?? "");
   const [obligations, setObligations] = useState<ContractObligation[]>(contract?.obligations ?? []);
   const [file, setFile] = useState<ContractFile | undefined>(contract?.file);
+  const [baseFileKey, setBaseFileKey] = useState(contract?.file?.blobKey);
+  if (baseFileKey !== contract?.file?.blobKey) {
+    setBaseFileKey(contract?.file?.blobKey);
+    setFile(contract?.file);
+  }
   const staged = useRef<string[]>([]);
   useEffect(() => () => { staged.current.forEach((key) => { if (key !== contract?.file?.blobKey) void removeAttachment(key); }); }, [contract?.file?.blobKey]);
 
