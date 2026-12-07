@@ -1,0 +1,56 @@
+"use client";
+
+import { ArrowRight, ChartLineUp, CheckCircle, Lightning, Stack, ShieldCheck, Sparkle, Target, TrendUp } from "@/components/icons";
+import { Page } from "@/components/shell/Page";
+import { Card, CardHeader, EmptyState } from "@/components/ui/primitives";
+import { useMemo } from "react";
+import { useLocale, useT } from "@/lib/i18n";
+import { formatNumber } from "@/lib/format";
+import { dayKey } from "@/lib/dates";
+import { expertSnapshot, type ExpertMove, type ExpertPattern } from "@/lib/expert";
+import { useStore } from "@/lib/store";
+import { ShellLink } from "@/components/shell/ShellLink";
+import { JobFrame, Metric } from "@/features/jobs/ui";
+
+function Move({ move }: { move: ExpertMove }) {
+  const t = useT();
+  const labels = {
+    follow_up: t("expert.move.followUp"),
+    bill_time: t("expert.move.billTime"),
+    productize: t("expert.move.productize"),
+    contract_coverage: t("expert.move.contractCoverage"),
+    recurring_gap: t("expert.move.recurringGap"),
+    rate_evidence: t("expert.move.rateEvidence"),
+    pipeline_gap: t("expert.move.pipelineGap"),
+  } as const;
+  return <ShellLink href={move.href} className="group flex items-center justify-between gap-3 rounded-xl border border-hairline bg-bg-elevated px-3.5 py-3 transition-colors hover:border-hairline-strong hover:bg-fill"><span className="flex min-w-0 items-center gap-2.5"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-text"><ArrowRight aria-hidden className="size-4" /></span><span className="min-w-0 text-sm font-medium wrap-anywhere">{labels[move.kind]}</span></span>{move.count !== undefined && <span className="tabular shrink-0 text-xs text-fg-muted">{move.count}</span>}</ShellLink>;
+}
+
+function Pattern({ pattern, money }: { pattern: ExpertPattern; money: (minor: number, currency: string) => string }) {
+  const t = useT();
+  return <li className="rounded-xl border border-hairline bg-bg-elevated p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-sm font-semibold wrap-anywhere">{pattern.label}</p><p className="mt-1 text-xs text-fg-muted">{t("expert.pattern.evidence", { offers: pattern.offerCount, clients: pattern.clientCount })}</p></div><Stack aria-hidden className="size-5 shrink-0 text-accent-text" /></div><div className="mt-3 grid grid-cols-2 gap-3 text-xs"><div><p className="text-fg-muted">{t("expert.pattern.averageTime")}</p><p className="tabular mt-1 font-medium">{Math.round(pattern.averageMinutes / 60 * 10) / 10} h</p></div><div><p className="text-fg-muted">{t("expert.pattern.package")}</p><p className="tabular mt-1 font-medium">{money(pattern.suggestedPackageMinor, pattern.currency)}</p></div></div><p className="mt-3 text-xs text-fg-subtle">{pattern.evidence.join(" · ")}</p></li>;
+}
+
+export function ExpertView() {
+  const t = useT();
+  const locale = useLocale();
+  const offers = useStore((state) => state.offers);
+  const jobs = useStore((state) => state.jobs);
+  const contracts = useStore((state) => state.contracts);
+  const timeEntries = useStore((state) => state.timeEntries);
+  const budget = useStore((state) => state.budget);
+  const snapshot = useMemo(() => expertSnapshot({ offers, jobs, contracts, timeEntries, budget }, dayKey()), [offers, jobs, contracts, timeEntries, budget]);
+  const primary = snapshot.metrics.find((row) => row.currency === snapshot.primaryCurrency) ?? snapshot.metrics[0];
+  const money = (minor: number, currency: string) => formatNumber(locale, minor / 100, { style: "currency", currency, maximumFractionDigits: 0 });
+  const percent = snapshot.winRate === undefined ? "—" : formatNumber(locale, snapshot.winRate * 100, { maximumFractionDigits: 0 }) + " %";
+  return <JobFrame><Page title={t("nav.expert")} subtitle={t("expert.subtitle")} wide>
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,.65fr)]">
+      <section className="rounded-[24px] border border-hairline-strong bg-glass-strong p-5 shadow-sm sm:p-7" data-testid="expert-hero"><div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent text-accent-fg shadow-accent"><Sparkle aria-hidden className="size-5" /></span><div><p className="text-xs font-semibold uppercase tracking-[.12em] text-accent-text">{t("expert.hero.eyebrow")}</p><h2 className="mt-2 text-2xl font-semibold tracking-[-.04em] sm:text-3xl">{t("expert.hero.title")}</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">{t("expert.hero.hint")}</p></div></div><div className="mt-6 grid gap-3 sm:grid-cols-3"><Metric icon={<ChartLineUp />} label={t("expert.metric.mrr")} value={primary ? money(primary.monthlyRecurringMinor, primary.currency) : "—"} detail={primary ? `${money(primary.annualRecurringMinor, primary.currency)} ${t("expert.metric.arr")}` : t("expert.metric.noRevenue")} /><Metric icon={<TrendUp />} label={t("expert.metric.pipeline")} value={primary ? money(primary.weightedPipelineMinor, primary.currency) : "—"} detail={t("expert.metric.weighted")} /><Metric icon={<Target />} label={t("expert.metric.winRate")} value={percent} detail={t("expert.metric.decided", { count: snapshot.decidedOffers })} /></div></section>
+      <Card data-testid="expert-next"><CardHeader title={t("expert.next.title")} icon={<Lightning />} /><p className="mb-4 text-sm text-fg-muted">{t("expert.next.hint")}</p>{snapshot.moves.length ? <div className="space-y-2">{snapshot.moves.slice(0, 5).map((move, i) => <Move key={`${move.kind}-${i}`} move={move} />)}</div> : <EmptyState icon={<CheckCircle />} title={t("expert.next.clear")} hint={t("expert.next.clearHint")} />}</Card>
+    </div>
+    <div className="mt-5 grid gap-5 xl:grid-cols-2">
+      <Card><CardHeader title={t("expert.evidence.title")} icon={<ShieldCheck />} /><div className="grid gap-3 sm:grid-cols-2">{primary && <><Metric label={t("expert.metric.effectiveRate")} value={primary.effectiveHourlyMinor === undefined ? "—" : `${money(primary.effectiveHourlyMinor, primary.currency)}/h`} detail={t("expert.metric.completed", { count: primary.completedJobs })} /><Metric label={t("expert.metric.unbilled")} value={primary.unbilledMinor ? money(primary.unbilledMinor, primary.currency) : "—"} detail={t("expert.metric.hours", { hours: Math.round(primary.unbilledMinutes / 60 * 10) / 10 })} /></> }<Metric label={t("expert.metric.contractCoverage")} value={snapshot.uncontractedJobs ? String(snapshot.uncontractedJobs) : "✓"} detail={t("expert.metric.contractCoverageHint")} danger={snapshot.uncontractedJobs > 0} /><Metric label={t("expert.metric.pricingEvidence")} value={snapshot.missingCostOffers + snapshot.missingJobRates || "✓"} detail={t("expert.metric.pricingEvidenceHint")} danger={snapshot.missingCostOffers + snapshot.missingJobRates > 0} /></div></Card>
+      <Card><CardHeader title={t("expert.patterns.title")} icon={<Stack />} />{snapshot.patterns.length ? <ul className="space-y-3">{snapshot.patterns.map((pattern) => <Pattern key={`${pattern.currency}-${pattern.key}`} pattern={pattern} money={money} />)}</ul> : <EmptyState icon={<Stack />} title={t("expert.patterns.empty")} hint={t("expert.patterns.emptyHint")} />}</Card>
+    </div>
+  </Page></JobFrame>;
+}
