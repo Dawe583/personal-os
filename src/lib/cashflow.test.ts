@@ -149,6 +149,15 @@ describe("local cashflow", () => {
     expect(f.events.filter((e) => e.source === "subscription" && e.id === "s").map((e) => e.date)).toEqual(["2026-03-31", "2026-04-30"]);
   });
 
+  it("clips extra events to the saved forecast horizon", () => {
+    const beyond = [{ date: "2026-06-01", amountMinor: -200000, source: "asset" as const, id: "beyond" }];
+    const within = [{ date: "2026-02-20", amountMinor: -40000, source: "asset" as const, id: "within" }];
+    const f = forecastCashflow(emptyData(), plan(), false, [...beyond, ...within]);
+    expect(f.events.filter((e) => e.source === "asset")).toEqual([within[0]]);
+    expect(f.dailyBalances.at(-1)?.date).toBe("2026-02-20");
+    expect(f.zeroOn).toBeUndefined();
+  });
+
   it("treats exactly zero cash as depletion", () => {
     const data = { ...emptyData(), budget: { ...emptyData().budget, subscriptions: [sub({ amount: 1000, next: "2026-02-10" })] } };
     expect(forecastCashflow(data, plan()).zeroOn).toBe("2026-02-10");
