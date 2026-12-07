@@ -1,4 +1,4 @@
-import { FileSignature, Bank, BookOpen, ChartBar, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse, Handshake, Lightning, ListChecks, Flask } from "@/components/icons";
+import { FileSignature, Bank, BookOpen, ChartBar, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse, Handshake, Lightning, ListChecks, Flask, Kanban } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
 import { navLayout, type SpaceId } from "@/lib/nav-prefs";
 import { useStore } from "@/lib/store";
@@ -19,6 +19,7 @@ export const NAV: NavItem[] = [
   { href: "/", space: "life", label: "nav.today", icon: SunHorizon, tone: "blue", primary: true },
   { href: "/tasks", space: "work", label: "nav.tasks", icon: CheckSquareOffset, tone: "blue", primary: true },
   { href: "/inbox", space: "work", label: "nav.inbox", icon: Tray, tone: "blue" },
+  { href: "/projects", space: "work", label: "nav.projects", icon: Kanban, tone: "violet" },
   { href: "/calendar", space: "work", label: "nav.calendar", icon: CalendarDots, tone: "violet" },
   { href: "/notes", space: "work", label: "nav.notes", icon: Notebook, tone: "amber", primary: true },
   { href: "/habits", space: "life", label: "nav.habits", icon: Target, tone: "green", primary: true },
@@ -29,6 +30,7 @@ export const NAV: NavItem[] = [
   { href: "/learning", space: "life", label: "nav.learning", icon: Brain, tone: "violet" },
   { href: "/people", space: "life", label: "nav.people", icon: UsersThree, tone: "rose" },
   { href: "/documents", space: "life", label: "nav.documents", icon: CalendarClock, tone: "blue" },
+  { href: "/money", space: "money", label: "nav.money", icon: Wallet, tone: "green", primary: true },
   { href: "/monthly-close", space: "money", label: "nav.monthlyClose", icon: ListChecks, tone: "green" },
   { href: "/invoices", space: "money", label: "nav.invoices", icon: ReceiptText, tone: "green" },
   { href: "/cashflow", space: "money", label: "nav.cashflow", icon: ChartLineUp, tone: "green" },

@@ -70,7 +70,10 @@ export function forecastCashflow(data: Pick<AppData, "invoices" | "jobs" | "offe
   const { asOf: today, currency } = plan;
   const start = monthStart(today);
   const end = addDays(addMonthsClamped(start, plan.months), -1);
-  const events: CashEvent[] = [...extraEvents];
+  const events: CashEvent[] = extraEvents.flatMap((event) => {
+    const at = event.date < today ? today : event.date;
+    return at <= end && event.amountMinor ? [{ ...event, date: at, amountMinor: Math.round(event.amountMinor) }] : [];
+  });
   const push = (date: string, amountMinor: number, source: CashEvent["source"], id: string) => {
     const at = date < today ? today : date;
     if (at <= end && amountMinor) events.push({ date: at, amountMinor: Math.round(amountMinor), source, id });
