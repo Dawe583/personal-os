@@ -66,8 +66,9 @@ test("files a capture as a confirmed expense", async ({ page }) => {
 
   await expect(page.getByTestId("inbox-processed").getByText("expense 12.50 EUR taxi to airport")).toBeVisible();
   await page.goto("/expenses");
-  await expect(page.getByText("taxi to airport")).toBeVisible();
-  await expect(page.getByText(/12\.5|12,5/)).toBeVisible();
+  const expense = page.getByTestId("expense-row").filter({ hasText: "taxi to airport" });
+  await expect(expense).toBeVisible();
+  await expect(expense).toContainText("€12.50");
 });
 
 test("anchors relative task deadlines to the capture day", async ({ page }) => {
