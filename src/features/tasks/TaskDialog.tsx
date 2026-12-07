@@ -35,6 +35,7 @@ export function TaskDialog() {
   const source = validRadarTaskSource(task?.radarSource) ? task.radarSource : undefined;
   const sourceExists = useStore((s) => !!source && radarTaskSourceExists(source, s));
   const projects = useStore((s) => s.projects);
+  const goals = useStore((s) => s.goals);
   const tasks = useStore((s) => s.tasks);
   const entries = useStore((s) => s.timeEntries);
   const focusMinutes = useFocus((s) => s.taskMinutes);
@@ -148,6 +149,17 @@ export function TaskDialog() {
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t("goals.linkedGoal")}>
+            <Select value={task.goalId ?? ""} onChange={(e) => updateTask(task.id, { goalId: e.target.value || undefined })}>
+              <option value="">{t("goals.noLinkedGoal")}</option>
+              {task.goalId && !goals.some((goal) => goal.id === task.goalId) && <option value={task.goalId}>{t("goals.missingGoal")}</option>}
+              {goals.map((goal) => (
+                <option key={goal.id} value={goal.id}>
+                  {goal.title}
                 </option>
               ))}
             </Select>
