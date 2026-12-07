@@ -35,4 +35,7 @@ test("shows an account-linked goal in the budget currency", async ({ page }) => 
 
   await page.goto("/habits");
   await expect(page.getByText("€80/€90")).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByText("€80/€90")).toBeVisible();
 });
