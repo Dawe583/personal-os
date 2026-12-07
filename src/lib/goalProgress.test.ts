@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetUsesForeignCurrency, convertToBudgetCurrency, goalNeedsFxRates, monthlyNeeded, monthsLeft, sourceProgress } from "./goalProgress";
+import { convertToBudgetCurrency, goalNeedsFxRates, monthlyNeeded, monthsLeft, sourceProgress } from "./goalProgress";
 import type { Budget } from "./types";
 
 const budget: Budget = {
@@ -43,7 +43,7 @@ describe("sourceProgress", () => {
     expect(sourceProgress({ kind: "account", refId: "usd" }, { budget: fxBudget, fxRates: { EUR: 25 } }, "2026-11-29")).toBeNull();
   });
 
-  it("converts foreign account transactions inside category goals", () => {
+  it("converts foreign income transactions without unrelated rates", () => {
     const fxBudget: Budget = {
       ...budget,
       currency: "EUR",
@@ -55,15 +55,17 @@ describe("sourceProgress", () => {
       transactions: [
         { id: "deposit", date: "2026-11-02", amount: 100, description: "salary", categoryId: "c-income", accountId: "usd", bankCurrency: "USD", createdAt: "" },
         { id: "spend", date: "2026-11-03", amount: -20, description: "premium", categoryId: "c-saving", accountId: "usd", bankCurrency: "USD", createdAt: "" },
+        { id: "unrelated", date: "2026-11-04", amount: 999, description: "unrelated", bankCurrency: "GBP", createdAt: "" },
       ],
       allocations: [{ month: "2026-11", categoryId: "c-saving", amount: 50 }],
     };
     const fxRates = { EUR: 25, USD: 20 };
 
-    expect(budgetUsesForeignCurrency(fxBudget)).toBe(true);
     expect(goalNeedsFxRates({ source: { kind: "budgetCategory", refId: "c-income" } }, fxBudget)).toBe(true);
+    expect(goalNeedsFxRates({ source: { kind: "budgetCategory", refId: "c-saving" } }, fxBudget)).toBe(false);
     expect(sourceProgress({ kind: "budgetCategory", refId: "c-income" }, { budget: fxBudget, fxRates }, "2026-11-29")).toBe(80);
-    expect(sourceProgress({ kind: "budgetCategory", refId: "c-saving" }, { budget: fxBudget, fxRates }, "2026-11-29")).toBe(34);
+    // Savings goals mirror the envelope exactly as Budget calculates it, even while Budget itself is single-currency.
+    expect(sourceProgress({ kind: "budgetCategory", refId: "c-saving" }, { budget: fxBudget, fxRates }, "2026-11-29")).toBe(30);
     expect(sourceProgress({ kind: "budgetCategory", refId: "c-income" }, { budget: fxBudget, fxRates: { EUR: 25 } }, "2026-11-29")).toBeNull();
   });
 

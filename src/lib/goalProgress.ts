@@ -26,7 +26,6 @@ export function convertToBudgetCurrency(amount: number, sourceCurrency: string, 
   return Math.round(amount * source / target * 100) / 100;
 }
 
-
 function transactionCurrency(t: Budget["transactions"][number], accounts: Map<string, NonNullable<Budget["accounts"]>[number]>, budgetCurrency: string): string {
   return t.bankCurrency ?? (t.accountId ? accounts.get(t.accountId)?.currency : undefined) ?? budgetCurrency;
 }
@@ -35,30 +34,18 @@ function accountsById(budget: Budget) {
   return new Map((budget.accounts ?? []).map((account) => [account.id, account]));
 }
 
-/** Whether any account or bank-imported movement needs an FX rate to value the budget ledger. */
-export function budgetUsesForeignCurrency(budget: Budget): boolean {
-  const accounts = accountsById(budget);
-  return (budget.accounts ?? []).some((account) => account.currency !== budget.currency) || budget.transactions.some((t) => transactionCurrency(t, accounts, budget.currency) !== budget.currency);
+function categoryTransactions(categoryId: string, budget: Budget) {
+  return budget.transactions.filter((t) => t.categoryId === categoryId);
 }
 
 /** Whether resolving one live goal needs latest FX rates beyond the Budget currency itself. */
 export function goalNeedsFxRates(goal: Pick<Goal, "source">, budget: Budget): boolean {
   if (goal.source?.kind === "account") return (budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? budget.currency) !== budget.currency;
-  return goal.source?.kind === "budgetCategory" && budgetUsesForeignCurrency(budget);
-}
-
-/** Values the budget ledger in its display currency using current rates, or null when any needed rate is missing. */
-function budgetInBudgetCurrency(budget: Budget, rates?: Record<string, number>): Budget | null {
-  let complete = true;
-  const convert = (amount: number, currency: string) => {
-    const value = convertToBudgetCurrency(amount, currency, budget.currency, rates);
-    if (value === null) complete = false;
-    return value ?? 0;
-  };
-  const accounts = budget.accounts?.map((account) => ({ ...account, balance: convert(account.balance, account.currency) }));
-  const byId = accountsById(budget);
-  const transactions = budget.transactions.map((t) => ({ ...t, amount: convert(t.amount, transactionCurrency(t, byId, budget.currency)) }));
-  return complete ? { ...budget, ...(accounts ? { accounts } : {}), transactions } : null;
+  if (goal.source?.kind !== "budgetCategory") return false;
+  const category = budget.categories.find((c) => c.id === goal.source?.refId);
+  if (!category?.income) return false;
+  const accounts = accountsById(budget);
+  return categoryTransactions(category.id, budget).some((t) => transactionCurrency(t, accounts, budget.currency) !== budget.currency);
 }
 
 /** Live progress of a source-linked goal in the Budget currency, or null while the source has nothing reliable to read. */
@@ -75,13 +62,20 @@ export function sourceProgress(source: GoalSource, ctx: GoalProgressContext, tod
   } else {
     const category = ctx.budget.categories.find((c) => c.id === source.refId);
     if (!category) return null;
-    const valued = budgetInBudgetCurrency(ctx.budget, ctx.fxRates);
-    if (!valued) return null;
-    // Income categories have no envelope: their progress is everything booked to them so far.
-    amount = category.income
-      ? valued.transactions.reduce((sum, t) => sum + (t.categoryId === category.id ? t.amount : 0), 0)
-      // A savings category is the envelope itself: what is assigned and unspent, older months included.
-      : envelopeMonth(valued, monthOf(today)).envelopes.find((e) => e.category.id === category.id)?.available ?? 0;
+    if (category.income) {
+      // Income categories have no envelope: their progress is everything booked to them so far.
+      const accounts = accountsById(ctx.budget);
+      let total = 0;
+      for (const t of categoryTransactions(category.id, ctx.budget)) {
+        const converted = convertToBudgetCurrency(t.amount, transactionCurrency(t, accounts, ctx.budget.currency), ctx.budget.currency, ctx.fxRates);
+        if (converted === null) return null;
+        total += converted;
+      }
+      amount = Math.round(total * 100) / 100;
+    } else {
+      // A savings goal mirrors the envelope it links to, exactly as Budget calculates it.
+      amount = envelopeMonth(ctx.budget, monthOf(today)).envelopes.find((e) => e.category.id === category.id)?.available ?? 0;
+    }
   }
   return amount === null ? null : convertToBudgetCurrency(amount, currency, ctx.budget.currency, ctx.fxRates);
 }
