@@ -100,7 +100,7 @@ function TodayGoalsContent({ goals, today, className, netWorth, fxRates }: { goa
                 <span className="truncate text-[14.5px] font-medium">{goal.title}</span>
                 <span className="tabular shrink-0 text-xs text-fg-muted">{progress}</span>
               </div>
-              <ProgressBar label={goal.title} value={goal.target ? (current ?? 0) / goal.target : 0} color={goal.color} />
+              <ProgressBar label={goal.title} value={current === null ? undefined : goal.target ? current / goal.target : 0} color={goal.color} />
             </li>
           ))}
         </ul>
