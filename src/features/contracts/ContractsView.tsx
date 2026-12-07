@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FileSignature, FileText, Plus, Trash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, CheckCircleMark, EmptyState, Field, ProgressBar, Stagger } from "@/components/ui/primitives";
@@ -49,6 +50,11 @@ function ContractDialog({ contract, onClose }: { contract?: Contract; onClose: (
   const [retainerStart, setRetainerStart] = useState(contract?.retainer?.startsOn ?? "");
   const [obligations, setObligations] = useState<ContractObligation[]>(contract?.obligations ?? []);
   const [file, setFile] = useState<ContractFile | undefined>(contract?.file);
+  const [baseFileKey, setBaseFileKey] = useState(contract?.file?.blobKey);
+  if (baseFileKey !== contract?.file?.blobKey) {
+    setBaseFileKey(contract?.file?.blobKey);
+    setFile(contract?.file);
+  }
   const staged = useRef<string[]>([]);
   useEffect(() => () => { staged.current.forEach((key) => { if (key !== contract?.file?.blobKey) void removeAttachment(key); }); }, [contract?.file?.blobKey]);
 
@@ -159,6 +165,14 @@ export function ContractsView() {
   const saveContract = useStore((s) => s.saveContract);
   const [dialog, setDialog] = useState<Contract | "new" | null>(null);
   const [statusFilter, setStatusFilter] = useState<ContractStatus | "">("");
+  const router = useRouter();
+  const requestedContract = useSearchParams().get("contract");
+  const closeDialog = () => {
+    setDialog(null);
+    if (requestedContract) router.replace("/contracts", { scroll: false });
+  };
+  const requested = requestedContract ? contracts.find((item) => item.id === requestedContract) : undefined;
+  const activeDialog = dialog ?? requested ?? null;
   const byStatus = CONTRACT_STATUSES.map((st) => ({ st, count: contracts.filter((c) => c.status === st).length })).filter((x) => x.count > 0);
   const shown = statusFilter ? contracts.filter((c) => c.status === statusFilter) : contracts;
   const clientName = (c: Contract) => (c.clientId ? people.find((p) => p.id === c.clientId)?.name : undefined) || c.client || "—";
@@ -274,8 +288,8 @@ export function ContractsView() {
         })}
         </AnimatePresence>
       </Stagger>
-      <Modal isOpen={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
-        <Modal.Backdrop className={APPLE_THEME}><Modal.Container>{dialog && <ContractDialog contract={dialog === "new" ? undefined : dialog} onClose={() => setDialog(null)} />}</Modal.Container></Modal.Backdrop>
+      <Modal isOpen={activeDialog !== null} onOpenChange={(open) => { if (!open) closeDialog(); }}>
+        <Modal.Backdrop className={APPLE_THEME}><Modal.Container>{activeDialog && <ContractDialog contract={activeDialog === "new" ? undefined : activeDialog} onClose={closeDialog} />}</Modal.Container></Modal.Backdrop>
       </Modal>
     </Page>
   );
