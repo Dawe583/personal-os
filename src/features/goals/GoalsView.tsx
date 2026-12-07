@@ -151,7 +151,7 @@ function Milestones({ item }: { item: GoalCenterItem }) {
     </div>
     {item.milestones.total > 0 && <ProgressBar value={item.milestones.done / item.milestones.total} color={goal.color} label={t("goals.progress", { title: goal.title })} />}
     <ul className="mt-2 flex flex-col gap-0.5">
-      {goal.milestones.map((milestone) => <li key={milestone.id} className="group/ms flex min-h-9 items-center gap-2.5">
+      {goal.milestones.map((milestone) => <li key={milestone.id} id={`milestone-${milestone.id}`} className="group/ms flex min-h-9 scroll-mt-28 items-center gap-2.5">
         <CheckCircle size={18} checked={milestone.done} color={goal.color} label={milestone.title} onChange={() => updateGoal(goal.id, { milestones: goal.milestones.map((entry) => entry.id === milestone.id ? { ...entry, done: !entry.done } : entry) })} />
         <span className={cn("min-w-0 flex-1 text-[14px]", milestone.done && "text-fg-subtle line-through")}>{milestone.title}</span>
         <button type="button" aria-label={t("common.delete")} onClick={() => updateGoal(goal.id, { milestones: goal.milestones.filter((entry) => entry.id !== milestone.id) })} className="grid size-7 place-items-center rounded-lg text-fg-subtle hover:bg-fill hover:text-danger sm:opacity-0 sm:group-hover/ms:opacity-100 sm:focus-visible:opacity-100">
@@ -242,7 +242,11 @@ function GoalDetail({ item, edit, select }: { item: GoalCenterItem; edit: () => 
     </div>}
     {item.nextStep && <div className="mt-4 rounded-2xl border border-accent/25 bg-accent-soft/45 p-3" data-testid="goal-next">
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-accent-text">{t("goals.nextStep")}</p>
-      <ShellLink href={item.nextStep.href} className="mt-1 block truncate text-sm font-semibold hover:underline">{item.nextStep.title}</ShellLink>
+      {item.nextStep.kind === "task" || item.nextStep.kind === "habit" ? <ShellLink href={item.nextStep.href} className="mt-1 block truncate text-sm font-semibold hover:underline">{item.nextStep.title}</ShellLink> : <button type="button" onClick={() => {
+        const target = document.getElementById(item.nextStep?.kind === "milestone" ? `milestone-${item.nextStep.id}` : `goal-progress-${goal.id}`);
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+        window.setTimeout(() => target?.querySelector("button")?.focus(), 250);
+      }} className="mt-1 block max-w-full truncate text-left text-sm font-semibold hover:underline">{item.nextStep.title}</button>}
       <p className="mt-0.5 text-xs text-fg-muted">{t(`goals.nextKind.${item.nextStep.kind}`)}</p>
     </div>}
     <div className="mt-5">
