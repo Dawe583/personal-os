@@ -11,6 +11,7 @@ import { ruleFor, ruleYears } from "./taxes/rules";
 import { entryAmount, type TimeEntry } from "./time";
 import { subscriptionChargeDays } from "./unified-calendar";
 import { runway } from "./wellbeing";
+import type { MessageKey } from "./locales/en";
 import type { AppData, DayKey, Doc, Invoice, Subscription } from "./types";
 
 /** Days ahead the command center treats as upcoming cash pressure. */
@@ -107,7 +108,7 @@ export interface MoneyDocumentItem {
 export interface MoneyTaxItem {
   filingId: string;
   kind: string;
-  labelKey: string;
+  labelKey: MessageKey;
   date: DayKey;
   overdue: boolean;
   days: number;
