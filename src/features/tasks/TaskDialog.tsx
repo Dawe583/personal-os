@@ -156,6 +156,7 @@ export function TaskDialog() {
           <Field label={t("goals.linkedGoal")}>
             <Select value={task.goalId ?? ""} onChange={(e) => updateTask(task.id, { goalId: e.target.value || undefined })}>
               <option value="">{t("goals.noLinkedGoal")}</option>
+              {task.goalId && !goals.some((goal) => goal.id === task.goalId) && <option value={task.goalId}>{t("goals.missingGoal")}</option>}
               {goals.map((goal) => (
                 <option key={goal.id} value={goal.id}>
                   {goal.title}

@@ -618,6 +618,7 @@ export const en = {
   "goals.needsAttention": "Needs attention",
   "goals.linkedGoal": "Goal",
   "goals.noLinkedGoal": "No goal",
+  "goals.missingGoal": "Unavailable goal",
 
 
   "assistant.subtitle": "Reads your workspace, suggests, and waits for your approval",

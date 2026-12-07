@@ -46,3 +46,43 @@ test("links a new habit to a goal and shows it in the editor", async ({ page }) 
   await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Edit habit", exact: true }).getByLabel("Goal", { exact: true }).locator("option:checked")).toHaveText("No goal");
 });
+
+test("clears a task link when its goal is unavailable", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 7, 12) });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data" }).click();
+  await expect.poll(() => readTasks(page).then((tasks) => tasks.length)).toBeGreaterThan(0);
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("keyval-store");
+    request.onsuccess = () => {
+      const tx = request.result.transaction("keyval", "readwrite");
+      const store = tx.objectStore("keyval");
+      const read = store.get("personal-os:tasks:v1");
+      read.onsuccess = () => {
+        const tasks = (read.result as { id: string; goalId?: string }[]).map((task) => task.id === "t1" ? { ...task, goalId: "missing-goal" } : task);
+        store.put(tasks, "personal-os:tasks:v1");
+      };
+      tx.oncomplete = () => { request.result.close(); resolve(); };
+      tx.onabort = () => reject(tx.error);
+    };
+  }));
+  await page.reload();
+  await page.goto("/tasks?task=t1");
+
+  const goal = page.getByRole("dialog").getByLabel("Goal", { exact: true });
+  await expect(goal.locator("option:checked")).toHaveText("Unavailable goal");
+  await goal.selectOption({ label: "No goal" });
+  await expect.poll(() => readTasks(page).then((tasks) => tasks.find((task) => task.id === "t1")?.goalId)).toBeUndefined();
+});
+
+function readTasks(page: import("@playwright/test").Page): Promise<{ id: string; goalId?: string }[]> {
+  return page.evaluate(() => new Promise((resolve) => {
+    const request = indexedDB.open("keyval-store");
+    request.onsuccess = () => {
+      const tx = request.result.transaction("keyval", "readonly");
+      const read = tx.objectStore("keyval").get("personal-os:tasks:v1");
+      read.onsuccess = () => resolve((read.result ?? []) as { id: string; goalId?: string }[]);
+      tx.oncomplete = () => request.result.close();
+    };
+  }));
+}

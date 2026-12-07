@@ -683,6 +683,7 @@ export const cs: Record<MessageKey, string> = {
   "goals.needsAttention": "Vyžaduje pozornost",
   "goals.linkedGoal": "Cíl",
   "goals.noLinkedGoal": "Žádný cíl",
+  "goals.missingGoal": "Nedostupný cíl",
 
 
   "assistant.subtitle": "Čte tvůj prostor, navrhuje a čeká na tvoje schválení",

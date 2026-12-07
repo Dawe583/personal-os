@@ -113,6 +113,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
         <Field label={t("goals.linkedGoal")}>
           <Select aria-label={t("goals.linkedGoal")} value={goalId} onChange={(e) => setGoalId(e.target.value)}>
             <option value="">{t("goals.noLinkedGoal")}</option>
+            {goalId && !goals.some((goal) => goal.id === goalId) && <option value={goalId}>{t("goals.missingGoal")}</option>}
             {goals.map((goal) => <option key={goal.id} value={goal.id}>{goal.title}</option>)}
           </Select>
         </Field>
