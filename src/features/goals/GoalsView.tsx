@@ -188,7 +188,7 @@ function LinkedWork({ item }: { item: GoalCenterItem }) {
   if (!openTasks.length && !item.habits.length) return null;
   return <section className="rounded-2xl border border-hairline bg-bg-elevated/60 p-3" data-testid="goal-work">
     <h3 className="mb-1 px-1.5 text-sm font-semibold">{t("goals.linkedWork")}</h3>
-    <div className="grid gap-2 lg:grid-cols-2">
+    <div className={cn("grid gap-2", openTasks.length > 0 && item.habits.length > 0 && "lg:grid-cols-2")}>
       {openTasks.length > 0 && <ul>
         {openTasks.map((task) => <WorkRow key={task.id} href={`/tasks?task=${encodeURIComponent(task.id)}`} icon={<CheckSquareOffset weight="duotone" />} title={task.title} meta={task.due ? formatDue(locale, task.due, today) : t("goals.noDate")} />)}
       </ul>}
