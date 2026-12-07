@@ -335,7 +335,7 @@ function attention(snapshot: Omit<MoneyHomeSnapshot, "attention">, today: DayKey
   }
   for (const group of snapshot.invoices) {
     for (const item of group.items.filter((row) => row.status === "overdue").slice(0, 3)) {
-      rows.push({ id: `invoice:${item.invoice.id}`, kind: "invoice", tone: "danger", date: item.invoice.due, amountMinor: minor(item.invoice.amount), currency: group.currency, title: `${item.invoice.number} · ${item.invoice.client}`, detail: String(item.daysOverdue ?? 0), href: "/invoices" });
+      rows.push({ id: `invoice:${item.invoice.id}`, kind: "invoice", tone: "danger", date: item.invoice.due, amountMinor: minor(item.invoice.amount), currency: group.currency, title: `${item.invoice.number} · ${item.invoice.client}`, detail: String(item.daysOverdue ?? 0), href: `/invoices?invoice=${item.invoice.id}` });
     }
   }
   for (const group of snapshot.unbilled) {
@@ -349,7 +349,7 @@ function attention(snapshot: Omit<MoneyHomeSnapshot, "attention">, today: DayKey
     rows.push({ id: `tax:${item.filingId}`, kind: "tax", tone: item.overdue ? "danger" : "warning", date: item.date, title: item.labelKey, href: "/taxes" });
   }
   for (const item of snapshot.documents.slice(0, 4)) {
-    rows.push({ id: `document:${item.document.id}`, kind: "document", tone: item.expired ? "danger" : "warning", date: item.date, amountMinor: item.amountMinor, ...(item.currency ? { currency: item.currency } : {}), title: item.document.title, href: "/documents" });
+    rows.push({ id: `document:${item.document.id}`, kind: "document", tone: item.expired ? "danger" : "warning", date: item.date, amountMinor: item.amountMinor, ...(item.currency ? { currency: item.currency } : {}), title: item.document.title, href: `/documents?id=${item.document.id}` });
   }
   if ((snapshot.monthly.spentShare ?? 0) > 1) rows.push({ id: `spending:${snapshot.month}`, kind: "spending", tone: "warning", amountMinor: snapshot.monthly.spentMinor, currency: snapshot.monthly.currency, title: snapshot.monthly.currency, href: "/budget" });
   const toneRank = { danger: 0, warning: 1, accent: 2 } as const;

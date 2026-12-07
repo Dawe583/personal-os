@@ -145,7 +145,7 @@ function ReceivablesCard({ snapshot, fmt }: { snapshot: MoneyHomeSnapshot; fmt: 
   return <Card className="xl:col-span-4" data-testid="money-receivables">
     <CardHeader icon={<ReceiptText weight="duotone" />} title={t("moneyHome.receivables")} action={<ShellLink href="/invoices" className="text-xs font-semibold text-accent-text">{t("moneyHome.open")}</ShellLink>} />
     {rows.length === 0 ? <EmptyState icon={<ReceiptText weight="duotone" />} title={t("moneyHome.noReceivables")} /> : <ul className="-mx-2">
-      {rows.map((item) => <RowLink key={item.invoice.id} href="/invoices" icon={<ReceiptText weight="duotone" />} title={`${item.invoice.number} · ${item.invoice.client}`} meta={item.status === "overdue" ? t("moneyHome.overdueBy", { days: item.daysOverdue ?? 0 }) : formatDayMonth(locale, item.invoice.due)} value={fmt(Math.round(item.invoice.amount * 100), item.currency)} danger={item.status === "overdue"} />)}
+      {rows.map((item) => <RowLink key={item.invoice.id} href={`/invoices?invoice=${item.invoice.id}`} icon={<ReceiptText weight="duotone" />} title={`${item.invoice.number} · ${item.invoice.client}`} meta={item.status === "overdue" ? t("moneyHome.overdueBy", { days: item.daysOverdue ?? 0 }) : formatDayMonth(locale, item.invoice.due)} value={fmt(Math.round(item.invoice.amount * 100), item.currency)} danger={item.status === "overdue"} />)}
     </ul>}
   </Card>;
 }
@@ -177,7 +177,7 @@ function DeadlinesCard({ snapshot, fmt }: { snapshot: MoneyHomeSnapshot; fmt: (m
   const locale = useLocale();
   const rows = [
     ...snapshot.taxes.map((item) => ({ id: `tax:${item.filingId}`, date: item.date, href: "/taxes", icon: <Bank weight="duotone" />, title: t(item.labelKey), meta: formatDayMonth(locale, item.date), danger: item.overdue, amount: undefined as ReactNode })),
-    ...snapshot.documents.map((item) => ({ id: `doc:${item.document.id}`, date: item.date, href: "/documents", icon: item.document.kind === "contract" ? <FileSignature weight="duotone" /> : <CalendarClock weight="duotone" />, title: item.document.title, meta: item.expired ? t("moneyHome.expired") : formatDayMonth(locale, item.date), danger: item.expired, amount: item.amountMinor !== undefined && item.currency ? fmt(item.amountMinor, item.currency) : undefined })),
+    ...snapshot.documents.map((item) => ({ id: `doc:${item.document.id}`, date: item.date, href: `/documents?id=${item.document.id}`, icon: item.document.kind === "contract" ? <FileSignature weight="duotone" /> : <CalendarClock weight="duotone" />, title: item.document.title, meta: item.expired ? t("moneyHome.expired") : formatDayMonth(locale, item.date), danger: item.expired, amount: item.amountMinor !== undefined && item.currency ? fmt(item.amountMinor, item.currency) : undefined })),
   ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 7);
   return <Card className="xl:col-span-6" data-testid="money-deadlines">
     <CardHeader icon={<CalendarClock weight="duotone" />} title={t("moneyHome.deadlines")} />
