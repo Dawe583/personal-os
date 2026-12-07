@@ -73,6 +73,7 @@ export function netWorthSeries({ days, holdings, budget, invoices, assets, fxOn,
     if (r === undefined || !(r > 0)) unconverted.add(currency);
     return r !== undefined && r > 0 ? r : undefined;
   };
+  const round = (n: number) => Math.round(n * 100) / 100;
   const accounts = budget.accounts ?? [];
   const ledger = new Map(accounts.map((a) => [a.id, { currency: a.currency, balance: openingBalance(a, budget.transactions) }]));
   const transactions = [...budget.transactions].sort((a, b) => a.date.localeCompare(b.date));
@@ -86,7 +87,7 @@ export function netWorthSeries({ days, holdings, budget, invoices, assets, fxOn,
     while (next < transactions.length && transactions[next].date <= day) {
       const t = transactions[next++];
       const account = t.accountId ? ledger.get(t.accountId) : undefined;
-      if (account) account.balance += t.amount;
+      if (account) account.balance = round(account.balance + t.amount);
       else balance += t.amount;
     }
     const value = holdings(day);

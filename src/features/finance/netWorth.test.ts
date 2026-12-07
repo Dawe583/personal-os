@@ -61,6 +61,24 @@ describe("netWorthSeries", () => {
     expect(unpricedDays).toBe(0);
   });
 
+  it("ignores floating-point residue in empty foreign accounts", () => {
+    const { points } = netWorthSeries({
+      ...base,
+      days: ["2025-01-01"],
+      budget: {
+        currency: "CZK",
+        accounts: [{ id: "foreign", currency: "JPY", balance: 0, balanceOn: "2024-12-31" }],
+        transactions: [
+          { date: "2025-01-01", amount: 100.1, accountId: "foreign" },
+          { date: "2025-01-01", amount: -100, accountId: "foreign" },
+          { date: "2025-01-01", amount: -0.1, accountId: "foreign" },
+        ],
+      },
+    });
+    expect(points[0].cash).toBe(0);
+    expect(points[0].incomplete).toBe(false);
+  });
+
   it("starts at the earliest recorded day", () => {
     expect(netWorthStart([undefined, "2025-03-01", "2024-12-01"])).toBe("2024-12-01");
     expect(netWorthStart([])).toBeNull();
