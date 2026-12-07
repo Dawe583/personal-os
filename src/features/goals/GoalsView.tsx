@@ -264,11 +264,11 @@ export function GoalsView() {
   const health = useStore((s) => s.health);
   const learning = useStore((s) => s.learning);
   const today = useToday();
-  const { result } = useNetWorth();
+  const { result, fx } = useNetWorth();
   const netWorth = result?.points.at(-1)?.total ?? null;
   const [selectedId, setSelectedId] = useState<string>();
   const [dialog, setDialog] = useState<{ goal?: Goal } | null>(null);
-  const center = useMemo(() => projectGoalCenter({ goals, tasks, habits, budget, health, learning, netWorth, today }), [goals, tasks, habits, budget, health, learning, netWorth, today]);
+  const center = useMemo(() => projectGoalCenter({ goals, tasks, habits, budget, health, learning, fxRates: fx.rates, netWorth, today }), [goals, tasks, habits, budget, health, learning, netWorth, today]);
   const selected = center.items.find((item) => item.goal.id === requestedGoal) ?? center.items.find((item) => item.goal.id === selectedId) ?? center.items[0];
   const select = (id: string) => {
     setSelectedId(id);

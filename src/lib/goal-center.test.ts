@@ -83,6 +83,35 @@ describe("projectGoalCenter", () => {
     expect(center.items[0].progress).toBe(0.5);
   });
 
+  it("denominates net-worth and account sources in the budget currency", () => {
+    const budget = { ...emptyBudget(), currency: "EUR", accounts: [{ id: "usd", name: "USD account", currency: "USD", balance: 100, balanceOn: "2026-01-01", provider: "manual" as const, createdAt: "" }] };
+    const center = projectGoalCenter(input({
+      goals: [
+        goal({ id: "net", source: { kind: "netWorth" }, target: 150 }),
+        goal({ id: "account", source: { kind: "account", refId: "usd" }, target: 90 }),
+      ],
+      budget,
+      netWorth: 2500,
+      fxRates: { EUR: 25, USD: 20 },
+    }));
+
+    expect(center.metrics.netWorth).toBe(100);
+    expect(center.items.find((item) => item.goal.id === "net")?.current).toBe(100);
+    expect(center.items.find((item) => item.goal.id === "account")?.current).toBe(80);
+  });
+
+  it("does not compare a foreign live source when its rate is unavailable", () => {
+    const budget = { ...emptyBudget(), currency: "EUR", accounts: [{ id: "usd", name: "USD account", currency: "USD", balance: 100, balanceOn: "2026-01-01", provider: "manual" as const, createdAt: "" }] };
+    const center = projectGoalCenter(input({
+      goals: [goal({ source: { kind: "account", refId: "usd" }, target: 90 })],
+      budget,
+      fxRates: { EUR: 25 },
+    }));
+
+    expect(center.items[0].current).toBeNull();
+    expect(center.items[0].pace.status).not.toBe("complete");
+  });
+
   it("flags a live goal whose source no longer resolves", () => {
     const center = projectGoalCenter(input({
       goals: [goal({ source: { kind: "account", refId: "missing" } })],
