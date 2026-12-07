@@ -24,6 +24,7 @@ export interface NewTask {
   status?: TaskStatus;
   priority?: Priority;
   projectId?: ID;
+  goalId?: ID;
   due?: DayKey;
   time?: string;
   focus?: DayKey;
@@ -42,6 +43,7 @@ export function createTask(tasks: Task[], input: NewTask, now: Date = new Date()
     status,
     priority: input.priority ?? 0,
     projectId: input.projectId,
+    ...(input.goalId ? { goalId: input.goalId } : {}),
     due: input.due,
     ...(input.due && isClockTime(input.time) ? { time: input.time } : {}),
     focus: input.focus,
@@ -91,6 +93,7 @@ export function nextOccurrence(tasks: Task[], task: Task, now: Date = new Date()
       note: task.note,
       priority: task.priority,
       projectId: task.projectId,
+      goalId: task.goalId,
       due: nextDue(task.recurrence, task.due, dayKey(now)),
       time: task.time,
       recurrence: task.recurrence,

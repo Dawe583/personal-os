@@ -36,6 +36,8 @@ export interface Task {
   status: TaskStatus;
   priority: Priority;
   projectId?: ID;
+  /** Goal this task materially advances. */
+  goalId?: ID;
   due?: DayKey;
   /** Local time on the due day, `HH:MM`; only kept together with `due`. */
   time?: string;
@@ -72,6 +74,8 @@ export interface Habit {
   color: string;
   /** Weekdays the habit is scheduled on, 0 = Sunday. */
   days: number[];
+  /** Goal this habit materially advances. */
+  goalId?: ID;
   /** Completed days. */
   log: DayKey[];
   archived?: boolean;
