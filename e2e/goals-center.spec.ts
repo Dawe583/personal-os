@@ -36,6 +36,13 @@ test("edits milestones and manual progress without leaving Goals", async ({ page
   await expect(page.getByTestId("goal-detail")).toContainText("Read 20 books");
   await page.getByRole("button", { name: "Log progress" }).click();
   await expect(page.getByTestId("goal-detail")).toContainText("8 books");
+  for (let i = 0; i < 12; i += 1) await page.getByRole("button", { name: "Log progress" }).click();
+  await expect(page.getByTestId("goal-detail")).toContainText("Complete");
+  await expect(page.getByRole("button", { name: "Log progress" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Take one back" }).click();
+  await expect(page.getByTestId("goal-detail")).toContainText("19 books");
+  await expect(page.getByRole("button", { name: "Log progress" })).toBeVisible();
+  await page.getByRole("button", { name: "Log progress" }).click();
 
   const milestones = page.getByTestId("goal-milestones");
   await milestones.getByRole("checkbox", { name: "First 10 books" }).click();
