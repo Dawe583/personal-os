@@ -160,7 +160,7 @@ function itemFor(goal: Goal, input: GoalCenterInput): GoalCenterItem {
       ? { kind: "habit", id: habitToday.id, title: habitToday.name, href: "/habits" }
       : nextMilestone
         ? { kind: "milestone", id: nextMilestone.id, title: nextMilestone.title, href: goalHref(goal) }
-        : pace.status !== "complete"
+        : pace.status !== "complete" && !goal.source
           ? { kind: "progress", id: goal.id, title: goal.title, href: goalHref(goal) }
           : undefined;
 

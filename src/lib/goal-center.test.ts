@@ -133,6 +133,16 @@ describe("projectGoalCenter", () => {
     expect(center.items[0].nextStep).toMatchObject({ kind: "milestone", id: "m2", href: "/goals?goal=g1" });
   });
 
+  it("does not offer manual progress as the next step for a live goal", () => {
+    const budget = emptyBudget();
+    budget.categories = [{ id: "c1", name: "Savings", color: "#000" }];
+    const live = projectGoalCenter(input({ goals: [goal({ source: { kind: "budgetCategory", refId: "c1" } })], budget }));
+    const manual = projectGoalCenter(input({ goals: [goal()] }));
+
+    expect(live.items[0].nextStep).toBeUndefined();
+    expect(manual.items[0].nextStep).toMatchObject({ kind: "progress" });
+  });
+
   it("sorts goals needing attention ahead of quiet goals", () => {
     const center = projectGoalCenter(input({
       goals: [
