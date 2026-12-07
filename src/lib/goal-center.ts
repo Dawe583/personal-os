@@ -59,6 +59,8 @@ export interface GoalCenterInput {
   budget: Budget;
   health: Health;
   learning: Learning;
+  /** Latest crowns-per-unit FX rates used to denominate live financial sources in the Budget currency. */
+  fxRates?: Record<string, number>;
   netWorth?: number | null;
   today: DayKey;
 }
@@ -107,9 +109,29 @@ function attentionRank(severity: GoalAttentionSeverity): number {
   return severity === "high" ? 3 : severity === "medium" ? 2 : 1;
 }
 
+function crownRate(currency: string, rates?: Record<string, number>): number | undefined {
+  if (currency === "CZK") return 1;
+  const rate = rates?.[currency];
+  return rate !== undefined && rate > 0 ? rate : undefined;
+}
+
+function convertToBudgetCurrency(amount: number, sourceCurrency: string, budgetCurrency: string, rates?: Record<string, number>): number | null {
+  if (sourceCurrency === budgetCurrency) return amount;
+  const source = crownRate(sourceCurrency, rates);
+  const target = crownRate(budgetCurrency, rates);
+  return source !== undefined && target !== undefined ? amount * source / target : null;
+}
+
+function sourceCurrency(goal: Goal, budget: Budget): string {
+  if (goal.source?.kind === "netWorth") return "CZK";
+  if (goal.source?.kind === "account") return budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? budget.currency;
+  return budget.currency;
+}
+
 function itemFor(goal: Goal, input: GoalCenterInput): GoalCenterItem {
   const live = goal.source ? sourceProgress(goal.source, { budget: input.budget, netWorth: input.netWorth }, input.today) : null;
-  const current = goal.source ? live : goal.current;
+  const converted = live === null || !goal.source ? live : convertToBudgetCurrency(live, sourceCurrency(goal, input.budget), input.budget.currency, input.fxRates);
+  const current = goal.source ? converted : goal.current;
   const progress = current === null || goal.target <= 0 ? null : clamp01(current / goal.target);
   const pace = paceFor(goal, current, input.today);
   const tasks = input.tasks.filter((task) => task.goalId === goal.id).sort(sortTasks);
@@ -138,7 +160,7 @@ function itemFor(goal: Goal, input: GoalCenterInput): GoalCenterItem {
       ? { kind: "habit", id: habitToday.id, title: habitToday.name, href: "/habits" }
       : nextMilestone
         ? { kind: "milestone", id: nextMilestone.id, title: nextMilestone.title, href: goalHref(goal) }
-        : pace.status !== "complete"
+        : pace.status !== "complete" && !goal.source
           ? { kind: "progress", id: goal.id, title: goal.title, href: goalHref(goal) }
           : undefined;
 
@@ -175,7 +197,7 @@ function metricsFor(input: GoalCenterInput): GoalCenterMetrics {
       yearlyTarget: input.learning.yearlyBooks,
     },
     reviewedCards7d: reviewWindow(input.today).reduce((sum, day) => sum + (input.learning.reviews[day] ?? 0), 0),
-    netWorth: input.netWorth,
+    netWorth: input.netWorth === null || input.netWorth === undefined ? input.netWorth : convertToBudgetCurrency(input.netWorth, "CZK", input.budget.currency, input.fxRates),
     currency: input.budget.currency,
   };
 }
@@ -199,7 +221,7 @@ export function projectGoalCenter(input: GoalCenterInput): GoalCenter {
       active: activeItems.length,
       complete: items.length - activeItems.length,
       attention: items.reduce((sum, item) => sum + item.attention.length, 0),
-      dueSoon: activeItems.filter((item) => item.pace.daysLeft !== undefined && item.pace.daysLeft >= 0 && item.pace.daysLeft <= 30).length,
+      dueSoon: activeItems.filter((item) => item.pace.daysLeft !== undefined && item.pace.daysLeft >= 0 && item.pace.daysLeft <= 14).length,
       averageProgress: progressed.length ? progressed.reduce((sum, value) => sum + value, 0) / progressed.length : null,
     },
   };

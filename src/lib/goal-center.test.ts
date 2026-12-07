@@ -77,10 +77,50 @@ describe("projectGoalCenter", () => {
     expect(center.summary).toMatchObject({ active: 0, complete: 1 });
   });
 
+  it("counts the due-soon summary over the same 14 days as the label", () => {
+    const center = projectGoalCenter(input({
+      goals: [
+        goal({ id: "soon", due: "2026-12-20" }),
+        goal({ id: "later", due: "2027-01-05" }),
+      ],
+    }));
+
+    expect(center.summary.dueSoon).toBe(1);
+  });
+
   it("keeps deadline-free goals unscheduled but still reports progress", () => {
     const center = projectGoalCenter(input({ goals: [goal({ due: undefined, current: 5, target: 10 })] }));
     expect(center.items[0].pace.status).toBe("unscheduled");
     expect(center.items[0].progress).toBe(0.5);
+  });
+
+  it("denominates net-worth and account sources in the budget currency", () => {
+    const budget = { ...emptyBudget(), currency: "EUR", accounts: [{ id: "usd", name: "USD account", currency: "USD", balance: 100, balanceOn: "2026-01-01", provider: "manual" as const, createdAt: "" }] };
+    const center = projectGoalCenter(input({
+      goals: [
+        goal({ id: "net", source: { kind: "netWorth" }, target: 150 }),
+        goal({ id: "account", source: { kind: "account", refId: "usd" }, target: 90 }),
+      ],
+      budget,
+      netWorth: 2500,
+      fxRates: { EUR: 25, USD: 20 },
+    }));
+
+    expect(center.metrics.netWorth).toBe(100);
+    expect(center.items.find((item) => item.goal.id === "net")?.current).toBe(100);
+    expect(center.items.find((item) => item.goal.id === "account")?.current).toBe(80);
+  });
+
+  it("does not compare a foreign live source when its rate is unavailable", () => {
+    const budget = { ...emptyBudget(), currency: "EUR", accounts: [{ id: "usd", name: "USD account", currency: "USD", balance: 100, balanceOn: "2026-01-01", provider: "manual" as const, createdAt: "" }] };
+    const center = projectGoalCenter(input({
+      goals: [goal({ source: { kind: "account", refId: "usd" }, target: 90 })],
+      budget,
+      fxRates: { EUR: 25 },
+    }));
+
+    expect(center.items[0].current).toBeNull();
+    expect(center.items[0].pace.status).not.toBe("complete");
   });
 
   it("flags a live goal whose source no longer resolves", () => {
@@ -102,6 +142,16 @@ describe("projectGoalCenter", () => {
 
     expect(center.items[0].milestones).toMatchObject({ done: 1, total: 2 });
     expect(center.items[0].nextStep).toMatchObject({ kind: "milestone", id: "m2", href: "/goals?goal=g1" });
+  });
+
+  it("does not offer manual progress as the next step for a live goal", () => {
+    const budget = emptyBudget();
+    budget.categories = [{ id: "c1", name: "Savings", color: "#000" }];
+    const live = projectGoalCenter(input({ goals: [goal({ source: { kind: "budgetCategory", refId: "c1" } })], budget }));
+    const manual = projectGoalCenter(input({ goals: [goal()] }));
+
+    expect(live.items[0].nextStep).toBeUndefined();
+    expect(manual.items[0].nextStep).toMatchObject({ kind: "progress" });
   });
 
   it("sorts goals needing attention ahead of quiet goals", () => {

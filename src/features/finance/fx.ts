@@ -1,11 +1,23 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { closeOn, type Bar } from "./ledger";
 import { usePortfolio } from "./portfolioState";
 import { useQuotes } from "./useMarket";
 
-/** Market ids quoting crowns per unit of a currency. */
-export const FX_SYMBOLS: Record<string, string> = { USD: "CZK=", EUR: "EURCZK=" };
+/** Market ids used to derive crowns per unit of a currency. */
+export const FX_SYMBOLS: Record<string, string> = { USD: "CZK=", EUR: "EURCZK=", GBP: "GBPCZK=", PLN: "CZKPLN=", CHF: "CHFCZK=" };
+const FX_INVERSE = new Set(["PLN"]);
+
+/** Normalizes a feed price into crowns per unit; CNBC quotes CZK/PLN in the opposite direction. */
+export function normalizeFxRate(currency: string, price: number | undefined): number | undefined {
+  return price && FX_INVERSE.has(currency) ? 1 / price : price;
+}
+
+/** Historical crowns per unit on a day, normalizing pairs the feed quotes in reverse. */
+export function fxCloseOn(bars: Record<string, Bar[] | undefined>, currency: string, day: string): number | undefined {
+  return normalizeFxRate(currency, closeOn(bars[FX_SYMBOLS[currency]], day));
+}
 export const TRADE_CURRENCIES = ["USD", "EUR", "CZK"] as const;
 const FX_IDS = Object.values(FX_SYMBOLS);
 
@@ -22,7 +34,10 @@ export function useFxRates(): FxState {
   const remembered = usePortfolio((s) => s.fxRates);
   useEffect(() => {
     const live: Record<string, number> = {};
-    for (const [currency, id] of Object.entries(FX_SYMBOLS)) if (latest[id]?.price) live[currency] = latest[id].price;
+    for (const [currency, id] of Object.entries(FX_SYMBOLS)) {
+      const rate = normalizeFxRate(currency, latest[id]?.price);
+      if (rate) live[currency] = rate;
+    }
     if (Object.keys(live).length) usePortfolio.getState().rememberFx(live);
   }, [latest]);
   return useMemo(() => {
@@ -30,7 +45,8 @@ export function useFxRates(): FxState {
     let staleSince: string | null = null;
     for (const [currency, id] of Object.entries(FX_SYMBOLS)) {
       const live = latest[id]?.price;
-      if (live) rates[currency] = live;
+      const rate = normalizeFxRate(currency, live);
+      if (rate) rates[currency] = rate;
       else if (remembered[currency]) {
         rates[currency] = remembered[currency].rate;
         if (!staleSince || remembered[currency].asOf < staleSince) staleSince = remembered[currency].asOf;
