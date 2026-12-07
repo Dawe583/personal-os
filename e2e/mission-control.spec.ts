@@ -23,7 +23,9 @@ test("composes project and client missions from sample data", async ({ page }) =
   await expect(page).toHaveURL(/\/tasks\?task=/);
   await expect(page.getByRole("dialog")).toBeVisible();
 
-  await page.goto("/projects");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/projects/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByTestId("missions-list").getByRole("button", { name: /Studio Nova/ }).click();
   await expect(page.getByTestId("mission-detail")).toContainText("Studio Nova");
   await expect(page.getByTestId("mission-money")).toContainText("CZK");

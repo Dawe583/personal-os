@@ -49,12 +49,27 @@ function useLocalizedTitle(enabled: boolean) {
 
 export function Providers({ children }: { children: ReactNode }) {
   const hydrated = useStore((s) => s.hydrated);
+  const pathname = usePathname();
+  const linkedTaskId = useUI((s) => s.linkedTaskId);
   useLocalizedTitle(hydrated);
   const theme = useStore((s) => s.settings.theme);
   // Below the sidebar breakpoint a toast sits above the bottom dock (and the focus pill), clear of the page header and its actions.
   const desktop = useMediaQuery("(min-width: 1024px)");
   const pill = useFocusPillVisible();
   const phoneOffset = { bottom: `calc(var(--dock-h) + env(safe-area-inset-bottom) + ${pill ? 80 : 22}px)`, left: 12, right: 12 };
+
+  useEffect(() => {
+    if (!linkedTaskId) return;
+    const closeIfUnlinked = () => {
+      const linked = useUI.getState().linkedTaskId;
+      if (!linked) return;
+      const params = new URLSearchParams(window.location.search);
+      if (window.location.pathname !== "/tasks" || params.get("task") !== linked) useUI.getState().openTask(null);
+    };
+    closeIfUnlinked();
+    window.addEventListener("popstate", closeIfUnlinked);
+    return () => window.removeEventListener("popstate", closeIfUnlinked);
+  }, [linkedTaskId, pathname]);
 
   useEffect(() => {
     const stop = startPersistence();

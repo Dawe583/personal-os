@@ -18,6 +18,8 @@ interface UIState {
   captureDue?: DayKey;
   /** Task open in the editor dialog. */
   taskId: ID | null;
+  /** Task opened because the current URL names it; leaving that URL closes the editor. */
+  linkedTaskId: ID | null;
   /** Note open in the Notes module. */
   noteId: ID | null;
   /** Note just created from a template; its editor opens ready to write instead of in preview. */
@@ -38,6 +40,7 @@ interface UIState {
   closeCapture: () => void;
   setCaptureKind: (kind: "inbox" | "task" | "note") => void;
   openTask: (id: ID | null) => void;
+  openLinkedTask: (id: ID) => void;
   openNote: (id: ID | null) => void;
   /** Opens a freshly created note in writing mode. */
   startNote: (id: ID) => void;
@@ -51,6 +54,7 @@ export const useUI = create<UIState>()((set) => ({
   captureOpen: false,
   captureKind: "task",
   taskId: null,
+  linkedTaskId: null,
   noteId: null,
   draftingNoteId: null,
   moreOpen: false,
@@ -69,7 +73,8 @@ export const useUI = create<UIState>()((set) => ({
   openCapture: (kind, captureDue) => set((s) => ({ captureOpen: true, captureKind: kind ?? s.captureKind, captureDue, paletteOpen: false })),
   closeCapture: () => set({ captureOpen: false }),
   setCaptureKind: (captureKind) => set({ captureKind }),
-  openTask: (taskId) => set({ taskId, paletteOpen: false }),
+  openTask: (taskId) => set({ taskId, linkedTaskId: null, paletteOpen: false }),
+  openLinkedTask: (taskId) => set({ taskId, linkedTaskId: taskId, paletteOpen: false }),
   openNote: (noteId) => set({ noteId, paletteOpen: false }),
   startNote: (noteId) => set({ noteId, draftingNoteId: noteId, paletteOpen: false }),
   setMore: (moreOpen) => set({ moreOpen }),

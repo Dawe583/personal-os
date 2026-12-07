@@ -166,7 +166,7 @@ export function TasksView() {
     if (!requestedTask || openedRequestedTask.current === requestedTask) return;
     if (tasks.some((task) => task.id === requestedTask)) {
       openedRequestedTask.current = requestedTask;
-      useUI.getState().openTask(requestedTask);
+      useUI.getState().openLinkedTask(requestedTask);
     }
   }, [requestedTask, tasks]);
 
