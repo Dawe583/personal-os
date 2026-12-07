@@ -281,7 +281,7 @@ export function TodayView() {
             icon={<Target />}
             title={t("today.habits")}
             action={
-              <Link href="/goals" className="text-[13px] font-medium text-accent-text hover:underline">
+              <Link href="/habits" className="text-[13px] font-medium text-accent-text hover:underline">
                 {t("common.all")}
               </Link>
             }
