@@ -29,7 +29,7 @@ export function useNetWorth() {
     [trades, budget.currency, invoices, assets],
   );
   const first = useMemo(
-    () => netWorthStart([trades[0]?.date, ...budget.transactions.map((x) => x.date), ...invoices.map((i) => i.issued), ...assets.map((a) => a.purchasedOn)]),
+    () => netWorthStart([trades[0]?.date, ...budget.transactions.map((x) => x.date), ...(budget.accounts ?? []).map((a) => a.balanceOn), ...invoices.map((i) => i.issued), ...assets.map((a) => a.purchasedOn)]),
     [trades, budget.transactions, invoices, assets],
   );
   // Every known rate loads with holdings, since a holding may be quoted in another currency than it was bought in.
