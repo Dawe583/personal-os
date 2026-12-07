@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertToBudgetCurrency, monthlyNeeded, monthsLeft, sourceProgress } from "./goalProgress";
+import { budgetUsesForeignCurrency, convertToBudgetCurrency, goalNeedsFxRates, monthlyNeeded, monthsLeft, sourceProgress } from "./goalProgress";
 import type { Budget } from "./types";
 
 const budget: Budget = {
@@ -60,6 +60,8 @@ describe("sourceProgress", () => {
     };
     const fxRates = { EUR: 25, USD: 20 };
 
+    expect(budgetUsesForeignCurrency(fxBudget)).toBe(true);
+    expect(goalNeedsFxRates({ source: { kind: "budgetCategory", refId: "c-income" } }, fxBudget)).toBe(true);
     expect(sourceProgress({ kind: "budgetCategory", refId: "c-income" }, { budget: fxBudget, fxRates }, "2026-11-29")).toBe(80);
     expect(sourceProgress({ kind: "budgetCategory", refId: "c-saving" }, { budget: fxBudget, fxRates }, "2026-11-29")).toBe(34);
     expect(sourceProgress({ kind: "budgetCategory", refId: "c-income" }, { budget: fxBudget, fxRates: { EUR: 25 } }, "2026-11-29")).toBeNull();

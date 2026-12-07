@@ -34,7 +34,7 @@ import { uncontractedJobs } from "@/lib/contracts";
 import { isUnconfirmed, meetingsOn } from "@/lib/meetings";
 import { unloggedOdometer } from "@/lib/trips";
 import { navigateOffline } from "@/lib/pwa";
-import { sourceProgress } from "@/lib/goalProgress";
+import { budgetUsesForeignCurrency, sourceProgress } from "@/lib/goalProgress";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -62,9 +62,11 @@ function TodayGoalsWithFx(props: { goals: Goal[]; today: DayKey; className?: str
 function TodayGoalsCard({ goals, ...props }: { goals: Goal[]; today: DayKey; className?: string }) {
   const budget = useStore((s) => s.budget);
   const needsNetWorth = goals.some((goal) => goal.source?.kind === "netWorth");
-  const needsAccountRates = goals.some((goal) => goal.source?.kind === "account" && (budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? budget.currency) !== budget.currency);
+  const needsRates = goals.some((goal) =>
+    (goal.source?.kind === "account" && (budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? budget.currency) !== budget.currency)
+    || (goal.source?.kind === "budgetCategory" && budgetUsesForeignCurrency(budget)));
   if (needsNetWorth) return <TodayGoalsWithNetWorth goals={goals} {...props} />;
-  return needsAccountRates ? <TodayGoalsWithFx goals={goals} {...props} /> : <TodayGoalsContent goals={goals} {...props} netWorth={null} />;
+  return needsRates ? <TodayGoalsWithFx goals={goals} {...props} /> : <TodayGoalsContent goals={goals} {...props} netWorth={null} />;
 }
 
 function TodayGoalsContent({ goals, today, className, netWorth, fxRates }: { goals: Goal[]; today: DayKey; className?: string; netWorth?: number | null; fxRates?: Record<string, number> }) {

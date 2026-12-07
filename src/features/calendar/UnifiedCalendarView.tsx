@@ -18,6 +18,7 @@ import { useFxRates } from "@/features/finance/fx";
 import { latestReliableNetWorth } from "@/features/finance/netWorth";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import type { DayKey } from "@/lib/types";
+import { goalNeedsFxRates } from "@/lib/goalProgress";
 import { compareUnifiedEvents, resolveUnifiedGoalProgress, unifiedCalendarEvents, type UnifiedCalendarEvent, type UnifiedEventKind } from "@/lib/unified-calendar";
 import { cn } from "@/lib/utils";
 
@@ -357,7 +358,7 @@ function UnifiedCalendarWithoutNetWorth() {
 /** Reads net worth only when a goal actually uses it; account/category goals resolve without the market ledger. */
 export function UnifiedCalendarView() {
   const needsNetWorth = useStore((s) => s.goals.some((goal) => goal.source?.kind === "netWorth"));
-  const needsAccountRates = useStore((s) => s.goals.some((goal) => goal.source?.kind === "account" && (s.budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? s.budget.currency) !== s.budget.currency));
+  const needsRates = useStore((s) => s.goals.some((goal) => goalNeedsFxRates(goal, s.budget)));
   if (needsNetWorth) return <UnifiedCalendarWithNetWorth />;
-  return needsAccountRates ? <UnifiedCalendarWithoutNetWorth /> : <UnifiedCalendarContent netWorth={null} />;
+  return needsRates ? <UnifiedCalendarWithoutNetWorth /> : <UnifiedCalendarContent netWorth={null} />;
 }

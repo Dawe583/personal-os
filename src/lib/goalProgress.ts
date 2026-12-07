@@ -27,8 +27,24 @@ export function convertToBudgetCurrency(amount: number, sourceCurrency: string, 
 }
 
 
-function transactionCurrency(t: Budget["transactions"][number], budget: Budget): string {
-  return t.bankCurrency ?? (t.accountId ? budget.accounts?.find((a) => a.id === t.accountId)?.currency : undefined) ?? budget.currency;
+function transactionCurrency(t: Budget["transactions"][number], accounts: Map<string, NonNullable<Budget["accounts"]>[number]>, budgetCurrency: string): string {
+  return t.bankCurrency ?? (t.accountId ? accounts.get(t.accountId)?.currency : undefined) ?? budgetCurrency;
+}
+
+function accountsById(budget: Budget) {
+  return new Map((budget.accounts ?? []).map((account) => [account.id, account]));
+}
+
+/** Whether any account or bank-imported movement needs an FX rate to value the budget ledger. */
+export function budgetUsesForeignCurrency(budget: Budget): boolean {
+  const accounts = accountsById(budget);
+  return (budget.accounts ?? []).some((account) => account.currency !== budget.currency) || budget.transactions.some((t) => transactionCurrency(t, accounts, budget.currency) !== budget.currency);
+}
+
+/** Whether resolving one live goal needs latest FX rates beyond the Budget currency itself. */
+export function goalNeedsFxRates(goal: Pick<Goal, "source">, budget: Budget): boolean {
+  if (goal.source?.kind === "account") return (budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? budget.currency) !== budget.currency;
+  return goal.source?.kind === "budgetCategory" && budgetUsesForeignCurrency(budget);
 }
 
 /** Values the budget ledger in its display currency using current rates, or null when any needed rate is missing. */
@@ -40,7 +56,8 @@ function budgetInBudgetCurrency(budget: Budget, rates?: Record<string, number>):
     return value ?? 0;
   };
   const accounts = budget.accounts?.map((account) => ({ ...account, balance: convert(account.balance, account.currency) }));
-  const transactions = budget.transactions.map((t) => ({ ...t, amount: convert(t.amount, transactionCurrency(t, budget)) }));
+  const byId = accountsById(budget);
+  const transactions = budget.transactions.map((t) => ({ ...t, amount: convert(t.amount, transactionCurrency(t, byId, budget.currency)) }));
   return complete ? { ...budget, ...(accounts ? { accounts } : {}), transactions } : null;
 }
 
