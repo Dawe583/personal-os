@@ -146,6 +146,12 @@ describe("moneyHomeSnapshot", () => {
     expect(snapshot.taxes.some((row) => row.kind === "flat_tax" && row.date === "2026-12-21")).toBe(true);
   });
 
+  it("keeps long-overdue annual tax filings visible while trimming old monthly noise", () => {
+    const snapshot = moneyHomeSnapshot(input({ taxYears: [newTaxYear(2026)] }), "2027-07-01");
+    expect(snapshot.taxes.map((row) => row.kind)).toEqual(expect.arrayContaining(["return", "social_overview", "health_overview"]));
+    expect(snapshot.taxes.map((row) => row.kind)).not.toContain("advance");
+  });
+
   it("orders attention by severity and due date with stable source links", () => {
     const taxYear = { ...newTaxYear(2026, "flat_tax"), filedOn: [] };
     const snapshot = moneyHomeSnapshot(input({ taxYears: [taxYear] }), today);

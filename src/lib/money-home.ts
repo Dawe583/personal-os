@@ -313,7 +313,7 @@ function taxRows(input: MoneyHomeInput, today: DayKey): MoneyTaxItem[] {
     const rules = ruleFor(taxYear.year);
     if (!rules) return [];
     return obligations(rules, taxYear, today)
-      .filter((obligation) => !obligation.filed && obligation.date <= horizon && obligation.date >= addDays(today, -MONEY_HOME_HORIZON_DAYS))
+      .filter((obligation) => !obligation.filed && obligation.date <= horizon && (obligation.date >= addDays(today, -MONEY_HOME_HORIZON_DAYS) || !obligation.monthly))
       .map((obligation) => ({
         filingId: obligation.filingId,
         kind: obligation.kind,
