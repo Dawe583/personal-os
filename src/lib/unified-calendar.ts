@@ -2,7 +2,7 @@ import { addDays, addMonthsClamped, dayKey, diffDays, isScheduled } from "./date
 import type { DayKey, Habit, ID, Task } from "./types";
 
 /** One row in the unified calendar, regardless of which module owns the source record. */
-export const UNIFIED_EVENT_KINDS = ["task", "meeting", "habit", "invoice", "subscription", "document", "goal"] as const;
+export const UNIFIED_EVENT_KINDS = ["task", "meeting", "habit", "invoice", "subscription", "document", "goal", "feed"] as const;
 export type UnifiedEventKind = (typeof UNIFIED_EVENT_KINDS)[number];
 
 export interface UnifiedCalendarEvent {
@@ -20,6 +20,8 @@ export interface UnifiedCalendarEvent {
   cancelled?: boolean;
   amount?: number;
   currency?: string;
+  /** Subscribed-calendar color; internal kinds use their module color. */
+  color?: string;
 }
 
 export interface UnifiedCalendarInput {
@@ -56,6 +58,15 @@ export function subscriptionChargeDays(subscription: UnifiedCalendarInput["subsc
 }
 
 const timed = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+
+/** All-day events first, then local time, module and title. */
+export function compareUnifiedEvents(a: UnifiedCalendarEvent, b: UnifiedCalendarEvent): number {
+  return a.date.localeCompare(b.date)
+    || (a.time ? 1 : 0) - (b.time ? 1 : 0)
+    || (a.time ?? "").localeCompare(b.time ?? "")
+    || a.kind.localeCompare(b.kind)
+    || a.title.localeCompare(b.title);
+}
 
 /** Inclusive, sorted projection of every scheduled/deadline-bearing record in `from…to`. */
 export function unifiedCalendarEvents(input: UnifiedCalendarInput, from: DayKey, to: DayKey): UnifiedCalendarEvent[] {
@@ -126,11 +137,5 @@ export function unifiedCalendarEvents(input: UnifiedCalendarInput, from: DayKey,
     });
   }
 
-  return events.sort((a, b) =>
-    a.date.localeCompare(b.date)
-    || (a.time ?? "").localeCompare(b.time ?? "")
-    || (a.time ? 1 : 0) - (b.time ? 1 : 0)
-    || a.kind.localeCompare(b.kind)
-    || a.title.localeCompare(b.title),
-  );
+  return events.sort(compareUnifiedEvents);
 }
