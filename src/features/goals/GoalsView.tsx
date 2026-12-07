@@ -199,7 +199,7 @@ function LinkedWork({ item }: { item: GoalCenterItem }) {
   </section>;
 }
 
-function GoalDetail({ item, edit }: { item: GoalCenterItem; edit: () => void }) {
+function GoalDetail({ item, edit, select }: { item: GoalCenterItem; edit: () => void; select: () => void }) {
   const t = useT();
   const locale = useLocale();
   const today = useToday();
@@ -208,7 +208,10 @@ function GoalDetail({ item, edit }: { item: GoalCenterItem; edit: () => void }) 
   const goal = item.goal;
   const current = item.current;
   const needed = current === null ? null : monthlyNeeded(goal, current, today);
-  const step = (delta: number) => updateGoal(goal.id, { current: Math.max(0, Math.min(goal.target, goal.current + delta)) });
+  const step = (delta: number) => {
+    select();
+    updateGoal(goal.id, { current: Math.max(0, Math.min(goal.target, goal.current + delta)) });
+  };
   const linkedCount = item.tasks.length + item.habits.length;
   return <Card className="xl:col-span-8" data-testid="goal-detail">
     <CardHeader
@@ -233,9 +236,9 @@ function GoalDetail({ item, edit }: { item: GoalCenterItem; edit: () => void }) 
       {t("goals.requiredPerDay", { amount: valueText(locale, goal, currency, item.pace.requiredPerDay) })}
       {needed !== null && needed > 0 ? ` · ${t("goals.monthly", { amount: valueText(locale, goal, currency, needed) })}` : ""}
     </p>}
-    {!goal.source && item.pace.status !== "complete" && <div className="mt-4 flex items-center gap-2">
+    {!goal.source && <div id={`goal-progress-${goal.id}`} className="mt-4 flex items-center gap-2">
       <Button size="icon-sm" onClick={() => step(-1)} aria-label={t("goals.decrease")} disabled={goal.current <= 0}><Minus /></Button>
-      <Button size="sm" onClick={() => step(1)} disabled={goal.current >= goal.target}><Plus />{t("goals.logProgress")}</Button>
+      {item.pace.status !== "complete" && <Button size="sm" onClick={() => step(1)} disabled={goal.current >= goal.target}><Plus />{t("goals.logProgress")}</Button>}
     </div>}
     {item.nextStep && <div className="mt-4 rounded-2xl border border-accent/25 bg-accent-soft/45 p-3" data-testid="goal-next">
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-accent-text">{t("goals.nextStep")}</p>
@@ -279,7 +282,7 @@ export function GoalsView() {
       <div className="xl:col-span-12"><Hero center={center} /></div>
       <LiveMetrics center={center} />
       <GoalList items={center.items} selectedId={selected?.goal.id} select={select} />
-      {selected ? <GoalDetail item={selected} edit={() => setDialog({ goal: selected.goal })} /> : <Card className="xl:col-span-8" data-testid="goal-detail-empty"><EmptyState icon={<Target weight="duotone" />} title={t("goals.empty")} hint={t("goals.emptyHint")} action={<Button variant="primary" onClick={() => setDialog({})}><Plus />{t("goals.new")}</Button>} /></Card>}
+      {selected ? <GoalDetail item={selected} edit={() => setDialog({ goal: selected.goal })} select={() => select(selected.goal.id)} /> : <Card className="xl:col-span-8" data-testid="goal-detail-empty"><EmptyState icon={<Target weight="duotone" />} title={t("goals.empty")} hint={t("goals.emptyHint")} action={<Button variant="primary" onClick={() => setDialog({})}><Plus />{t("goals.new")}</Button>} /></Card>}
     </Stagger>
     {dialog && <GoalDialog key={dialog.goal?.id ?? "new"} goal={dialog.goal} onClose={() => setDialog(null)} />}
   </Page>;
