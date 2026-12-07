@@ -141,7 +141,10 @@ function RowLink({ href, icon, title, meta, value, danger }: { href: string; ico
 function ReceivablesCard({ snapshot, fmt }: { snapshot: MoneyHomeSnapshot; fmt: (minor: number, currency: string) => string }) {
   const t = useT();
   const locale = useLocale();
-  const rows = snapshot.invoices.flatMap((group) => group.items.map((item) => ({ ...item, currency: group.currency }))).slice(0, 5);
+  const rows = snapshot.invoices
+    .flatMap((group) => group.items.map((item) => ({ ...item, currency: group.currency })))
+    .sort((a, b) => Number(b.status === "overdue") - Number(a.status === "overdue") || (b.daysOverdue ?? 0) - (a.daysOverdue ?? 0) || a.invoice.due.localeCompare(b.invoice.due))
+    .slice(0, 5);
   return <Card className="xl:col-span-4" data-testid="money-receivables">
     <CardHeader icon={<ReceiptText weight="duotone" />} title={t("moneyHome.receivables")} action={<ShellLink href="/invoices" className="text-xs font-semibold text-accent-text">{t("moneyHome.open")}</ShellLink>} />
     {rows.length === 0 ? <EmptyState icon={<ReceiptText weight="duotone" />} title={t("moneyHome.noReceivables")} /> : <ul className="-mx-2">
