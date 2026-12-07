@@ -23,7 +23,7 @@ test("sidebar pins, hides, regroups and reorders modules, and keeps the layout a
   await editor.getByRole("combobox", { name: "Space for Budget" }).selectOption("work");
   await expect(editor.getByRole("button", { name: "Show Health" })).toBeVisible();
 
-  // keyboard drag: move Journal above Habits in the pinned list
+  // keyboard drag: move Journal above Money in the pinned list
   const handle = editor.getByRole("button", { name: "Reorder Journal" }).first();
   await handle.focus();
   await page.keyboard.press("Space");
@@ -34,7 +34,7 @@ test("sidebar pins, hides, regroups and reorders modules, and keeps the layout a
 
   await page.keyboard.press("Escape");
   const pinned = sidebar.getByRole("region", { name: "Pinned" });
-  await expect(pinned.getByRole("link")).toHaveText([/^Today/, /^Tasks/, /^Notes/, /^Journal/, /^Habits/]);
+  await expect(pinned.getByRole("link")).toHaveText([/^Today/, /^Tasks/, /^Notes/, /^Habits/, /^Journal/, /^Money/]);
   await expect(sidebar.getByRole("link", { name: "Health" })).toHaveCount(0);
   await expect(sidebar.getByRole("region", { name: "Work" }).getByRole("link", { name: "Budget" })).toBeVisible();
 
@@ -42,7 +42,7 @@ test("sidebar pins, hides, regroups and reorders modules, and keeps the layout a
   await expect(sidebar.getByRole("link", { name: "Invoices" })).toBeHidden();
 
   await page.reload();
-  await expect(pinned.getByRole("link")).toHaveText([/^Today/, /^Tasks/, /^Notes/, /^Journal/, /^Habits/]);
+  await expect(pinned.getByRole("link")).toHaveText([/^Today/, /^Tasks/, /^Notes/, /^Habits/, /^Journal/, /^Money/]);
   await expect(sidebar.getByRole("link", { name: "Health" })).toHaveCount(0);
   await expect(sidebar.getByRole("link", { name: "Invoices" })).toBeHidden();
   await page.getByRole("link", { name: "Today" }).first().focus();
