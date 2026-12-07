@@ -4,8 +4,8 @@ import { useMemo } from "react";
 import { dayKey } from "@/lib/dates";
 import { useStore } from "@/lib/store";
 import { ruleFor } from "@/lib/taxes/rules";
-import { FX_SYMBOLS, useFxRates } from "./fx";
-import { BASE_CURRENCY, closeOn, portfolioSeries, seriesDays } from "./ledger";
+import { FX_SYMBOLS, fxCloseOn, useFxRates } from "./fx";
+import { BASE_CURRENCY, portfolioSeries, seriesDays } from "./ledger";
 import { netWorthSeries, netWorthStart } from "./netWorth";
 import { usePortfolio } from "./portfolioState";
 import { useInstruments } from "./state";
@@ -41,7 +41,7 @@ export function useNetWorth() {
   }, [symbols, latest, history.currencies, instruments]);
   // Today takes the live rate like Portfolio does; a past day only its own close, never today's rate.
   const fxOn = useMemo(
-    () => (currency: string, day: string) => (day >= today ? fx.rates[currency] ?? closeOn(history.bars[FX_SYMBOLS[currency]], day) : closeOn(history.bars[FX_SYMBOLS[currency]], day)),
+    () => (currency: string, day: string) => (day >= today ? fx.rates[currency] ?? fxCloseOn(history.bars, currency, day) : fxCloseOn(history.bars, currency, day)),
     [history.bars, fx.rates, today],
   );
 

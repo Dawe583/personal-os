@@ -10,8 +10,8 @@ import { dayKey, addDays } from "@/lib/dates";
 import { useLocale, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { formatMoney, formatPercent, formatPrice, formatQuantity, localeTag } from "./format";
-import { FX_SYMBOLS, useFxRates } from "./fx";
-import { BASE_CURRENCY, closeOn, dividendsByMonth, portfolioSeries, seriesDays, summarizeLedger, tradeCash, tradeRate, type PortfolioTrade, type TradeKind } from "./ledger";
+import { FX_SYMBOLS, fxCloseOn, useFxRates } from "./fx";
+import { BASE_CURRENCY, dividendsByMonth, portfolioSeries, seriesDays, summarizeLedger, tradeCash, tradeRate, type PortfolioTrade, type TradeKind } from "./ledger";
 import { CLASS_ICON, instrumentName, Pill, TONE_TEXT, toneOf } from "./parts";
 import { lookupInstrument, RowButton, usePortfolioDefault } from "./PortfolioCard";
 import { usePortfolio } from "./portfolioState";
@@ -62,8 +62,8 @@ export function PortfolioView() {
     const known = Object.fromEntries(symbols.map((s) => [s, quotes[s]?.currency ?? history.currencies[s] ?? instruments.find((x) => x.id === s)?.currency]));
     return (symbol: string) => known[symbol];
   }, [symbols, quotes, history.currencies, instruments]);
-  const fxOn = useMemo(() => (currency: string, day: string) => closeOn(history.bars[FX_SYMBOLS[currency]], day) ?? fx.rates[currency], [history.bars, fx.rates]);
-  const fxOnDay = useMemo(() => (currency: string, day: string) => closeOn(history.bars[FX_SYMBOLS[currency]], day), [history.bars]);
+  const fxOn = useMemo(() => (currency: string, day: string) => fxCloseOn(history.bars, currency, day) ?? fx.rates[currency], [history.bars, fx.rates]);
+  const fxOnDay = useMemo(() => (currency: string, day: string) => fxCloseOn(history.bars, currency, day), [history.bars]);
   // Offline the last saved close stands in for the live price.
   const prices = useMemo(() => Object.fromEntries(symbols.map((s) => [s, quotes[s]?.price ?? history.bars[s]?.at(-1)?.close])), [symbols, quotes, history.bars]);
   const summary = useMemo(() => summarizeLedger(trades, prices, fx.rates, today, quotedIn), [trades, prices, fx.rates, today, quotedIn]);
