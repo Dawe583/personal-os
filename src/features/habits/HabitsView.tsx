@@ -22,7 +22,7 @@ import { completedPerDay } from "@/lib/domain";
 import { formatDue, formatShortDay, formatWeekday, weekDays } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
-import { budgetUsesForeignCurrency, monthlyNeeded, sourceProgress } from "@/lib/goalProgress";
+import { goalNeedsFxRates, monthlyNeeded, sourceProgress } from "@/lib/goalProgress";
 import { useStore } from "@/lib/store";
 import type { DayKey, Goal, Habit } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
@@ -141,10 +141,8 @@ function FxGoalCard(props: { goal: Goal; today: DayKey; onEdit: () => void }) {
 
 function GoalCardAny({ goal, ...rest }: { goal: Goal; today: DayKey; onEdit: () => void }) {
   const budget = useStore((s) => s.budget);
-  const accountNeedsFx = goal.source?.kind === "account" && (budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? budget.currency) !== budget.currency;
-  const categoryNeedsFx = goal.source?.kind === "budgetCategory" && budgetUsesForeignCurrency(budget);
   if (goal.source?.kind === "netWorth") return <NetWorthGoalCard goal={goal} {...rest} />;
-  if (accountNeedsFx || categoryNeedsFx) return <FxGoalCard goal={goal} {...rest} />;
+  if (goalNeedsFxRates(goal, budget)) return <FxGoalCard goal={goal} {...rest} />;
   return <GoalCard goal={goal} {...rest} />;
 }
 
