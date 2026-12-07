@@ -110,6 +110,8 @@ export const cs: Record<MessageKey, string> = {
   "inbox.emptyHint": "Nové zápisy tady počkají, než rozhodneš, co se s nimi stane.",
   "inbox.toTask": "Úkol",
   "inbox.toNote": "Poznámka",
+  "inbox.toExpense": "Výdaj",
+  "inbox.filedExpense": "Zařazeno jako výdaj",
   "inbox.archive": "Archivovat",
   "inbox.filedTask": "Zařazeno jako úkol",
   "inbox.filedNote": "Zařazeno jako poznámka",

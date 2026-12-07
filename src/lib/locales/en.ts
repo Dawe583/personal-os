@@ -44,6 +44,8 @@ export const en = {
   "inbox.emptyHint": "New captures will wait here until you decide what they become.",
   "inbox.toTask": "Task",
   "inbox.toNote": "Note",
+  "inbox.toExpense": "Expense",
+  "inbox.filedExpense": "Filed as an expense",
   "inbox.archive": "Archive",
   "inbox.filedTask": "Filed as a task",
   "inbox.filedNote": "Filed as a note",

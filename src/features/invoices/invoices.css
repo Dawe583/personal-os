@@ -47,6 +47,8 @@
 .invoice-theme .button { font-weight: 550; letter-spacing: -0.01em; }
 .invoice-theme .button svg { width: 18px; height: 18px; flex-shrink: 0; }
 .invoice-theme .modal__dialog { width: min(100%, 38rem); border: 1px solid var(--hairline); border-radius: 24px; background: var(--bg-elevated); }
+[data-look="glass"] .invoice-theme .modal__dialog { background: var(--glass-sheen), rgb(253 253 255 / 0.94); -webkit-backdrop-filter: var(--chrome-filter); backdrop-filter: var(--chrome-filter); }
+[data-theme="dark"][data-look="glass"] .invoice-theme .modal__dialog { background: var(--glass-sheen), rgb(30 31 36 / 0.95); }
 .invoice-theme .modal__body { padding-block: 8px; }
 .invoice-theme .table__content { table-layout: fixed; width: 100%; }
 .invoice-theme .table__column { font-size: 11px; font-weight: 500; color: var(--fg-subtle); }

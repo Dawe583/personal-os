@@ -51,6 +51,26 @@ test("captures, files, reopens and archives inbox items", async ({ page }) => {
   await expect(page.getByTestId("inbox-list").locator("li", { hasText: "Someday maybe" })).toBeVisible();
 });
 
+test("files a capture as a confirmed expense", async ({ page }) => {
+  await startEmpty(page);
+  await page.getByRole("textbox", { name: "What is on your mind?" }).fill("expense 12.50 EUR taxi to airport");
+  await page.getByTestId("inbox-capture").getByRole("button", { name: "Capture", exact: true }).click();
+  await page.getByTestId("inbox-list").locator("li").first().getByRole("button", { name: "Expense", exact: true }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("textbox", { name: "Vendor" })).toHaveValue("taxi to airport");
+  await expect(dialog.getByRole("textbox", { name: /Total/ })).toHaveValue("12.5");
+  await dialog.getByRole("button", { name: "Paid by" }).click();
+  await page.getByRole("option", { name: "Card" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByTestId("inbox-processed").getByText("expense 12.50 EUR taxi to airport")).toBeVisible();
+  await page.goto("/expenses");
+  const expense = page.getByTestId("expense-row").filter({ hasText: "taxi to airport" });
+  await expect(expense).toBeVisible();
+  await expect(expense).toContainText("€12.50");
+});
+
 test("anchors relative task deadlines to the capture day", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 20, 12) });
   await startEmpty(page);

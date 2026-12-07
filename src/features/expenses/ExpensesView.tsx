@@ -36,7 +36,7 @@ async function openReceipt(receipt: ExpenseReceipt) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense; prefill?: Partial<Expense>; onClose: () => void }) {
+export function ExpenseDialog({ expense, prefill, onClose, onSaved }: { expense?: Expense; prefill?: Partial<Expense>; onClose: () => void; onSaved?: (expense: Expense) => void }) {
   const t = useT();
   const jobs = useStore((s) => s.jobs);
   const assets = useStore((s) => s.assets);
@@ -51,12 +51,12 @@ export function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense
   const [currency, setCurrency] = useState(expense?.currency ?? prefill?.currency ?? budgetCurrency);
   const initialVat = expense?.vatMinor ?? prefill?.vatMinor;
   const [vat, setVat] = useState(initialVat !== undefined ? String(initialVat / 100) : "");
-  const [category, setCategory] = useState<ExpenseCategory>(expense?.category ?? "other");
+  const [category, setCategory] = useState<ExpenseCategory>(expense?.category ?? prefill?.category ?? "other");
   const [paidBy, setPaidBy] = useState<PaidBy | "">(expense?.paidBy ?? "");
   const [jobId, setJobId] = useState(expense?.jobId ?? "");
   const [assetId, setAssetId] = useState(expense?.assetId ?? "");
   const [deductible, setDeductible] = useState(expense?.deductible ?? true);
-  const [note, setNote] = useState(expense?.note ?? "");
+  const [note, setNote] = useState(expense?.note ?? prefill?.note ?? "");
   const [receipt, setReceipt] = useState<ExpenseReceipt | undefined>(expense?.receipt ?? prefill?.receipt);
   const [removedOld, setRemovedOld] = useState(false);
   const [attaching, setAttaching] = useState(false);
@@ -93,6 +93,7 @@ export function ExpenseDialog({ expense, prefill, onClose }: { expense?: Expense
       receipt, deductible, note: note.trim() || undefined,
     });
     if (!saved) return;
+    onSaved?.(saved);
     stagedKey.current = undefined;
     if (removedOld && expense?.receipt) void removeAttachment(expense.receipt.blobKey);
     onClose();
