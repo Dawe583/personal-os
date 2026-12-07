@@ -335,7 +335,7 @@ function attention(snapshot: Omit<MoneyHomeSnapshot, "attention">, today: DayKey
   }
   for (const group of snapshot.invoices) {
     for (const item of group.items.filter((row) => row.status === "overdue").slice(0, 3)) {
-      rows.push({ id: `invoice:${item.invoice.id}`, kind: "invoice", tone: "danger", date: item.invoice.due, amountMinor: minor(item.invoice.amount), currency: group.currency, title: `${item.invoice.number} · ${item.invoice.client}`, detail: String(item.daysOverdue ?? 0), href: `/invoices?invoice=${item.invoice.id}` });
+      rows.push({ id: `invoice:${item.invoice.id}`, kind: "invoice", tone: "danger", date: item.invoice.due, amountMinor: minor(item.invoice.amount), currency: group.currency, title: `${item.invoice.number} · ${item.invoice.client}`, detail: String(item.daysOverdue ?? 0), href: `/invoices?invoice=${item.invoice.id}#inv-detail` });
     }
   }
   for (const group of snapshot.unbilled) {

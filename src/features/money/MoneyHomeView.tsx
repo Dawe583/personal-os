@@ -148,7 +148,7 @@ function ReceivablesCard({ snapshot, fmt }: { snapshot: MoneyHomeSnapshot; fmt: 
   return <Card className="xl:col-span-4" data-testid="money-receivables">
     <CardHeader icon={<ReceiptText weight="duotone" />} title={t("moneyHome.receivables")} action={<ShellLink href="/invoices" className="text-xs font-semibold text-accent-text">{t("moneyHome.open")}</ShellLink>} />
     {rows.length === 0 ? <EmptyState icon={<ReceiptText weight="duotone" />} title={t("moneyHome.noReceivables")} /> : <ul className="-mx-2">
-      {rows.map((item) => <RowLink key={item.invoice.id} href={`/invoices?invoice=${item.invoice.id}`} icon={<ReceiptText weight="duotone" />} title={`${item.invoice.number} · ${item.invoice.client}`} meta={item.status === "overdue" ? t("moneyHome.overdueBy", { days: item.daysOverdue ?? 0 }) : formatDayMonth(locale, item.invoice.due)} value={fmt(Math.round(item.invoice.amount * 100), item.currency)} danger={item.status === "overdue"} />)}
+      {rows.map((item) => <RowLink key={item.invoice.id} href={`/invoices?invoice=${item.invoice.id}#inv-detail`} icon={<ReceiptText weight="duotone" />} title={`${item.invoice.number} · ${item.invoice.client}`} meta={item.status === "overdue" ? t("moneyHome.overdueBy", { days: item.daysOverdue ?? 0 }) : formatDayMonth(locale, item.invoice.due)} value={fmt(Math.round(item.invoice.amount * 100), item.currency)} danger={item.status === "overdue"} />)}
     </ul>}
   </Card>;
 }
