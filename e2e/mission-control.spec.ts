@@ -19,7 +19,11 @@ test("composes project and client missions from sample data", async ({ page }) =
 
   await page.getByTestId("missions-list").getByRole("button", { name: /Personal OS/ }).click();
   await expect(page.getByTestId("mission-detail")).toContainText("Next step");
+  await page.getByTestId("mission-records").getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/tasks\?task=/);
+  await expect(page.getByRole("dialog")).toBeVisible();
 
+  await page.goto("/projects");
   await page.getByTestId("missions-list").getByRole("button", { name: /Studio Nova/ }).click();
   await expect(page.getByTestId("mission-detail")).toContainText("Studio Nova");
   await expect(page.getByTestId("mission-money")).toContainText("CZK");

@@ -49,7 +49,7 @@ describe("missionControl", () => {
     const mission = missionControl(data, TODAY).find((row) => row.key === "client:Studio Nova s.r.o.")!;
 
     expect(mission.attention.map((item) => item.kind)).toEqual(["jobRisk", "pendingChange", "contractObligation", "contractObligation"]);
-    expect(mission.attention[0]).toMatchObject({ severity: "high", title: "Studio Nova website", href: "/jobs" });
+    expect(mission.attention[0]).toMatchObject({ severity: "high", title: "Studio Nova website", href: `/jobs?job=${encodeURIComponent("job-demo")}` });
   });
 
   it("creates a pipeline-only client mission for an open offer", () => {

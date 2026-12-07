@@ -2,6 +2,7 @@
 
 import { CalendarDots, CheckSquareOffset, DotsThree, Flag, FolderPlus, FunnelSimple, FunnelX, Kanban, ListBullets, ListChecks, PencilSimple, Plus, Repeat, Trash, Tray, WarningCircle } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -145,6 +146,8 @@ export function TasksView() {
   const [quick, setQuick] = useState<QuickFilter>("all");
   const [draft, setDraft] = useState("");
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; project?: Project }>({ open: false });
+  const requestedTask = useSearchParams().get("task");
+  const openedRequestedTask = useRef<string | null>(null);
 
   const activeProject = projects.find((p) => p.id === filter);
   const effective: Filter = filter === "all" || filter === "inbox" || activeProject ? filter : "all";
@@ -158,6 +161,14 @@ export function TasksView() {
   const openCount = visible.filter((x) => x.status !== "done").length;
   const scopedOpen = scoped.filter((x) => x.status !== "done").length;
   const projectId = activeProject?.id;
+
+  useEffect(() => {
+    if (!requestedTask || openedRequestedTask.current === requestedTask) return;
+    if (tasks.some((task) => task.id === requestedTask)) {
+      openedRequestedTask.current = requestedTask;
+      useUI.getState().openTask(requestedTask);
+    }
+  }, [requestedTask, tasks]);
 
   // Quick Capture reads this to file a new task under the project on screen.
   useEffect(() => {

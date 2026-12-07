@@ -121,7 +121,7 @@ function taskAttention(tasks: Task[], today: DayKey): MissionAttention[] {
       severity: overdue ? "high" as const : task.due === today ? "medium" as const : "low" as const,
       title: task.title,
       date: task.due,
-      href: "/tasks",
+      href: `/tasks?task=${encodeURIComponent(task.id)}`,
     }];
   });
 }
@@ -142,13 +142,13 @@ function appendClientAttention(attention: MissionAttention[], input: {
   for (const job of jobs) {
     const budget = jobBudget(job);
     if (job.status === "active" && budget.due && budget.due <= soon) {
-      attention.push({ id: `jobDue:${job.id}`, kind: "jobDue", severity: budget.due < today ? "high" : "medium", title: job.title, detail: job.client, date: budget.due, href: "/jobs" });
+      attention.push({ id: `jobDue:${job.id}`, kind: "jobDue", severity: budget.due < today ? "high" : "medium", title: job.title, detail: job.client, date: budget.due, href: `/jobs?job=${encodeURIComponent(job.id)}` });
     }
     if (job.status === "active" && budget.atRisk) {
-      attention.push({ id: `jobRisk:${job.id}`, kind: "jobRisk", severity: "high", title: job.title, detail: job.client, href: "/jobs" });
+      attention.push({ id: `jobRisk:${job.id}`, kind: "jobRisk", severity: "high", title: job.title, detail: job.client, href: `/jobs?job=${encodeURIComponent(job.id)}` });
     }
     if (budget.pending) {
-      attention.push({ id: `pendingChange:${job.id}`, kind: "pendingChange", severity: "medium", title: job.title, detail: job.client, href: "/jobs" });
+      attention.push({ id: `pendingChange:${job.id}`, kind: "pendingChange", severity: "medium", title: job.title, detail: job.client, href: `/jobs?job=${encodeURIComponent(job.id)}` });
     }
     if (uncovered.has(job.id)) {
       attention.push({ id: `uncontractedJob:${job.id}`, kind: "uncontractedJob", severity: "low", title: job.title, detail: job.client, href: "/contracts" });
@@ -157,7 +157,7 @@ function appendClientAttention(attention: MissionAttention[], input: {
   for (const offer of offers) {
     const stage = offerStage(offer, today);
     if ((stage === "sent" || stage === "expired" || stage === "draft") && offer.validUntil && offer.validUntil <= soon) {
-      attention.push({ id: `offerExpiry:${offer.id}`, kind: "offerExpiry", severity: stage === "expired" || offer.validUntil < today ? "high" : "medium", title: offer.title, detail: offer.client, date: offer.validUntil, href: "/offers" });
+      attention.push({ id: `offerExpiry:${offer.id}`, kind: "offerExpiry", severity: stage === "expired" || offer.validUntil < today ? "high" : "medium", title: offer.title, detail: offer.client, date: offer.validUntil, href: `/offers?offer=${encodeURIComponent(offer.id)}` });
     }
   }
   for (const invoice of invoices) {
@@ -169,7 +169,7 @@ function appendClientAttention(attention: MissionAttention[], input: {
         severity: status === "overdue" ? "high" : "medium",
         title: `${invoice.number} · ${invoice.client}`,
         date: invoice.due,
-        href: `/invoices?invoice=${invoice.id}#inv-detail`,
+        href: `/invoices?invoice=${encodeURIComponent(invoice.id)}#inv-detail`,
       });
     }
   }
@@ -178,7 +178,7 @@ function appendClientAttention(attention: MissionAttention[], input: {
     attention.push({ id: "staleUnbilled", kind: "staleUnbilled", severity: "medium", title: input.fallbackTitle, date: stale[0]?.date, value: stale.reduce((sum, entry) => sum + entry.minutes, 0), unit: "minutes", href: "/time" });
   }
   for (const row of obligationsDue({ contracts, people: data.people }, today, 14)) {
-    attention.push({ id: `contractObligation:${row.contract.id}:${row.obligation.id}`, kind: "contractObligation", severity: row.dueOn < today ? "high" : "medium", title: row.obligation.title, detail: row.contract.title, date: row.dueOn, href: "/contracts" });
+    attention.push({ id: `contractObligation:${row.contract.id}:${row.obligation.id}`, kind: "contractObligation", severity: row.dueOn < today ? "high" : "medium", title: row.obligation.title, detail: row.contract.title, date: row.dueOn, href: `/contracts?contract=${encodeURIComponent(row.contract.id)}` });
   }
 }
 

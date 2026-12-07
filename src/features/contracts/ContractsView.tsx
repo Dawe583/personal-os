@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FileSignature, FileText, Plus, Trash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, CheckCircleMark, EmptyState, Field, ProgressBar, Stagger } from "@/components/ui/primitives";
@@ -159,6 +160,14 @@ export function ContractsView() {
   const saveContract = useStore((s) => s.saveContract);
   const [dialog, setDialog] = useState<Contract | "new" | null>(null);
   const [statusFilter, setStatusFilter] = useState<ContractStatus | "">("");
+  const router = useRouter();
+  const requestedContract = useSearchParams().get("contract");
+  const closeDialog = () => {
+    setDialog(null);
+    if (requestedContract) router.replace("/contracts", { scroll: false });
+  };
+  const requested = requestedContract ? contracts.find((item) => item.id === requestedContract) : undefined;
+  const activeDialog = dialog ?? requested ?? null;
   const byStatus = CONTRACT_STATUSES.map((st) => ({ st, count: contracts.filter((c) => c.status === st).length })).filter((x) => x.count > 0);
   const shown = statusFilter ? contracts.filter((c) => c.status === statusFilter) : contracts;
   const clientName = (c: Contract) => (c.clientId ? people.find((p) => p.id === c.clientId)?.name : undefined) || c.client || "—";
@@ -274,8 +283,8 @@ export function ContractsView() {
         })}
         </AnimatePresence>
       </Stagger>
-      <Modal isOpen={dialog !== null} onOpenChange={(open) => { if (!open) setDialog(null); }}>
-        <Modal.Backdrop className={APPLE_THEME}><Modal.Container>{dialog && <ContractDialog contract={dialog === "new" ? undefined : dialog} onClose={() => setDialog(null)} />}</Modal.Container></Modal.Backdrop>
+      <Modal isOpen={activeDialog !== null} onOpenChange={(open) => { if (!open) closeDialog(); }}>
+        <Modal.Backdrop className={APPLE_THEME}><Modal.Container>{activeDialog && <ContractDialog contract={activeDialog === "new" ? undefined : activeDialog} onClose={closeDialog} />}</Modal.Container></Modal.Backdrop>
       </Modal>
     </Page>
   );
