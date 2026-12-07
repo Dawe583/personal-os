@@ -132,7 +132,7 @@ function MissionDetail({ mission }: { mission: MissionSnapshot }) {
   const moneyText = (minor: number, currency: string) => money(locale, minor, currency);
   const linkedInvoices = mission.invoices.slice(0, 3);
   const openTasks = mission.tasks.filter((task) => task.status !== "done").slice(0, 3);
-  const activeJobs = mission.jobs.filter((job) => job.status === "active").slice(0, 3);
+  const linkedJobs = mission.jobs.slice(0, 3);
   const openOffers = mission.offers.filter((offer) => offer.status === "open" || offer.status === "sent").slice(0, 3);
   const moneyRows = mission.money.filter((row) => row.pipelineMinor || row.outstandingMinor || row.unbilledMinor);
   return <Card className="xl:col-span-8" data-testid="mission-detail">
@@ -169,7 +169,7 @@ function MissionDetail({ mission }: { mission: MissionSnapshot }) {
     <div className="mt-5 grid gap-3 lg:grid-cols-2" data-testid="mission-records">
       {openTasks.length > 0 && <RecordGroup title={t("missions.records.tasks")}>{openTasks.map((task) => <Row key={task.id} href={`/tasks?task=${encodeURIComponent(task.id)}`} icon={<CheckSquareOffset weight="duotone" />} title={task.title} meta={task.due ? formatShortDay(locale, task.due) : t("missions.noDate")} danger={!!task.due && task.due < today} />)}</RecordGroup>}
       {mission.notes.length > 0 && <RecordGroup title={t("missions.records.notes")}>{mission.notes.slice(0, 3).map((note) => <Row key={note.id} href={`/notes#note=${encodeURIComponent(note.id)}`} icon={<Notebook weight="duotone" />} title={note.title} meta={formatShortDay(locale, note.updatedAt.slice(0, 10))} />)}</RecordGroup>}
-      {activeJobs.length > 0 && <RecordGroup title={t("missions.records.jobs")}>{activeJobs.map((job) => <Row key={job.id} href={`/jobs?job=${encodeURIComponent(job.id)}`} icon={<Stack weight="duotone" />} title={job.title} meta={job.client} />)}</RecordGroup>}
+      {linkedJobs.length > 0 && <RecordGroup title={t("missions.records.jobs")}>{linkedJobs.map((job) => <Row key={job.id} href={`/jobs?job=${encodeURIComponent(job.id)}`} icon={<Stack weight="duotone" />} title={job.title} meta={job.client} />)}</RecordGroup>}
       {openOffers.length > 0 && <RecordGroup title={t("missions.records.offers")}>{openOffers.map((offer) => <Row key={offer.id} href={`/offers?offer=${encodeURIComponent(offer.id)}`} icon={<Tray weight="duotone" />} title={offer.title} meta={offer.validUntil ? formatShortDay(locale, offer.validUntil) : offer.client} />)}</RecordGroup>}
       {linkedInvoices.length > 0 ? <RecordGroup title={t("missions.records.invoices")}>{linkedInvoices.map((invoice) => <Row key={invoice.id} href={`/invoices?invoice=${encodeURIComponent(invoice.id)}#inv-detail`} icon={<ReceiptText weight="duotone" />} title={`${invoice.number} · ${invoice.client}`} meta={formatShortDay(locale, invoice.paidOn ?? invoice.due)} value={moneyText(Math.round(invoice.amount * 100), invoice.currency)} danger={!invoice.paidOn && invoice.due < today} />)}</RecordGroup> : null}
       {mission.contracts.length > 0 && <RecordGroup title={t("missions.records.contracts")}>{mission.contracts.slice(0, 3).map((contract) => <Row key={contract.id} href={`/contracts?contract=${encodeURIComponent(contract.id)}`} icon={<FileSignature weight="duotone" />} title={contract.title} meta={contractStatus(contract.status, t)} />)}</RecordGroup>}
