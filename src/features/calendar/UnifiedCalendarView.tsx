@@ -8,7 +8,7 @@ import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, EmptyState } from "@/components/ui/primitives";
 import { addMonths, monthGrid, monthOf, moveDay, type MonthKey } from "@/lib/calendar";
 import { feedEventsBetween, refreshCalendarFeeds, useCalendarFeeds, type CalendarFeed } from "@/lib/calendar-feeds";
-import { addDays, dayKey, fromDayKey } from "@/lib/dates";
+import { addDays, addMonthsClamped, dayKey, fromDayKey } from "@/lib/dates";
 import { formatDayMonth, formatLongDate, formatMonth, formatNumber, formatWeekday } from "@/lib/format";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
@@ -242,6 +242,7 @@ export function UnifiedCalendarView() {
   const turn = (n: number) => {
     setDirection(n);
     setMonth((m) => addMonths(m, n));
+    setSelected((day) => addMonthsClamped(day, n));
   };
   const toggleKind = (kind: UnifiedEventKind) => setHiddenKinds((hidden) => hidden.includes(kind) ? hidden.filter((x) => x !== kind) : [...hidden, kind]);
   const openEvent = (event: UnifiedCalendarEvent) => {

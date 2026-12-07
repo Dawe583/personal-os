@@ -36,7 +36,9 @@ test("moves through months and returns to today", async ({ page }) => {
   await expect(calendar).toContainText("November 2026");
   await calendar.getByRole("button", { name: "Next month" }).click();
   await expect(calendar).toContainText("December 2026");
+  await expect(page.getByTestId("calendar-day-detail")).toContainText("20 December");
   await calendar.getByRole("button", { name: "Today" }).click();
   await expect(calendar).toContainText("November 2026");
+  await expect(page.getByTestId("calendar-day-detail")).toContainText("20 November");
   await expect(page.getByTestId("calendar-day-detail")).toContainText("Nothing is scheduled");
 });
