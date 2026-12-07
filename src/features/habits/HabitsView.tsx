@@ -12,6 +12,7 @@ import { GoalDialog } from "@/features/goals/GoalDialog";
 import { ColorPicker } from "@/features/tasks/TasksView";
 import { money } from "@/features/budget/BankPanel";
 import { useFxRates } from "@/features/finance/fx";
+import { latestReliableNetWorth } from "@/features/finance/netWorth";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import { ACTIVITY_WEEKS, ActivityHeatmap } from "./ActivityHeatmap";
 import { HABIT_ICONS, HabitIcon } from "./HabitIcon";
@@ -130,7 +131,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
 /** Wrapper that prices net worth only when a goal actually reads it. */
 function NetWorthGoalCard(props: { goal: Goal; today: DayKey; onEdit: () => void }) {
   const { result, fx } = useNetWorth();
-  return <GoalCard {...props} netWorth={result?.points.at(-1)?.total ?? null} fxRates={fx.rates} />;
+  return <GoalCard {...props} netWorth={latestReliableNetWorth(result)} fxRates={fx.rates} />;
 }
 
 function AccountGoalCard(props: { goal: Goal; today: DayKey; onEdit: () => void }) {

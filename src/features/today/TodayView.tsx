@@ -16,6 +16,7 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/component
 import { AnimatedNumber, Button, Card, CardHeader, CheckCircleMark, EmptyState, ProgressBar, ProgressRing } from "@/components/ui/primitives";
 import { useFxRates } from "@/features/finance/fx";
 import { MarketsGlance } from "@/features/finance/MarketsGlance";
+import { latestReliableNetWorth } from "@/features/finance/netWorth";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import { FocusCard } from "@/features/focus/FocusCard";
 import { useFocus } from "@/features/focus/state";
@@ -50,7 +51,7 @@ import { AttentionPanel, type AttentionItem } from "./AttentionPanel";
 
 function TodayGoalsWithNetWorth(props: { goals: Goal[]; today: DayKey; className?: string }) {
   const { result, fx } = useNetWorth();
-  return <TodayGoalsContent {...props} netWorth={result?.points.at(-1)?.total ?? null} fxRates={fx.rates} />;
+  return <TodayGoalsContent {...props} netWorth={latestReliableNetWorth(result)} fxRates={fx.rates} />;
 }
 
 function TodayGoalsWithFx(props: { goals: Goal[]; today: DayKey; className?: string }) {

@@ -20,6 +20,8 @@ export interface NetWorthPoint {
   /** Leasing and loan payments still to come, as a negative number. */
   debt: number;
   total: number;
+  /** The portfolio could not be priced fully that day, so total is only the known remainder. */
+  unpriced: boolean;
 }
 
 export interface NetWorthInput {
@@ -113,9 +115,15 @@ export function netWorthSeries({ days, holdings, budget, invoices, assets, fxOn,
       if (r !== undefined) receivables += invoice.amount * r;
     }
     const portfolio = value ?? 0;
-    points.push({ date: day, portfolio, cash, assets: assetsValue, receivables, debt, total: portfolio + cash + assetsValue + receivables + debt });
+    points.push({ date: day, portfolio, cash, assets: assetsValue, receivables, debt, total: portfolio + cash + assetsValue + receivables + debt, unpriced: value === null });
   }
   return { points, unconverted: [...unconverted].sort(), unpricedDays };
+}
+
+/** Latest net worth only when its final point is fully priced; partial totals must not drive goal progress. */
+export function latestReliableNetWorth(series: NetWorthSeries | null | undefined): number | null {
+  const point = series?.points.at(-1);
+  return point && !point.unpriced ? point.total : null;
 }
 
 /** The earliest day any part of net worth has data, or null when nothing is recorded. */

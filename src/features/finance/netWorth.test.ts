@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Asset } from "@/lib/assets";
-import { assetDebtOn, assetValueOn, netWorthSeries, netWorthStart } from "./netWorth";
+import { assetDebtOn, assetValueOn, latestReliableNetWorth, netWorthSeries, netWorthStart } from "./netWorth";
 
 const asset = (a: Partial<Asset>): Asset => ({ id: "a1", name: "Camera", category: "camera", purchasedOn: "2025-01-10", priceMinor: 6_000_000, currency: "CZK", docIds: [], jobShares: [], createdAt: "2025-01-10T00:00:00Z", updatedAt: "2025-01-10T00:00:00Z", ...a });
 
@@ -46,7 +46,7 @@ describe("netWorthSeries", () => {
       assets: [asset({ financing: { type: "loan", instalmentMinor: 100_000, every: "monthly", firstOn: "2025-02-01", count: 2 } })],
       fxOn: (c) => (c === "EUR" ? 25 : undefined),
     });
-    expect(points[0]).toEqual({ date: "2025-01-01", portfolio: 0, cash: 10_000, assets: 0, receivables: 0, debt: 0, total: 10_000 });
+    expect(points[0]).toEqual({ date: "2025-01-01", portfolio: 0, cash: 10_000, assets: 0, receivables: 0, debt: 0, total: 10_000, unpriced: true });
     expect(points[1]).toMatchObject({ portfolio: 5000, cash: 8_000, assets: 60_000, receivables: 7_500, debt: -1_000 });
     expect(points[1].total).toBe(5000 + 8000 + 60_000 + 7_500 - 1_000);
     expect(unconverted).toEqual([]);
@@ -55,6 +55,8 @@ describe("netWorthSeries", () => {
   it("leaves out amounts it cannot convert and says which currencies", () => {
     const { points, unconverted, unpricedDays } = netWorthSeries({ ...base, days: ["2025-01-01"], holdings: () => null, invoices: [{ issued: "2025-01-01", amount: 100, currency: "GBP" }] });
     expect(points[0].total).toBe(0);
+    expect(points[0].unpriced).toBe(true);
+    expect(latestReliableNetWorth({ points, unconverted, unpricedDays })).toBeNull();
     expect(unconverted).toEqual(["GBP"]);
     expect(unpricedDays).toBe(1);
   });

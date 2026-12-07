@@ -15,6 +15,7 @@ import { spring } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { useFxRates } from "@/features/finance/fx";
+import { latestReliableNetWorth } from "@/features/finance/netWorth";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import type { DayKey } from "@/lib/types";
 import { compareUnifiedEvents, resolveUnifiedGoalProgress, unifiedCalendarEvents, type UnifiedCalendarEvent, type UnifiedEventKind } from "@/lib/unified-calendar";
@@ -345,7 +346,7 @@ function UnifiedCalendarContent({ netWorth, fxRates }: { netWorth: number | null
 
 function UnifiedCalendarWithNetWorth() {
   const { result, fx } = useNetWorth();
-  return <UnifiedCalendarContent netWorth={result?.points.at(-1)?.total ?? null} fxRates={fx.rates} />;
+  return <UnifiedCalendarContent netWorth={latestReliableNetWorth(result)} fxRates={fx.rates} />;
 }
 
 function UnifiedCalendarWithoutNetWorth() {
