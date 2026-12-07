@@ -51,7 +51,7 @@ function Hero({ missions }: { missions: MissionSnapshot[] }) {
   const unbilled = missions.reduce((sum, mission) => sum + mission.metrics.unbilledMinutes, 0);
   const pipelineByCurrency = new Map<string, number>();
   for (const row of missions.flatMap((mission) => mission.money)) pipelineByCurrency.set(row.currency, (pipelineByCurrency.get(row.currency) ?? 0) + row.pipelineMinor);
-  const pipeline = [...pipelineByCurrency].filter(([, minor]) => minor > 0).slice(0, 2);
+  const pipeline = [...pipelineByCurrency].filter(([, minor]) => minor > 0);
   return <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="missions-hero">
     <Card className="p-3 sm:p-4"><Stat icon={<Kanban weight="duotone" />} label={t("missions.hero.missions")} value={count(locale, missions.length)} sub={t("missions.hero.missionsSub")} /></Card>
     <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("missions.hero.attention")} value={count(locale, high)} sub={t("missions.hero.attentionSub")} /></Card>
