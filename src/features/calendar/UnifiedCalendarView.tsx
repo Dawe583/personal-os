@@ -71,7 +71,7 @@ function feedCalendarEvents(feeds: CalendarFeed[], from: DayKey, to: DayKey): Un
     const last = visibleDay(new Date(endMs - 1));
     for (let date = first < from ? from : first; date <= last && date <= to; date = addDays(date, 1)) {
       events.push({
-        id: `feed:${occurrence.uid}:${date}:${occurrence.start}`,
+        id: `feed:${occurrence.feedId}:${occurrence.uid}:${date}:${occurrence.start}`,
         sourceId: occurrence.uid,
         kind: "feed",
         date,
