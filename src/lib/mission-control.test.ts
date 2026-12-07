@@ -85,6 +85,14 @@ describe("missionControl", () => {
     expect(missions[0]?.attention[0]?.kind).toBe("invoiceDue");
   });
 
+  it("keeps a completed client visible while scope decisions remain", () => {
+    const data = emptyData();
+    data.jobs.push({ id: "job", title: "Finished", client: "Decision client", currency: "CZK", status: "completed", baselinePriceMinor: 100000, baselineMinutes: 60, baselineScope: "Done", baselineDirectCostMinor: 0, directCostMinor: 0, work: [], changes: [{ id: "change", title: "Extra page", priceMinor: 10000, minutes: 60, delayDays: 0, status: "proposed" }], createdAt: NOW.toISOString(), updatedAt: NOW.toISOString() });
+
+    const mission = missionControl(data, TODAY).find((row) => row.key === "client:Decision client");
+    expect(mission?.attention.map((item) => item.kind)).toEqual(["pendingChange"]);
+  });
+
   it("omits archived projects and dormant fully settled clients", () => {
     const data = emptyData();
     const archived: Project = { id: "p-old", name: "Old", color: "#000", archived: true, createdAt: NOW.toISOString() };

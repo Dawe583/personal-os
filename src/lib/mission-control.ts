@@ -296,7 +296,8 @@ export function missionControl(data: MissionControlData, today: DayKey): Mission
   for (const job of data.jobs) {
     const paid = data.invoices.some((invoice) => invoice.client === job.client && !invoice.paidOn);
     const timeOpen = data.timeEntries.some((entry) => entry.jobId === job.id && entry.billable && !entry.lockedBy);
-    if (job.status === "active" || paid || timeOpen) clients.add(job.client);
+    const pendingDecision = job.changes.some((change) => change.status === "proposed");
+    if (job.status === "active" || paid || timeOpen || pendingDecision) clients.add(job.client);
   }
   for (const offer of data.offers) if (activeOffer(offer, today)) clients.add(offer.client);
   for (const entry of unbilled(data.timeEntries)) if (entry.clientId) clients.add(entry.clientId);
