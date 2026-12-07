@@ -1,5 +1,5 @@
 import { dayKey, diffDays, isScheduled, reviewWindow } from "./dates";
-import { sourceProgress } from "./goalProgress";
+import { convertToBudgetCurrency, sourceProgress } from "./goalProgress";
 import type { Budget, DayKey, Goal, Habit, Health, ID, Learning, Milestone, Task } from "./types";
 
 export type GoalPaceStatus = "complete" | "overdue" | "behind" | "onTrack" | "ahead" | "unscheduled";
@@ -109,29 +109,9 @@ function attentionRank(severity: GoalAttentionSeverity): number {
   return severity === "high" ? 3 : severity === "medium" ? 2 : 1;
 }
 
-function crownRate(currency: string, rates?: Record<string, number>): number | undefined {
-  if (currency === "CZK") return 1;
-  const rate = rates?.[currency];
-  return rate !== undefined && rate > 0 ? rate : undefined;
-}
-
-function convertToBudgetCurrency(amount: number, sourceCurrency: string, budgetCurrency: string, rates?: Record<string, number>): number | null {
-  if (sourceCurrency === budgetCurrency) return amount;
-  const source = crownRate(sourceCurrency, rates);
-  const target = crownRate(budgetCurrency, rates);
-  return source !== undefined && target !== undefined ? amount * source / target : null;
-}
-
-function sourceCurrency(goal: Goal, budget: Budget): string {
-  if (goal.source?.kind === "netWorth") return "CZK";
-  if (goal.source?.kind === "account") return budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? budget.currency;
-  return budget.currency;
-}
-
 function itemFor(goal: Goal, input: GoalCenterInput): GoalCenterItem {
-  const live = goal.source ? sourceProgress(goal.source, { budget: input.budget, netWorth: input.netWorth }, input.today) : null;
-  const converted = live === null || !goal.source ? live : convertToBudgetCurrency(live, sourceCurrency(goal, input.budget), input.budget.currency, input.fxRates);
-  const current = goal.source ? converted : goal.current;
+  const live = goal.source ? sourceProgress(goal.source, { budget: input.budget, netWorth: input.netWorth, fxRates: input.fxRates }, input.today) : null;
+  const current = goal.source ? live : goal.current;
   const progress = current === null || goal.target <= 0 ? null : clamp01(current / goal.target);
   const pace = paceFor(goal, current, input.today);
   const tasks = input.tasks.filter((task) => task.goalId === goal.id).sort(sortTasks);

@@ -11,6 +11,7 @@ import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, Progre
 import { GoalDialog } from "@/features/goals/GoalDialog";
 import { ColorPicker } from "@/features/tasks/TasksView";
 import { money } from "@/features/budget/BankPanel";
+import { useFxRates } from "@/features/finance/fx";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import { ACTIVITY_WEEKS, ActivityHeatmap } from "./ActivityHeatmap";
 import { HABIT_ICONS, HabitIcon } from "./HabitIcon";
@@ -128,26 +129,35 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
 
 /** Wrapper that prices net worth only when a goal actually reads it. */
 function NetWorthGoalCard(props: { goal: Goal; today: DayKey; onEdit: () => void }) {
-  const { result } = useNetWorth();
-  return <GoalCard {...props} netWorth={result?.points.at(-1)?.total ?? null} />;
+  const { result, fx } = useNetWorth();
+  return <GoalCard {...props} netWorth={result?.points.at(-1)?.total ?? null} fxRates={fx.rates} />;
+}
+
+function AccountGoalCard(props: { goal: Goal; today: DayKey; onEdit: () => void }) {
+  const { rates } = useFxRates();
+  return <GoalCard {...props} fxRates={rates} />;
 }
 
 function GoalCardAny({ goal, ...rest }: { goal: Goal; today: DayKey; onEdit: () => void }) {
-  return goal.source?.kind === "netWorth" ? <NetWorthGoalCard goal={goal} {...rest} /> : <GoalCard goal={goal} {...rest} />;
+  const budget = useStore((s) => s.budget);
+  const accountNeedsFx = goal.source?.kind === "account" && (budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? budget.currency) !== budget.currency;
+  if (goal.source?.kind === "netWorth") return <NetWorthGoalCard goal={goal} {...rest} />;
+  if (accountNeedsFx) return <AccountGoalCard goal={goal} {...rest} />;
+  return <GoalCard goal={goal} {...rest} />;
 }
 
-function GoalCard({ goal, today, onEdit, netWorth }: { goal: Goal; today: DayKey; onEdit: () => void; netWorth?: number | null }) {
+function GoalCard({ goal, today, onEdit, netWorth, fxRates }: { goal: Goal; today: DayKey; onEdit: () => void; netWorth?: number | null; fxRates?: Record<string, number> }) {
   const t = useT();
   const locale = useLocale();
   const { updateGoal, deleteGoal } = useStore.getState();
   const budget = useStore((s) => s.budget);
   const [draft, setDraft] = useState("");
-  const live = goal.source ? sourceProgress(goal.source, { budget, netWorth }, today) : null;
-  const current = live ?? goal.current;
+  const live = goal.source ? sourceProgress(goal.source, { budget, netWorth, fxRates }, today) : null;
+  const current = live ?? (goal.source ? 0 : goal.current);
   const pct = goal.target ? Math.min(1, current / goal.target) : 0;
   const step = (d: number) => updateGoal(goal.id, { current: Math.max(0, Math.min(goal.target, goal.current + d)) });
   const milestonesDone = goal.milestones.filter((m) => m.done).length;
-  const needed = monthlyNeeded(goal, current, today);
+  const needed = goal.source && live === null ? null : monthlyNeeded(goal, current, today);
   const fmt = (n: number) => (goal.source ? money(locale, budget.currency, n) : `${n} ${goal.unit}`.trim());
   const sourceLabel = !goal.source ? null : t(goal.source.kind === "netWorth" ? "goals.sourceNetWorth" : goal.source.kind === "budgetCategory" ? "goals.sourceCategory" : "goals.sourceAccount");
   return (

@@ -61,10 +61,10 @@ export function subscriptionChargeDays(subscription: UnifiedCalendarInput["subsc
 const timed = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 
 /** Resolve live source-linked goal progress before projecting it; unavailable sources stay incomplete rather than trusting stale manual progress. */
-export function resolveUnifiedGoalProgress(goals: UnifiedCalendarInput["goals"], budget: Budget, netWorth: number | null, today: DayKey): UnifiedCalendarInput["goals"] {
+export function resolveUnifiedGoalProgress(goals: UnifiedCalendarInput["goals"], budget: Budget, netWorth: number | null, today: DayKey, fxRates?: Record<string, number>): UnifiedCalendarInput["goals"] {
   return goals.map((goal) => {
     if (!goal.source) return goal;
-    return { ...goal, current: sourceProgress(goal.source, { budget, netWorth }, today) ?? 0, unit: budget.currency };
+    return { ...goal, current: sourceProgress(goal.source, { budget, netWorth, fxRates }, today) ?? 0, unit: budget.currency };
   });
 }
 

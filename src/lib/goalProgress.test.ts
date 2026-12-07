@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthlyNeeded, monthsLeft, sourceProgress } from "./goalProgress";
+import { convertToBudgetCurrency, monthlyNeeded, monthsLeft, sourceProgress } from "./goalProgress";
 import type { Budget } from "./types";
 
 const budget: Budget = {
@@ -27,6 +27,24 @@ describe("sourceProgress", () => {
   it("reads net worth when known and reports null while unknown", () => {
     expect(sourceProgress({ kind: "netWorth" }, { budget, netWorth: 150000 }, "2026-11-29")).toBe(150000);
     expect(sourceProgress({ kind: "netWorth" }, { budget }, "2026-11-29")).toBeNull();
+  });
+
+  it("denominates net worth and accounts in the budget currency", () => {
+    const fxBudget: Budget = {
+      ...budget,
+      currency: "EUR",
+      accounts: [{ id: "usd", name: "USD account", provider: "manual", currency: "USD", balance: 100, balanceOn: "2026-10-20", createdAt: "" }],
+      transactions: [],
+    };
+    const fxRates = { EUR: 25, USD: 20 };
+
+    expect(sourceProgress({ kind: "netWorth" }, { budget: fxBudget, netWorth: 2500, fxRates }, "2026-11-29")).toBe(100);
+    expect(sourceProgress({ kind: "account", refId: "usd" }, { budget: fxBudget, fxRates }, "2026-11-29")).toBe(80);
+    expect(sourceProgress({ kind: "account", refId: "usd" }, { budget: fxBudget, fxRates: { EUR: 25 } }, "2026-11-29")).toBeNull();
+  });
+
+  it("rounds converted financial progress to cents so exact targets stay complete", () => {
+    expect(convertToBudgetCurrency(123.45, "USD", "EUR", { USD: 24.7, EUR: 1.2345 })).toBe(2470);
   });
 
   it("reads an account's current balance including movements after balanceOn", () => {
