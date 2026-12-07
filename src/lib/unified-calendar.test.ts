@@ -96,5 +96,23 @@ describe("resolveUnifiedGoalProgress", () => {
     expect(resolved.map((goal) => goal.current)).toEqual([10000, 0, 4]);
     expect(resolved.map((goal) => goal.unit)).toEqual(["CZK", "CZK", "km"]);
   });
+
+  it("denominates linked financial goals in the budget currency", () => {
+    const budget = {
+      currency: "EUR",
+      categories: [],
+      transactions: [],
+      subscriptions: [],
+      accounts: [{ id: "usd", name: "USD account", provider: "manual" as const, currency: "USD", balance: 100, balanceOn: "2026-11-01", createdAt: "" }],
+      allocations: [],
+    };
+    const goals = [
+      { id: "account", title: "Account", due: "2026-12-10", unit: "EUR", target: 90, current: 0, source: { kind: "account" as const, refId: "usd" } },
+      { id: "net", title: "Net worth", due: "2026-12-10", unit: "EUR", target: 150, current: 0, source: { kind: "netWorth" as const } },
+    ];
+
+    const resolved = resolveUnifiedGoalProgress(goals, budget, 2500, "2026-12-07", { EUR: 25, USD: 20 });
+    expect(resolved.map((goal) => goal.current)).toEqual([80, 100]);
+  });
 });
 
