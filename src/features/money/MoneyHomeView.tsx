@@ -68,7 +68,7 @@ function BalanceSparkline({ plan }: { plan: MoneyCashflowSummary }) {
   const xy = values.map((value, index) => [8 + (index / Math.max(1, values.length - 1)) * (width - 16), height - 8 - ((value - min) / span) * (height - 16)] as const);
   const path = xy.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
   const reserveY = height - 8 - ((plan.reserveMinor - min) / span) * (height - 16);
-  return <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${plan.currency} balance outlook`} className="h-16 w-full overflow-visible">
+  return <svg viewBox={`0 0 ${width} ${height}`} aria-hidden className="h-16 w-full overflow-visible">
     <line x1="8" x2={width - 8} y1={reserveY} y2={reserveY} stroke="var(--warning)" strokeDasharray="3 4" strokeWidth="1" opacity="0.65" />
     <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     <circle cx={xy.at(-1)![0]} cy={xy.at(-1)![1]} r="3" fill="var(--accent)" />
