@@ -77,6 +77,17 @@ describe("projectGoalCenter", () => {
     expect(center.summary).toMatchObject({ active: 0, complete: 1 });
   });
 
+  it("counts the due-soon summary over the same 14 days as the label", () => {
+    const center = projectGoalCenter(input({
+      goals: [
+        goal({ id: "soon", due: "2026-12-20" }),
+        goal({ id: "later", due: "2027-01-05" }),
+      ],
+    }));
+
+    expect(center.summary.dueSoon).toBe(1);
+  });
+
   it("keeps deadline-free goals unscheduled but still reports progress", () => {
     const center = projectGoalCenter(input({ goals: [goal({ due: undefined, current: 5, target: 10 })] }));
     expect(center.items[0].pace.status).toBe("unscheduled");

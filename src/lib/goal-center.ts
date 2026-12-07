@@ -221,7 +221,7 @@ export function projectGoalCenter(input: GoalCenterInput): GoalCenter {
       active: activeItems.length,
       complete: items.length - activeItems.length,
       attention: items.reduce((sum, item) => sum + item.attention.length, 0),
-      dueSoon: activeItems.filter((item) => item.pace.daysLeft !== undefined && item.pace.daysLeft >= 0 && item.pace.daysLeft <= 30).length,
+      dueSoon: activeItems.filter((item) => item.pace.daysLeft !== undefined && item.pace.daysLeft >= 0 && item.pace.daysLeft <= 14).length,
       averageProgress: progressed.length ? progressed.reduce((sum, value) => sum + value, 0) / progressed.length : null,
     },
   };
