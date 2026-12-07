@@ -681,6 +681,9 @@ export const cs: Record<MessageKey, string> = {
   "goals.nextKind.milestone": "Milník",
   "goals.nextKind.progress": "Pokrok",
   "goals.needsAttention": "Vyžaduje pozornost",
+  "goals.linkedGoal": "Cíl",
+  "goals.noLinkedGoal": "Žádný cíl",
+
 
   "assistant.subtitle": "Čte tvůj prostor, navrhuje a čeká na tvoje schválení",
   "assistant.welcome": "Co spolu vyřešíme?",

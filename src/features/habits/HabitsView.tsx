@@ -6,7 +6,7 @@ import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Too
 import { Page } from "@/components/shell/Page";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressBar, ProgressRing, Stagger, Stat } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircle, EmptyState, Field, Input, ProgressBar, ProgressRing, Select, Stagger, Stat } from "@/components/ui/primitives";
 
 import { GoalDialog } from "@/features/goals/GoalDialog";
 import { ColorPicker } from "@/features/tasks/TasksView";
@@ -60,11 +60,13 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
   const t = useT();
   const locale = useLocale();
   const weekStartsOn = useStore((s) => s.settings.weekStartsOn);
+  const goals = useStore((s) => s.goals);
   const { addHabit, updateHabit } = useStore.getState();
   const [name, setName] = useState(habit?.name ?? "");
   const [emoji, setEmoji] = useState(habit?.emoji ?? HABIT_ICONS[0].value);
   const [color, setColor] = useState(habit?.color ?? PALETTE[1]);
   const [days, setDays] = useState<number[]>(habit?.days ?? [0, 1, 2, 3, 4, 5, 6]);
+  const [goalId, setGoalId] = useState(habit?.goalId ?? "");
   // 2024-01-07 is a Sunday; used only to label weekdays.
   const order = Array.from({ length: 7 }, (_, i) => (i + weekStartsOn) % 7);
   return (
@@ -74,7 +76,7 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim() || days.length === 0) return;
-          const input = { name: name.trim(), emoji, color, days: [...days].sort() };
+          const input = { name: name.trim(), emoji, color, days: [...days].sort(), goalId: goalId || undefined };
           if (habit) updateHabit(habit.id, input);
           else addHabit(input);
           onClose();
@@ -107,6 +109,12 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
               );
             })}
           </div>
+        </Field>
+        <Field label={t("goals.linkedGoal")}>
+          <Select aria-label={t("goals.linkedGoal")} value={goalId} onChange={(e) => setGoalId(e.target.value)}>
+            <option value="">{t("goals.noLinkedGoal")}</option>
+            {goals.map((goal) => <option key={goal.id} value={goal.id}>{goal.title}</option>)}
+          </Select>
         </Field>
         <ColorPicker value={color} onChange={setColor} label={t("common.color")} />
         <Button type="submit" variant="primary" disabled={!name.trim() || days.length === 0} className="self-end">

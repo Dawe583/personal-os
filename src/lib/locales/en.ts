@@ -616,6 +616,9 @@ export const en = {
   "goals.nextKind.milestone": "Milestone",
   "goals.nextKind.progress": "Progress",
   "goals.needsAttention": "Needs attention",
+  "goals.linkedGoal": "Goal",
+  "goals.noLinkedGoal": "No goal",
+
 
   "assistant.subtitle": "Reads your workspace, suggests, and waits for your approval",
   "assistant.welcome": "What should we sort out?",
