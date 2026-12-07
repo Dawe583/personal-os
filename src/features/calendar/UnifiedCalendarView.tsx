@@ -14,8 +14,9 @@ import { plural, useLocale, useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
+import { useNetWorth } from "@/features/finance/useNetWorth";
 import type { DayKey } from "@/lib/types";
-import { compareUnifiedEvents, unifiedCalendarEvents, type UnifiedCalendarEvent, type UnifiedEventKind } from "@/lib/unified-calendar";
+import { compareUnifiedEvents, resolveUnifiedGoalProgress, unifiedCalendarEvents, type UnifiedCalendarEvent, type UnifiedEventKind } from "@/lib/unified-calendar";
 import { cn } from "@/lib/utils";
 
 const MAX_CHIPS = 2;
@@ -190,7 +191,7 @@ function EventRow({ event, onOpen }: { event: UnifiedCalendarEvent; onOpen: () =
 }
 
 /** `/calendar`: one read-only month command surface across internal deadlines and subscribed calendars. */
-export function UnifiedCalendarView() {
+function UnifiedCalendarContent({ netWorth }: { netWorth: number | null }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -201,6 +202,7 @@ export function UnifiedCalendarView() {
   const subscriptions = useStore((s) => s.budget.subscriptions);
   const documents = useStore((s) => s.documents);
   const goals = useStore((s) => s.goals);
+  const budget = useStore((s) => s.budget);
   const weekStartsOn = useStore((s) => s.settings.weekStartsOn);
   const feeds = useCalendarFeeds((s) => s.feeds);
 
@@ -217,10 +219,11 @@ export function UnifiedCalendarView() {
   const days = useMemo(() => monthGrid(month, weekStartsOn), [month, weekStartsOn]);
   const from = days[0];
   const to = days[days.length - 1];
+  const calendarGoals = useMemo(() => resolveUnifiedGoalProgress(goals, budget, netWorth, today), [goals, budget, netWorth, today]);
   const allEvents = useMemo(() => {
-    const internal = unifiedCalendarEvents({ tasks, meetings, habits, invoices, subscriptions, documents, goals }, from, to);
+    const internal = unifiedCalendarEvents({ tasks, meetings, habits, invoices, subscriptions, documents, goals: calendarGoals }, from, to);
     return [...internal, ...feedCalendarEvents(feeds, from, to)].sort(compareUnifiedEvents);
-  }, [tasks, meetings, habits, invoices, subscriptions, documents, goals, feeds, from, to]);
+  }, [tasks, meetings, habits, invoices, subscriptions, documents, calendarGoals, feeds, from, to]);
   const events = useMemo(() => allEvents.filter((event) => !hiddenKinds.includes(event.kind)), [allEvents, hiddenKinds]);
   const byDay = useMemo(() => {
     const map = new Map<DayKey, UnifiedCalendarEvent[]>();
@@ -337,4 +340,15 @@ export function UnifiedCalendarView() {
       </div>
     </Page>
   );
+}
+
+function UnifiedCalendarWithNetWorth() {
+  const { result } = useNetWorth();
+  return <UnifiedCalendarContent netWorth={result?.points.at(-1)?.total ?? null} />;
+}
+
+/** Reads net worth only when a goal actually uses it; account/category goals resolve without the market ledger. */
+export function UnifiedCalendarView() {
+  const needsNetWorth = useStore((s) => s.goals.some((goal) => goal.source?.kind === "netWorth"));
+  return needsNetWorth ? <UnifiedCalendarWithNetWorth /> : <UnifiedCalendarContent netWorth={null} />;
 }

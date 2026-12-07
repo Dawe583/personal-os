@@ -1,5 +1,6 @@
 import { addDays, addMonthsClamped, dayKey, diffDays, isScheduled } from "./dates";
-import type { DayKey, Habit, ID, Task } from "./types";
+import { sourceProgress } from "./goalProgress";
+import type { Budget, DayKey, GoalSource, Habit, ID, Task } from "./types";
 
 /** One row in the unified calendar, regardless of which module owns the source record. */
 export const UNIFIED_EVENT_KINDS = ["task", "meeting", "habit", "invoice", "subscription", "document", "goal", "feed"] as const;
@@ -31,7 +32,7 @@ export interface UnifiedCalendarInput {
   invoices: { id: ID; number: string; client: string; due: DayKey; amount: number; currency: string; paidOn?: DayKey }[];
   subscriptions: { id: ID; name: string; amount: number; currency: string; cycle: "weekly" | "monthly" | "quarterly" | "yearly"; next: DayKey; cancelled?: boolean }[];
   documents: { id: ID; title: string; kind: string; expires?: DayKey }[];
-  goals: { id: ID; title: string; due?: DayKey; unit: string; target: number; current: number }[];
+  goals: { id: ID; title: string; due?: DayKey; unit: string; target: number; current: number; source?: GoalSource }[];
 }
 
 const SUBSCRIPTION_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 } as const;
@@ -58,6 +59,15 @@ export function subscriptionChargeDays(subscription: UnifiedCalendarInput["subsc
 }
 
 const timed = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+
+/** Resolve live source-linked goal progress before projecting it; unavailable sources stay incomplete rather than trusting stale manual progress. */
+export function resolveUnifiedGoalProgress(goals: UnifiedCalendarInput["goals"], budget: Budget, netWorth: number | null, today: DayKey): UnifiedCalendarInput["goals"] {
+  return goals.map((goal) => {
+    if (!goal.source) return goal;
+    return { ...goal, current: sourceProgress(goal.source, { budget, netWorth }, today) ?? 0 };
+  });
+}
+
 
 /** All-day events first, then local time, module and title. */
 export function compareUnifiedEvents(a: UnifiedCalendarEvent, b: UnifiedCalendarEvent): number {
