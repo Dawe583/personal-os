@@ -238,14 +238,14 @@ function GoalDetail({ item, edit, select }: { item: GoalCenterItem; edit: () => 
     </p>}
     {!goal.source && <div id={`goal-progress-${goal.id}`} className="mt-4 flex items-center gap-2">
       <Button size="icon-sm" onClick={() => step(-1)} aria-label={t("goals.decrease")} disabled={goal.current <= 0}><Minus /></Button>
-      {item.pace.status !== "complete" && <Button size="sm" onClick={() => step(1)} disabled={goal.current >= goal.target}><Plus />{t("goals.logProgress")}</Button>}
+      {item.pace.status !== "complete" && <Button size="sm" data-progress-log onClick={() => step(1)} disabled={goal.current >= goal.target}><Plus />{t("goals.logProgress")}</Button>}
     </div>}
     {item.nextStep && <div className="mt-4 rounded-2xl border border-accent/25 bg-accent-soft/45 p-3" data-testid="goal-next">
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-accent-text">{t("goals.nextStep")}</p>
       {item.nextStep.kind === "task" || item.nextStep.kind === "habit" ? <ShellLink href={item.nextStep.href} className="mt-1 block truncate text-sm font-semibold hover:underline">{item.nextStep.title}</ShellLink> : <button type="button" onClick={() => {
         const target = document.getElementById(item.nextStep?.kind === "milestone" ? `milestone-${item.nextStep.id}` : `goal-progress-${goal.id}`);
         target?.scrollIntoView({ behavior: "smooth", block: "center" });
-        window.setTimeout(() => target?.querySelector("button")?.focus(), 250);
+        window.setTimeout(() => target?.querySelector<HTMLElement>("[data-progress-log]")?.focus(), 250);
       }} className="mt-1 block max-w-full truncate text-left text-sm font-semibold hover:underline">{item.nextStep.title}</button>}
       <p className="mt-0.5 text-xs text-fg-muted">{t(`goals.nextKind.${item.nextStep.kind}`)}</p>
     </div>}
