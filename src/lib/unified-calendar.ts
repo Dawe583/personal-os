@@ -77,7 +77,7 @@ export function unifiedCalendarEvents(input: UnifiedCalendarInput, from: DayKey,
     if (date < from || date > to) continue;
     events.push({
       id: `meeting:${meeting.id}`, sourceId: meeting.id, kind: "meeting", date, time: timed(start),
-      title: meeting.title, detail: `${meeting.minutes} min`, href: "/meetings", done: meeting.status === "done", cancelled: meeting.status === "cancelled",
+      title: meeting.title, detail: `${meeting.minutes} min`, href: "/meet", done: meeting.status === "done", cancelled: meeting.status === "cancelled",
     });
   }
 
@@ -122,7 +122,7 @@ export function unifiedCalendarEvents(input: UnifiedCalendarInput, from: DayKey,
     if (!goal.due || goal.due < from || goal.due > to) continue;
     events.push({
       id: `goal:${goal.id}`, sourceId: goal.id, kind: "goal", date: goal.due,
-      title: goal.title, detail: `${goal.current}/${goal.target} ${goal.unit}`.trim(), href: "/goals", done: goal.current >= goal.target,
+      title: goal.title, detail: `${goal.current}/${goal.target} ${goal.unit}`.trim(), href: "/habits", done: goal.current >= goal.target,
     });
   }
 
