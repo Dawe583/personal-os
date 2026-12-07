@@ -25,7 +25,10 @@ test("shows an account-linked goal in the budget currency", async ({ page }) => 
     accounts: [{ id: "usd", name: "USD account", provider: "manual", currency: "USD", balance: 100, balanceOn: "2026-12-01", createdAt: at }],
     transactions: [],
   };
-  data.goals = [{ id: "g", title: "Reserve", target: 90, current: 0, unit: "EUR", due: "2026-12-10", color: "#000", milestones: [], source: { kind: "account", refId: "usd" }, createdAt: at }];
+  data.goals = [
+    { id: "g", title: "Reserve", target: 90, current: 0, unit: "EUR", due: "2026-12-10", color: "#000", milestones: [], source: { kind: "account", refId: "usd" }, createdAt: at },
+    { id: "missing", title: "Missing reserve", target: 90, current: 90, unit: "EUR", due: "2026-12-10", color: "#000", milestones: [], source: { kind: "account", refId: "missing" }, createdAt: at },
+  ];
 
   await page.goto("/settings");
   await page.getByRole("button", { name: "Start empty" }).click();
@@ -35,4 +38,9 @@ test("shows an account-linked goal in the budget currency", async ({ page }) => 
 
   await page.goto("/habits");
   await expect(page.getByText("€80/€90")).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByText("€80/€90")).toBeVisible();
+  await expect(page.getByText("—/€90")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Missing reserve" })).not.toHaveAttribute("aria-valuenow");
 });

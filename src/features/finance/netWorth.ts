@@ -20,6 +20,8 @@ export interface NetWorthPoint {
   /** Leasing and loan payments still to come, as a negative number. */
   debt: number;
   total: number;
+  /** Some component could not be valued that day, so total is only the known remainder. */
+  incomplete: boolean;
 }
 
 export interface NetWorthInput {
@@ -71,6 +73,7 @@ export function netWorthSeries({ days, holdings, budget, invoices, assets, fxOn,
     if (r === undefined || !(r > 0)) unconverted.add(currency);
     return r !== undefined && r > 0 ? r : undefined;
   };
+  const round = (n: number) => Math.round(n * 100) / 100;
   const accounts = budget.accounts ?? [];
   const ledger = new Map(accounts.map((a) => [a.id, { currency: a.currency, balance: openingBalance(a, budget.transactions) }]));
   const transactions = [...budget.transactions].sort((a, b) => a.date.localeCompare(b.date));
@@ -84,16 +87,22 @@ export function netWorthSeries({ days, holdings, budget, invoices, assets, fxOn,
     while (next < transactions.length && transactions[next].date <= day) {
       const t = transactions[next++];
       const account = t.accountId ? ledger.get(t.accountId) : undefined;
-      if (account) account.balance += t.amount;
+      if (account) account.balance = round(account.balance + t.amount);
       else balance += t.amount;
     }
     const value = holdings(day);
     if (value === null) unpricedDays++;
+    let incomplete = value === null;
     const budgetRate = rate(budget.currency, day);
+    if (budgetRate === undefined) {
+      if (balance !== 0) incomplete = true;
+    }
     let cash = budgetRate === undefined ? 0 : balance * budgetRate;
     for (const account of ledger.values()) {
-      const r = account.balance ? rate(account.currency, day) : 1;
-      if (r !== undefined) cash += account.balance * r;
+      if (!account.balance) continue;
+      const r = rate(account.currency, day);
+      if (r === undefined) incomplete = true;
+      else cash += account.balance * r;
     }
     let assetsValue = 0;
     let debt = 0;
@@ -102,7 +111,10 @@ export function netWorthSeries({ days, holdings, budget, invoices, assets, fxOn,
       const owed = assetDebtOn(asset, day, payments[i]);
       if (!value && !owed) continue;
       const r = rate(asset.currency, day);
-      if (r === undefined) continue;
+      if (r === undefined) {
+        incomplete = true;
+        continue;
+      }
       assetsValue += (value / 100) * r;
       debt -= (owed / 100) * r;
     }
@@ -110,12 +122,19 @@ export function netWorthSeries({ days, holdings, budget, invoices, assets, fxOn,
     for (const invoice of invoices) {
       if (invoice.issued > day || (invoice.paidOn && invoice.paidOn <= day)) continue;
       const r = rate(invoice.currency, day);
-      if (r !== undefined) receivables += invoice.amount * r;
+      if (r === undefined) incomplete = true;
+      else receivables += invoice.amount * r;
     }
     const portfolio = value ?? 0;
-    points.push({ date: day, portfolio, cash, assets: assetsValue, receivables, debt, total: portfolio + cash + assetsValue + receivables + debt });
+    points.push({ date: day, portfolio, cash, assets: assetsValue, receivables, debt, total: portfolio + cash + assetsValue + receivables + debt, incomplete });
   }
   return { points, unconverted: [...unconverted].sort(), unpricedDays };
+}
+
+/** Latest net worth only when its final point is fully priced; partial totals must not drive goal progress. */
+export function latestReliableNetWorth(series: NetWorthSeries | null | undefined): number | null {
+  const point = series?.points.at(-1);
+  return point && !point.incomplete ? point.total : null;
 }
 
 /** The earliest day any part of net worth has data, or null when nothing is recorded. */

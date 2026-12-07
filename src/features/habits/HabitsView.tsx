@@ -12,6 +12,7 @@ import { GoalDialog } from "@/features/goals/GoalDialog";
 import { ColorPicker } from "@/features/tasks/TasksView";
 import { money } from "@/features/budget/BankPanel";
 import { useFxRates } from "@/features/finance/fx";
+import { latestReliableNetWorth } from "@/features/finance/netWorth";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import { ACTIVITY_WEEKS, ActivityHeatmap } from "./ActivityHeatmap";
 import { HABIT_ICONS, HabitIcon } from "./HabitIcon";
@@ -21,7 +22,7 @@ import { completedPerDay } from "@/lib/domain";
 import { formatDue, formatShortDay, formatWeekday, weekDays } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
-import { monthlyNeeded, sourceProgress } from "@/lib/goalProgress";
+import { goalNeedsFxRates, monthlyNeeded, sourceProgress } from "@/lib/goalProgress";
 import { useStore } from "@/lib/store";
 import type { DayKey, Goal, Habit } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
@@ -130,19 +131,18 @@ function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => void })
 /** Wrapper that prices net worth only when a goal actually reads it. */
 function NetWorthGoalCard(props: { goal: Goal; today: DayKey; onEdit: () => void }) {
   const { result, fx } = useNetWorth();
-  return <GoalCard {...props} netWorth={result?.points.at(-1)?.total ?? null} fxRates={fx.rates} />;
+  return <GoalCard {...props} netWorth={latestReliableNetWorth(result)} fxRates={fx.rates} />;
 }
 
-function AccountGoalCard(props: { goal: Goal; today: DayKey; onEdit: () => void }) {
+function FxGoalCard(props: { goal: Goal; today: DayKey; onEdit: () => void }) {
   const { rates } = useFxRates();
   return <GoalCard {...props} fxRates={rates} />;
 }
 
 function GoalCardAny({ goal, ...rest }: { goal: Goal; today: DayKey; onEdit: () => void }) {
   const budget = useStore((s) => s.budget);
-  const accountNeedsFx = goal.source?.kind === "account" && (budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? budget.currency) !== budget.currency;
   if (goal.source?.kind === "netWorth") return <NetWorthGoalCard goal={goal} {...rest} />;
-  if (accountNeedsFx) return <AccountGoalCard goal={goal} {...rest} />;
+  if (goalNeedsFxRates(goal, budget)) return <FxGoalCard goal={goal} {...rest} />;
   return <GoalCard goal={goal} {...rest} />;
 }
 

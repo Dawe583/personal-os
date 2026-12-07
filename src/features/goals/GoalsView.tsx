@@ -7,6 +7,7 @@ import { Page } from "@/components/shell/Page";
 import { ShellLink } from "@/components/shell/ShellLink";
 import { Badge, Button, Card, CardHeader, CheckCircle, EmptyState, ProgressBar, ProgressRing, Stat, Stagger } from "@/components/ui/primitives";
 import { money } from "@/features/budget/BankPanel";
+import { latestReliableNetWorth } from "@/features/finance/netWorth";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import { GoalDialog } from "./GoalDialog";
 import { formatDue, formatNumber, formatShortDay } from "@/lib/format";
@@ -273,7 +274,7 @@ export function GoalsView() {
   const today = useToday();
   const { result, fx } = useNetWorth();
   const fxRates = fx.rates;
-  const netWorth = result?.points.at(-1)?.total ?? null;
+  const netWorth = latestReliableNetWorth(result);
   const [selectedId, setSelectedId] = useState<string>();
   const [dialog, setDialog] = useState<{ goal?: Goal } | null>(null);
   const center = useMemo(() => projectGoalCenter({ goals, tasks, habits, budget, health, learning, fxRates, netWorth, today }), [goals, tasks, habits, budget, health, learning, fxRates, netWorth, today]);

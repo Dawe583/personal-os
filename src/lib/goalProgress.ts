@@ -26,6 +26,28 @@ export function convertToBudgetCurrency(amount: number, sourceCurrency: string, 
   return Math.round(amount * source / target * 100) / 100;
 }
 
+function transactionCurrency(t: Budget["transactions"][number], accounts: Map<string, NonNullable<Budget["accounts"]>[number]>, budgetCurrency: string): string {
+  return t.bankCurrency ?? (t.accountId ? accounts.get(t.accountId)?.currency : undefined) ?? budgetCurrency;
+}
+
+function accountsById(budget: Budget) {
+  return new Map((budget.accounts ?? []).map((account) => [account.id, account]));
+}
+
+function categoryTransactions(categoryId: string, budget: Budget) {
+  return budget.transactions.filter((t) => t.categoryId === categoryId);
+}
+
+/** Whether resolving one live goal needs latest FX rates beyond the Budget currency itself. */
+export function goalNeedsFxRates(goal: Pick<Goal, "source">, budget: Budget): boolean {
+  if (goal.source?.kind === "account") return (budget.accounts?.find((account) => account.id === goal.source?.refId)?.currency ?? budget.currency) !== budget.currency;
+  if (goal.source?.kind !== "budgetCategory") return false;
+  const category = budget.categories.find((c) => c.id === goal.source?.refId);
+  if (!category?.income) return false;
+  const accounts = accountsById(budget);
+  return categoryTransactions(category.id, budget).some((t) => transactionCurrency(t, accounts, budget.currency) !== budget.currency);
+}
+
 /** Live progress of a source-linked goal in the Budget currency, or null while the source has nothing reliable to read. */
 export function sourceProgress(source: GoalSource, ctx: GoalProgressContext, today: DayKey): number | null {
   let amount: number | null = null;
@@ -40,11 +62,20 @@ export function sourceProgress(source: GoalSource, ctx: GoalProgressContext, tod
   } else {
     const category = ctx.budget.categories.find((c) => c.id === source.refId);
     if (!category) return null;
-    // Income categories have no envelope: their progress is everything booked to them so far.
-    amount = category.income
-      ? ctx.budget.transactions.reduce((sum, t) => sum + (t.categoryId === category.id ? t.amount : 0), 0)
-      // A savings category is the envelope itself: what is assigned and unspent, older months included.
-      : envelopeMonth(ctx.budget, monthOf(today)).envelopes.find((e) => e.category.id === category.id)?.available ?? 0;
+    if (category.income) {
+      // Income categories have no envelope: their progress is everything booked to them so far.
+      const accounts = accountsById(ctx.budget);
+      let total = 0;
+      for (const t of categoryTransactions(category.id, ctx.budget)) {
+        const converted = convertToBudgetCurrency(t.amount, transactionCurrency(t, accounts, ctx.budget.currency), ctx.budget.currency, ctx.fxRates);
+        if (converted === null) return null;
+        total += converted;
+      }
+      amount = Math.round(total * 100) / 100;
+    } else {
+      // A savings goal mirrors the envelope it links to, exactly as Budget calculates it.
+      amount = envelopeMonth(ctx.budget, monthOf(today)).envelopes.find((e) => e.category.id === category.id)?.available ?? 0;
+    }
   }
   return amount === null ? null : convertToBudgetCurrency(amount, currency, ctx.budget.currency, ctx.fxRates);
 }

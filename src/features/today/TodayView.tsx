@@ -14,7 +14,10 @@ import { ShellLink } from "@/components/shell/ShellLink";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
 import { AnimatedNumber, Button, Card, CardHeader, CheckCircleMark, EmptyState, ProgressBar, ProgressRing } from "@/components/ui/primitives";
+import { useFxRates } from "@/features/finance/fx";
 import { MarketsGlance } from "@/features/finance/MarketsGlance";
+import { latestReliableNetWorth } from "@/features/finance/netWorth";
+import { useNetWorth } from "@/features/finance/useNetWorth";
 import { FocusCard } from "@/features/focus/FocusCard";
 import { useFocus } from "@/features/focus/state";
 import { fromTemplate } from "@/features/notes/templates";
@@ -22,7 +25,7 @@ import { TaskRow } from "@/features/tasks/TaskRow";
 import { dailyBrief } from "@/lib/assistant";
 import { completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastNDays } from "@/lib/dates";
 import { completedPerDay, focusTasks, MAX_FOCUS, suggestNext, unfinishedToday } from "@/lib/domain";
-import { formatLongDate, formatRelativeTime, formatWeekday } from "@/lib/format";
+import { formatLongDate, formatNumber, formatRelativeTime, formatWeekday } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import { unbilled } from "@/lib/time";
@@ -31,9 +34,11 @@ import { uncontractedJobs } from "@/lib/contracts";
 import { isUnconfirmed, meetingsOn } from "@/lib/meetings";
 import { unloggedOdometer } from "@/lib/trips";
 import { navigateOffline } from "@/lib/pwa";
+import { goalNeedsFxRates, sourceProgress } from "@/lib/goalProgress";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import type { DayKey, Goal } from "@/lib/types";
 import { DayTimeline } from "./DayTimeline";
 import { WeeklyAgenda } from "./WeeklyAgenda";
 import { jobBudget } from "@/lib/jobs";
@@ -43,6 +48,66 @@ import { Rituals } from "./Rituals";
 import { SmartRadar } from "./SmartRadar";
 import { WellbeingCard } from "@/features/wellbeing/Wellbeing";
 import { AttentionPanel, type AttentionItem } from "./AttentionPanel";
+
+function TodayGoalsWithNetWorth(props: { goals: Goal[]; today: DayKey; className?: string }) {
+  const { result, fx } = useNetWorth();
+  return <TodayGoalsContent {...props} netWorth={latestReliableNetWorth(result)} fxRates={fx.rates} />;
+}
+
+function TodayGoalsWithFx(props: { goals: Goal[]; today: DayKey; className?: string }) {
+  const { rates } = useFxRates();
+  return <TodayGoalsContent {...props} netWorth={null} fxRates={rates} />;
+}
+
+function TodayGoalsCard({ goals, ...props }: { goals: Goal[]; today: DayKey; className?: string }) {
+  const budget = useStore((s) => s.budget);
+  const needsNetWorth = goals.some((goal) => goal.source?.kind === "netWorth");
+  const needsRates = goals.some((goal) => goalNeedsFxRates(goal, budget));
+  if (needsNetWorth) return <TodayGoalsWithNetWorth goals={goals} {...props} />;
+  return needsRates ? <TodayGoalsWithFx goals={goals} {...props} /> : <TodayGoalsContent goals={goals} {...props} netWorth={null} />;
+}
+
+function TodayGoalsContent({ goals, today, className, netWorth, fxRates }: { goals: Goal[]; today: DayKey; className?: string; netWorth?: number | null; fxRates?: Record<string, number> }) {
+  const t = useT();
+  const locale = useLocale();
+  const budget = useStore((s) => s.budget);
+  const rows = goals.slice(0, 3).map((goal) => {
+    const current = goal.source ? sourceProgress(goal.source, { budget, netWorth, fxRates }, today) : goal.current;
+    const money = (n: number) => formatNumber(locale, n, { style: "currency", currency: budget.currency, maximumFractionDigits: Number.isInteger(n) ? 0 : 2 });
+    const plain = (n: number) => formatNumber(locale, n);
+    const amount = (n: number) => goal.source ? money(n) : plain(n);
+    const suffix = goal.source || !goal.unit ? "" : ` ${goal.unit}`;
+    return { goal, current, progress: `${current === null ? "—" : amount(current)}/${amount(goal.target)}${suffix}` };
+  });
+  return (
+    <Card className={className}>
+      <CardHeader
+        icon={<Trophy />}
+        title={t("today.goals")}
+        action={
+          <Link href="/goals" className="text-[13px] font-medium text-accent-text hover:underline">
+            {t("common.all")}
+          </Link>
+        }
+      />
+      {goals.length === 0 ? (
+        <p className="py-3 text-sm text-fg-muted">{t("goals.empty")}</p>
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {rows.map(({ goal, current, progress }) => (
+            <li key={goal.id}>
+              <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <span className="truncate text-[14.5px] font-medium">{goal.title}</span>
+                <span className="tabular shrink-0 text-xs text-fg-muted">{progress}</span>
+              </div>
+              <ProgressBar label={goal.title} value={current === null ? undefined : goal.target ? current / goal.target : 0} color={goal.color} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
 function greetingKey(hour: number) {
   return hour < 5 ? "today.greeting.night" : hour < 11 ? "today.greeting.morning" : hour < 18 ? "today.greeting.afternoon" : "today.greeting.evening";
@@ -395,34 +460,7 @@ export function TodayView() {
           </Link>
         </Card>
 
-        <Card className="lg:col-span-6">
-          <CardHeader
-            icon={<Trophy />}
-            title={t("today.goals")}
-            action={
-              <Link href="/goals" className="text-[13px] font-medium text-accent-text hover:underline">
-                {t("common.all")}
-              </Link>
-            }
-          />
-          {goals.length === 0 ? (
-            <p className="py-3 text-sm text-fg-muted">{t("goals.empty")}</p>
-          ) : (
-            <ul className="flex flex-col gap-4">
-              {goals.slice(0, 3).map((g) => (
-                <li key={g.id}>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                    <span className="truncate text-[14.5px] font-medium">{g.title}</span>
-                    <span className="tabular shrink-0 text-xs text-fg-muted">
-                      {g.current}/{g.target} {g.unit}
-                    </span>
-                  </div>
-                  <ProgressBar label={g.title} value={g.target ? g.current / g.target : 0} color={g.color} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        <TodayGoalsCard goals={goals} today={today} className="lg:col-span-6" />
 
         <WellbeingCard today={today} className="lg:col-span-12" />
 
