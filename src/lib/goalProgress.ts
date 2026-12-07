@@ -21,7 +21,9 @@ export function convertToBudgetCurrency(amount: number, sourceCurrency: string, 
   if (sourceCurrency === budgetCurrency) return amount;
   const source = crownRate(sourceCurrency, rates);
   const target = crownRate(budgetCurrency, rates);
-  return source !== undefined && target !== undefined ? amount * source / target : null;
+  if (source === undefined || target === undefined) return null;
+  // Supported Budget currencies use cents; cent rounding removes binary conversion noise without inventing precision.
+  return Math.round(amount * source / target * 100) / 100;
 }
 
 /** Live progress of a source-linked goal in the Budget currency, or null while the source has nothing reliable to read. */
