@@ -38,7 +38,7 @@ describe("unifiedCalendarEvents", () => {
     expect(events.some((event) => event.sourceId === "h2")).toBe(false);
     expect(events.find((event) => event.id === "invoice:i1")).toMatchObject({ amount: 1200, currency: "EUR" });
     expect(events.find((event) => event.id === "document:d1")).toMatchObject({ detail: "insurance" });
-    expect(events.find((event) => event.id === "goal:g1")).toMatchObject({ done: true });
+    expect(events.find((event) => event.id === "goal:g1")).toMatchObject({ done: true, detail: "1200/1000 EUR", href: "/goals?goal=g1" });
 
     const tenth = events.filter((event) => event.date === "2026-12-10");
     expect(tenth.map((event) => `${event.kind}:${event.time ?? "all-day"}`)).toEqual([
@@ -93,8 +93,12 @@ describe("resolveUnifiedGoalProgress", () => {
       { id: "g-manual", title: "Manual", due: "2026-12-10", unit: "km", target: 10, current: 4 },
     ];
     const resolved = resolveUnifiedGoalProgress(goals, budget, null, "2026-12-07");
-    expect(resolved.map((goal) => goal.current)).toEqual([10000, 0, 4]);
+    expect(resolved.map((goal) => goal.current)).toEqual([10000, undefined, 4]);
     expect(resolved.map((goal) => goal.unit)).toEqual(["CZK", "CZK", "km"]);
+
+    const events = unifiedCalendarEvents({ ...input, goals: resolved }, "2026-12-10", "2026-12-10");
+    expect(events.find((event) => event.id === "goal:g-missing")).toMatchObject({ detail: undefined, done: false, href: "/goals?goal=g-missing" });
+    expect(events.find((event) => event.id === "goal:g-live")?.detail).toBe("10000/9000 CZK");
   });
 
   it("denominates linked financial goals in the budget currency", () => {

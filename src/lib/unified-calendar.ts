@@ -32,7 +32,7 @@ export interface UnifiedCalendarInput {
   invoices: { id: ID; number: string; client: string; due: DayKey; amount: number; currency: string; paidOn?: DayKey }[];
   subscriptions: { id: ID; name: string; amount: number; currency: string; cycle: "weekly" | "monthly" | "quarterly" | "yearly"; next: DayKey; cancelled?: boolean }[];
   documents: { id: ID; title: string; kind: string; expires?: DayKey }[];
-  goals: { id: ID; title: string; due?: DayKey; unit: string; target: number; current: number; source?: GoalSource }[];
+  goals: { id: ID; title: string; due?: DayKey; unit: string; target: number; current?: number; source?: GoalSource }[];
 }
 
 const SUBSCRIPTION_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 } as const;
@@ -64,7 +64,13 @@ const timed = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${Str
 export function resolveUnifiedGoalProgress(goals: UnifiedCalendarInput["goals"], budget: Budget, netWorth: number | null, today: DayKey, fxRates?: Record<string, number>): UnifiedCalendarInput["goals"] {
   return goals.map((goal) => {
     if (!goal.source) return goal;
-    return { ...goal, current: sourceProgress(goal.source, { budget, netWorth, fxRates }, today) ?? 0, unit: budget.currency };
+    const progress = sourceProgress(goal.source, { budget, netWorth, fxRates }, today);
+    if (progress === null) {
+      const unknown = { ...goal, unit: budget.currency };
+      delete unknown.current;
+      return unknown;
+    }
+    return { ...goal, current: progress, unit: budget.currency };
   });
 }
 
@@ -143,7 +149,7 @@ export function unifiedCalendarEvents(input: UnifiedCalendarInput, from: DayKey,
     if (!goal.due || goal.due < from || goal.due > to) continue;
     events.push({
       id: `goal:${goal.id}`, sourceId: goal.id, kind: "goal", date: goal.due,
-      title: goal.title, detail: `${goal.current}/${goal.target} ${goal.unit}`.trim(), href: "/habits", done: goal.current >= goal.target,
+      title: goal.title, detail: goal.current === undefined ? undefined : `${goal.current}/${goal.target} ${goal.unit}`.trim(), href: `/goals?goal=${encodeURIComponent(goal.id)}`, done: (goal.current ?? 0) >= goal.target,
     });
   }
 
