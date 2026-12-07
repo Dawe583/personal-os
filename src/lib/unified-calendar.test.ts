@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { subscriptionChargeDays, unifiedCalendarEvents, type UnifiedCalendarInput } from "./unified-calendar";
+import { resolveUnifiedGoalProgress, subscriptionChargeDays, unifiedCalendarEvents, type UnifiedCalendarInput } from "./unified-calendar";
 
 const at = "2026-01-01T08:00:00.000Z";
 const input: UnifiedCalendarInput = {
@@ -76,3 +76,25 @@ describe("subscriptionChargeDays", () => {
     expect(subscriptionChargeDays(sub, "2026-10-01", "2026-10-31")).toEqual(["2026-10-31"]);
   });
 });
+
+describe("resolveUnifiedGoalProgress", () => {
+  it("uses live linked-source progress and keeps unavailable sources incomplete", () => {
+    const budget = {
+      currency: "CZK",
+      categories: [],
+      transactions: [],
+      subscriptions: [],
+      accounts: [{ id: "a1", name: "Bank", provider: "manual" as const, currency: "CZK", balance: 10000, balanceOn: "2026-11-01", createdAt: "" }],
+      allocations: [],
+    };
+    const goals = [
+      { id: "g-live", title: "Reserve", due: "2026-12-10", unit: "CZK", target: 9000, current: 0, source: { kind: "account" as const, refId: "a1" } },
+      { id: "g-missing", title: "Missing", due: "2026-12-10", unit: "CZK", target: 9000, current: 9000, source: { kind: "account" as const, refId: "missing" } },
+      { id: "g-manual", title: "Manual", due: "2026-12-10", unit: "km", target: 10, current: 4 },
+    ];
+    const resolved = resolveUnifiedGoalProgress(goals, budget, null, "2026-12-07");
+    expect(resolved.map((goal) => goal.current)).toEqual([10000, 0, 4]);
+    expect(resolved.map((goal) => goal.unit)).toEqual(["CZK", "CZK", "km"]);
+  });
+});
+

@@ -25,12 +25,12 @@ export function useNetWorth() {
   const { latest } = useQuotes(symbols, { spark: false });
   const instruments = useInstruments();
   const currencies = useMemo(
-    () => new Set([...trades.map((x) => x.currency), budget.currency, ...invoices.map((i) => i.currency), ...assets.map((a) => a.currency)].filter((c) => c !== BASE_CURRENCY)),
-    [trades, budget.currency, invoices, assets],
+    () => new Set([...trades.map((x) => x.currency), budget.currency, ...invoices.map((i) => i.currency), ...assets.map((a) => a.currency), ...(budget.accounts ?? []).map((a) => a.currency)].filter((c) => c !== BASE_CURRENCY)),
+    [trades, budget.currency, budget.accounts, invoices, assets],
   );
   const first = useMemo(
-    () => netWorthStart([trades[0]?.date, ...budget.transactions.map((x) => x.date), ...invoices.map((i) => i.issued), ...assets.map((a) => a.purchasedOn)]),
-    [trades, budget.transactions, invoices, assets],
+    () => netWorthStart([trades[0]?.date, ...budget.transactions.map((x) => x.date), ...(budget.accounts ?? []).map((a) => a.balanceOn), ...invoices.map((i) => i.issued), ...assets.map((a) => a.purchasedOn)]),
+    [trades, budget.transactions, budget.accounts, invoices, assets],
   );
   // Every known rate loads with holdings, since a holding may be quoted in another currency than it was bought in.
   const barIds = useMemo(() => [...symbols, ...new Set([...(symbols.length ? Object.keys(FX_SYMBOLS) : []), ...currencies].map((c) => FX_SYMBOLS[c]).filter(Boolean))], [symbols, currencies]);
