@@ -30,7 +30,7 @@ export function useNetWorth() {
   );
   const first = useMemo(
     () => netWorthStart([trades[0]?.date, ...budget.transactions.map((x) => x.date), ...(budget.accounts ?? []).map((a) => a.balanceOn), ...invoices.map((i) => i.issued), ...assets.map((a) => a.purchasedOn)]),
-    [trades, budget.transactions, invoices, assets],
+    [trades, budget.transactions, budget.accounts, invoices, assets],
   );
   // Every known rate loads with holdings, since a holding may be quoted in another currency than it was bought in.
   const barIds = useMemo(() => [...symbols, ...new Set([...(symbols.length ? Object.keys(FX_SYMBOLS) : []), ...currencies].map((c) => FX_SYMBOLS[c]).filter(Boolean))], [symbols, currencies]);
