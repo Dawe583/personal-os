@@ -26,6 +26,24 @@ export function convertToBudgetCurrency(amount: number, sourceCurrency: string, 
   return Math.round(amount * source / target * 100) / 100;
 }
 
+
+function transactionCurrency(t: Budget["transactions"][number], budget: Budget): string {
+  return t.bankCurrency ?? (t.accountId ? budget.accounts?.find((a) => a.id === t.accountId)?.currency : undefined) ?? budget.currency;
+}
+
+/** Values the budget ledger in its display currency using current rates, or null when any needed rate is missing. */
+function budgetInBudgetCurrency(budget: Budget, rates?: Record<string, number>): Budget | null {
+  let complete = true;
+  const convert = (amount: number, currency: string) => {
+    const value = convertToBudgetCurrency(amount, currency, budget.currency, rates);
+    if (value === null) complete = false;
+    return value ?? 0;
+  };
+  const accounts = budget.accounts?.map((account) => ({ ...account, balance: convert(account.balance, account.currency) }));
+  const transactions = budget.transactions.map((t) => ({ ...t, amount: convert(t.amount, transactionCurrency(t, budget)) }));
+  return complete ? { ...budget, ...(accounts ? { accounts } : {}), transactions } : null;
+}
+
 /** Live progress of a source-linked goal in the Budget currency, or null while the source has nothing reliable to read. */
 export function sourceProgress(source: GoalSource, ctx: GoalProgressContext, today: DayKey): number | null {
   let amount: number | null = null;
@@ -40,11 +58,13 @@ export function sourceProgress(source: GoalSource, ctx: GoalProgressContext, tod
   } else {
     const category = ctx.budget.categories.find((c) => c.id === source.refId);
     if (!category) return null;
+    const valued = budgetInBudgetCurrency(ctx.budget, ctx.fxRates);
+    if (!valued) return null;
     // Income categories have no envelope: their progress is everything booked to them so far.
     amount = category.income
-      ? ctx.budget.transactions.reduce((sum, t) => sum + (t.categoryId === category.id ? t.amount : 0), 0)
+      ? valued.transactions.reduce((sum, t) => sum + (t.categoryId === category.id ? t.amount : 0), 0)
       // A savings category is the envelope itself: what is assigned and unspent, older months included.
-      : envelopeMonth(ctx.budget, monthOf(today)).envelopes.find((e) => e.category.id === category.id)?.available ?? 0;
+      : envelopeMonth(valued, monthOf(today)).envelopes.find((e) => e.category.id === category.id)?.available ?? 0;
   }
   return amount === null ? null : convertToBudgetCurrency(amount, currency, ctx.budget.currency, ctx.fxRates);
 }
