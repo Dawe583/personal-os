@@ -153,11 +153,11 @@ function GoalCard({ goal, today, onEdit, netWorth, fxRates }: { goal: Goal; toda
   const budget = useStore((s) => s.budget);
   const [draft, setDraft] = useState("");
   const live = goal.source ? sourceProgress(goal.source, { budget, netWorth, fxRates }, today) : null;
-  const current = live ?? goal.current;
+  const current = live ?? (goal.source ? 0 : goal.current);
   const pct = goal.target ? Math.min(1, current / goal.target) : 0;
   const step = (d: number) => updateGoal(goal.id, { current: Math.max(0, Math.min(goal.target, goal.current + d)) });
   const milestonesDone = goal.milestones.filter((m) => m.done).length;
-  const needed = monthlyNeeded(goal, current, today);
+  const needed = goal.source && live === null ? null : monthlyNeeded(goal, current, today);
   const fmt = (n: number) => (goal.source ? money(locale, budget.currency, n) : `${n} ${goal.unit}`.trim());
   const sourceLabel = !goal.source ? null : t(goal.source.kind === "netWorth" ? "goals.sourceNetWorth" : goal.source.kind === "budgetCategory" ? "goals.sourceCategory" : "goals.sourceAccount");
   return (
