@@ -5,9 +5,9 @@ import { useMemo, useState } from "react";
 import "./taxes.css";
 import { Bank, CalendarCheck, ListChecks, PiggyBank, ShieldCheck, Warning, X } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Button, Card, CardHeader, CheckCircleMark, Field, ProgressBar } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircleMark, Field, ProgressBar, Stat } from "@/components/ui/primitives";
 import { Input } from "@heroui/react/input";
-import { AppleSegments, AppleSelect, JobFrame, Metric } from "@/features/jobs/ui";
+import { AppleSegments, AppleSelect, JobFrame } from "@/features/jobs/ui";
 import { TaxExplain } from "./TaxExplain";
 import { compareRegimes, obligations, reserveShare, vatWatch, yearExpenses, yearIncome } from "@/lib/taxes/calc";
 import { deductibleTotal } from "@/lib/expenses";
@@ -105,10 +105,11 @@ export function TaxesView() {
     <div className="space-y-6 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="tax-tabs"><AppleSegments label={t("tax.title")} value={tab} onChange={setTab} options={[{ value: "year", label: t("tax.tab.year") }, { value: "calendar", label: t("tax.tab.calendar") }, { value: "guide", label: t("tax.tab.guide") }, { value: "reserve", label: t("tax.tab.reserve") }]} /></div>
-        <div className="w-32 shrink-0"><AppleSelect label={t("tax.year")} value={String(year)} onChange={(v) => setSelection(Number(v))} options={yearOptions} hideLabel /></div>
+        <div className="hidden w-32 shrink-0 sm:block"><AppleSelect label={t("tax.year")} value={String(year)} onChange={(v) => setSelection(Number(v))} options={yearOptions} hideLabel /></div>
       </div>
 
       <Card><CardHeader title={t("tax.regime")} icon={<ShieldCheck />} />
+        <div className="mb-3 w-full sm:hidden"><AppleSelect label={t("tax.year")} value={String(year)} onChange={(v) => setSelection(Number(v))} options={yearOptions} hideLabel /></div>
         <div className="tax-regime flex flex-wrap items-center gap-x-5 gap-y-3">
           <AppleSegments label={t("tax.regime")} value={taxYear.regime} onChange={(v) => patch({ regime: v })} options={[{ value: "flat_expenses" as const, label: t("tax.regime.flat_expenses") }, { value: "flat_tax" as const, label: t("tax.regime.flat_tax") }, { value: "actual_expenses" as const, label: t("tax.regime.actual_expenses") }]} />
           {taxYear.regime === "flat_expenses" && <AppleSegments label={t("tax.activity")} value={taxYear.flatExpenseActivity ?? "liberal"} onChange={(v) => patch({ flatExpenseActivity: v })} options={(["crafts", "trade", "liberal", "rental"] as const).map((a) => ({ value: a, label: t(`tax.activity.${a}`) }))} />}
@@ -118,11 +119,24 @@ export function TaxesView() {
       </Card>
 
       {tab === "year" && <>
-        <div className="tax-metrics grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="tax-metrics">
-          <Metric label={t("tax.income")} value={money(income.totalMinor)} icon={<Bank />} />
-          <Metric label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} detail={<>{expenses.currency !== "CZK" ? `${expenses.currency} —` : t("tax.expense.rows", { count: expenses.rows.length })}{moduleExpenses ? <span className="block">{t("tax.expenses.module", { total: money(moduleExpenses.totalMinor) })}</span> : null}{mileageExtra + vehicleExtra > 0 ? <span className="block">{t("tax.expenses.mileage", { total: money(mileageExtra + vehicleExtra) })}</span> : null}</>} />
-          {selected && <Metric label={t("tax.annualCost")} value={money(selected.totalMinor)} detail={<span className="block"><span>{selected.eligible ? t(`tax.regime.${taxYear.regime}`) : selected.blockedReason?.[cs ? "cs" : "en"]}</span>{selected.lines.some((l) => (l.key === "tax.social" || l.key === "tax.health") && l.minimumFloor) && <span className="mt-1 block">{t("tax.minimumsNote")}</span>}</span>} danger={!selected.eligible} />}
-          {vat && <Metric label={t("tax.vat.watch")} value={money(vat.turnoverMinor)} detail={t("tax.vat.text", { amount: money(vat.turnoverMinor), threshold: money(vat.thresholdMinor), percent: formatNumber(locale, vat.fraction * 100, { maximumFractionDigits: 1 }) })} danger={vat.fraction >= 0.8} />}
+        <div className="tax-metrics compact-overview grid gap-3 xl:grid-cols-4" data-testid="tax-metrics">
+          <Card className="p-3 sm:p-4"><Stat label={t("tax.income")} value={money(income.totalMinor)} icon={<Bank weight="duotone" />} /></Card>
+          <Card className="p-3 sm:p-4"><Stat label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} icon={<PiggyBank weight="duotone" />} />
+            <div className="mt-1 space-y-0.5 text-xs leading-snug text-fg-subtle">
+              <p>{expenses.currency !== "CZK" ? `${expenses.currency} —` : t("tax.expense.rows", { count: expenses.rows.length })}</p>
+              {moduleExpenses && <p>{t("tax.expenses.module", { total: money(moduleExpenses.totalMinor) })}</p>}
+              {mileageExtra + vehicleExtra > 0 && <p>{t("tax.expenses.mileage", { total: money(mileageExtra + vehicleExtra) })}</p>}
+            </div>
+          </Card>
+          {selected && <Card className="p-3 sm:p-4"><Stat label={t("tax.annualCost")} value={!selected.eligible ? <span className="text-danger">{money(selected.totalMinor)}</span> : money(selected.totalMinor)} icon={<ShieldCheck weight="duotone" />} />
+            <div className="mt-1 space-y-0.5 text-xs leading-snug text-fg-subtle">
+              <p>{selected.eligible ? t(`tax.regime.${taxYear.regime}`) : selected.blockedReason?.[cs ? "cs" : "en"]}</p>
+              {selected.lines.some((l) => (l.key === "tax.social" || l.key === "tax.health") && l.minimumFloor) && <p>{t("tax.minimumsNote")}</p>}
+            </div>
+          </Card>}
+          {vat && <Card className="p-3 sm:p-4"><Stat label={t("tax.vat.watch")} value={vat.fraction >= 0.8 ? <span className="text-danger">{money(vat.turnoverMinor)}</span> : money(vat.turnoverMinor)} icon={<Warning weight="duotone" />} />
+            <p className="mt-1 text-xs leading-snug text-fg-subtle">{t("tax.vat.text", { amount: money(vat.turnoverMinor), threshold: money(vat.thresholdMinor), percent: formatNumber(locale, vat.fraction * 100, { maximumFractionDigits: 1 }) })}</p>
+          </Card>}
         </div>
         {income.unconverted.length > 0 && <Card><CardHeader title={t("tax.unconverted", { count: income.unconverted.length, currency: missingRates.join(", ") })} icon={<Warning />} />
           <div className="flex flex-wrap gap-3">{missingRates.map((currency) => <RateField key={currency} taxYear={taxYear} currency={currency} label={t("tax.addRate", { currency })} onSave={(czkPerUnit) => patch({ rates: [...taxYear.rates.filter((r) => r.currency !== currency), { currency, czkPerUnit, source: "manual" }] })} />)}</div>
@@ -138,7 +152,7 @@ export function TaxesView() {
             </div>
           </Field>
           {taxYear.expenseCategoryIds.length === 0 && <p className="mt-2 text-xs text-fg-muted">{t("tax.noExpenseCategories")}</p>}
-          <div className="mt-4 overflow-x-auto rounded-lg" tabIndex={0} role="region" aria-label={t("tax.lines")}><table className="w-full min-w-[560px] text-left text-xs tabular" aria-label={t("tax.lines")}>
+          <div className="mt-4 overflow-x-auto rounded-lg" tabIndex={0} role="region" aria-label={t("tax.lines")}><table className="tax-lines-table w-full min-w-[560px] text-left text-xs tabular max-sm:min-w-0" aria-label={t("tax.lines")}>
             <thead className="text-fg-muted"><tr><th scope="col" className="px-2 py-3 font-medium">{t("tax.regime")}</th><th scope="col" className="px-2 py-3 font-medium">{t("tax.lines")}</th><th scope="col" className="px-2 py-3 font-medium text-right">{t("tax.annualCost")}</th></tr></thead>
             <tbody>{results.map((r) => <tr key={r.regime} className={`border-t border-hairline align-top ${cheapest?.regime === r.regime ? "bg-accent/5" : ""}`} data-testid={`tax-regime-${r.regime}`}>
               <th scope="row" className="px-2 py-3 font-medium">{t(`tax.regime.${r.regime}`)}{cheapest?.regime === r.regime && <span className="ml-2 rounded-full bg-fill px-2 py-0.5 text-[10px] font-semibold text-accent-text">{t("tax.cheapest")}</span>}{!r.eligible && <span className="mt-1 block text-[10px] font-normal text-danger">{r.blockedReason?.[cs ? "cs" : "en"]}</span>}</th>
