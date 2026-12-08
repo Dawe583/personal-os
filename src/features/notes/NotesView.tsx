@@ -484,55 +484,60 @@ export function NotesView() {
     />
   );
 
+  const renderTemplateMenu = () => (
+    <Menu>
+      <MenuTrigger asChild>
+        <Button size="icon" aria-label={t("notes.newFromTemplate")} title={t("notes.newFromTemplate")}>
+          <Stack />
+        </Button>
+      </MenuTrigger>
+      <MenuContent
+        align="end"
+        onCloseAutoFocus={(e) => {
+          if (!createdFromMenu.current) return;
+          createdFromMenu.current = false;
+          e.preventDefault();
+          if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLInputElement>("[data-note-title]")?.focus();
+        }}
+      >
+        <MenuLabel>{t("notes.newFromTemplate")}</MenuLabel>
+        {templateItems.map((x) => (
+          <MenuItem key={x.id} onSelect={fromMenu(() => createFromTemplate(x.id))}>
+            {x.icon}
+            {x.label}
+          </MenuItem>
+        ))}
+        <MenuSeparator />
+        <MenuItem onSelect={fromMenu(() => create())}>
+          <FileText />
+          {t("notes.blank")}
+        </MenuItem>
+        <MenuItem disabled={notes.length === 0} onSelect={() => {
+          const zip = notesArchive(useStore.getState().notes, locale, t("notes.untitled"));
+          downloadNoteFile(`personal-os-notes-${today}.zip`, new Blob([zip], { type: "application/zip" }));
+        }}>
+          <FileMd />
+          {t("notes.exportAll")}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+
   return (
     <Page
       wide
+      mobileActions={renderTemplateMenu()}
       title={t("nav.notes")}
       subtitle={t("notes.count", { n: notes.length })}
       actions={
         <div className="flex items-center gap-2">
           <div className="max-sm:hidden">{switcher}</div>
-          <div className="hidden items-center gap-2 sm:flex">
-          <Menu>
-            <MenuTrigger asChild>
-              <Button size="icon" aria-label={t("notes.newFromTemplate")} title={t("notes.newFromTemplate")}>
-                <Stack />
-              </Button>
-            </MenuTrigger>
-            <MenuContent
-              align="end"
-              onCloseAutoFocus={(e) => {
-                if (!createdFromMenu.current) return;
-                createdFromMenu.current = false;
-                e.preventDefault();
-                if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLInputElement>("[data-note-title]")?.focus();
-              }}
-            >
-              <MenuLabel>{t("notes.newFromTemplate")}</MenuLabel>
-              {templateItems.map((x) => (
-                <MenuItem key={x.id} onSelect={fromMenu(() => createFromTemplate(x.id))}>
-                  {x.icon}
-                  {x.label}
-                </MenuItem>
-              ))}
-              <MenuSeparator />
-              <MenuItem onSelect={fromMenu(() => create())}>
-                <FileText />
-                {t("notes.blank")}
-              </MenuItem>
-              <MenuItem disabled={notes.length === 0} onSelect={() => {
-                const zip = notesArchive(useStore.getState().notes, locale, t("notes.untitled"));
-                downloadNoteFile(`personal-os-notes-${today}.zip`, new Blob([zip], { type: "application/zip" }));
-              }}>
-                <FileMd />
-                {t("notes.exportAll")}
-              </MenuItem>
-            </MenuContent>
-          </Menu>
-          <Button variant="primary" aria-label={t("notes.new")} onClick={() => create()}>
-            <Plus />
-            <span className="hidden sm:inline">{t("notes.new")}</span>
-          </Button>
+          <div className="max-sm:hidden">{renderTemplateMenu()}</div>
+          <div className="hidden sm:block">
+            <Button variant="primary" aria-label={t("notes.new")} onClick={() => create()}>
+              <Plus />
+              <span className="hidden sm:inline">{t("notes.new")}</span>
+            </Button>
           </div>
         </div>
       }
