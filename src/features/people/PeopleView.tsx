@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
-import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, ProgressRing, Segmented, Select, Stagger, Textarea } from "@/components/ui/primitives";
+import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, ProgressBar, ProgressRing, Segmented, Select, Stagger, Stat, Textarea } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { formatDayMonth, formatDue } from "@/lib/format";
@@ -80,48 +80,22 @@ function Overview({ today }: { today: DayKey }) {
   const max = Math.max(1, ...weeks);
   const month = people.reduce((n, c) => n + c.touches.filter((x) => diffDays(today, x.on) < 30 && x.on <= today).length, 0);
   const onTrack = tracked.length ? (tracked.length - due.length) / tracked.length : 1;
+  const tile = "p-3 text-left transition-colors hover:border-accent/40 sm:p-4";
 
   return (
-    <Stagger className="grid gap-4 md:grid-cols-3" data-testid="people-overview">
-      <Card className="flex cursor-pointer items-center gap-4 text-left transition-transform hover:-translate-y-0.5" role="button" tabIndex={0} onClick={() => scrollTo("people-reach")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("people-reach")}>
-        <ProgressRing value={onTrack} size={76} stroke={7} color={warmthColor(onTrack)} label={t("people.inTouch")}>
-          <span className="tabular text-sm font-semibold">{Math.round(onTrack * 100)}%</span>
-        </ProgressRing>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-fg-muted">{t("people.inTouch")}</p>
-          <p className="tabular text-2xl font-semibold tracking-tight"><AnimatedNumber value={tracked.length - due.length} /></p>
-          <p className="truncate text-xs text-fg-subtle">{due.length ? t("people.toReachOut", { count: String(due.length) }) : t("people.allInTouch")}</p>
-        </div>
+    <Stagger className="compact-overview grid gap-3 md:grid-cols-3 md:gap-4" data-testid="people-overview">
+      <Card className={`${tile} cursor-pointer`} role="button" tabIndex={0} onClick={() => scrollTo("people-reach")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("people-reach")}>
+        <Stat icon={<UsersThree weight="duotone" />} label={t("people.inTouch")} value={<AnimatedNumber value={tracked.length - due.length} />} sub={due.length ? t("people.toReachOut", { count: String(due.length) }) : t("people.allInTouch")} wrapSub />
+        <ProgressBar value={onTrack} color={warmthColor(onTrack)} label={t("people.inTouch")} className="mt-3" />
       </Card>
-      <Card className="flex items-center gap-4">
-        <div className="glass-soft relative grid size-[76px] shrink-0 place-items-center rounded-full text-accent-text">
-          <Gift className="size-7" />
-          {birthday?.inDays === 0 && <motion.span className="absolute inset-0 rounded-full border-2 border-accent" animate={{ scale: [1, 1.15, 1], opacity: [0.8, 0, 0.8] }} transition={{ duration: 2, repeat: Infinity }} />}
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-fg-muted">{t("people.nextBirthday")}</p>
-          {birthday ? (
-            <>
-              <p className="truncate text-xl font-semibold tracking-tight">{birthday.contact.name}</p>
-              <p className="truncate text-xs text-fg-subtle">
-                {birthday.inDays === 0 ? t("people.birthdayToday") : t("people.inDays", { count: String(birthday.inDays), date: formatDayMonth(locale, birthday.on) })}
-                {birthday.turns ? ` · ${t("people.turns", { age: String(birthday.turns) })}` : ""}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-fg-subtle">{t("people.noBirthdays")}</p>
-          )}
-        </div>
+      <Card className={tile}>
+        <Stat icon={<Gift weight="duotone" />} label={t("people.nextBirthday")} value={birthday?.contact.name ?? "—"} sub={birthday ? `${birthday.inDays === 0 ? t("people.birthdayToday") : t("people.inDays", { count: String(birthday.inDays), date: formatDayMonth(locale, birthday.on) })}${birthday.turns ? ` · ${t("people.turns", { age: String(birthday.turns) })}` : ""}` : t("people.noBirthdays")} wrapSub />
       </Card>
-      <Card className="flex items-center gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-fg-muted">{t("people.touches30")}</p>
-          <p className="tabular text-2xl font-semibold tracking-tight"><AnimatedNumber value={month} /></p>
-          <p className="truncate text-xs text-fg-subtle">{t("people.weeks", { count: String(WEEKS) })}</p>
-        </div>
-        <div className="flex h-16 items-end gap-1" aria-hidden>
+      <Card className={tile}>
+        <Stat icon={<ChatCircle weight="duotone" />} label={t("people.touches30")} value={<AnimatedNumber value={month} />} sub={t("people.weeks", { count: String(WEEKS) })} wrapSub />
+        <div className="mt-3 flex h-8 items-end gap-1" aria-hidden>
           {weeks.map((n, i) => (
-            <motion.span key={i} className="w-2 rounded-full bg-accent" style={{ opacity: n ? 0.45 + (0.55 * n) / max : 0.15 }} initial={{ height: 2 }} animate={{ height: Math.max(3, (n / max) * 64) }} transition={{ type: "spring", stiffness: 140, damping: 18, delay: i * 0.025 }} />
+            <motion.span key={i} className="w-2 rounded-full bg-accent" style={{ opacity: n ? 0.45 + (0.55 * n) / max : 0.15 }} initial={{ height: 2 }} animate={{ height: Math.max(3, (n / max) * 32) }} transition={{ type: "spring", stiffness: 140, damping: 18, delay: i * 0.025 }} />
           ))}
         </div>
       </Card>
