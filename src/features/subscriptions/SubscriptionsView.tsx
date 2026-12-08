@@ -24,7 +24,14 @@ const CURRENCIES = ["CZK", "EUR", "USD", "GBP", "PLN", "CHF"];
 const money = (locale: Locale, currency: string, n: number) =>
   formatNumber(locale, n, { style: "currency", currency, maximumFractionDigits: Number.isInteger(n) ? 0 : 2 });
 
+const CZ_WEEKDAY_IN = ["v neděli", "v pondělí", "v úterý", "ve středu", "ve čtvrtek", "v pátek", "v sobotu"];
+const EN_WEEKDAY_IN = ["on Sunday", "on Monday", "on Tuesday", "on Wednesday", "on Thursday", "on Friday", "on Saturday"];
 const dueLabel = (locale: Locale, date: DayKey, today: DayKey) => {
+  const diff = Math.round((new Date(`${date}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000);
+  if (diff > 1 && diff < 7) {
+    const weekday = new Date(`${date}T00:00:00`).getDay();
+    return locale === "cs" ? CZ_WEEKDAY_IN[weekday] : EN_WEEKDAY_IN[weekday];
+  }
   const label = formatDue(locale, date, today);
   return /^[\p{L}]/u.test(label) ? label.charAt(0).toLocaleLowerCase(locale === "cs" ? "cs-CZ" : "en-GB") + label.slice(1) : label;
 };
@@ -145,16 +152,16 @@ export function SubscriptionsView() {
                     </p>
                   </div>
                   </div>
-                  <span className="min-w-0 self-start text-right font-medium tabular-nums sm:w-28 sm:self-center">
-                    {money(locale, sub.currency, sub.amount)}
-                    <span className="block text-xs font-normal text-fg-subtle">{t(`subs.cycle.${sub.cycle}`)}</span>
-                  </span>
-                  <div className="col-span-2 flex min-w-0 flex-wrap items-center justify-end gap-2 sm:col-span-1 sm:flex-nowrap">
-                  {canBook && (
-                    <Button size="sm" variant="ghost" onClick={() => book(sub, last)}>{t("subs.book", { date: dueLabel(locale, last, today) })}</Button>
-                  )}
-                  <Button size="icon" variant="ghost" className="size-8" aria-label={t("common.edit")} onClick={() => setEditing(sub)}><PencilSimple /></Button>
+                  <div className="flex items-start justify-end gap-1 self-start sm:w-32 sm:items-center sm:self-center">
+                    <span className="min-w-0 text-right font-medium tabular-nums">
+                      {money(locale, sub.currency, sub.amount)}
+                      <span className="block text-xs font-normal text-fg-subtle">{t(`subs.cycle.${sub.cycle}`)}</span>
+                    </span>
+                    <Button size="icon" variant="ghost" className="size-7 shrink-0" aria-label={t("common.edit")} onClick={() => setEditing(sub)}><PencilSimple /></Button>
                   </div>
+                  {canBook && <div className="col-span-2 flex min-w-0 flex-wrap items-center justify-end gap-2 sm:col-span-1 sm:flex-nowrap">
+                    <Button size="sm" variant="ghost" onClick={() => book(sub, last)}>{t("subs.book", { date: dueLabel(locale, last, today) })}</Button>
+                  </div>}
                 </motion.li>
               );
             })}
