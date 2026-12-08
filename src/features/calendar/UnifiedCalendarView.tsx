@@ -269,21 +269,21 @@ function UnifiedCalendarContent({ netWorth, fxRates }: { netWorth: number | null
     <Page title={t("nav.calendar")} subtitle={t("unified.subtitle")}>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card strong className="p-3 sm:p-5" data-testid="unified-calendar">
-          <header className="mb-3 flex flex-wrap items-center gap-2 px-1">
-            <h2 className="w-full min-w-0 text-lg font-semibold tracking-tight sm:w-auto sm:flex-1" aria-live="polite">{formatMonth(locale, month)}</h2>
+          <header className="mb-3 flex items-center gap-2 px-1">
+            <h2 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight" aria-live="polite">{formatMonth(locale, month)}</h2>
             <Button size="sm" onClick={() => select(today)} disabled={selected === today && month === monthOf(today)}>{t("calendar.today")}</Button>
             <Button variant="ghost" size="icon-sm" onClick={() => turn(-1)} aria-label={t("calendar.prev")} title={t("calendar.prev")}><CaretLeft weight="bold" /></Button>
             <Button variant="ghost" size="icon-sm" onClick={() => turn(1)} aria-label={t("calendar.next")} title={t("calendar.next")}><CaretRight weight="bold" /></Button>
           </header>
 
-          <div className="mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1" data-testid="calendar-kind-filter" aria-label={t("unified.filter")}>
+          <div className="mb-4 flex flex-wrap gap-1.5 px-1 pb-1" data-testid="calendar-kind-filter" aria-label={t("unified.filter")}>
             {(Object.keys(KIND_META) as UnifiedEventKind[]).map((kind) => {
               const hidden = hiddenKinds.includes(kind);
               const count = allEvents.filter((event) => event.kind === kind).length;
               if (!count && kind === "feed") return null;
               return (
-                <button key={kind} type="button" aria-pressed={!hidden} onClick={() => toggleKind(kind)} className={cn("flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors", hidden ? "border-hairline text-fg-subtle opacity-60" : "border-hairline bg-fill text-fg hover:bg-fill-strong")}>
-                  <span className="size-2 rounded-full" style={{ background: KIND_META[kind].color }} />
+                <button key={kind} type="button" aria-pressed={!hidden} onClick={() => toggleKind(kind)} className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors", hidden ? "border-hairline text-fg-subtle opacity-60" : "border-hairline bg-fill text-fg hover:bg-fill-strong")}>
+                  <span aria-hidden className="grid size-4 place-items-center [&_svg]:size-3.5" style={{ color: KIND_META[kind].color }}>{KIND_META[kind].icon}</span>
                   {t(`unified.kind.${kind}`)}
                   <span className="tabular text-fg-subtle">{count}</span>
                 </button>
