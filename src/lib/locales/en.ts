@@ -4034,7 +4034,7 @@ export const en = {
   "missions.hero.missions": "Active missions",
   "missions.hero.missionsSub": "Projects and live client work",
   "missions.hero.attention": "Urgent signals",
-  "missions.hero.attentionSub": "High-priority items across missions",
+  "missions.hero.attentionSub": "Urgent items across missions",
   "missions.hero.openTasks": "Open tasks",
   "missions.hero.openTasksSub": "Across all visible missions",
   "missions.hero.unbilled": "Unbilled time",
