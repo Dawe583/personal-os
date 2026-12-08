@@ -11,6 +11,7 @@ import { Card, CardHeader, EmptyState, Field, Stat } from "@/components/ui/primi
 import { packageFromOffers } from "@/lib/service-packages";
 import type { ServicePackage } from "@/lib/service-packages";
 import { useT } from "@/lib/i18n";
+import { UpgradeMoment } from "@/features/billing/UpgradeMoment";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/utils";
 import { toast } from "sonner";
@@ -98,6 +99,7 @@ export function PackagesView() {
         <Card className="p-3 sm:p-4"><Stat icon={<Diamond weight="duotone" />} label={t("pkg.count")} value={total} sub={t("pkg.countHint")} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<Diamond weight="duotone" />} label={t("pkg.avgPrice")} value={packages.length ? fmt(packages[0].currency, Math.round(packages.reduce((sum, p) => sum + p.priceMinor, 0) / packages.length)) : "—"} wrapSub /></Card>
       </div>
+      <UpgradeMoment moment="packages" />
       <SuggestFromOffers />
       {packages.length === 0 ? (
         <EmptyState icon={<Diamond weight="duotone" />} title={t("pkg.empty")} hint={t("pkg.emptyHint")} />
