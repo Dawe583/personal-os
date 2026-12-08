@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ArrowRight, Hourglass, Lock, Play, Plus, Printer, ReceiptText, Stop, Timer, WarningCircle, X } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, CardHeader, EmptyState, Field, Segmented } from "@/components/ui/primitives";
+import { Badge, Button, Card, CardHeader, EmptyState, Field, Segmented, Stat } from "@/components/ui/primitives";
 import { TimeInput } from "@/components/ui/date-fields";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, ClientPicker, minor, useJobFormat } from "@/features/jobs/ui";
@@ -99,6 +99,35 @@ function EntryDialog({ entry, prefill, onClose }: { entry?: TimeEntry; prefill?:
   </form></Modal.Dialog>;
 }
 
+function TimeOverview() {
+  const t = useT();
+  const locale = useLocale();
+  const today = useToday();
+  const entries = useStore((s) => s.timeEntries);
+  const { hours } = useJobFormat();
+  const todayEntries = useMemo(() => entries.filter((entry) => entry.date === today), [entries, today]);
+  const totalMinutes = todayEntries.reduce((sum, entry) => sum + entry.minutes, 0);
+  const billableMinutes = todayEntries.filter((entry) => entry.billable).reduce((sum, entry) => sum + entry.minutes, 0);
+  const openUnbilled = useMemo(() => unbilled(entries), [entries]);
+  const unbilledMinutes = openUnbilled.reduce((sum, entry) => sum + entry.minutes, 0);
+  const staleMinutes = staleUnbilled(entries, today).reduce((sum, entry) => sum + entry.minutes, 0);
+  const entryCount = plural(locale, openUnbilled.length, [t("time.overview.entries.one", { n: openUnbilled.length }), t("time.overview.entries.few", { n: openUnbilled.length }), t("time.overview.entries.many", { n: openUnbilled.length })]);
+  const metrics = [
+    { icon: <Timer weight="duotone" />, label: t("time.overview.today"), value: hours(totalMinutes), sub: t("time.overview.todaySub") },
+    { icon: <ReceiptText weight="duotone" />, label: t("time.overview.billable"), value: hours(billableMinutes), sub: t("time.overview.billableSub") },
+    { icon: <Hourglass weight="duotone" />, label: t("time.overview.unbilled"), value: hours(unbilledMinutes), sub: staleMinutes > 0 ? t("time.invoice.stale", { hours: hours(staleMinutes) }) : entryCount },
+  ];
+  return (
+    <div className="compact-overview grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="time-overview">
+      {metrics.map((metric) => (
+        <Card key={metric.label} className="p-3 sm:p-4">
+          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 function TimerCard({ onLog }: { onLog: (prefill?: Partial<TimeEntry>) => void }) {
   const t = useT();
   const jobs = useStore((s) => s.jobs);
@@ -110,12 +139,19 @@ function TimerCard({ onLog }: { onLog: (prefill?: Partial<TimeEntry>) => void })
   const job = running?.jobId ? jobs.find((j) => j.id === running.jobId) : jobs.find((j) => j.id === jobId);
   return (
     <Card>
-      <CardHeader icon={<Timer />} title={running ? `${t("time.timer.running")} ${clock(elapsed(running.startedAt, now))}` : t("time.tab.timer")} />
+      <CardHeader icon={<Timer />} title={running ? t("time.timer.running") : t("time.tab.timer")} />
       {running ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-fg">{job?.title ?? running.note?.trim() ?? t("time.timer.none")}</p>
-            <p className="text-xs text-fg-muted">{t("time.timer.startedAt", { time: hhmm(running.startedAt) })}{running.note?.trim() && job ? ` · ${running.note}` : ""}</p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <span aria-hidden className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent-text shadow-[inset_0_1px_0_var(--specular)]">
+              <span className="absolute inset-0 rounded-2xl bg-accent/20 motion-safe:animate-ping motion-safe:[animation-duration:2.4s]" />
+              <Timer weight="duotone" className="relative size-7" />
+            </span>
+            <div className="min-w-0">
+              <p className="tabular text-[32px] leading-none font-semibold tracking-[-0.04em] text-fg sm:text-4xl">{clock(elapsed(running.startedAt, now))}</p>
+              <p className="mt-2 truncate text-sm font-medium text-fg">{job?.title ?? running.note?.trim() ?? t("time.timer.none")}</p>
+              <p className="mt-0.5 text-xs text-fg-muted">{t("time.timer.startedAt", { time: hhmm(running.startedAt) })}{running.note?.trim() && job ? ` · ${running.note}` : ""}</p>
+            </div>
           </div>
           <div className="flex gap-2">
             <Button variant="glass" onPress={() => useStore.getState().discardTimer()}><X />{t("time.timer.discard")}</Button>
@@ -429,6 +465,7 @@ export function TimeView() {
       actions={<Segmented className="segmented-compact" label={t("nav.time")} value={tab} onChange={setTab} options={[{ value: "timer", label: t("time.tab.timer"), icon: <Timer /> }, { value: "timesheets", label: t("time.tab.timesheets"), icon: <Hourglass /> }, { value: "invoice", label: t("time.tab.invoice"), icon: <ReceiptText /> }]} />}>
       <div className="space-y-6" data-testid="time-view">
         {tab === "timer" && <>
+          <TimeOverview />
           <TimerCard onLog={openLog} />
           <FocusSuggestion onLog={openLog} />
           <GithubSuggestions />

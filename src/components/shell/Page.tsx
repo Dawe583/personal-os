@@ -8,7 +8,7 @@ import { spring } from "@/lib/motion";
 import { useT } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { isActive, NAV, SETTINGS_NAV, EXTRA_NAV, WORKSPACE_SUBPAGE_LABEL } from "./nav";
+import { isActive, NAV, SETTINGS_NAV, EXTRA_NAV, SPACE_LABEL, WORKSPACE_SUBPAGE_LABEL } from "./nav";
 import { ShellLink } from "./ShellLink";
 
 const headerTool = "grid size-11 shrink-0 place-items-center rounded-xl transition-colors";
@@ -59,16 +59,17 @@ export function Page({
         <div className="page-heading-title flex min-w-0 flex-1 items-center gap-2.5 sm:min-w-[200px] sm:gap-3.5">
           {PageIcon && <span className="page-icon hidden size-10 shrink-0 place-items-center rounded-[11px] min-[380px]:grid sm:size-13 sm:rounded-[17px]"><PageIcon aria-hidden weight="duotone" className="size-5 sm:size-7" /></span>}
           <div className="min-w-0">
+            {current && pathname !== "/" && <p className="page-eyebrow mb-1.5 flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] uppercase">{t(SPACE_LABEL[current.space])}</p>}
             <h1 className="text-[22px] leading-[1.2] font-semibold tracking-[-0.045em] wrap-anywhere text-fg sm:text-[27px] lg:text-[32px]">{title}</h1>
             {subtitle && <p className="mt-1 text-xs leading-relaxed font-medium wrap-anywhere text-fg-muted sm:mt-1.5 sm:text-[13px]">{subtitle}</p>}
           </div>
           <div className={cn("ml-auto flex shrink-0 items-center gap-1.5 self-start", pathname === "/" ? "lg:self-center" : "lg:hidden")}>
-            <button type="button" onClick={() => setPalette(true)} aria-label={t("shell.search")} className={cn(headerTool, "glass text-fg-muted hover:text-fg lg:hidden")}>
+            <button type="button" onClick={() => setPalette(true)} aria-label={t("shell.search")} title={t("shell.search")} className={cn(headerTool, "glass text-fg-muted hover:text-fg lg:hidden")}>
               <MagnifyingGlass aria-hidden weight="bold" className="size-[18px]" />
             </button>
-            <button type="button" onClick={() => openCapture()} aria-label={t("capture.title")} className={cn(headerTool, "bg-accent text-accent-fg shadow-accent hover:brightness-110", pathname === "/" && "lg:flex lg:w-auto lg:items-center lg:gap-2 lg:px-3 lg:text-sm lg:font-semibold")}>
+            <button type="button" onClick={() => openCapture()} aria-label={t("capture.title")} title={t("capture.title")} className={cn(headerTool, "bg-accent text-accent-fg shadow-accent hover:brightness-110", pathname === "/" && "lg:flex lg:w-auto lg:items-center lg:gap-2 lg:px-3 lg:text-sm lg:font-semibold")}>
               <Plus aria-hidden weight="bold" className="size-[18px]" />
-              {pathname === "/" && <span className="hidden lg:inline">{t("capture.title")}</span>}
+              <span className={cn("hidden", pathname === "/" && "lg:inline")}>{t("capture.title")}</span>
             </button>
           </div>
         </div>
