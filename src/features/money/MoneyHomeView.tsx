@@ -197,11 +197,11 @@ function MoneyHero({ snapshot, fmt }: { snapshot: MoneyHomeSnapshot; fmt: (minor
   const unbilledMinutes = snapshot.unbilled.reduce((sum, row) => sum + row.minutes, 0);
   const unbilledValue = snapshot.unbilled.filter((row) => row.pricedAmountMinor && row.currency).map((row) => fmt(row.pricedAmountMinor, row.currency!)).join(" · ");
   const firstPlan = snapshot.cashflow[0];
-  return <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="money-hero">
-    <Card className="p-4"><Stat icon={<Wallet weight="duotone" />} label={t("moneyHome.monthNet")} value={fmt(snapshot.monthly.netMinor, snapshot.monthly.currency)} sub={formatMonth(locale, snapshot.month)} /></Card>
-    <Card className="p-4"><Stat icon={<ReceiptText weight="duotone" />} label={t("moneyHome.unpaidInvoices")} value={invoiceValue} sub={t("moneyHome.invoiceCount", { count: snapshot.invoices.reduce((sum, row) => sum + row.count, 0) })} wrapSub /></Card>
-    <Card className="p-4"><Stat icon={<Timer weight="duotone" />} label={t("moneyHome.unbilled")} value={`${hours(locale, unbilledMinutes)} h`} sub={unbilledValue || t("moneyHome.unpriced")} wrapSub /></Card>
-    <Card className="p-4"><Stat icon={<ChartLineUp weight="duotone" />} label={t("moneyHome.runway")} value={firstPlan?.runwayMonths === undefined ? "—" : t("moneyHome.months", { n: monthCount(locale, firstPlan.runwayMonths) })} sub={firstPlan ? firstPlan.currency : t("moneyHome.noCashflowShort")} /></Card>
+  return <div className="compact-overview grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="money-hero">
+    <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("moneyHome.monthNet")} value={fmt(snapshot.monthly.netMinor, snapshot.monthly.currency)} sub={formatMonth(locale, snapshot.month)} /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<ReceiptText weight="duotone" />} label={t("moneyHome.unpaidInvoices")} value={invoiceValue} sub={t("moneyHome.invoiceCount", { count: snapshot.invoices.reduce((sum, row) => sum + row.count, 0) })} wrapSub wrapLabel /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<Timer weight="duotone" />} label={t("moneyHome.unbilled")} value={`${hours(locale, unbilledMinutes)} h`} sub={unbilledValue || t("moneyHome.unpriced")} wrapSub wrapLabel /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<ChartLineUp weight="duotone" />} label={t("moneyHome.runway")} value={firstPlan?.runwayMonths === undefined ? "—" : t("moneyHome.months", { n: monthCount(locale, firstPlan.runwayMonths) })} sub={firstPlan ? firstPlan.currency : t("moneyHome.noCashflowShort")} /></Card>
   </div>;
 }
 
