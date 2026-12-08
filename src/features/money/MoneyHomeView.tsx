@@ -18,7 +18,7 @@ const money = (locale: Locale, minor: number, currency: string) => formatNumber(
 const hours = (locale: Locale, minutes: number) => formatNumber(locale, minutes / 60, { maximumFractionDigits: 1 });
 const monthCount = (locale: Locale, months: number) => formatNumber(locale, months, { maximumFractionDigits: 1 });
 
-function attentionText(item: MoneyAttention, t: TFunction, locale: Locale, fmt: (minor: number, currency: string) => string) {
+function attentionText(item: MoneyAttention, t: TFunction, locale: Locale, today: string, fmt: (minor: number, currency: string) => string) {
   const date = item.date ? formatShortDay(locale, item.date) : "";
   const amount = item.amountMinor !== undefined && item.currency ? fmt(item.amountMinor, item.currency) : "";
   switch (item.kind) {
@@ -28,7 +28,7 @@ function attentionText(item: MoneyAttention, t: TFunction, locale: Locale, fmt: 
     case "unbilled": return t("moneyHome.attention.unbilled", { count: item.detail ?? "0", amount: amount || t("moneyHome.unpriced") });
     case "subscription": return t("moneyHome.attention.subscription", { title: item.title, date, amount });
     case "tax": return t("moneyHome.attention.tax", { title: t(item.title as MessageKey), date });
-    case "document": return t("moneyHome.attention.document", { title: item.title, date });
+    case "document": return item.date && item.date < today ? t("moneyHome.attention.documentExpired", { title: item.title, date }) : t("moneyHome.attention.document", { title: item.title, date });
     case "spending": return t("moneyHome.attention.spending", { amount });
   }
 }
@@ -36,6 +36,7 @@ function attentionText(item: MoneyAttention, t: TFunction, locale: Locale, fmt: 
 function AttentionCard({ snapshot, fmt }: { snapshot: MoneyHomeSnapshot; fmt: (minor: number, currency: string) => string }) {
   const t = useT();
   const locale = useLocale();
+  const today = useToday();
   return <Card className="xl:col-span-5" data-testid="money-attention">
     <CardHeader icon={<WarningCircle weight="duotone" />} title={t("moneyHome.attention.title")} action={<Badge color={snapshot.attention.some((x) => x.tone === "danger") ? "var(--danger)" : "var(--warning)"}>{snapshot.attention.length}</Badge>} />
     {snapshot.attention.length === 0 ? (
@@ -46,7 +47,7 @@ function AttentionCard({ snapshot, fmt }: { snapshot: MoneyHomeSnapshot; fmt: (m
           <li key={item.id}>
             <ShellLink href={item.href} className="group flex min-h-12 items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-fill focus-visible:-outline-offset-2">
               <span aria-hidden className={cn("size-2 shrink-0 rounded-full", item.tone === "danger" ? "bg-danger" : item.tone === "warning" ? "bg-warning" : "bg-accent")} />
-              <span className="min-w-0 flex-1 text-sm leading-snug wrap-anywhere">{attentionText(item, t, locale, fmt)}</span>
+              <span className="min-w-0 flex-1 text-sm leading-snug wrap-anywhere">{attentionText(item, t, locale, today, fmt)}</span>
               <ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5" />
             </ShellLink>
           </li>
