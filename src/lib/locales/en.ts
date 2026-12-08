@@ -2603,7 +2603,7 @@ export const en = {
   "launches.created": "Launch started",
   "launches.createFailed": "Could not start this launch. Check the job still exists and try again.",
   "launches.inProgress": "In progress",
-  "launches.ready": "Ready to hand over",
+  "launches.ready": "Ready",
   "launches.handedOver": "Handed over",
   "launches.filter": "Filter launches",
   "launches.search": "Search launches or clients",

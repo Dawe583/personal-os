@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@heroui/react/button";
 import { Input } from "@heroui/react/input";
@@ -12,8 +12,8 @@ import { TextArea } from "@heroui/react/textarea";
 import { ArrowLeft, ArrowRight, ArrowSquareOut, CheckCircle, DownloadSimple, ListChecks, Plus, Rocket, ShieldCheck, Trash, WarningCircle } from "@/components/icons";
 import { ShellLink as Link } from "@/components/shell/ShellLink";
 import { Page } from "@/components/shell/Page";
-import { Card, CardHeader, EmptyState, Field, ProgressBar } from "@/components/ui/primitives";
-import { APPLE_THEME, AppleSegments, ClientPicker, JobFrame, Metric, navigateJobOffline } from "@/features/jobs/ui";
+import { Button as UiButton, Card, CardHeader, EmptyState, Field, ProgressBar, Stat } from "@/components/ui/primitives";
+import { APPLE_THEME, AppleSegments, ClientPicker, JobFrame, navigateJobOffline } from "@/features/jobs/ui";
 import { matches } from "@/lib/domain";
 import { useLocale, useT } from "@/lib/i18n";
 import { assessLaunch, launchBlockers, launchClientSummary, MAX_LAUNCHES, type LaunchCheck, type LaunchResult, type LaunchRun } from "@/lib/launches";
@@ -89,8 +89,16 @@ function Overview() {
   const [filter, setFilter] = useState<"active" | "handedOver" | "all">("active");
   const open = runs.filter((r) => !r.handedOverAt);
   const shown = runs.filter((r) => (filter === "all" || (filter === "handedOver" ? !!r.handedOverAt : !r.handedOverAt)) && matches(`${r.title} ${r.client}`, query)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  return <Page title={t("nav.launches")} subtitle={t("launches.subtitle")} actions={<Modal isOpen={adding} onOpenChange={changeAdding}><Button onPress={() => changeAdding(true)} isDisabled={runs.length >= MAX_LAUNCHES}><Plus />{t("launches.new")}</Button><Modal.Backdrop className={APPLE_THEME}><Modal.Container scroll="inside"><CreateRun key={initialJobId ?? "standalone"} initialJobId={initialJobId} close={() => changeAdding(false)} created={(run) => { changeAdding(false); go(runHref(run.id)); }} /></Modal.Container></Modal.Backdrop></Modal>}>
-    <div className="grid grid-cols-3 gap-2 sm:gap-3" data-testid="launch-metrics"><Metric icon={<ListChecks weight="duotone" />} label={t("launches.inProgress")} value={open.filter((r) => launchBlockers(r).length).length} /><Metric icon={<ShieldCheck weight="duotone" />} label={t("launches.ready")} value={open.filter((r) => !launchBlockers(r).length).length} /><Metric icon={<CheckCircle weight="duotone" />} label={t("launches.handedOver")} value={runs.length - open.length} /></div>
+  const newLaunchModal = (trigger: ReactNode) => <Modal isOpen={adding} onOpenChange={changeAdding}>{trigger}<Modal.Backdrop className={APPLE_THEME}><Modal.Container scroll="inside"><CreateRun key={initialJobId ?? "standalone"} initialJobId={initialJobId} close={() => changeAdding(false)} created={(run) => { changeAdding(false); go(runHref(run.id)); }} /></Modal.Container></Modal.Backdrop></Modal>;
+  return <Page
+    title={t("nav.launches")}
+    subtitle={t("launches.subtitle")}
+    hideActionsOnMobile
+    hideCaptureOnMobile
+    actions={newLaunchModal(<Button onPress={() => changeAdding(true)} isDisabled={runs.length >= MAX_LAUNCHES}><Plus />{t("launches.new")}</Button>)}
+    mobileActions={newLaunchModal(<UiButton isIconOnly variant="primary" aria-label={t("launches.new")} onPress={() => changeAdding(true)} isDisabled={runs.length >= MAX_LAUNCHES}><Plus weight="bold" /></UiButton>)}
+  >
+    <div className="compact-overview grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" data-testid="launch-metrics"><Card className="p-3 sm:p-4"><Stat icon={<ListChecks weight="duotone" />} label={t("launches.inProgress")} value={open.filter((r) => launchBlockers(r).length).length} wrapLabel /></Card><Card className="p-3 sm:p-4"><Stat icon={<ShieldCheck weight="duotone" />} label={t("launches.ready")} value={open.filter((r) => !launchBlockers(r).length).length} wrapLabel /></Card><Card className="col-span-2 p-3 sm:col-span-1 sm:p-4"><Stat icon={<CheckCircle weight="duotone" />} label={t("launches.handedOver")} value={runs.length - open.length} wrapLabel /></Card></div>
     <Card className="mt-5"><div className="flex flex-wrap items-center justify-between gap-3"><AppleSegments label={t("launches.filter")} value={filter} onChange={setFilter} options={[{ value: "active", label: t("jobs.active") }, { value: "handedOver", label: t("launches.handedOver") }, { value: "all", label: t("jobs.all") }]} /><Input aria-label={t("launches.search")} placeholder={t("launches.search")} value={query} onChange={(e) => setQuery(e.target.value)} className="w-full sm:max-w-64" /></div>
       {shown.length ? <div className="mt-5 divide-y divide-hairline" data-testid="launch-list">{shown.map((run) => <Link key={run.id} href={runHref(run.id)} className="launch-row group flex items-center gap-3 rounded-xl px-2 py-4 sm:gap-4"><span className="module-tile hidden size-11 shrink-0 rounded-2xl sm:grid"><Rocket weight="duotone" className="size-6" /></span><div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{run.title}</p><p className="mt-1 break-words text-xs text-fg-muted">{run.client} · {run.template.title} v{run.template.version}</p><div className="mt-2 flex flex-wrap items-center gap-2"><Status run={run} /><span className="tabular text-xs text-fg-subtle">{run.checks.length - launchBlockers(run).length}/{run.checks.length}</span></div></div><ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-1" /></Link>)}</div> : <EmptyState icon={<Rocket />} title={t(query || runs.length ? "jobs.noMatch" : "launches.empty")} hint={t("launches.emptyHint")} />}
     </Card><p className="mt-4 text-xs text-fg-subtle">{t("launches.local")}</p>
