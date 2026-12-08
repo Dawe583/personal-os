@@ -246,7 +246,7 @@ export function TasksView() {
         </>
       }
     >
-      <div className="task-project-bar scrollbar-none mb-3 flex items-center gap-1 overflow-x-auto lg:flex-wrap">
+      <div className="task-project-bar scrollbar-none scroll-fade-x mb-3 flex items-center gap-1 overflow-x-auto lg:flex-wrap lg:[mask-image:none]">
         <div role="tablist" aria-label={t("tasks.projects")} className="flex shrink-0 items-center gap-1 lg:shrink lg:flex-wrap">
           {chip("all", t("common.all"), { count: countOpen(() => true) })}
           {chip("inbox", t("tasks.inbox"), { icon: <Tray />, count: countOpen((x) => !x.projectId) })}
@@ -258,7 +258,7 @@ export function TasksView() {
         </button>
       </div>
 
-      <div role="group" aria-label={t("tasks.filter")} className="task-quickbar scrollbar-none -mx-4 mb-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0">
+      <div role="group" aria-label={t("tasks.filter")} className="task-quickbar scrollbar-none scroll-fade-x -mx-4 mb-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0 lg:[mask-image:none]">
         <FunnelSimple aria-hidden className="mr-0.5 size-4 shrink-0 text-fg-subtle" />
         {QUICK_FILTERS.map((id) => {
           const on = quick === id;
