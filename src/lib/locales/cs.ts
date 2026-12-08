@@ -2744,6 +2744,8 @@ export const cs: Record<MessageKey, string> = {
   "records.tab.submissions": "Podání",
   "records.privacy": "Nejcitlivější data v appce. Z tvého zařízení se dostanou jen exportem, který uděláš sám.",
   "records.overview.profileComplete": "Profil je kompletně vyplněný",
+  "records.overview.emptyTitle": "Nejprve doplň základní profil",
+  "records.overview.emptyHint": "IČO, účet a pojišťovna stačí vyplnit jednou — balíčky i podání z nich pak vycházejí automaticky.",
   "records.overview.profileIncomplete": "Doplň údaje pro balíčky a podání",
   "records.overview.packetsHint": "Připravené soubory podle účelu",
   "records.overview.submissionsDue": "{count} čeká na reakci nebo termín",

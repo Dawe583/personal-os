@@ -2744,6 +2744,8 @@ export const en = {
   "records.tab.submissions": "Submissions",
   "records.privacy": "The most sensitive data in the app. It never leaves this device except through an export you make yourself.",
   "records.overview.profileComplete": "Profile is fully filled in",
+  "records.overview.emptyTitle": "Complete the basic profile first",
+  "records.overview.emptyHint": "Fill in the business ID, account and insurer once — packets and filings reuse them automatically.",
   "records.overview.profileIncomplete": "Complete details for packets and filings",
   "records.overview.packetsHint": "Prepared files by purpose",
   "records.overview.submissionsDue": "{count} waiting for response or deadline",
