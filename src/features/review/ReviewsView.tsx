@@ -8,7 +8,7 @@ import { BookOpen, CaretLeft, CaretRight, ChartBar, CheckSquareOffset, HeartPuls
 import { Page } from "@/components/shell/Page";
 import { ShellLink } from "@/components/shell/ShellLink";
 import { AXIS_TICK, ChartTooltip } from "@/components/ui/charts";
-import { AnimatedNumber, Button, Card, CardHeader, Segmented, Stagger, Textarea } from "@/components/ui/primitives";
+import { AnimatedNumber, Button, Card, CardHeader, Segmented, Stagger, Stat, Textarea } from "@/components/ui/primitives";
 import { HabitIcon } from "@/features/habits/HabitIcon";
 import { MoodPicker } from "@/features/journal/JournalView";
 import { formatMoney, localeTag } from "@/features/finance/format";
@@ -157,10 +157,8 @@ export function ReviewsView() {
               return (
                 <li key={m}>
                   <button type="button" aria-pressed={metric === m} onClick={() => setMetric(m)} data-testid={`review-metric-${m}`}
-                    className={cn("h-full w-full rounded-xl border px-3 py-2.5 text-left transition hover:bg-fill focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none", metric === m ? "border-accent bg-accent/8" : "border-hairline")}>
-                    <span className="flex items-center gap-1.5 text-xs text-fg-muted"><Icon aria-hidden className="size-3.5" />{t(`reviews.metric.${m}`)}</span>
-                    <span className="tabular mt-1 block truncate text-[17px] font-semibold">{value === null ? "—" : <AnimatedNumber value={value} format={(n) => formatMetric(m, m === "mood" || m === "sleep" ? Math.round(n * 10) / 10 : Math.round(n), locale, t, currency)} />}</span>
-                    <span className="mt-1 block"><Delta metric={m} current={value} previous={headline(last, m)} currency={currency} /></span>
+                    className={cn("h-full w-full rounded-xl border p-3 text-left transition hover:bg-fill focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none", metric === m ? "border-accent bg-accent/8" : "border-hairline")}>
+                    <Stat className="[&_.module-tile]:max-sm:size-7 [&>div:first-child>p:first-child]:max-sm:line-clamp-2 [&>div:first-child>p:first-child]:max-sm:whitespace-normal" icon={<Icon weight="duotone" />} label={t(`reviews.metric.${m}`)} value={value === null ? "—" : <AnimatedNumber value={value} format={(n) => formatMetric(m, m === "mood" || m === "sleep" ? Math.round(n * 10) / 10 : Math.round(n), locale, t, currency)} />} sub={<Delta metric={m} current={value} previous={headline(last, m)} currency={currency} />} />
                   </button>
                 </li>
               );
