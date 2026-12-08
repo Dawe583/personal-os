@@ -336,7 +336,7 @@ function AssistantContent({ preselectedId }: { preselectedId: string | null }) {
         ) : undefined
       }
     >
-      <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-4">
+      <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-4 pb-36 lg:pb-28">
         <div className="flex flex-wrap items-center gap-3">
           {cloudAvailable && <Button aria-pressed={cloud} onClick={() => setCloud(!cloud)}>{t("assistant.cloud.mode")}</Button>}
           <Link className="text-sm font-medium text-accent-text underline underline-offset-4" href="/assistant/client-reports" prefetch={false}>{t("reports.title")}</Link>
