@@ -28,6 +28,7 @@ import { PasswordDialog } from "./PasswordDialog";
 import { BackupCard } from "./BackupCard";
 import { BillingCard } from "./BillingCard";
 import { SyncCard } from "./SyncCard";
+import { DataProtectionCard } from "./DataProtectionCard";
 import { RemindersCard } from "./RemindersCard";
 import { VoiceCard } from "@/features/voice/VoiceSettings";
 import { AiCard } from "@/features/ai/AiSettings";
@@ -271,6 +272,7 @@ export function SettingsView() {
           </Row>
             </Card>
 
+            <DataProtectionCard />
             <SyncCard />
             <BillingCard />
           </div>
