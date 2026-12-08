@@ -7,7 +7,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog } from "@/components/ui/overlays";
-import { Button, Card, CardHeader, Input, Segmented } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, Input, Segmented, Stat } from "@/components/ui/primitives";
 import { CalendarExportButton } from "@/components/ui/CalendarExportButton";
 import { ACCENTS } from "@/lib/accents";
 import { clearAttachments } from "@/lib/attachments";
@@ -41,6 +41,41 @@ function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; ch
         {hint && <p className="mt-0.5 text-[12px] text-fg-muted sm:text-[13px]">{hint}</p>}
       </div>
       <div className="min-w-0 max-w-full shrink-0">{children}</div>
+    </div>
+  );
+}
+
+const LOOK_LABEL: Record<LookMode, MessageKey> = {
+  ink: "settings.look.ink",
+  glass: "settings.look.glass",
+  skeuo: "settings.look.skeuo",
+};
+
+const THEME_LABEL: Record<ThemeMode, MessageKey> = {
+  system: "settings.theme.system",
+  light: "settings.theme.light",
+  dark: "settings.theme.dark",
+};
+
+function SettingsOverview() {
+  const t = useT();
+  const settings = useStore((s) => s.settings);
+  const saveStatus = useStore((s) => s.saveStatus);
+  const install = useInstallState();
+  const online = useOnline();
+  const appState = install === "installed" ? t("settings.installed") : install === "available" ? t("settings.installButton") : t("settings.installApp");
+  const metrics = [
+    { icon: <Database weight="duotone" />, label: t("settings.overview.storage"), value: t(`storage.${saveStatus}`), sub: t("settings.overview.storageSub") },
+    { icon: <Palette weight="duotone" />, label: t("settings.overview.appearance"), value: t(LOOK_LABEL[settings.look]), sub: `${t(THEME_LABEL[settings.theme])} · ${t(`accent.${settings.accent}` as MessageKey)}` },
+    { icon: <DeviceMobile weight="duotone" />, label: t("settings.overview.app"), value: appState, sub: online ? t("settings.overview.online") : t("settings.offline") },
+  ];
+  return (
+    <div className="compact-overview grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="settings-overview">
+      {metrics.map((metric) => (
+        <Card key={metric.label} className="p-3 sm:p-4">
+          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
+        </Card>
+      ))}
     </div>
   );
 }
@@ -107,8 +142,11 @@ export function SettingsView() {
 
   return (
     <Page title={t("nav.settings")} subtitle={online ? t("settings.subtitle") : t("settings.offline")}>
-      <div className="mx-auto flex max-w-3xl flex-col gap-6">
-        <Card>
+      <div className="mx-auto flex max-w-6xl flex-col gap-6">
+        <SettingsOverview />
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-6">
+            <Card>
           <CardHeader icon={<Palette />} title={t("settings.appearance")} />
           <Row label={t("settings.theme")} hint={t("settings.themeHint")}>
             <Segmented<ThemeMode>
@@ -170,10 +208,10 @@ export function SettingsView() {
               ))}
             </div>
           </Row>
-        </Card>
+            </Card>
 
-        <Card>
-          <CardHeader icon={<User />} title={t("settings.general")} />
+            <Card>
+              <CardHeader icon={<User />} title={t("settings.general")} />
           <Row label={t("settings.name")} hint={t("settings.nameHint")}>
             <Input value={settings.name} onChange={(e) => setSettings({ name: e.target.value })} placeholder={t("settings.namePlaceholder")} aria-label={t("settings.name")} className="sm:w-56" />
           </Row>
@@ -205,10 +243,10 @@ export function SettingsView() {
               {t("shortcuts.open")}
             </Button>
           </Row>
-        </Card>
+            </Card>
 
-        <Card>
-          <CardHeader icon={<DeviceMobile />} title={t("settings.install")} />
+            <Card>
+              <CardHeader icon={<DeviceMobile />} title={t("settings.install")} />
           <Row
             label={install === "installed" ? t("settings.installed") : t("settings.installApp")}
             hint={install === "ios" ? <span className="inline-flex flex-wrap items-center gap-1">{t("settings.installIos")} <Export className="inline size-3.5" /></span> : install === "unavailable" ? t("settings.installUnavailable") : t("settings.installHint")}
@@ -224,25 +262,28 @@ export function SettingsView() {
           <Row label={t("settings.offlineTitle")} hint={t("settings.offlineHint")}>
             <WifiSlash className={cn("size-5", online ? "text-fg-subtle" : "text-warning")} />
           </Row>
-        </Card>
+            </Card>
 
-        <Card>
-          <CardHeader icon={<SlidersHorizontal />} title={t("settings.navigation")} />
+            <Card>
+              <CardHeader icon={<SlidersHorizontal />} title={t("settings.navigation")} />
           <Row label={t("nav.customize")} hint={t("nav.customizeHint")}>
             <Button onClick={(event) => useUI.getState().setNavEditor(true, event.currentTarget instanceof HTMLElement ? event.currentTarget : null)}>{t("nav.customize")}</Button>
           </Row>
-        </Card>
+            </Card>
 
-        <SyncCard />
-        <BillingCard />
-        <RemindersCard />
-        <VoiceCard />
-        <AiCard />
-        <McpCard />
+            <SyncCard />
+            <BillingCard />
+          </div>
 
-        <BackupCard />
+          <div className="flex min-w-0 flex-col gap-6">
+            <RemindersCard />
+            <VoiceCard />
+            <AiCard />
+            <McpCard />
 
-        <Card id="workspace-data" className="scroll-mt-6">
+            <BackupCard />
+
+            <Card id="workspace-data" className="scroll-mt-6">
           <CardHeader icon={<Database />} title={t("settings.data")} />
           <Row label={t("storage.workspace")}>
             <p role="status" className="text-sm text-fg-muted">{t(`storage.${saveStatus}`)}</p>
@@ -289,7 +330,10 @@ export function SettingsView() {
               {t("settings.clearButton")}
             </Button>
           </Row>
-        </Card>
+            </Card>
+
+          </div>
+        </div>
 
         <p className="px-1 text-center text-xs text-fg-subtle">Personal OS · {t("settings.about")}</p>
       </div>
