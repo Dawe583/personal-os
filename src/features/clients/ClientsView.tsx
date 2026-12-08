@@ -125,7 +125,7 @@ function Directory() {
                   <Avatar name={c.name} size={44} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{c.name}</span>
-                    <span className="block truncate text-xs text-fg-muted">{c.last ? t("clients.last", { date: formatShortDay(locale, c.last) }) : t("clients.never")} · {t("clients.records", { count: c.records })}</span>
+                    <span className="block line-clamp-2 text-xs leading-snug text-fg-muted">{c.last ? t("clients.last", { date: formatShortDay(locale, c.last) }) : t("clients.never")} · {t("clients.records", { count: c.records })}</span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <span className="tabular text-sm font-medium">{sum(c.outstanding)}</span>
