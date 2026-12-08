@@ -88,7 +88,7 @@ function OffersOverview() {
   const order: Stage[] = ["expired", "sent", "draft", "inquiry", "approved", "declined"];
   const shown = rows.filter(({ offer }) => inGroup(offer) && matches(`${offer.title} ${offer.client} ${offer.source ?? ""}`, query))
     .sort((a, b) => Number(needsFollowUp(b.offer, today)) - Number(needsFollowUp(a.offer, today)) || order.indexOf(a.stage) - order.indexOf(b.stage) || b.offer.updatedAt.localeCompare(a.offer.updatedAt));
-  return <JobFrame><Page title={t("nav.offers")} subtitle={t("offers.subtitle")} hideActionsOnMobile mobileActions={<Button isIconOnly aria-label={t("offers.new")} onPress={() => setAdding(true)}><Plus /></Button>} actions={
+  return <JobFrame><Page title={t("nav.offers")} subtitle={t("offers.subtitle")} hideActionsOnMobile hideCaptureOnMobile mobileActions={<Button isIconOnly aria-label={t("offers.new")} onPress={() => setAdding(true)}><Plus /></Button>} actions={
     <Modal isOpen={adding} onOpenChange={setAdding}><Button onPress={() => setAdding(true)}><Plus />{t("offers.new")}</Button><Modal.Backdrop className={APPLE_THEME}><Modal.Container><CreateOffer close={() => setAdding(false)} onCreated={(id) => { setAdding(false); go(`/offers?offer=${encodeURIComponent(id)}`); }} /></Modal.Container></Modal.Backdrop></Modal>
   }>
     <div className="compact-overview grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="offers-metrics">

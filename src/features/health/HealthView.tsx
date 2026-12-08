@@ -311,7 +311,7 @@ export function HealthView() {
     <Page
       title={t("nav.health")}
       subtitle={t("health.subtitle")}
-      hideActionsOnMobile
+      hideActionsOnMobile hideCaptureOnMobile
       mobileActions={<>
         <ShellLink href="/health/correlations" aria-label={t("insights.open")} title={t("insights.open")} className="grid size-11 shrink-0 place-items-center rounded-xl border border-hairline bg-bg-elevated transition-colors hover:bg-fill"><Sparkle className="size-[18px]" /></ShellLink>
         <ShellLink href="/health/import" aria-label={t("healthImport.title")} title={t("healthImport.title")} className="grid size-11 shrink-0 place-items-center rounded-xl border border-hairline bg-bg-elevated transition-colors hover:bg-fill"><DownloadSimple className="size-[18px]" /></ShellLink>

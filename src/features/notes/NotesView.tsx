@@ -526,6 +526,8 @@ export function NotesView() {
   return (
     <Page
       wide
+      hideCaptureOnMobile
+
       mobileActions={renderTemplateMenu()}
       title={t("nav.notes")}
       subtitle={t("notes.count", { n: notes.length })}

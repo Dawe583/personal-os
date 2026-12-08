@@ -199,7 +199,7 @@ export function ContractsView() {
   const monthlyTotal = monthlyCurrencies.length === 1 ? fmt.money(monthlyCurrencies[0][1], monthlyCurrencies[0][0]) : monthlyCurrencies.length ? t("ctr.overview.mixed") : "—";
 
   return (
-    <Page title={t("ctr.title")} subtitle={t("ctr.sub")} hideActionsOnMobile mobileActions={<Button isIconOnly aria-label={t("ctr.add")} onPress={() => setDialog("new")}><Plus /></Button>} actions={<Button onPress={() => setDialog("new")}><Plus />{t("ctr.add")}</Button>}>
+    <Page title={t("ctr.title")} subtitle={t("ctr.sub")} hideActionsOnMobile hideCaptureOnMobile mobileActions={<Button isIconOnly aria-label={t("ctr.add")} onPress={() => setDialog("new")}><Plus /></Button>} actions={<Button onPress={() => setDialog("new")}><Plus />{t("ctr.add")}</Button>}>
       {contracts.length > 0 && (
         <div className="compact-overview mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="contracts-overview">
           <Card className="p-3 sm:p-4"><Stat icon={<FileSignature weight="duotone" />} label={t("ctr.overview.contracts")} value={contracts.length} sub={t("ctr.overview.contractsSub")} wrapSub /></Card>

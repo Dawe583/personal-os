@@ -64,7 +64,7 @@ export function BudgetView() {
     <Page
       title={t("nav.budget")}
       subtitle={t("budget.subtitle")}
-      hideActionsOnMobile
+      hideActionsOnMobile hideCaptureOnMobile
       mobileActions={<Button isIconOnly variant="glass" aria-label={t("budget.import")} onClick={() => file.current?.click()}><UploadSimple /></Button>}
       actions={
         <>
