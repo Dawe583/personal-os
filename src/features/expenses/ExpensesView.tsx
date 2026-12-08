@@ -303,10 +303,10 @@ export function ExpensesView() {
         <Button variant="primary" onPress={() => setAdding(true)}><Plus />{t("exp.new")}</Button>
       </div>}>
       <div className="space-y-6" data-testid="expenses-view">
-        <div className="compact-overview grid gap-3 sm:grid-cols-3" data-testid="expenses-overview">
+        <div className="compact-overview grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="expenses-overview">
           <Card className="p-3 sm:p-4"><Stat icon={<PiggyBank weight="duotone" />} label={t("exp.overview.total")} value={totalSummary} sub={totalDetail} wrapSub /></Card>
           <Card className="p-3 sm:p-4"><Stat icon={<ReceiptText weight="duotone" />} label={t("exp.overview.count")} value={filtered.length} sub={month || category ? t("exp.overview.filtered") : t("exp.overview.all")} wrapSub /></Card>
-          <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("exp.overview.reimbursable")} value={toReimburse} sub={toReimburse ? t("exp.overview.reimbursableHint") : t("exp.overview.noReimbursable")} wrapSub /></Card>
+          <Card className="p-3 max-sm:col-span-2 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("exp.overview.reimbursable")} value={toReimburse} sub={toReimburse ? t("exp.overview.reimbursableHint") : t("exp.overview.noReimbursable")} wrapSub /></Card>
         </div>
         <Card>
           <div className="flex flex-wrap items-end gap-3">
