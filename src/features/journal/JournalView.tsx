@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, MagnifyingGlass, Smiley, SmileyMeh, SmileySad, SmileyWink, SmileyXEyes, Trash, type Icon } from "@/components/icons";
+import { BookOpen, ChartLine, Flame, MagnifyingGlass, Notebook, Smiley, SmileyMeh, SmileySad, SmileyWink, SmileyXEyes, Trash, type Icon } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -76,6 +76,26 @@ function PageEditor({ date, entry, today }: { date: DayKey; entry?: DiaryEntry; 
   );
 }
 
+function JournalOverview({ diary, average, today }: { diary: DiaryEntry[]; average: number | null; today: DayKey }) {
+  const t = useT();
+  const locale = useLocale();
+  if (diary.length === 0) return null;
+  const metrics = [
+    { icon: <Flame weight="duotone" />, label: t("journal.streak"), value: writingStreak(diary, today), sub: t("journal.overview.streakSub") },
+    { icon: <Notebook weight="duotone" />, label: t("journal.pages"), value: diary.length, sub: t("journal.overview.pagesSub") },
+    { icon: <ChartLine weight="duotone" />, label: t("journal.average"), value: average === null ? "—" : formatNumber(locale, average, { maximumFractionDigits: 1 }), sub: t("journal.outOf5") },
+  ];
+  return (
+    <div className="compact-overview mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="journal-overview">
+      {metrics.map((metric, index) => (
+        <Card key={metric.label} className={cn("p-3 sm:p-4", index === 2 && "max-sm:col-span-2")}>
+          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 export function JournalView() {
   const t = useT();
   const locale = useLocale();
@@ -97,6 +117,7 @@ export function JournalView() {
 
   return (
     <Page title={t("nav.journal")} subtitle={t("journal.subtitle")}>
+      <JournalOverview diary={diary} average={average} today={today} />
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader
@@ -107,10 +128,8 @@ export function JournalView() {
           <PageEditor key={`${date}:${entry?.updatedAt ?? ""}`} date={date} entry={entry} today={today} />
         </Card>
         <div className="space-y-4">
-          <Card className="grid grid-cols-2 gap-4" data-testid="journal-stats">
-            <Stat label={t("journal.streak")} value={t("journal.days", { count: String(writingStreak(diary, today)) })} />
-            <Stat label={t("journal.average")} value={average === null ? "—" : formatNumber(locale, average, { maximumFractionDigits: 1 })} sub={t("journal.outOf5")} />
-            <div className="col-span-2">
+          <Card data-testid="journal-stats">
+            <div>
               <p className="mb-2 text-xs text-fg-muted">{t("journal.last30")}</p>
               <div className="flex h-9 items-end gap-[3px]" aria-hidden>
                 {series.map((d, i) => (
