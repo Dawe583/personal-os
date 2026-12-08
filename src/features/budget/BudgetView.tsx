@@ -92,7 +92,7 @@ export function BudgetView() {
       <RecurringOffers budget={budget} today={today} />
       <InsightsCard insights={insights} className="mb-4" />
 
-      <div className="compact-overview mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="budget-overview">
+      <div className="compact-overview mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="budget-overview">
         <Card className="p-3 sm:p-4">
           <Stat icon={<Bank weight="duotone" />} label={t("budget.income")} value={fmt(summary.income)} />
         </Card>
