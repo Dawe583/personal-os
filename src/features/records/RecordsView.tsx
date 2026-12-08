@@ -110,7 +110,7 @@ export function RecordsView() {
       {profileDone === 0 && packets.length === 0 && submissions.length === 0 ? (
         <Card className="p-4" data-testid="records-overview"><EmptyState icon={<IdCard weight="duotone" />} title={t("records.overview.emptyTitle")} hint={t("records.overview.emptyHint")} /></Card>
       ) : (
-      <div className="compact-overview grid gap-3 sm:grid-cols-3" data-testid="records-overview">
+      <div className="compact-overview grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="records-overview">
         <Card className="p-3 sm:p-4"><Stat icon={<IdCard weight="duotone" />} label={t("records.tab.profile")} value={`${profileDone}/6`} sub={profileDone === 6 ? t("records.overview.profileComplete") : t("records.overview.profileIncomplete")} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<ListChecks weight="duotone" />} label={t("records.tab.packets")} value={packets.length} sub={t("records.overview.packetsHint")} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<FileText weight="duotone" />} label={t("records.tab.submissions")} value={openSubmissions} sub={due.length ? t("records.overview.submissionsDue", { count: due.length }) : t("records.overview.submissionsClear")} wrapSub /></Card>

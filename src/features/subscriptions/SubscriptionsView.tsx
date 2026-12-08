@@ -72,7 +72,7 @@ export function SubscriptionsView() {
       mobileActions={budget.subscriptions.length < MAX_SUBSCRIPTIONS ? <Button isIconOnly variant="primary" aria-label={t("subs.add")} onClick={() => setEditing("new")}><Plus weight="bold" /></Button> : undefined}
       actions={budget.subscriptions.length < MAX_SUBSCRIPTIONS ? <Button variant="primary" onClick={() => setEditing("new")}><Plus /> {t("subs.add")}</Button> : undefined}
     >
-      <div className="compact-overview mb-4 grid gap-3 sm:grid-cols-3" data-testid="subs-totals">
+      <div className="compact-overview mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="subs-totals">
         <Card className="p-3 sm:p-4"><Stat icon={<Repeat weight="duotone" />} label={t("subs.monthly")} value={primaryTotal ? <AnimatedNumber value={primaryTotal.monthly} format={(n) => money(locale, primaryTotal.currency, Math.round(n * 100) / 100)} /> : "—"} sub={primaryTotal ? t("subs.active", { count: String(activeCount) }) : t("subs.overview.empty")} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<CalendarDots weight="duotone" />} label={t("subs.yearly")} value={primaryTotal ? <AnimatedNumber value={primaryTotal.yearly} format={(n) => money(locale, primaryTotal.currency, Math.round(n * 100) / 100)} /> : "—"} sub={otherTotalDetails || t("subs.overview.yearlyHint")} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<CalendarCheck weight="duotone" />} label={t("subs.next")} value={soon[0] ? dueLabel(locale, soon[0].date, today) : "—"} sub={soon[0]?.sub.name ?? t("subs.overview.noUpcoming")} wrapSub /></Card>

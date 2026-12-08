@@ -91,7 +91,7 @@ function OffersOverview() {
   return <JobFrame><Page title={t("nav.offers")} subtitle={t("offers.subtitle")} hideActionsOnMobile mobileActions={<Button isIconOnly aria-label={t("offers.new")} onPress={() => setAdding(true)}><Plus /></Button>} actions={
     <Modal isOpen={adding} onOpenChange={setAdding}><Button onPress={() => setAdding(true)}><Plus />{t("offers.new")}</Button><Modal.Backdrop className={APPLE_THEME}><Modal.Container><CreateOffer close={() => setAdding(false)} onCreated={(id) => { setAdding(false); go(`/offers?offer=${encodeURIComponent(id)}`); }} /></Modal.Container></Modal.Backdrop></Modal>
   }>
-    <div className="compact-overview grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="offers-metrics">
+    <div className="compact-overview grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="offers-metrics">
       <Card className="p-3 sm:p-4"><Stat icon={<Tray weight="duotone" />} label={t("offers.metric.inquiries")} value={pipeline.filter(({ offer }) => offer.status === "open").length} /></Card>
       <Card className="p-3 sm:p-4"><Stat icon={<ReceiptText weight="duotone" />} label={t("offers.metric.awaiting")} value={awaiting} sub={t("offers.metric.awaitingHint", { count: pipeline.filter(({ offer }) => offer.status === "sent").length })} wrapSub /></Card>
       <Card className="p-3 sm:p-4"><Stat icon={<CalendarClock weight="duotone" />} label={t("offers.metric.followUp")} value={pipeline.filter(({ offer }) => needsFollowUp(offer, today)).length} sub={t("offers.metric.followUpHint", { days: FOLLOW_UP_DAYS })} wrapSub /></Card>

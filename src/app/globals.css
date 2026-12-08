@@ -625,7 +625,13 @@
   .compact-overview > * { animation: opening-card-in 0.44s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
   .compact-overview > *:nth-child(2) { animation-delay: 0.035s; }
   .compact-overview > *:nth-child(3) { animation-delay: 0.07s; }
+
   .compact-overview > *:nth-child(4) { animation-delay: 0.105s; }
+}
+
+/* Odd card in a 2-col compact overview spans the full width on phones, so three-metric screens keep a balanced grid. */
+@media (max-width: 639px) {
+  .compact-overview.grid-cols-2 > *:last-child:nth-child(odd) { grid-column: span 2; }
 }
 
 /* The sidebar stays ink in either theme; overrides are scoped, not global. */
