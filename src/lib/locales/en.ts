@@ -129,6 +129,7 @@ export const en = {
   "shell.collapse": "Collapse sidebar",
   "shell.expand": "Expand sidebar",
   "shell.offline": "Offline",
+  "shell.opening": "Preparing your workspace",
 
   "common.add": "Add",
   "common.all": "All",

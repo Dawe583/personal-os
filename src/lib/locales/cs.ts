@@ -194,6 +194,7 @@ export const cs: Record<MessageKey, string> = {
   "shell.collapse": "Sbalit panel",
   "shell.expand": "Rozbalit panel",
   "shell.offline": "Bez připojení",
+  "shell.opening": "Připravuji tvůj pracovní prostor",
 
   "common.add": "Přidat",
   "common.all": "Vše",
