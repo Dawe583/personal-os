@@ -1892,6 +1892,8 @@ export const cs: Record<MessageKey, string> = {
   "journal.removed": "Stránka smazána",
   "journal.date": "Den",
   "journal.streak": "Série",
+  "journal.overview.streakSub": "Dní v řadě",
+  "journal.overview.pagesSub": "Uložené v tomto workspace",
   "journal.days": "{count} dní",
   "journal.average": "Nálada, 30 dní",
   "journal.outOf5": "z 5",

@@ -1827,6 +1827,8 @@ export const en = {
   "journal.removed": "Page deleted",
   "journal.date": "Day",
   "journal.streak": "Streak",
+  "journal.overview.streakSub": "Days in a row",
+  "journal.overview.pagesSub": "Saved in this workspace",
   "journal.days": "{count} days",
   "journal.average": "Mood, 30 days",
   "journal.outOf5": "out of 5",
