@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { bootstrapMessage, dictionary, loadLocale, subscribeLocales } from "./locale-loader";
+import { dictionary, loadLocale, subscribeLocales } from "./locale-loader";
 import { en, type MessageKey } from "./locales/en";
 import { THEME_KEY, useStore } from "./store";
 import type { Locale } from "./types";
@@ -16,7 +16,7 @@ if (typeof window !== "undefined") {
 export type TFunction = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
 export function translate(locale: Locale, key: MessageKey, vars?: Record<string, string | number>): string {
-  const template = dictionary(locale)?.[key] ?? bootstrapMessage(locale, key) ?? en[key] ?? key;
+  const template = dictionary(locale)?.[key] ?? en[key] ?? key;
   if (!vars) return template;
   return template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? `{${name}}`));
 }
@@ -39,5 +39,7 @@ export function useT(): TFunction {
   useEffect(() => {
     if (settled && !loaded) void loadLocale(locale);
   }, [settled, loaded, locale]);
-  return useCallback((key, vars) => translate(locale, key, vars), [locale]);
+  // Before the workspace settles, render in the server's locale (cs) so the client's first paint always matches SSR; the real locale applies once hydration finishes.
+  const shown = settled ? locale : "cs";
+  return useCallback((key, vars) => translate(shown, key, vars), [shown]);
 }

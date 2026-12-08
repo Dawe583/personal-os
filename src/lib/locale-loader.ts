@@ -1,15 +1,11 @@
+import { cs } from "./locales/cs";
 import { en, type MessageKey } from "./locales/en";
 import type { Locale } from "./types";
 
 export type Dictionary = Record<MessageKey, string>;
 
-/** English ships with the app as the fallback; other dictionaries load on demand so a user only downloads the language they use. */
-const DICTS: Partial<Record<Locale, Dictionary>> = { en };
-/* A tiny synchronous subset for the first paint, before the full Czech dictionary finishes its deferred import. */
-const BOOTSTRAP: Record<Locale, Partial<Record<MessageKey, string>>> = {
-  en: { "shell.opening": en["shell.opening"] },
-  cs: { "shell.opening": "Připravuji tvůj pracovní prostor" },
-};
+/* Both dictionaries ship synchronously: the Czech-first product must render identical Czech on server and client from the very first paint, and a deferred dictionary caused hydration mismatches in every chrome string. */
+const DICTS: Partial<Record<Locale, Dictionary>> = { en, cs };
 const LOADERS: Record<Locale, () => Promise<Dictionary>> = {
   en: async () => en,
   cs: () => import("./locales/cs").then((m) => m.cs),
@@ -18,7 +14,6 @@ const pending = new Map<Locale, Promise<void>>();
 const listeners = new Set<() => void>();
 
 export const dictionary = (locale: Locale): Dictionary | undefined => DICTS[locale];
-export const bootstrapMessage = (locale: Locale, key: MessageKey): string | undefined => BOOTSTRAP[locale][key];
 
 /** Resolves once the locale's dictionary is available; never rejects, so a failed fetch leaves English in place and retries next time. */
 export function loadLocale(locale: Locale): Promise<void> {
