@@ -296,7 +296,7 @@ export function ExpensesView() {
       mobileActions={<>
         <input ref={captureRef} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" data-testid="receipt-capture" onChange={(e) => { void capture(e.target.files?.[0]); e.target.value = ""; }} />
         <Button isIconOnly variant="glass" aria-label={t("exp.capture")} isDisabled={progress !== null} onPress={() => captureRef.current?.click()}><ReceiptText /></Button>
-        <Button isIconOnly variant="primary" aria-label={t("exp.new")} onPress={() => setAdding(true)}><Plus /></Button>
+        <Button isIconOnly variant="primary" aria-label={t("exp.new")} onPress={() => setAdding(true)}><Plus weight="bold" /></Button>
       </>}
       actions={<div className="flex flex-wrap gap-2">
         <Button variant="glass" isDisabled={progress !== null} onPress={() => captureRef.current?.click()}><ReceiptText />{progress === null ? t("exp.capture") : `${t("exp.ocr.scanning")} ${Math.round(progress * 100)}%`}</Button>
