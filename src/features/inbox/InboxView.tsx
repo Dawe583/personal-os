@@ -325,9 +325,9 @@ export function InboxView() {
           <Card strong data-testid="inbox-overview" className="inbox-overview">
             <CardHeader icon={<Tray />} title={t("inbox.overviewTitle")} />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Stat icon={<Tray weight="duotone" />} label={t("inbox.metricOpen")} value={openItems.length} />
-              <Stat icon={<CheckSquareOffset weight="duotone" />} label={t("inbox.metricFiled")} value={filedCount} />
-              <Stat icon={<ArrowCounterClockwise weight="duotone" />} label={t("inbox.metricArchived")} value={archivedCount} />
+              <Stat className="[&>div>p:first-child]:whitespace-normal [&>div>p:first-child]:leading-tight [&>div>p:first-child]:overflow-visible [&>div>p:first-child]:text-clip" icon={<Tray weight="duotone" />} label={t("inbox.metricOpen")} value={openItems.length} />
+              <Stat className="[&>div>p:first-child]:whitespace-normal [&>div>p:first-child]:leading-tight [&>div>p:first-child]:overflow-visible [&>div>p:first-child]:text-clip" icon={<CheckSquareOffset weight="duotone" />} label={t("inbox.metricFiled")} value={filedCount} />
+              <Stat className="[&>div>p:first-child]:whitespace-normal [&>div>p:first-child]:leading-tight [&>div>p:first-child]:overflow-visible [&>div>p:first-child]:text-clip" icon={<ArrowCounterClockwise weight="duotone" />} label={t("inbox.metricArchived")} value={archivedCount} />
             </div>
             <p className="mt-4 text-[13px] leading-relaxed text-fg-muted">{t("inbox.overviewHint")}</p>
           </Card>
