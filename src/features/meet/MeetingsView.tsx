@@ -7,13 +7,13 @@ import { Checkbox } from "@heroui/react/checkbox";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
-import { CalendarDots, LinkSimple, Notebook, PencilSimple, Plus, Trash } from "@/components/icons";
+import { CalendarCheck, CalendarDots, LinkSimple, Notebook, PencilSimple, Plus, Trash, WarningCircle } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, EmptyState, Field, Stagger } from "@/components/ui/primitives";
+import { Badge, Button, Card, EmptyState, Field, Stat, Stagger } from "@/components/ui/primitives";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { TimeInput } from "@/components/ui/date-fields";
 import { AppleSelect } from "@/features/jobs/ui";
-import { useLocale, useT, plural } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { dayKey } from "@/lib/dates";
 import { useStore } from "@/lib/store";
@@ -239,7 +239,6 @@ function RuleRow({ rule, onEdit, actions }: { rule: BookingRule; onEdit: () => v
 
 export function MeetingsView() {
   const t = useT();
-  const locale = useLocale();
   const today = useToday();
   const meetings = useStore((s) => s.meetings);
   const rules = useStore((s) => s.bookingRules);
@@ -256,16 +255,18 @@ export function MeetingsView() {
     { id: "availability" as const, label: t("meet.availability"), count: rules.length },
   ];
   return (
-    <Page title={t("meet.title")} subtitle={t("meet.sub")} actions={<div className="flex flex-wrap gap-2">
+    <Page title={t("meet.title")} subtitle={t("meet.sub")} hideActionsOnMobile hideCaptureOnMobile
+      mobileActions={<Button variant="primary" size="icon" aria-label={tab === "availability" ? t("booking.rule.add") : t("meet.add")} title={tab === "availability" ? t("booking.rule.add") : t("meet.add")} onPress={() => (tab === "availability" ? setRuleDialog({}) : setDialog({}))} className="size-11 rounded-xl"><Plus weight="bold" /></Button>}
+      actions={<div className="flex flex-wrap gap-2">
       {tab === "availability"
         ? <Button onPress={() => setRuleDialog({})}><Plus />{t("booking.rule.add")}</Button>
         : <Button onPress={() => setDialog({})}><Plus />{t("meet.add")}</Button>}
     </div>}>
-      <Stagger className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Card className="p-4"><div className="text-2xl font-semibold">{plural(locale, todayCount, [t("meet.today.one", { n: todayCount }), t("meet.today.few", { n: todayCount }), t("meet.today.many", { n: todayCount })])}</div><div className="text-sm text-fg-muted">{t("meet.today.titles", { titles: meetings.filter((m) => toDateKey(m.startsAt) === today && m.status !== "cancelled").map((m) => m.title).join(", ") || "—" })}</div></Card>
-        <Card className="p-4"><div className="text-2xl font-semibold">{plural(locale, unconfirmed, [t("meet.unconfirmed.one", { n: unconfirmed }), t("meet.unconfirmed.few", { n: unconfirmed }), t("meet.unconfirmed.many", { n: unconfirmed })])}</div><div className="text-sm text-fg-muted">{t("meet.upcoming")}</div></Card>
-        <Card className="p-4"><div className="text-2xl font-semibold">{upcoming.length}</div><div className="text-sm text-fg-muted">{t("meet.title")}</div></Card>
-      </Stagger>
+      <div className="compact-overview mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Card className="p-3 sm:p-4"><Stat icon={<CalendarCheck weight="duotone" />} label={t("meet.overview.today")} value={todayCount} sub={meetings.filter((m) => toDateKey(m.startsAt) === today && m.status !== "cancelled").map((m) => m.title).join(", ") || "—"} wrapSub wrapLabel /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("meet.overview.unconfirmed")} value={unconfirmed} sub={t("meet.overview.unconfirmedSub")} wrapSub wrapLabel /></Card>
+        <Card className="p-3 max-sm:col-span-2 sm:p-4"><Stat icon={<CalendarDots weight="duotone" />} label={t("meet.upcoming")} value={upcoming.length} sub={upcoming[0] ? `${upcoming[0].title} · ${fmtTime(upcoming[0].startsAt)}` : "—"} wrapSub wrapLabel /></Card>
+      </div>
       <div className="mb-5 flex gap-1 rounded-xl border border-hairline bg-bg-elevated p-1">
         {tabs.map((x) => <button key={x.id} type="button" onClick={() => setTab(x.id)} className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition ${tab === x.id ? "bg-bg text-fg shadow-sm" : "text-fg-muted hover:text-fg"}`}>{x.label} <span className="text-fg-subtle">({x.count})</span></button>)}
       </div>
