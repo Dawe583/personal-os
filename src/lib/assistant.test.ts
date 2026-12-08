@@ -142,7 +142,7 @@ describe("local replies", () => {
 
   it("answers in Czech with correct plural forms", () => {
     const brief = dailyBrief(seedData("cs", NOW), TODAY, "cs");
-    expect(brief.headline).toContain("Zbývá 2 priority");
+    expect(brief.headline).toContain("Zbývají 2 priority");
     expect(brief.points.join(" ")).toContain("1 úkol je po termínu");
   });
 
