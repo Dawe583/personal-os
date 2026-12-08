@@ -37,7 +37,7 @@ export function ScopePicker({ cloud }: { cloud: boolean }) {
             <li key={module} className={cn("glass-soft flex min-w-0 items-center rounded-2xl transition-colors", on ? "ring-1 ring-accent/40" : "opacity-60")}>
               <button type="button" aria-pressed={on} onClick={() => toggle("read", module)} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl px-3 text-left text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-accent">
                 <span className={cn("grid size-7 shrink-0 place-items-center rounded-xl", on ? "bg-accent-soft text-accent-text" : "bg-fill text-fg-muted")}><Icon className="size-4" /></span>
-                <span className="truncate">{label}</span>
+                <span className="text-[12px] leading-snug">{label}</span>
               </button>
               {cloud && (
                 <button type="button" aria-pressed={online} disabled={!on} onClick={() => toggle("cloud", module)}
