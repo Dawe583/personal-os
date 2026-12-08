@@ -71,7 +71,7 @@ export function FinanceView() {
   return (
     <Page wide title={t("nav.finance")} subtitle={t("finance.subtitle")} actions={<div className="max-w-full min-w-0 max-sm:hidden">{switcher}</div>}>
       {/* On a phone the switch gets its own row so the page title keeps its width. */}
-      <div className="mb-3 sm:hidden">{switcher}</div>
+      <div className="scroll-fade-x mb-3 sm:hidden">{switcher}</div>
       <Suspense fallback={null}>
         <SymbolFromUrl />
       </Suspense>
