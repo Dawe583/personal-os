@@ -276,14 +276,14 @@ function UnifiedCalendarContent({ netWorth, fxRates }: { netWorth: number | null
             <Button variant="ghost" size="icon-sm" onClick={() => turn(1)} aria-label={t("calendar.next")} title={t("calendar.next")}><CaretRight weight="bold" /></Button>
           </header>
 
-          <div className="mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1" data-testid="calendar-kind-filter" aria-label={t("unified.filter")}>
+          <div className="mb-4 flex flex-wrap gap-1.5 px-1 pb-1" data-testid="calendar-kind-filter" aria-label={t("unified.filter")}>
             {(Object.keys(KIND_META) as UnifiedEventKind[]).map((kind) => {
               const hidden = hiddenKinds.includes(kind);
               const count = allEvents.filter((event) => event.kind === kind).length;
               if (!count && kind === "feed") return null;
               return (
-                <button key={kind} type="button" aria-pressed={!hidden} onClick={() => toggleKind(kind)} className={cn("flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors", hidden ? "border-hairline text-fg-subtle opacity-60" : "border-hairline bg-fill text-fg hover:bg-fill-strong")}>
-                  <span className="size-2 rounded-full" style={{ background: KIND_META[kind].color }} />
+                <button key={kind} type="button" aria-pressed={!hidden} onClick={() => toggleKind(kind)} className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors", hidden ? "border-hairline text-fg-subtle opacity-60" : "border-hairline bg-fill text-fg hover:bg-fill-strong")}>
+                  <span aria-hidden className="grid size-4 place-items-center [&_svg]:size-3.5" style={{ color: KIND_META[kind].color }}>{KIND_META[kind].icon}</span>
                   {t(`unified.kind.${kind}`)}
                   <span className="tabular text-fg-subtle">{count}</span>
                 </button>
