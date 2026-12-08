@@ -11,8 +11,8 @@ import { parseDate } from "@internationalized/date";
 import { toast } from "sonner";
 import { DownloadSimple, FileText, House, IdCard, ListChecks, Plus, Trash, UsersThree, Warning } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, CardHeader, Field, Input, Select } from "@/components/ui/primitives";
-import { APPLE_THEME, AppleSegments, JobFrame, Metric } from "@/features/jobs/ui";
+import { Badge, Button, Card, CardHeader, Field, Input, Select, Stat } from "@/components/ui/primitives";
+import { APPLE_THEME, AppleSegments, JobFrame } from "@/features/jobs/ui";
 import { dayKey } from "@/lib/dates";
 import { uid } from "@/lib/utils";
 import { formatShortDay } from "@/lib/format";
@@ -90,6 +90,16 @@ export function RecordsView() {
   const packets = packetsOf(paperwork);
   const submissions = submissionsOf(paperwork);
   const due = dueSubmissions(submissions, today).filter((s) => (submissionDue(s, today) ?? 1) <= 0);
+  const profile = profileOf(paperwork);
+  const profileDone = [
+    !!profile.businessId && icoOk(profile.businessId),
+    !!profile.vatId && dicOk(profile.vatId),
+    !!profile.bankAccount && bankAccountOk(profile.bankAccount),
+    !!profile.healthInsurer,
+    profile.addresses.some((a) => a.street && a.city && a.zip),
+    profile.household.some((m) => m.name && m.relation),
+  ].filter(Boolean).length;
+  const openSubmissions = submissions.filter((s) => OPEN_SUBMISSION_STATUSES.includes(s.status)).length;
 
   return <I18nProvider locale={locale === "cs" ? "cs-CZ" : "en-GB"}><JobFrame><Page title={t("records.title")} subtitle={t("records.subtitle")}>
     <div className="space-y-6 pb-6">
@@ -97,6 +107,11 @@ export function RecordsView() {
         <AppleSegments label={t("records.title")} value={tab} onChange={setTab} options={[{ value: "profile", label: t("records.tab.profile") }, { value: "packets", label: t("records.tab.packets") }, { value: "submissions", label: t("records.tab.submissions") }, { value: "accountant", label: t("records.tab.accountant") }]} />
       </div>
       <p className="text-xs text-fg-subtle">{t("records.privacy")}</p>
+      <div className="compact-overview grid gap-3 sm:grid-cols-3" data-testid="records-overview">
+        <Card className="p-3 sm:p-4"><Stat icon={<IdCard weight="duotone" />} label={t("records.tab.profile")} value={`${profileDone}/6`} sub={profileDone === 6 ? t("records.overview.profileComplete") : t("records.overview.profileIncomplete")} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<ListChecks weight="duotone" />} label={t("records.tab.packets")} value={packets.length} sub={t("records.overview.packetsHint")} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<FileText weight="duotone" />} label={t("records.tab.submissions")} value={openSubmissions} sub={due.length ? t("records.overview.submissionsDue", { count: due.length }) : t("records.overview.submissionsClear")} wrapSub /></Card>
+      </div>
       {tab === "profile" && <ProfileSection locale={locale} />}
       {tab === "packets" && <PacketsSection today={today} locale={locale} packets={packets} paperwork={paperwork} />}
       {tab === "accountant" && <AccountantSection today={today} />}
@@ -471,9 +486,9 @@ function SubmissionsSection({ today, locale, submissions, packets, overdue }: { 
   const open = submissions.filter((s) => OPEN_SUBMISSION_STATUSES.includes(s.status));
   const done = submissions.filter((s) => !OPEN_SUBMISSION_STATUSES.includes(s.status));
   return <div className="space-y-5" data-testid="records-submissions">
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <Metric label={t("records.submission.status.waiting")} value={open.length} icon={<FileText />} />
-      <Metric label={t("records.submission.responseDue")} value={overdue.length} icon={<Warning />} danger={overdue.length > 0} />
+    <div className="compact-overview grid gap-3 sm:grid-cols-2">
+      <Card className="p-3 sm:p-4"><Stat icon={<FileText weight="duotone" />} label={t("records.submission.status.waiting")} value={open.length} sub={t("records.overview.openSubmissionsHint")} wrapSub /></Card>
+      <Card className="p-3 sm:p-4"><Stat icon={<Warning weight="duotone" />} label={t("records.submission.responseDue")} value={overdue.length ? <span className="text-danger">{overdue.length}</span> : overdue.length} sub={overdue.length ? t("records.overview.responseDueHint") : t("records.overview.submissionsClear")} wrapSub /></Card>
     </div>
     <div className="flex justify-end"><Button onPress={() => setAdding(true)}><Plus className="size-4" />{t("records.submission.new")}</Button></div>
     {submissions.length === 0 && <Card><p className="text-sm text-fg-muted">{t("records.submission.empty")}</p></Card>}
