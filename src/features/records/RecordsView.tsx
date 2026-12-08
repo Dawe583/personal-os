@@ -119,7 +119,7 @@ export function RecordsView() {
       {tab === "profile" && <ProfileSection locale={locale} />}
       {tab === "packets" && <PacketsSection today={today} locale={locale} packets={packets} paperwork={paperwork} />}
       {tab === "accountant" && <AccountantSection today={today} />}
-      {tab === "submissions" && <SubmissionsSection today={today} locale={locale} submissions={submissions} packets={packets} overdue={due} />}
+      {tab === "submissions" && <SubmissionsSection today={today} locale={locale} submissions={submissions} packets={packets} />}
     </div>
   </Page></JobFrame></I18nProvider>;
 }
@@ -484,7 +484,7 @@ function SubmissionCard({ submission, today, locale, packets }: { submission: Pa
   </Card>;
 }
 
-function SubmissionsSection({ today, locale, submissions, packets, overdue }: { today: DayKey; locale: "cs" | "en"; submissions: PaperworkSubmission[]; packets: PaperworkPacket[]; overdue: PaperworkSubmission[] }) {
+function SubmissionsSection({ today, locale, submissions, packets }: { today: DayKey; locale: "cs" | "en"; submissions: PaperworkSubmission[]; packets: PaperworkPacket[] }) {
   const t = useT();
   const [adding, setAdding] = useState(false);
   const open = submissions.filter((s) => OPEN_SUBMISSION_STATUSES.includes(s.status));
