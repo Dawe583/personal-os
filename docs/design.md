@@ -152,6 +152,10 @@ tracks the visual viewport so software keyboards cannot cover its footer.
 
 Spring presets live in `src/lib/motion.ts` (`snappy`, `indicator`, `gentle`, `bouncy`). Active indicators share a `layoutId` (`sidebar-active`, `dock-active`, one per segmented control). `MotionConfig reducedMotion="user"` in `Providers` turns transforms and layout animation off when the system asks for reduced motion.
 
+The first app open uses a short branded overlay that waits for workspace hydration rather than a fixed timer. It has a minimum display time to avoid loading flicker, uses compositor-friendly opacity/transform animation, and collapses to a near-instant fade under reduced motion. Dense overview cards may use a very small stagger; content never depends on animation for visibility.
+
+External component and animation-library choices are evaluated in `docs/design-libraries.md`. The product rule is one foundation (HeroUI/React Aria/Tailwind), one animation runtime (Motion), CSS first for simple effects, and selective copying of restrained ideas rather than importing competing design systems.
+
 ## Spotlight quick modes
 
 A leading character scopes Cmd/Ctrl+K: `+` adds a task (`!p1` priority, `#project`, trailing `today`/`tomorrow`), `$` jumps to a market (`/finance?symbol=…`), `/` searches notes, `>` runs commands, `?` sends the question to the assistant. Parsing is in `src/lib/spotlight.ts`.
