@@ -118,10 +118,10 @@ function TimeOverview() {
     { icon: <Hourglass weight="duotone" />, label: t("time.overview.unbilled"), value: hours(unbilledMinutes), sub: staleMinutes > 0 ? t("time.invoice.stale", { hours: hours(staleMinutes) }) : entryCount },
   ];
   return (
-    <div className="compact-overview grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="time-overview">
-      {metrics.map((metric) => (
-        <Card key={metric.label} className="p-3 sm:p-4">
-          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
+    <div className="compact-overview grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="time-overview">
+      {metrics.map((metric, index) => (
+        <Card key={metric.label} className={index === 2 ? "p-3 max-sm:col-span-2 sm:p-4" : "p-3 sm:p-4"}>
+          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub wrapLabel />
         </Card>
       ))}
     </div>
