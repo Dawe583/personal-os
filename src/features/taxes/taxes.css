@@ -6,3 +6,9 @@
 @media (max-width: 640px) {
   .tax-metrics p.tabular { font-size: 1.2rem; }
 }
+
+@media (max-width: 640px) {
+  .invoice-theme .tax-tabs { width: 100%; }
+  .invoice-theme .tax-tabs .invoice-segments { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .invoice-theme .tax-tabs .invoice-segments .radio { flex: initial; width: 100%; }
+}
