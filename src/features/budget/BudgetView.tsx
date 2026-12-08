@@ -64,6 +64,8 @@ export function BudgetView() {
     <Page
       title={t("nav.budget")}
       subtitle={t("budget.subtitle")}
+      hideActionsOnMobile
+      mobileActions={<Button isIconOnly variant="glass" aria-label={t("budget.import")} onClick={() => file.current?.click()}><UploadSimple /></Button>}
       actions={
         <>
           <Select aria-label={t("budget.currency")} value={budget.currency} onChange={(e) => useStore.getState().setBudgetCurrency(e.target.value)} className="w-24">
@@ -87,18 +89,23 @@ export function BudgetView() {
       <RecurringOffers budget={budget} today={today} />
       <InsightsCard insights={insights} className="mb-4" />
 
-      <Card className="mb-4 grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
-        <Stat icon={<Bank />} label={t("budget.income")} value={fmt(summary.income)} />
-        <Stat icon={<ArrowDownToLine />} label={t("budget.spent")} value={fmt(summary.spent)} sub={summary.limit ? t("budget.ofLimit", { limit: fmt(summary.limit) }) : undefined} />
-        <Stat icon={<Wallet />} label={t("budget.net")} value={<span className={summary.net < 0 ? "text-danger" : undefined}>{fmt(summary.net)}</span>} />
-        <Stat
-          icon={<Gauge />}
+      <div className="compact-overview mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="budget-overview">
+        <Card className="p-3 sm:p-4">
+          <Stat icon={<Bank weight="duotone" />} label={t("budget.income")} value={fmt(summary.income)} />
+          <div className="mt-3 sm:hidden"><Select aria-label={t("budget.currency")} value={budget.currency} onChange={(e) => useStore.getState().setBudgetCurrency(e.target.value)} className="w-full">
+            {[...new Set([budget.currency, ...CURRENCIES])].map((c) => <option key={c}>{c}</option>)}
+          </Select></div>
+        </Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<ArrowDownToLine weight="duotone" />} label={t("budget.spent")} value={fmt(summary.spent)} sub={summary.limit ? t("budget.ofLimit", { limit: fmt(summary.limit) }) : undefined} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("budget.net")} value={<span className={summary.net < 0 ? "text-danger" : undefined}>{fmt(summary.net)}</span>} /></Card>
+        <Card className="p-3 sm:p-4"><Stat
+          icon={<Gauge weight="duotone" />}
           label={t("budget.left")}
           value={summary.limit ? fmt(Math.max(0, summary.limit - summary.spent)) : "—"}
           sub={summary.limit && pace > 0 && pace < 1 ? t(summary.spent / summary.limit > pace ? "budget.paceAhead" : "budget.paceOk", { share: String(Math.round(pace * 100)) }) : undefined}
           wrapSub
-        />
-      </Card>
+        /></Card>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card className="p-5">
