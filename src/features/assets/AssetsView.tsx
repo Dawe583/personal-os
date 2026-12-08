@@ -6,12 +6,12 @@ import { Modal } from "@heroui/react/modal";
 import { Input } from "@heroui/react/input";
 import { toast } from "sonner";
 import { Button } from "@heroui/react/button";
-import { Desktop, Plus, Trash, Wallet, WarningCircle } from "@/components/icons";
+import { ChartLineUp, Desktop, Plus, Trash, Wallet, WarningCircle } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, CardHeader, EmptyState, Field, ProgressBar, Stat } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
-import { APPLE_THEME, AppleSegments, AppleSelect, JobFrame, Metric, NumberField, minor, numeric, useJobFormat } from "@/features/jobs/ui";
+import { APPLE_THEME, AppleSegments, AppleSelect, JobFrame, NumberField, minor, numeric, useJobFormat } from "@/features/jobs/ui";
 import { ASSET_CATEGORIES, assetCharges, assetExpiries, assetReturn, assetTotalCost, bookValue, instalments, isAssetChargeBooked, validAsset, type Asset, type AssetCharge } from "@/lib/assets";
 import { dayKey, diffDays } from "@/lib/dates";
 import { useLocale, useT } from "@/lib/i18n";
@@ -296,10 +296,10 @@ export function AssetsView() {
           const r = assetReturn(asset, jobs, today);
           return <Card key={asset.id}>
             <CardHeader title={asset.name} action={<span>{t(`assets.category.${asset.category}`)}</span>} icon={<Desktop />} />
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <Metric label={t("assets.tco")} value={fmt.money(r.costMinor, asset.currency)} />
-              <Metric label={t("assets.recovered")} value={fmt.money(r.recoveredMinor, asset.currency)} />
-              <Metric label={t("assets.returnPercent")} value={`${fmt.percent(r.percent)}`} />
+            <div className="compact-overview mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("assets.tco")} value={fmt.money(r.costMinor, asset.currency)} wrapLabel /></Card>
+              <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("assets.recovered")} value={fmt.money(r.recoveredMinor, asset.currency)} wrapLabel /></Card>
+              <Card className="col-span-2 p-3 sm:col-span-1 sm:p-4"><Stat icon={<ChartLineUp weight="duotone" />} label={t("assets.returnPercent")} value={fmt.percent(r.percent)} wrapLabel /></Card>
             </div>
             {r.costMinor > 0 && <ProgressBar className="mt-3" color={r.recoveredMinor >= r.costMinor ? "var(--success)" : "var(--accent)"} label={`${t("assets.recovered")} ${fmt.percent(r.percent)}`} value={r.recoveredMinor / r.costMinor} />}
             <div className="mt-3 text-sm text-fg-muted">
