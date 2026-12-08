@@ -3225,6 +3225,7 @@ export const en = {
   "ctr.overview.contracts": "Contracts",
   "ctr.overview.contractsSub": "In this workspace",
   "ctr.overview.dueSub": "Upcoming deadlines and obligations",
+  "ctr.overview.nextDue": "Next on {date}",
   "ctr.overview.monthly": "Monthly value",
   "ctr.overview.mixed": "Mixed currencies",
   "ctr.overview.noValue": "No active contracts",

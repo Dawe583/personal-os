@@ -190,7 +190,7 @@ export function ContractsView() {
   };
 
   const activeCount = contracts.filter((c) => c.status === "active").length;
-  const monthlyByCurrency = contracts.reduce<Record<string, number>>((sum, contract) => {
+  const monthlyByCurrency = contracts.filter((contract) => contract.status === "active").reduce<Record<string, number>>((sum, contract) => {
     const monthly = contractValue(contract);
     if (monthly !== undefined) sum[contract.currency ?? "CZK"] = (sum[contract.currency ?? "CZK"] ?? 0) + monthly;
     return sum;
@@ -203,7 +203,7 @@ export function ContractsView() {
       {contracts.length > 0 && (
         <div className="compact-overview mb-5 grid gap-3 sm:grid-cols-3" data-testid="contracts-overview">
           <Card className="p-3 sm:p-4"><Stat icon={<FileSignature weight="duotone" />} label={t("ctr.overview.contracts")} value={contracts.length} sub={t("ctr.overview.contractsSub")} wrapSub /></Card>
-          <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("ctr.calendar")} value={due.length} sub={due.length ? t("ctr.overview.dueSub") : t("ctr.calendar.empty")} wrapSub /></Card>
+          <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("ctr.calendar")} value={due.length} sub={due.length ? t("ctr.overview.nextDue", { date: formatDayMonth(locale, due[0].dueOn) }) : t("ctr.calendar.empty")} wrapSub /></Card>
           <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("ctr.overview.monthly")} value={monthlyTotal} sub={activeCount ? `${activeCount} × ${t("ctr.status.active").toLowerCase()}` : t("ctr.overview.noValue")} wrapSub /></Card>
         </div>
       )}

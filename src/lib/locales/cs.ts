@@ -3225,6 +3225,7 @@ export const cs: Record<MessageKey, string> = {
   "ctr.overview.contracts": "Smlouvy",
   "ctr.overview.contractsSub": "V tomto workspace",
   "ctr.overview.dueSub": "Nejbližší lhůty a závazky",
+  "ctr.overview.nextDue": "Nejbližší {date}",
   "ctr.overview.monthly": "Měsíční hodnota",
   "ctr.overview.mixed": "Více měn",
   "ctr.overview.noValue": "Žádné aktivní smlouvy",
