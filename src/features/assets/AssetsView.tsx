@@ -21,9 +21,17 @@ import { spring } from "@/lib/motion";
 import { cn, uid } from "@/lib/utils";
 import { JOB_CURRENCIES } from "@/lib/jobs";
 import type { DayKey } from "@/lib/types";
+import "./assets.css";
 
 const FINANCING_KINDS = ["none", "lease", "loan"] as const;
 const fmtDate = (locale: "cs" | "en", key: string) => new Intl.DateTimeFormat(locale === "cs" ? "cs-CZ" : "en-GB", { dateStyle: "medium" }).format(new Date(`${key}T00:00:00`));
+
+function expiryText(t: ReturnType<typeof useT>, locale: "cs" | "en", kind: "warranty" | "insurance", until: DayKey, today: DayKey) {
+  const days = diffDays(until, today);
+  const date = fmtDate(locale, until);
+  if (days < 0) return t(kind === "warranty" ? "assets.warrantyExpiredOn" : "assets.insuranceExpiredOn", { date });
+  return `${t(kind === "warranty" ? "assets.due.warranty" : "assets.due.insurance")} ${t("assets.endsOn", { date })}`;
+}
 
 type Tab = "list" | "depreciation" | "return";
 
@@ -142,11 +150,11 @@ function AssetForm({ asset, close }: { asset: Asset | undefined; close: () => vo
 
 function ExpiryBadge({ asset, today }: { asset: Asset; today: DayKey }) {
   const t = useT();
+  const locale = useLocale();
   const ends = assetExpiries([asset], today, 36500);
   if (!ends.length) return null;
   const e = ends[0];
-  const days = diffDays(e.until, today);
-  return <span className="text-xs text-fg-muted">{t(e.kind === "warranty" ? "assets.due.warranty" : "assets.due.insurance")} {t(days < 0 ? "assets.expired" : "assets.endsIn", { days: Math.abs(days) })}</span>;
+  return <span className="text-xs text-fg-muted">{expiryText(t, locale, e.kind, e.until, today)}</span>;
 }
 
 function BookButton({ asset, charge }: { asset: Asset; charge: AssetCharge }) {
@@ -161,12 +169,13 @@ function BookButton({ asset, charge }: { asset: Asset; charge: AssetCharge }) {
 
 function AssetBars({ asset, today }: { asset: Asset; today: DayKey }) {
   const t = useT();
+  const locale = useLocale();
   const fmt = useJobFormat();
   const rows: { label: string; detail: string; value: number; color: string }[] = [];
   if (asset.warrantyUntil) {
     const span = Math.max(1, diffDays(asset.warrantyUntil, asset.purchasedOn));
     const left = diffDays(asset.warrantyUntil, today);
-    rows.push({ label: t("assets.warrantyUntil"), detail: left < 0 ? t("assets.expired", { days: -left }) : t("assets.endsIn", { days: left }), value: 1 - left / span, color: left < 0 ? "var(--danger)" : left <= 60 ? "var(--warning)" : "var(--success)" });
+    rows.push({ label: t("assets.warrantyUntil"), detail: expiryText(t, locale, "warranty", asset.warrantyUntil, today), value: 1 - left / span, color: left < 0 ? "var(--danger)" : left <= 60 ? "var(--warning)" : "var(--success)" });
   }
   if (asset.financing) {
     const inst = instalments(asset, today);
@@ -209,7 +218,7 @@ export function AssetsView() {
   return <JobFrame><Page title={t("assets.title")} subtitle={t("jobs.local")} hideActionsOnMobile hideCaptureOnMobile
       mobileActions={<Button isIconOnly variant="primary" aria-label={t("assets.add")} onPress={() => setAdding(true)}><Plus weight="bold" /></Button>}
       actions={<Button variant="primary" onPress={() => setAdding(true)}><Plus />{t("assets.add")}</Button>}>
-    <div className="mb-5"><AppleSegments label={t("jobs.tabs")} value={tab} onChange={(v) => setTab(v)} options={[{ value: "list" as Tab, label: t("assets.tab.list") }, { value: "depreciation" as Tab, label: t("assets.tab.depreciation") }, { value: "return" as Tab, label: t("assets.tab.return") }]} /></div>
+    <div className="assets-tabs mb-5"><AppleSegments label={t("jobs.tabs")} value={tab} onChange={(v) => setTab(v)} options={[{ value: "list" as Tab, label: t("assets.tab.list") }, { value: "depreciation" as Tab, label: t("assets.tab.depreciation") }, { value: "return" as Tab, label: t("assets.tab.return") }]} /></div>
 
     {assets.length === 0 ? <EmptyState icon={<Desktop />} title={t("assets.empty")} /> : <>
 
