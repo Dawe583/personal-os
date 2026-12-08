@@ -37,7 +37,7 @@ function formatMetric(metric: ReviewMetric, value: number, locale: Locale, t: TF
     case "habits": return `${formatNumber(locale, value)} %`;
     case "mood": return `${formatNumber(locale, value, { maximumFractionDigits: 1 })} / 5`;
     case "sleep": return `${formatNumber(locale, value, { maximumFractionDigits: 1 })} h`;
-    case "time": return duration(t, value);
+    case "time": return duration(t, value).replace(/ /g, "\u00a0");
     default: return formatNumber(locale, value);
   }
 }
@@ -128,10 +128,13 @@ export function ReviewsView() {
     previous: last.daily[metric][i] ?? null,
   }));
 
+  const periodSwitch = () => <Segmented<ReviewKind> label={t("reviews.kind")} value={kind} onChange={(k) => { setKind(k); setAnchor(today); }} options={[{ value: "week", label: t("reviews.week") }, { value: "month", label: t("reviews.month") }]} />;
+
   return (
-    <Page title={t("nav.reviews")} subtitle={t("reviews.subtitle")} wide actions={<Segmented<ReviewKind> label={t("reviews.kind")} value={kind} onChange={(k) => { setKind(k); setAnchor(today); }} options={[{ value: "week", label: t("reviews.week") }, { value: "month", label: t("reviews.month") }]} />}>
+    <Page title={t("nav.reviews")} subtitle={t("reviews.subtitle")} wide actions={<div className="max-sm:hidden">{periodSwitch()}</div>}>
       <Stagger className="flex flex-col gap-6" data-testid="reviews-view">
         <Card strong className="overflow-hidden">
+          <div className="mb-4 flex justify-center sm:hidden">{periodSwitch()}</div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" aria-label={t("reviews.prev")} onClick={() => setAnchor(shiftAnchor(period, -1))}><CaretLeft /></Button>
             <div className="min-w-0 flex-1 text-center">
@@ -158,7 +161,7 @@ export function ReviewsView() {
                 <li key={m}>
                   <button type="button" aria-pressed={metric === m} onClick={() => setMetric(m)} data-testid={`review-metric-${m}`}
                     className={cn("h-full w-full rounded-xl border p-3 text-left transition hover:bg-fill focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none", metric === m ? "border-accent bg-accent/8" : "border-hairline")}>
-                    <Stat className="[&_.module-tile]:max-sm:size-7 [&>div:first-child>p:first-child]:max-sm:line-clamp-2 [&>div:first-child>p:first-child]:max-sm:whitespace-normal" icon={<Icon weight="duotone" />} label={t(`reviews.metric.${m}`)} value={value === null ? "—" : <AnimatedNumber value={value} format={(n) => formatMetric(m, m === "mood" || m === "sleep" ? Math.round(n * 10) / 10 : Math.round(n), locale, t, currency)} />} sub={<Delta metric={m} current={value} previous={headline(last, m)} currency={currency} />} />
+                    <Stat className="[&_.module-tile]:max-sm:size-7 [&>div:first-child>p:first-child]:max-sm:line-clamp-2 [&>div:first-child>p:first-child]:max-sm:whitespace-normal" icon={<Icon weight="duotone" />} label={t(`reviews.metric.${m}`)} value={value === null ? "—" : <span className={cn(m === "time" && "whitespace-nowrap text-xl max-sm:text-lg")}><AnimatedNumber value={value} format={(n) => formatMetric(m, m === "mood" || m === "sleep" ? Math.round(n * 10) / 10 : Math.round(n), locale, t, currency)} /></span>} sub={<Delta metric={m} current={value} previous={headline(last, m)} currency={currency} />} />
                   </button>
                 </li>
               );
