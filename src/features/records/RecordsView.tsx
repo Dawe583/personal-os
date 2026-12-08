@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { DownloadSimple, FileText, House, IdCard, ListChecks, Plus, Trash, UsersThree, Warning } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, Field, Input, Select, Stat } from "@/components/ui/primitives";
-import { APPLE_THEME, AppleSegments, JobFrame, Metric } from "@/features/jobs/ui";
+import { APPLE_THEME, AppleSegments, JobFrame } from "@/features/jobs/ui";
 import { dayKey } from "@/lib/dates";
 import { uid } from "@/lib/utils";
 import { formatShortDay } from "@/lib/format";
