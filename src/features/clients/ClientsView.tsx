@@ -11,6 +11,7 @@ import { AXIS_TICK, ChartTooltip } from "@/components/ui/charts";
 import { Badge, Card, CardHeader, EmptyState, Input, Stagger, Stat } from "@/components/ui/primitives";
 import { useJobFormat } from "@/features/jobs/ui";
 import { clientDirectory, clientHref, clientHub, clientKey, clientMonths, clientTimeline, clientTotals, mainCurrency, type ClientData, type ClientEvent, type ClientEventKind, type MoneyByCurrency } from "@/lib/clients";
+import { addDays } from "@/lib/dates";
 import { formatMonthShort, formatNumber, formatShortDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -63,6 +64,34 @@ function Avatar({ name, size }: { name: string; size: number }) {
   );
 }
 
+function combinedMoney(items: MoneyByCurrency[]): MoneyByCurrency {
+  const total: MoneyByCurrency = {};
+  for (const item of items) for (const [currency, minor] of Object.entries(item)) total[currency] = (total[currency] ?? 0) + minor;
+  return total;
+}
+
+function ClientsOverview({ clients, today }: { clients: ReturnType<typeof clientDirectory>; today: string }) {
+  const t = useT();
+  const sum = useMoney();
+  const outstanding = combinedMoney(clients.map((client) => client.outstanding));
+  const overdueCount = clients.reduce((count, client) => count + client.overdueCount, 0);
+  const recent = clients.filter((client) => client.last && client.last >= addDays(today, -30)).length;
+  const metrics = [
+    { icon: <Handshake weight="duotone" />, label: t("clients.overview.clients"), value: clients.length, sub: t("clients.overview.clientsSub") },
+    { icon: <Wallet weight="duotone" />, label: t("clients.outstanding"), value: sum(outstanding), sub: overdueCount ? t("clients.overdueCount", { count: overdueCount }) : t("clients.overview.outstandingSub") },
+    { icon: <CalendarClock weight="duotone" />, label: t("clients.overview.recent"), value: recent, sub: t("clients.overview.recentSub") },
+  ];
+  return (
+    <div className="compact-overview mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="clients-overview">
+      {metrics.map((metric, index) => (
+        <Card key={metric.label} className={cn("p-3 sm:p-4", index === 2 && "max-sm:col-span-2")}>
+          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 export function ClientsView() {
   const name = useSearchParams().get("c")?.trim();
   return name ? <ClientPage key={clientKey(name)} name={name} /> : <Directory />;
@@ -83,6 +112,7 @@ function Directory() {
         <Card><EmptyState icon={<Handshake />} title={t("clients.nothing")} hint={t("clients.empty")} /></Card>
       ) : (
         <>
+          <ClientsOverview clients={all} today={today} />
           <label className="relative mb-5 block max-w-md">
             <MagnifyingGlass aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
             <Input aria-label={t("clients.search")} placeholder={t("clients.search")} value={query} onChange={(e) => setQuery(e.target.value)} className="w-full pl-9" />
