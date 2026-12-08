@@ -1,0 +1,7 @@
+@media (max-width: 640px) {
+  .assets-tabs,
+  .assets-tabs .invoice-segments { width: 100%; }
+  .assets-tabs .invoice-segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .assets-tabs .invoice-segments .radio { min-width: 0; width: 100%; }
+  .assets-tabs .invoice-segments .radio__content { justify-content: center; padding-inline: 0.45rem; font-size: 0.78rem; white-space: nowrap; }
+}
