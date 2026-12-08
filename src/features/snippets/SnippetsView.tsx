@@ -283,7 +283,7 @@ export function SnippetsView() {
   const detail = selected && <Detail key={selected.id} s={selected} values={filled[selected.id] ?? {}} onValues={(v) => setFilled((f) => ({ ...f, [selected.id]: v }))} focusFill={!wide} onEdit={() => openEditor(selected)} />;
 
   return (
-    <Page title={t("nav.snippets")} subtitle={t("snip.subtitle")} actions={<Button variant="primary" onPress={() => openEditor()} data-testid="snippet-new"><Plus />{t("snip.new")}</Button>}>
+    <Page title={t("nav.snippets")} subtitle={t("snip.subtitle")} hideActionsOnMobile hideCaptureOnMobile mobileActions={<Button variant="primary" size="icon" aria-label={t("snip.new")} title={t("snip.new")} onPress={() => openEditor()} className="size-11 rounded-xl"><Plus weight="bold" /></Button>} actions={<Button variant="primary" onPress={() => openEditor()} data-testid="snippet-new"><Plus />{t("snip.new")}</Button>}>
       <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="snippet-stats">
         {([
           ["snip.stat.total", snippets.length, <Code key="i" />],
