@@ -4034,7 +4034,7 @@ export const cs: Record<MessageKey, string> = {
   "missions.hero.missions": "Aktivní mise",
   "missions.hero.missionsSub": "Projekty a živá klientská práce",
   "missions.hero.attention": "Urgentní signály",
-  "missions.hero.attentionSub": "Nejdůležitější položky napříč misemi",
+  "missions.hero.attentionSub": "Nejurgentnější napříč misemi",
   "missions.hero.openTasks": "Otevřené úkoly",
   "missions.hero.openTasksSub": "Napříč viditelnými misemi",
   "missions.hero.unbilled": "Nevyfakturovaný čas",

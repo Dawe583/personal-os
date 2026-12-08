@@ -53,10 +53,10 @@ function Hero({ missions }: { missions: MissionSnapshot[] }) {
   for (const row of missions.flatMap((mission) => mission.money)) pipelineByCurrency.set(row.currency, (pipelineByCurrency.get(row.currency) ?? 0) + row.pipelineMinor);
   const pipeline = [...pipelineByCurrency].filter(([, minor]) => minor > 0);
   return <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="missions-hero">
-    <Card className="p-3 sm:p-4"><Stat icon={<Kanban weight="duotone" />} label={t("missions.hero.missions")} value={count(locale, missions.length)} sub={t("missions.hero.missionsSub")} /></Card>
-    <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("missions.hero.attention")} value={count(locale, high)} sub={t("missions.hero.attentionSub")} /></Card>
-    <Card className="p-3 sm:p-4"><Stat icon={<CheckSquareOffset weight="duotone" />} label={t("missions.hero.openTasks")} value={count(locale, openTasks)} sub={t("missions.hero.openTasksSub")} /></Card>
-    <Card className="p-3 sm:p-4"><Stat icon={<Timer weight="duotone" />} label={t("missions.hero.unbilled")} value={`${hours(locale, unbilled)} h`} sub={pipeline.length ? pipeline.map(([currency, minor]) => money(locale, minor, currency)).join(" · ") : t("missions.hero.noPipeline")} wrapSub /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<Kanban weight="duotone" />} label={t("missions.hero.missions")} value={count(locale, missions.length)} sub={t("missions.hero.missionsSub")} wrapSub wrapLabel /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("missions.hero.attention")} value={count(locale, high)} sub={t("missions.hero.attentionSub")} wrapSub wrapLabel /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<CheckSquareOffset weight="duotone" />} label={t("missions.hero.openTasks")} value={count(locale, openTasks)} sub={t("missions.hero.openTasksSub")} wrapSub wrapLabel /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<Timer weight="duotone" />} label={t("missions.hero.unbilled")} value={`${hours(locale, unbilled)} h`} sub={pipeline.length ? pipeline.map(([currency, minor]) => money(locale, minor, currency)).join(" · ") : t("missions.hero.noPipeline")} wrapSub wrapLabel /></Card>
   </div>;
 }
 
