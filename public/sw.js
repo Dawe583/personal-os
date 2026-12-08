@@ -3,7 +3,7 @@ const VERSION = new URL(self.location.href).searchParams.get("build") ?? "legacy
 const PAGES = `pos-pages-${VERSION}`;
 const ASSETS = `pos-assets-${VERSION}`;
 const RUNTIME = `pos-runtime-${VERSION}`;
-const ROUTES = ["/", "/capture", "/inbox", "/calendar", "/tasks", "/projects", "/notes", "/habits", "/goals", "/journal", "/reviews", "/decision-lab", "/health", "/health/import", "/health/correlations", "/learning", "/people", "/clients", "/documents", "/money", "/monthly-close", "/invoices", "/offers", "/jobs", "/time", "/expenses", "/contracts", "/trips", "/assets", "/launches", "/github", "/snippets", "/status", "/cashflow", "/taxes", "/records", "/assistant", "/finance", "/market-calendar", "/omp", "/budget", "/meet", "/subscriptions", "/settings"];
+const ROUTES = ["/", "/capture", "/inbox", "/calendar", "/tasks", "/projects", "/notes", "/expert", "/habits", "/goals", "/journal", "/reviews", "/decision-lab", "/health", "/health/import", "/health/correlations", "/learning", "/people", "/clients", "/documents", "/money", "/monthly-close", "/invoices", "/offers", "/jobs", "/time", "/expenses", "/contracts", "/trips", "/assets", "/launches", "/github", "/snippets", "/status", "/cashflow", "/taxes", "/records", "/assistant", "/finance", "/market-calendar", "/omp", "/budget", "/meet", "/subscriptions", "/settings"];
 const MAX_ASSETS = 300;
 
 const count = (value) => Number.isInteger(value) && value >= 0 && value <= 999;
