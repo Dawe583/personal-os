@@ -34,6 +34,6 @@ export {
   SmileyXEyes, GithubLogo, GitPullRequest, GitMerge, GitFork, Key, Copy, Hash, ChatTeardropText, TextAlignLeft,
   DownloadSimple as ArrowDownToLine, CalendarDots as CalendarDays,
   Stack as Layers3, Notebook as NotebookText, SlidersHorizontal, EyeSlash, DotsSixVertical,
-  Microphone, ShareNetwork, AppWindow, Lightning, PaperPlaneTilt,
+  Microphone, ShareNetwork, AppWindow, Lightning, Package, PaperPlaneTilt,
 } from "@phosphor-icons/react";
 export type { Icon, IconProps } from "@phosphor-icons/react";

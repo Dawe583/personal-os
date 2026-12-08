@@ -32,7 +32,7 @@ export interface ExpertPattern {
   evidence: string[];
 }
 
-export type ExpertMoveKind = "follow_up" | "bill_time" | "productize" | "contract_coverage" | "recurring_gap" | "rate_evidence" | "pipeline_gap";
+export type ExpertMoveKind = "follow_up" | "bill_time" | "productize" | "contract_coverage" | "recurring_gap" | "rate_evidence" | "pipeline_gap" | "renewal" | "month_close";
 
 export interface ExpertMove {
   kind: ExpertMoveKind;
@@ -90,6 +90,11 @@ function pipelineWeight(offer: Offer, today: string): number {
   return 0;
 }
 
+/** Approved offers containing the repeated service a pattern was built from. */
+export function patternOffers(offers: Offer[], pattern: ExpertPattern): Offer[] {
+  return offers.filter((offer) => offer.status === "approved" && offer.work.some((item) => normalizeService(item.title) === pattern.key));
+}
+
 /** Round a package guess to two significant digits so it reads like a deliberate price. */
 export function roundPackageMinor(minor: number): number {
   if (!Number.isFinite(minor) || minor <= 0) return 0;
@@ -98,7 +103,7 @@ export function roundPackageMinor(minor: number): number {
   return Math.round(minor / step) * step;
 }
 
-const normalizeService = (title: string) => title
+export const normalizeService = (title: string) => title
   .normalize("NFKD")
   .replace(/\p{M}/gu, "")
   .toLowerCase()
@@ -231,7 +236,14 @@ export function expertSnapshot(data: ExpertData, today: string): ExpertSnapshot 
   if (followUps) moves.push({ kind: "follow_up", href: "/offers", count: followUps });
   const unbilledCurrency = metrics.find((row) => row.unbilledMinutes > 0);
   if (unbilledCurrency) moves.push({ kind: "bill_time", href: "/time", count: Math.round(unbilledCurrency.unbilledMinutes / 60), currency: unbilledCurrency.currency });
-  if (patterns[0]) moves.push({ kind: "productize", href: "/offers", patternKey: patterns[0].key, currency: patterns[0].currency });
+  if (patterns[0]) moves.push({ kind: "productize", href: "/packages", patternKey: patterns[0].key, currency: patterns[0].currency });
+  const notices = activeContracts(data).filter((contract) => {
+    if (!contract.endsOn) return false;
+    const horizon = contract.autoRenew && contract.noticeDays ? addDays(contract.endsOn, -contract.noticeDays) : contract.endsOn;
+    return horizon <= addDays(today, 30) && horizon >= today;
+  }).length;
+  if (notices) moves.push({ kind: "renewal", href: "/contracts", count: notices });
+  if (data.jobs.some((job) => job.status === "completed") && followUps === 0) moves.push({ kind: "month_close", href: "/monthly-close" });
   if (uncontracted) moves.push({ kind: "contract_coverage", href: "/contracts", count: uncontracted });
   const hasRecurring = metrics.some((row) => row.monthlyRecurringMinor > 0);
   if (!hasRecurring && (approved > 0 || data.jobs.length > 0)) moves.push({ kind: "recurring_gap", href: "/contracts" });
