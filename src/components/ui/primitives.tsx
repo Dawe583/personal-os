@@ -372,10 +372,13 @@ export function AnimatedNumber({ value, format = (n) => String(Math.round(n)) }:
 /** `wrapSub` lets the line under the number run onto a second line instead of ending in an ellipsis. */
 export function Stat({ label, value, sub, icon, wrapSub, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; icon?: ReactNode; wrapSub?: boolean; className?: string }) {
   return (
-    <div className={cn("min-w-0", className)}>
-      <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-fg-muted">{icon && <span aria-hidden className="text-accent-text [&_svg]:size-3.5">{icon}</span>}<span className="truncate">{label}</span></p>
-      <p className="tabular mt-1 text-2xl font-semibold tracking-tight">{value}</p>
-      {sub && <p className={cn("mt-0.5 text-xs text-fg-subtle", wrapSub ? "line-clamp-2 leading-snug wrap-anywhere" : "truncate")}>{sub}</p>}
+    <div className={cn("flex min-w-0 items-start justify-between gap-3", className)}>
+      <div className="min-w-0">
+        <p className="truncate text-xs font-medium text-fg-muted">{label}</p>
+        <p className="tabular mt-1 text-2xl font-semibold tracking-tight">{value}</p>
+        {sub && <p className={cn("mt-0.5 text-xs text-fg-subtle", wrapSub ? "line-clamp-2 leading-snug wrap-anywhere" : "truncate")}>{sub}</p>}
+      </div>
+      {icon && <span aria-hidden className="module-tile mt-0.5 grid size-8 shrink-0 place-items-center rounded-[10px] [&_svg]:size-4">{icon}</span>}
     </div>
   );
 }

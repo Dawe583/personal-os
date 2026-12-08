@@ -1,16 +1,16 @@
 "use client";
 
-import { CalendarDots, CheckSquareOffset, DotsThree, Flag, FolderPlus, FunnelSimple, FunnelX, Kanban, ListBullets, ListChecks, PencilSimple, Plus, Repeat, Trash, Tray, WarningCircle } from "@/components/icons";
+import { CalendarCheck, CalendarDots, CheckCircle, CheckSquareOffset, DotsThree, Flag, FolderPlus, FunnelSimple, FunnelX, Kanban, ListBullets, ListChecks, PencilSimple, Plus, Repeat, Trash, Tray, WarningCircle } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Dialog, Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/overlays";
-import { Button, Card, EmptyState, Field, Input, ProgressBar, Segmented } from "@/components/ui/primitives";
+import { Button, Card, EmptyState, Field, Input, ProgressBar, Segmented, Stat } from "@/components/ui/primitives";
 import { CalendarExportButton } from "@/components/ui/CalendarExportButton";
 import { PALETTE } from "@/lib/accents";
-import { addDays } from "@/lib/dates";
+import { addDays, dayKey } from "@/lib/dates";
 import { useToday } from "@/lib/hooks";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
@@ -129,6 +129,30 @@ export function ColorPicker({ value, onChange, label }: { value: string; onChang
           className={cn("size-8 rounded-full transition-transform", value === c && "scale-110 ring-2 ring-fg ring-offset-2 ring-offset-bg-elevated")}
           style={{ background: c }}
         />
+      ))}
+    </div>
+  );
+}
+
+function TasksOverview({ tasks, today }: { tasks: Task[]; today: DayKey }) {
+  const t = useT();
+  const open = tasks.filter((task) => task.status !== "done");
+  const dueToday = open.filter((task) => task.due === today).length;
+  const overdue = open.filter((task) => task.due && task.due < today).length;
+  const doneToday = tasks.filter((task) => task.completedAt && dayKey(new Date(task.completedAt)) === today).length;
+  if (tasks.length === 0) return null;
+  const metrics = [
+    { icon: <ListChecks weight="duotone" />, label: t("tasks.overview.open"), value: open.length, sub: t("tasks.overview.openSub") },
+    { icon: <CalendarCheck weight="duotone" />, label: t("tasks.overview.today"), value: dueToday, sub: t("tasks.overview.todaySub") },
+    { icon: <WarningCircle weight="duotone" />, label: t("tasks.overview.overdue"), value: overdue, sub: t("tasks.overview.overdueSub") },
+    { icon: <CheckCircle weight="duotone" />, label: t("tasks.overview.doneToday"), value: doneToday, sub: t("tasks.overview.doneTodaySub") },
+  ];
+  return (
+    <div className="compact-overview mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="tasks-overview">
+      {metrics.map((metric) => (
+        <Card key={metric.label} className="p-3 sm:p-4">
+          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
+        </Card>
       ))}
     </div>
   );
@@ -260,6 +284,8 @@ export function TasksView() {
           );
         })}
       </div>
+
+      <TasksOverview tasks={scoped} today={today} />
 
       {activeProject && (
         <Card className="mb-4 flex items-center gap-4 py-4">
