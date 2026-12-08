@@ -50,7 +50,7 @@ function Overview({ today, onPick }: { today: DayKey; onPick: (metric: Metric) =
   return (
     <Stagger className="compact-overview grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" data-testid="health-overview">
       <Card className={`${tile} col-span-2 sm:col-span-1`} role="button" tabIndex={0} onClick={() => onPick("sleep")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onPick("sleep")}>
-        <Stat icon={<BedIcon />} label={t("health.lastNight")} value={lastNight === null ? "—" : hours(locale, lastNight)} sub={avg === null ? t("health.goalOf", { goal: hours(locale, goals.sleep) }) : t("health.avg7", { value: hours(locale, avg) })} wrapSub />
+        <Stat icon={<BedIcon />} label={t("health.lastNight")} value={lastNight === null ? <span className="text-sm font-medium text-fg-muted">{t("health.noSleep")}</span> : hours(locale, lastNight)} sub={avg === null ? t("health.goalOf", { goal: hours(locale, goals.sleep) }) : t("health.avg7", { value: hours(locale, avg) })} wrapSub />
         <ProgressBar value={(lastNight ?? 0) / goals.sleep} color="#818cf8" label={t("health.sleep")} className="mt-3" />
         <p className={cn("mt-2 truncate text-xs", debt > 0 ? "text-warning" : "text-success")}>{debt > 0 ? t("health.debt", { value: hours(locale, debt) }) : t("health.noDebt")}</p>
       </Card>

@@ -57,11 +57,11 @@ function Overview({ today }: { today: DayKey }) {
         </div>
       </Card>
       <Card className={cn(tile, "p-3 sm:p-4")} role="button" tabIndex={0} onClick={() => scrollTo("learning-review")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("learning-review")}>
-        <Stat icon={<Brain weight="duotone" />} label={t("learning.due")} value={<AnimatedNumber value={due} />} sub={t("learning.reviewedToday", { count: String(reviewed) })} wrapSub />
+        <Stat icon={<Brain weight="duotone" />} label={t("learning.due")} value={<AnimatedNumber value={due} />} sub={t("learning.reviewedToday", { count: String(reviewed) })} wrapSub wrapLabel />
         {streak > 0 && <p className="mt-2 flex items-center gap-1 truncate text-xs text-accent-text"><Flame className="size-3.5" />{t("learning.streak", { count: String(streak) })}</p>}
       </Card>
       <Card className={cn(tile, "p-3 sm:p-4")} role="button" tabIndex={0} onClick={() => scrollTo("learning-articles")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("learning-articles")}>
-        <Stat icon={<FileText weight="duotone" />} label={t("learning.readingList")} value={unread} sub={t("learning.readMonth", { count: String(readMonth) })} wrapSub />
+        <Stat icon={<FileText weight="duotone" />} label={t("learning.readingList")} value={unread} sub={t("learning.readMonth", { count: String(readMonth) })} wrapSub wrapLabel />
       </Card>
     </Stagger>
   );
