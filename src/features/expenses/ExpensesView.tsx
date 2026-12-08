@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ArrowDownToLine, ChartBar, DownloadSimple, FunnelX, PiggyBank, Plus, ReceiptText, Trash, Wallet } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field } from "@/components/ui/primitives";
+import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field, Stat } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
@@ -270,6 +270,8 @@ export function ExpensesView() {
   const months = expenseMonths(expenses);
   const filtered = expenses.filter((e) => (!month || e.date.startsWith(`${month}-`)) && (!category || e.category === category));
   const totals = expenseTotals(expenses, { month: month || undefined, category: category || undefined });
+  const totalSummary = totals.length === 1 ? fmt.money(totals[0].totalMinor, totals[0].currency) : totals.length > 1 ? t("exp.overview.mixed") : fmt.money(0, budgetCurrency);
+  const totalDetail = totals.length > 1 ? totals.map((row) => fmt.money(row.totalMinor, row.currency)).join(" · ") : month || category ? t("exp.overview.filtered") : t("exp.overview.all");
   const toReimburse = reimbursable(expenses).length;
   const jobTitle = (id?: ID) => (id ? jobs.find((j) => j.id === id)?.title : undefined);
   const capture = async (file: File | undefined) => {
@@ -288,24 +290,28 @@ export function ExpensesView() {
     </Modal>
   );
   return (
-    <Page title={t("nav.expenses")} subtitle={t("exp.subtitle")}
-      actions={<div className="flex flex-wrap gap-2">
+    <Page title={t("nav.expenses")} subtitle={t("exp.subtitle")} hideActionsOnMobile
+      mobileActions={<>
         <input ref={captureRef} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" data-testid="receipt-capture" onChange={(e) => { void capture(e.target.files?.[0]); e.target.value = ""; }} />
+        <Button isIconOnly variant="primary" aria-label={t("exp.new")} onPress={() => setAdding(true)}><Plus /></Button>
+      </>}
+      actions={<div className="flex flex-wrap gap-2">
         <Button variant="glass" isDisabled={progress !== null} onPress={() => captureRef.current?.click()}><ReceiptText />{progress === null ? t("exp.capture") : `${t("exp.ocr.scanning")} ${Math.round(progress * 100)}%`}</Button>
         <Button variant="primary" onPress={() => setAdding(true)}><Plus />{t("exp.new")}</Button>
       </div>}>
       <div className="space-y-6" data-testid="expenses-view">
+        <div className="compact-overview grid gap-3 sm:grid-cols-3" data-testid="expenses-overview">
+          <Card className="p-3 sm:p-4"><Stat icon={<PiggyBank weight="duotone" />} label={t("exp.overview.total")} value={totalSummary} sub={totalDetail} wrapSub /></Card>
+          <Card className="p-3 sm:p-4"><Stat icon={<ReceiptText weight="duotone" />} label={t("exp.overview.count")} value={filtered.length} sub={month || category ? t("exp.overview.filtered") : t("exp.overview.all")} wrapSub /></Card>
+          <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("exp.overview.reimbursable")} value={toReimburse} sub={toReimburse ? t("exp.overview.reimbursableHint") : t("exp.overview.noReimbursable")} wrapSub /></Card>
+        </div>
         <Card>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-40 flex-1"><AppleSelect label={t("exp.filters.month")} value={month} onChange={setMonth} options={[{ id: "", label: t("exp.filters.monthAll") }, ...months.map((m) => ({ id: m, label: m }))]} /></div>
             <div className="min-w-40 flex-1"><AppleSelect label={t("exp.category")} value={category} onChange={(v) => setCategory(v as ExpenseCategory | "")} options={[{ id: "", label: t("exp.filters.all") }, ...EXPENSE_CATEGORIES.map((c) => ({ id: c, label: t(`exp.category.${c}`) }))]} /></div>
             {(month || category) && <Button size="sm" variant="glass" onPress={() => { setMonth(""); setCategory(""); }}><FunnelX />{t("exp.filters.clear")}</Button>}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {totals.map((row) => <Badge key={row.currency}>{fmt.money(row.totalMinor, row.currency)}{row.vatMinor !== undefined ? ` · ${t("exp.vat", { currency: row.currency })} ${fmt.money(row.vatMinor, row.currency)}` : ""} · {row.count} {plural(locale, row.count, [t("exp.count.one"), t("exp.count.few"), t("exp.count.many")])}</Badge>)}
-            {totals.length === 0 && <Badge>0 {plural(locale, 0, [t("exp.count.one"), t("exp.count.few"), t("exp.count.many")])}</Badge>}
-            {toReimburse > 0 && <Badge color="#e8a33d"><Wallet />{plural(locale, toReimburse, [t("exp.today.reimbursable.one", { n: toReimburse }), t("exp.today.reimbursable.few", { n: toReimburse }), t("exp.today.reimbursable.many", { n: toReimburse })])}</Badge>}
-          </div>
+          <div className="mt-3 sm:hidden"><Button className="w-full" variant="glass" isDisabled={progress !== null} onPress={() => captureRef.current?.click()}><ReceiptText />{progress === null ? t("exp.capture") : `${t("exp.ocr.scanning")} ${Math.round(progress * 100)}%`}</Button></div>
         </Card>
         <SpendBreakdown expenses={expenses} month={month} category={category} onMonth={setMonth} onCategory={setCategory} />
         <AnimatePresence mode="popLayout" initial={false}>
