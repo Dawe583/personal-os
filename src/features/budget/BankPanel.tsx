@@ -203,6 +203,7 @@ export function EnvelopeRow({ budget, month, categoryId, onEdit }: { budget: Bud
   if (!e) return null;
   const fmt = (n: number) => money(locale, budget.currency, n);
   const holds = e.carried + e.assigned;
+  const unlimited = holds === 0;
   const commit = () => {
     if (draft === null) return;
     const value = Number(draft.replace(/\s/g, "").replace(",", "."));
@@ -225,12 +226,12 @@ export function EnvelopeRow({ budget, month, categoryId, onEdit }: { budget: Bud
           onBlur={commit}
           onKeyDown={(ev) => ev.key === "Enter" && (ev.currentTarget as HTMLInputElement).blur()}
         />
-        <span data-testid="envelope-available" className={cn("min-w-20 rounded-full px-2 py-0.5 text-right text-xs font-semibold tabular-nums", e.available < 0 ? "bg-danger/15 text-danger" : e.available > 0 ? "bg-success/15 text-success" : "bg-fill text-fg-muted")}>{fmt(e.available)}</span>
+        <span data-testid="envelope-available" className={cn("min-w-20 rounded-full px-2 py-0.5 text-right text-xs font-semibold tabular-nums", !unlimited && e.available < 0 ? "bg-danger/15 text-danger" : !unlimited && e.available > 0 ? "bg-success/15 text-success" : "bg-fill text-fg-muted")}>{unlimited ? t("bank.noLimit") : fmt(e.available)}</span>
         </div>
       </div>
-      <ProgressBar label={e.category.name} value={holds > 0 ? e.spent / holds : e.spent > 0 ? 1 : 0} color={e.available < 0 ? "var(--color-danger)" : e.category.color} />
+      <ProgressBar label={e.category.name} value={holds > 0 ? e.spent / holds : 0} color={!unlimited && e.available < 0 ? "var(--color-danger)" : e.category.color} />
       <p className="mt-1 text-[11px] text-fg-subtle tabular-nums">
-        {t("bank.spentOf", { spent: fmt(e.spent), holds: fmt(holds) })}
+        {unlimited ? t("bank.spentNoLimit", { spent: fmt(e.spent) }) : t("bank.spentOf", { spent: fmt(e.spent), holds: fmt(holds) })}
         {e.carried > 0 && ` · ${t("bank.carried", { amount: fmt(e.carried) })}`}
       </p>
     </>

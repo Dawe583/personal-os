@@ -1761,6 +1761,8 @@ export const en = {
   "bank.quickAssign": "Fill to targets",
   "bank.assign": "Assign to {name}",
   "bank.spentOf": "{spent} spent of {holds}",
+  "bank.noLimit": "no limit",
+  "bank.spentNoLimit": "{spent} spent · no limit",
   "bank.carried": "{amount} rolled over",
   "bank.rules": "Rules",
   "bank.addRule": "Add rule",

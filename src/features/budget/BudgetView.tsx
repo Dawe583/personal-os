@@ -83,6 +83,9 @@ export function BudgetView() {
         <h2 className="min-w-36 text-center text-lg font-semibold capitalize">{formatMonth(locale, month)}</h2>
         <Button size="icon" variant="ghost" aria-label={t("budget.nextMonth")} onClick={() => setMonth(shiftMonth(month, 1))}><CaretRight /></Button>
         {month !== monthOf(today) && <Button size="sm" variant="ghost" onClick={() => setMonth(monthOf(today))}>{t("budget.thisMonth")}</Button>}
+        <Select aria-label={t("budget.currency")} value={budget.currency} onChange={(e) => useStore.getState().setBudgetCurrency(e.target.value)} className="ml-auto w-20 sm:hidden">
+          {[...new Set([budget.currency, ...CURRENCIES])].map((c) => <option key={c}>{c}</option>)}
+        </Select>
       </div>
 
       <AccountsStrip budget={budget} today={today} />
@@ -92,9 +95,6 @@ export function BudgetView() {
       <div className="compact-overview mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="budget-overview">
         <Card className="p-3 sm:p-4">
           <Stat icon={<Bank weight="duotone" />} label={t("budget.income")} value={fmt(summary.income)} />
-          <div className="mt-3 sm:hidden"><Select aria-label={t("budget.currency")} value={budget.currency} onChange={(e) => useStore.getState().setBudgetCurrency(e.target.value)} className="w-full">
-            {[...new Set([budget.currency, ...CURRENCIES])].map((c) => <option key={c}>{c}</option>)}
-          </Select></div>
         </Card>
         <Card className="p-3 sm:p-4"><Stat icon={<ArrowDownToLine weight="duotone" />} label={t("budget.spent")} value={fmt(summary.spent)} sub={summary.limit ? t("budget.ofLimit", { limit: fmt(summary.limit) }) : undefined} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("budget.net")} value={<span className={summary.net < 0 ? "text-danger" : undefined}>{fmt(summary.net)}</span>} /></Card>
