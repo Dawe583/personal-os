@@ -7,7 +7,7 @@ import { useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode }
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, CardHeader, EmptyState, Input, Textarea } from "@/components/ui/primitives";
+import { Badge, Button, Card, CardHeader, EmptyState, Input, Stat, Textarea } from "@/components/ui/primitives";
 import { ExpenseDialog } from "@/features/expenses/ExpensesView";
 import { APPLE_THEME } from "@/features/jobs/ui";
 import { captureEntry, captureNote } from "@/lib/capture-link";
@@ -50,15 +50,6 @@ function hostOf(url: string) {
 function normalizeInboxUrl(value: string) {
   const raw = value.trim();
   return raw ? (/^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw}`) : "";
-}
-
-function Metric({ label, value, tone }: { label: string; value: number; tone?: "accent" | "success" }) {
-  return (
-    <div className="rounded-2xl border border-hairline bg-fill/55 px-3 py-3">
-      <p className={cn("text-[22px] leading-none font-semibold tracking-[-0.035em]", tone === "accent" ? "text-accent-text" : tone === "success" ? "text-success" : "text-fg")}>{value}</p>
-      <p className="mt-1.5 text-[11px] font-medium text-fg-subtle">{label}</p>
-    </div>
-  );
 }
 
 function InboxRow({ item, onTask, onNote, onExpense, onArchive }: { item: InboxItem; onTask: () => void; onNote: () => void; onExpense: () => void; onArchive: () => void }) {
@@ -333,10 +324,10 @@ export function InboxView() {
         <aside className="flex min-w-0 flex-col gap-6">
           <Card strong data-testid="inbox-overview" className="inbox-overview">
             <CardHeader icon={<Tray />} title={t("inbox.overviewTitle")} />
-            <div className="grid grid-cols-3 gap-2">
-              <Metric label={t("inbox.metricOpen")} value={openItems.length} tone="accent" />
-              <Metric label={t("inbox.metricFiled")} value={filedCount} tone="success" />
-              <Metric label={t("inbox.metricArchived")} value={archivedCount} />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Stat className="[&>div>p:first-child]:whitespace-normal [&>div>p:first-child]:leading-tight [&>div>p:first-child]:overflow-visible [&>div>p:first-child]:text-clip" icon={<Tray weight="duotone" />} label={t("inbox.metricOpen")} value={openItems.length} />
+              <Stat className="[&>div>p:first-child]:whitespace-normal [&>div>p:first-child]:leading-tight [&>div>p:first-child]:overflow-visible [&>div>p:first-child]:text-clip" icon={<CheckSquareOffset weight="duotone" />} label={t("inbox.metricFiled")} value={filedCount} />
+              <Stat className="[&>div>p:first-child]:whitespace-normal [&>div>p:first-child]:leading-tight [&>div>p:first-child]:overflow-visible [&>div>p:first-child]:text-clip" icon={<ArrowCounterClockwise weight="duotone" />} label={t("inbox.metricArchived")} value={archivedCount} />
             </div>
             <p className="mt-4 text-[13px] leading-relaxed text-fg-muted">{t("inbox.overviewHint")}</p>
           </Card>
