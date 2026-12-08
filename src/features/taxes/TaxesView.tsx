@@ -152,7 +152,7 @@ export function TaxesView() {
             </div>
           </Field>
           {taxYear.expenseCategoryIds.length === 0 && <p className="mt-2 text-xs text-fg-muted">{t("tax.noExpenseCategories")}</p>}
-          <div className="mt-4 overflow-x-auto rounded-lg" tabIndex={0} role="region" aria-label={t("tax.lines")}><table className="w-full min-w-[560px] text-left text-xs tabular" aria-label={t("tax.lines")}>
+          <div className="mt-4 overflow-x-auto rounded-lg" tabIndex={0} role="region" aria-label={t("tax.lines")}><table className="tax-lines-table w-full min-w-[560px] text-left text-xs tabular max-sm:min-w-0" aria-label={t("tax.lines")}>
             <thead className="text-fg-muted"><tr><th scope="col" className="px-2 py-3 font-medium">{t("tax.regime")}</th><th scope="col" className="px-2 py-3 font-medium">{t("tax.lines")}</th><th scope="col" className="px-2 py-3 font-medium text-right">{t("tax.annualCost")}</th></tr></thead>
             <tbody>{results.map((r) => <tr key={r.regime} className={`border-t border-hairline align-top ${cheapest?.regime === r.regime ? "bg-accent/5" : ""}`} data-testid={`tax-regime-${r.regime}`}>
               <th scope="row" className="px-2 py-3 font-medium">{t(`tax.regime.${r.regime}`)}{cheapest?.regime === r.regime && <span className="ml-2 rounded-full bg-fill px-2 py-0.5 text-[10px] font-semibold text-accent-text">{t("tax.cheapest")}</span>}{!r.eligible && <span className="mt-1 block text-[10px] font-normal text-danger">{r.blockedReason?.[cs ? "cs" : "en"]}</span>}</th>
