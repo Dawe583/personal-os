@@ -370,11 +370,11 @@ export function AnimatedNumber({ value, format = (n) => String(Math.round(n)) }:
 }
 
 /** `wrapSub` lets the line under the number run onto a second line instead of ending in an ellipsis. */
-export function Stat({ label, value, sub, icon, wrapSub, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; icon?: ReactNode; wrapSub?: boolean; className?: string }) {
+export function Stat({ label, value, sub, icon, wrapSub, wrapLabel, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; icon?: ReactNode; wrapSub?: boolean; wrapLabel?: boolean; className?: string }) {
   return (
     <div className={cn("flex min-w-0 items-start justify-between gap-3", className)}>
       <div className="min-w-0">
-        <p className="truncate text-xs font-medium text-fg-muted">{label}</p>
+        <p className={cn("text-xs font-medium text-fg-muted", wrapLabel ? "line-clamp-2 leading-tight" : "truncate")}>{label}</p>
         <p className="tabular mt-1 text-2xl font-semibold tracking-tight">{value}</p>
         {sub && <p className={cn("mt-0.5 text-xs text-fg-subtle", wrapSub ? "line-clamp-2 leading-snug wrap-anywhere" : "truncate")}>{sub}</p>}
       </div>

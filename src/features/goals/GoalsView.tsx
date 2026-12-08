@@ -62,10 +62,10 @@ function Hero({ center }: { center: GoalCenter }) {
   const t = useT();
   const locale = useLocale();
   return <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="goals-hero">
-    <Card className="p-3 sm:p-4"><Stat icon={<Trophy weight="duotone" />} label={t("goals.hero.active")} value={number(locale, center.summary.active)} sub={t("goals.hero.activeSub", { count: center.summary.complete })} /></Card>
-    <Card className="p-3 sm:p-4"><Stat icon={<Target weight="duotone" />} label={t("goals.hero.progress")} value={percent(locale, center.summary.averageProgress)} sub={t("goals.hero.progressSub")} /></Card>
-    <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("goals.hero.attention")} value={number(locale, center.summary.attention)} sub={t("goals.hero.attentionSub")} /></Card>
-    <Card className="p-3 sm:p-4"><Stat icon={<Flag weight="duotone" />} label={t("goals.hero.dueSoon")} value={number(locale, center.summary.dueSoon)} sub={t("goals.hero.dueSoonSub")} /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<Trophy weight="duotone" />} label={t("goals.hero.active")} value={number(locale, center.summary.active)} sub={t("goals.hero.activeSub", { count: center.summary.complete })} wrapSub wrapLabel /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<Target weight="duotone" />} label={t("goals.hero.progress")} value={percent(locale, center.summary.averageProgress)} sub={t("goals.hero.progressSub")} wrapSub wrapLabel /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("goals.hero.attention")} value={number(locale, center.summary.attention)} sub={t("goals.hero.attentionSub")} wrapSub wrapLabel /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<Flag weight="duotone" />} label={t("goals.hero.dueSoon")} value={number(locale, center.summary.dueSoon)} sub={t("goals.hero.dueSoonSub")} wrapSub wrapLabel /></Card>
   </div>;
 }
 
@@ -283,7 +283,15 @@ export function GoalsView() {
     setSelectedId(id);
     if (id !== requestedGoal) router.replace(`/goals?goal=${encodeURIComponent(id)}`, { scroll: false });
   };
-  return <Page title={t("goals.centerTitle")} subtitle={t("goals.centerSubtitle")} wide actions={<Button variant="primary" onClick={() => setDialog({})}><Plus />{t("goals.new")}</Button>}>
+  return <Page
+    title={t("goals.centerTitle")}
+    subtitle={t("goals.centerSubtitle")}
+    wide
+    hideActionsOnMobile
+    hideCaptureOnMobile
+    actions={<Button variant="primary" onClick={() => setDialog({})}><Plus />{t("goals.new")}</Button>}
+    mobileActions={<Button isIconOnly variant="primary" aria-label={t("goals.new")} onClick={() => setDialog({})}><Plus weight="bold" /></Button>}
+  >
     <Stagger className="grid grid-cols-1 gap-4 pb-6 sm:gap-5 xl:grid-cols-12 xl:items-start">
       <div className="xl:col-span-12"><Hero center={center} /></div>
       <LiveMetrics center={center} />
