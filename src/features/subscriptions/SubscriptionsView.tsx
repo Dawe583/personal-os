@@ -38,6 +38,11 @@ export function SubscriptionsView() {
   const categories = new Map(budget.categories.map((c) => [c.id, c]));
   const shareTotal = totals.find((x) => x.currency === budget.currency) ?? totals[0];
   const shares = shareTotal ? subs.filter((sub) => !sub.cancelled && sub.currency === shareTotal.currency).map((sub) => ({ sub, monthly: monthlyCost(sub) })).sort((a, b) => b.monthly - a.monthly) : [];
+  const primaryTotal = shareTotal;
+  const otherTotalDetails = totals.filter((total) => total !== primaryTotal).map((total) => t("subs.overview.otherCurrency", {
+    monthly: money(locale, total.currency, Math.round(total.monthly * 100) / 100),
+    yearly: money(locale, total.currency, Math.round(total.yearly * 100) / 100),
+  })).join(" · ");
 
   const book = (sub: Subscription, date: DayKey) => {
     useStore.getState().addTransactions([chargeTransaction(sub, date, new Date().toISOString())]);
@@ -48,21 +53,16 @@ export function SubscriptionsView() {
     <Page
       title={t("nav.subscriptions")}
       subtitle={t("subs.subtitle")}
+      hideActionsOnMobile
+      hideCaptureOnMobile
+      mobileActions={budget.subscriptions.length < MAX_SUBSCRIPTIONS ? <Button isIconOnly variant="primary" aria-label={t("subs.add")} onClick={() => setEditing("new")}><Plus weight="bold" /></Button> : undefined}
       actions={budget.subscriptions.length < MAX_SUBSCRIPTIONS ? <Button variant="primary" onClick={() => setEditing("new")}><Plus /> {t("subs.add")}</Button> : undefined}
     >
-      <Card className="mb-4 grid grid-cols-2 gap-4 p-5 sm:grid-cols-4" data-testid="subs-totals">
-        {totals.length === 0 ? (
-          <Stat icon={<Repeat />} label={t("subs.monthly")} value="—" />
-        ) : (
-          totals.flatMap((total) => [
-            <Stat icon={<Repeat />} key={`${total.currency}-m`} label={t("subs.monthly")} value={<AnimatedNumber value={total.monthly} format={(n) => money(locale, total.currency, Math.round(n * 100) / 100)} />} sub={t("subs.active", { count: String(total.count) })} />,
-            <Stat icon={<CalendarDots />} key={`${total.currency}-y`} label={t("subs.yearly")} value={<AnimatedNumber value={total.yearly} format={(n) => money(locale, total.currency, Math.round(n * 100) / 100)} />} />,
-          ])
-        )}
-        {totals.length % 2 === 0 ? null : (
-          <Stat icon={<CalendarCheck />} label={t("subs.next")} value={soon[0] ? formatDue(locale, soon[0].date, today) : "—"} sub={soon[0]?.sub.name} />
-        )}
-      </Card>
+      <div className="compact-overview mb-4 grid gap-3 sm:grid-cols-3" data-testid="subs-totals">
+        <Card className="p-3 sm:p-4"><Stat icon={<Repeat weight="duotone" />} label={t("subs.monthly")} value={primaryTotal ? <AnimatedNumber value={primaryTotal.monthly} format={(n) => money(locale, primaryTotal.currency, Math.round(n * 100) / 100)} /> : "—"} sub={primaryTotal ? t("subs.active", { count: String(primaryTotal.count) }) : t("subs.overview.empty")} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<CalendarDots weight="duotone" />} label={t("subs.yearly")} value={primaryTotal ? <AnimatedNumber value={primaryTotal.yearly} format={(n) => money(locale, primaryTotal.currency, Math.round(n * 100) / 100)} /> : "—"} sub={otherTotalDetails || t("subs.overview.yearlyHint")} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<CalendarCheck weight="duotone" />} label={t("subs.next")} value={soon[0] ? formatDue(locale, soon[0].date, today) : "—"} sub={soon[0]?.sub.name ?? t("subs.overview.noUpcoming")} wrapSub /></Card>
+      </div>
 
       {shareTotal && shares.length > 1 && (
         <Card className="mb-4 p-5" data-testid="subs-share">
