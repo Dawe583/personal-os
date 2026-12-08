@@ -9,12 +9,12 @@ import { I18nProvider } from "react-aria-components/I18nProvider";
 import { DateFieldStateContext } from "react-aria-components/DateField";
 import { parseDate } from "@internationalized/date";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowRight, ChartLineUp, Gauge, ShieldCheck, Wallet } from "@/components/icons";
+import { ArrowRight, ChartLineUp, Gauge, Hourglass, ShieldCheck, Wallet } from "@/components/icons";
 import { ShellLink as Link } from "@/components/shell/ShellLink";
 import { Page } from "@/components/shell/Page";
-import { Button, Card, CardHeader } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, Stat } from "@/components/ui/primitives";
 import { AXIS_TICK } from "@/components/ui/charts";
-import { AppleSegments, AppleSelect, JobFrame, Metric } from "@/features/jobs/ui";
+import { AppleSegments, AppleSelect, JobFrame } from "@/features/jobs/ui";
 import { forecastCashflow, newCashflowPlan, validCashflowPlan } from "@/lib/cashflow";
 import { cashflowLeaks, moneyInsights } from "@/lib/money-insights";
 import { InsightsCard } from "@/features/insights/InsightsCard";
@@ -124,11 +124,11 @@ export function CashflowView() {
         <PlanForm key={`${currency}-${plan.balanceMinor}-${plan.reserveMinor}-${plan.asOf}`} plan={plan} cs={cs} />
         {plan.asOf < today && <p className="mt-3 text-xs text-fg-muted">{cs ? "Plán vychází z uloženého data. Pro aktuální výhled obnov zůstatek i datum." : "This plan uses its saved date. Refresh both balance and date for a current outlook."}</p>}
       </Card>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="cashflow-metrics">
-        <Metric label={cs ? "Na konci výhledu" : "Closing balance"} value={saved ? money(result.months.at(-1)!.balance) : "—"} detail={date(result.end)} icon={<ChartLineUp />} />
-        <Metric label={cs ? "Do vyčerpání hotovosti" : "Cash runway"} value={saved ? runway : "—"} detail={cs ? "Včetně očekávaných příjmů" : "Including expected income"} danger={!!result.zeroOn} />
-        <Metric label={cs ? "Pod minimální rezervou" : "Below reserve"} value={saved ? result.reserveOn ? date(result.reserveOn) : cs ? "V bezpečí" : "No breach" : "—"} detail={money(plan.reserveMinor)} danger={!!result.reserveOn} />
-        <Metric label={cs ? "Běžné výdaje / měsíc" : "Monthly baseline costs"} value={hasCosts ? money(result.monthlyBurnMinor) : "—"} detail={hasCosts ? cs ? `${base.historyMonths} měs. rozpočtu · ${subscriptionCount} předplatných` : `${base.historyMonths} budget months · ${subscriptionCount} subscriptions` : cs ? `Chybí uzavřený měsíc výdajů i předplatné v ${currency}` : `No complete expense month or subscriptions in ${currency}`} />
+      <div className="compact-overview grid gap-3 xl:grid-cols-4" data-testid="cashflow-metrics">
+        <Card className="p-3 sm:p-4"><Stat icon={<ChartLineUp weight="duotone" />} label={cs ? "Na konci výhledu" : "Closing balance"} value={saved ? money(result.months.at(-1)!.balance) : "—"} sub={date(result.end)} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<Hourglass weight="duotone" />} label={cs ? "Do vyčerpání hotovosti" : "Cash runway"} value={saved ? (result.zeroOn ? <span className="text-danger">{runway}</span> : runway) : "—"} sub={cs ? "Včetně očekávaných příjmů" : "Including expected income"} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<ShieldCheck weight="duotone" />} label={cs ? "Pod minimální rezervou" : "Below reserve"} value={saved ? (result.reserveOn ? <span className="text-danger">{date(result.reserveOn)}</span> : cs ? "V bezpečí" : "No breach") : "—"} sub={money(plan.reserveMinor)} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={cs ? "Běžné výdaje / měsíc" : "Monthly baseline costs"} value={hasCosts ? money(result.monthlyBurnMinor) : "—"} sub={hasCosts ? cs ? `${base.historyMonths} měs. rozpočtu · ${subscriptionCount} předplatných` : `${base.historyMonths} budget months · ${subscriptionCount} subscriptions` : cs ? `Chybí uzavřený měsíc výdajů i předplatné v ${currency}` : `No complete expense month or subscriptions in ${currency}`} wrapSub /></Card>
       </div>
       <InsightsCard insights={insights} kinds={["leak", "subRise", "recurring"]} />
       <Card data-testid="cashflow-simulator-link"><CardHeader title={cs ? "Dlouhodobé scénáře" : "Long-term scenarios"} icon={<Gauge />} action={<Link href="/finance?tab=simulator" className="text-accent-text" aria-label={cs ? "Otevřít simulátor" : "Open simulator"}><ArrowRight aria-hidden className="size-4" /></Link>} />
