@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChartLine, CheckCircle, DownloadSimple, MagnifyingGlass, Plus, ReceiptText, Trash, UsersThree } from "@/components/icons";
+import { ArrowLeft, ChartLine, CheckCircle, DownloadSimple, MagnifyingGlass, PiggyBank, Plus, ReceiptText, Trash, UsersThree, WarningCircle } from "@/components/icons";
 import { ClientLink } from "@/features/clients/ClientLink";
 import { Button } from "@heroui/react/button";
 import { Input } from "@heroui/react/input";
@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEv
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { ShellLink } from "@/components/shell/ShellLink";
-import { AnimatedNumber, Card, CardHeader, EmptyState, Field, ProgressRing, Stagger } from "@/components/ui/primitives";
+import { AnimatedNumber, Card, CardHeader, EmptyState, Field, Stat, Stagger } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { ClientPicker, INVOICE_THEME, InvoiceSegments as Segmented, InvoiceSelect } from "./controls";
@@ -94,7 +94,7 @@ function useTogglePaid() {
   };
 }
 
-function Overview({ year, currency, today }: { year: number; currency: string; today: DayKey }) {
+function Overview({ year, currency, today, years, currencies, onYear, onCurrency }: { year: number; currency: string; today: DayKey; years: number[]; currencies: string[]; onYear: (year: number) => void; onCurrency: (currency: string) => void }) {
   const t = useT();
   const money = useMoney();
   const invoices = useStore((s) => s.invoices);
@@ -104,36 +104,21 @@ function Overview({ year, currency, today }: { year: number; currency: string; t
   const paidCount = invoices.filter((i) => i.paidOn?.startsWith(`${year}-`) && i.currency === currency).length;
   const open = outstanding(invoices)[currency] ?? 0;
   const late = overdueInvoices(invoices, today).filter((x) => x.invoice.currency === currency);
-  const billed = income + open;
   return (
-    <Stagger className="invoice-overview compact-overview grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" data-testid="inv-overview">
-      <Card className="relative overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 size-40 rounded-full bg-accent/15 blur-2xl" />
-        <p className="text-xs font-medium text-fg-muted">{t("inv.income", { year: String(year) })}</p>
-        <p className="overview-amount tabular mt-1 text-base font-semibold tracking-tight wrap-anywhere min-[360px]:text-xl sm:text-2xl xl:text-3xl"><AnimatedNumber value={income} format={(n) => money(n, currency)} /></p>
-        <p className="text-xs text-fg-subtle">{t("inv.paidCount", { count: String(paidCount) })}</p>
-      </Card>
-      <Card className="flex items-center gap-4">
-        <ProgressRing className="hidden xl:grid" value={billed ? income / billed : 1} size={76} stroke={7} color={late.length ? "var(--danger)" : "var(--success)"} label={t("inv.unpaid")}>
-          <span className="tabular text-sm font-semibold">{billed ? Math.round((income / billed) * 100) : 100}%</span>
-        </ProgressRing>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-fg-muted">{t("inv.unpaid")}</p>
-          <p className="overview-amount tabular text-base font-semibold tracking-tight wrap-anywhere min-[360px]:text-xl sm:text-2xl"><AnimatedNumber value={open} format={(n) => money(n, currency)} /></p>
-          {late.length > 0 ? (
-            <p className="truncate text-xs text-danger">{t("inv.overdueCount", { count: String(late.length) })}</p>
-          ) : open === 0 && <p className="truncate text-xs">{t("inv.nothingDue")}</p>}
+    <Stagger className="invoice-overview compact-overview grid gap-3 md:grid-cols-3 md:gap-4" data-testid="inv-overview">
+      <Card className="p-3 sm:p-4">
+        <Stat icon={<ReceiptText weight="duotone" />} label={t("inv.income", { year: String(year) })} value={<AnimatedNumber value={income} format={(n) => money(n, currency)} />} sub={t("inv.paidCount", { count: String(paidCount) })} wrapSub />
+        <div className="mt-3 flex flex-wrap gap-2 sm:hidden">
+          {currencies.length > 1 && <InvoiceSelect hideLabel label={t("inv.reportCurrency")} value={currency} onChange={onCurrency} options={currencies} className="w-24" />}
+          <InvoiceSelect hideLabel label={t("inv.year")} value={String(year)} onChange={(value) => onYear(Number(value))} options={years.map(String)} className="w-24" />
         </div>
       </Card>
-      <Card className="col-span-2 md:col-span-1">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-fg-muted">{t("inv.taxBase")}</p>
-            <p className="overview-amount tabular mt-1 text-2xl font-semibold tracking-tight wrap-anywhere"><AnimatedNumber value={taxBase(income, rate)} format={(n) => money(n, currency)} /></p>
-          </div>
-        </div>
-        <p className="mb-2 text-xs text-fg-subtle">{t("inv.taxHint", { rate: String(rate) })}</p>
-        <Segmented value={String(rate)} onChange={(v) => setRate(Number(v))} label={t("inv.flatRate")} options={FLAT_RATES.map((r) => ({ value: String(r), label: `${r} %` }))} />
+      <Card className="p-3 sm:p-4">
+        <Stat icon={<WarningCircle weight="duotone" />} label={t("inv.unpaid")} value={<AnimatedNumber value={open} format={(n) => money(n, currency)} />} sub={late.length > 0 ? t("inv.overdueCount", { count: String(late.length) }) : open === 0 ? t("inv.nothingDue") : t("inv.status.open")} wrapSub />
+      </Card>
+      <Card className="p-3 sm:p-4">
+        <Stat icon={<PiggyBank weight="duotone" />} label={t("inv.taxBase")} value={<AnimatedNumber value={taxBase(income, rate)} format={(n) => money(n, currency)} />} sub={t("inv.taxHint", { rate: String(rate) })} wrapSub />
+        <div className="mt-3"><Segmented value={String(rate)} onChange={(v) => setRate(Number(v))} label={t("inv.flatRate")} options={FLAT_RATES.map((r) => ({ value: String(r), label: `${r} %` }))} /></div>
       </Card>
     </Stagger>
   );
@@ -456,6 +441,8 @@ function InvoiceWorkspace({ invoiceId, closeMonth }: { invoiceId?: string; close
     <Page
       title={t("nav.invoices")}
       subtitle={t("inv.subtitle")}
+      hideActionsOnMobile
+      mobileActions={<Button isIconOnly aria-label={t("inv.export")} onPress={exportCsv}><DownloadSimple /></Button>}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {currencies.length > 1 && (
@@ -467,7 +454,7 @@ function InvoiceWorkspace({ invoiceId, closeMonth }: { invoiceId?: string; close
       }
     >
       <RecurringCard today={today} onCreated={select} />
-      <Overview year={year} currency={currency} today={today} />
+      <Overview year={year} currency={currency} today={today} years={years} currencies={currencies} onYear={setYear} onCurrency={setReportCurrency} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />
         <div id="inv-detail" ref={detail} className="min-w-0 scroll-mt-4 lg:sticky lg:top-4 lg:self-start">
