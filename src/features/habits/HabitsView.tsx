@@ -305,7 +305,8 @@ export function HabitsView() {
   return (
     <Page
       hideActionsOnMobile
-      mobileActions={<Button variant="primary" size="icon" aria-label={t("habits.new")} title={t("habits.new")} onClick={() => setHabitDialog({})} className="size-11 rounded-xl"><Target /></Button>}
+      hideCaptureOnMobile
+      mobileActions={<Button variant="primary" size="icon" aria-label={t("habits.new")} title={t("habits.new")} onClick={() => setHabitDialog({})} className="size-11 rounded-xl"><Plus weight="bold" /></Button>}
       title={t("nav.habits")}
       subtitle={t("habits.todayCount", { done: doneToday, total: scheduledToday.length })}
       actions={
@@ -362,7 +363,7 @@ export function HabitsView() {
                               className={cn(future && "pointer-events-none opacity-35")}
                             />
                           ) : (
-                            <span className="grid h-[22px] place-items-center"><span className="size-1 rounded-full bg-fill-strong" /></span>
+                            <span className="grid h-[22px] place-items-center"><span className="size-[19px] rounded-full border-[1.5px] border-dashed border-hairline-strong/50" /></span>
                           )}
                         </span>
                       );
