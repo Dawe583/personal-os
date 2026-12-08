@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
-import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, ProgressRing, Select, Stagger, Textarea } from "@/components/ui/primitives";
+import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, ProgressBar, ProgressRing, Select, Stagger, Stat, Textarea } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { openAttachment, putAttachment, removeAttachment } from "@/lib/attachments";
@@ -105,60 +105,20 @@ function Overview({ today }: { today: DayKey }) {
   const attention = needsAttention(docs, today);
   const inOrder = dated.length ? (dated.length - attention.length) / dated.length : 1;
   const next = dated.filter((d) => d.expires! >= today).sort((a, b) => a.expires!.localeCompare(b.expires!))[0];
-  const left = next ? daysLeft(next, today)! : undefined;
   const costs = Object.entries(yearlyCost(docs)).sort((a, b) => b[1] - a[1]);
-  const ringColor = inOrder >= 0.85 ? "var(--success)" : inOrder >= 0.6 ? "var(--warning)" : "var(--danger)";
+  const tile = "p-3 text-left transition-colors hover:border-accent/40 sm:p-4";
 
   return (
-    <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" data-testid="docs-overview">
-      <Card className="col-span-2 flex cursor-pointer items-center gap-4 text-left transition-transform hover:-translate-y-0.5 md:col-span-1" role="button" tabIndex={0} onClick={() => scrollTo("docs-attention")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("docs-attention")}>
-        <ProgressRing value={inOrder} size={76} stroke={7} color={ringColor} label={t("docs.inOrder")}>
-          <span className="tabular text-sm font-semibold">{Math.round(inOrder * 100)}%</span>
-        </ProgressRing>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-fg-muted">{t("docs.inOrder")}</p>
-          <p className="tabular text-2xl font-semibold tracking-tight"><AnimatedNumber value={dated.length - attention.length} /><span className="text-base text-fg-subtle"> / {dated.length}</span></p>
-          <p className="truncate text-xs text-fg-subtle">{attention.length ? t("docs.toCheck", { count: String(attention.length) }) : t("docs.allClear")}</p>
-        </div>
+    <Stagger className="compact-overview grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" data-testid="docs-overview">
+      <Card className={`${tile} col-span-2 cursor-pointer md:col-span-1`} role="button" tabIndex={0} onClick={() => scrollTo("docs-attention")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("docs-attention")}>
+        <Stat icon={<ShieldCheck weight="duotone" />} label={t("docs.inOrder")} value={<><AnimatedNumber value={dated.length - attention.length} /><span className="text-base text-fg-subtle"> / {dated.length}</span></>} sub={attention.length ? t("docs.toCheck", { count: String(attention.length) }) : t("docs.allClear")} wrapSub />
+        <ProgressBar value={inOrder} color={inOrder >= 0.85 ? "var(--success)" : inOrder >= 0.6 ? "var(--warning)" : "var(--danger)"} label={t("docs.inOrder")} className="mt-3" />
       </Card>
-      <Card className="flex items-center gap-4 p-4 sm:p-5">
-        <div className="glass-soft relative hidden size-[76px] shrink-0 place-items-center rounded-full text-accent-text md:grid">
-          <motion.span animate={{ rotate: [0, 0, 180, 180] }} transition={{ duration: 4, repeat: Infinity, times: [0, 0.45, 0.55, 1] }}><Hourglass className="size-7" /></motion.span>
-          {left !== undefined && left <= (next?.notice ?? 0) && <motion.span className="absolute inset-0 rounded-full border-2" style={{ borderColor: "var(--warning)" }} animate={{ scale: [1, 1.15, 1], opacity: [0.8, 0, 0.8] }} transition={{ duration: 2, repeat: Infinity }} />}
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-fg-muted">{t("docs.nextDeadline")}</p>
-          {next ? (
-            <>
-              <p className="mt-1 line-clamp-2 text-base leading-snug font-semibold tracking-tight wrap-anywhere sm:text-xl">{next.title}</p>
-              <p className="mt-1 text-xs leading-relaxed text-fg-subtle wrap-anywhere">{countdown(next, today)} · {formatDayMonth(locale, next.expires!)}</p>
-            </>
-          ) : (
-            <p className="text-sm text-fg-subtle">{t("docs.noDeadlines")}</p>
-          )}
-        </div>
+      <Card className={tile}>
+        <Stat icon={<Hourglass weight="duotone" />} label={t("docs.nextDeadline")} value={next ? countdown(next, today) : "—"} sub={next ? `${next.title} · ${formatDayMonth(locale, next.expires!)}` : t("docs.noDeadlines")} wrapSub />
       </Card>
-      <Card className="flex items-center gap-4 p-4 sm:p-5">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-fg-muted">{t("docs.yearly")}</p>
-          {costs.length ? (
-            <>
-              <p className="tabular mt-1 text-lg font-semibold tracking-tight wrap-anywhere sm:text-2xl">
-                <AnimatedNumber value={Math.round(costs[0][1])} format={(n) => formatNumber(locale, n, { style: "currency", currency: costs[0][0], maximumFractionDigits: 0 })} />
-              </p>
-              <p className="truncate text-xs text-fg-subtle">{costs.slice(1).map(([c, n]) => formatNumber(locale, n, { style: "currency", currency: c, maximumFractionDigits: 0 })).join(" · ") || t("docs.all")}</p>
-            </>
-          ) : (
-            <p className="text-sm text-fg-subtle">{t("docs.noCosts")}</p>
-          )}
-        </div>
-        <div className="hidden h-16 shrink-0 items-end gap-1 xl:flex" aria-hidden>
-          {DOC_KINDS.map((k, i) => {
-            const n = docs.filter((d) => d.kind === k).length;
-            const max = Math.max(1, ...DOC_KINDS.map((x) => docs.filter((d) => d.kind === x).length));
-            return <motion.span key={k} className="w-2.5 rounded-full" style={{ background: `hsl(${KIND_HUE[k]} 70% 55%)`, opacity: n ? 1 : 0.2 }} initial={{ height: 2 }} animate={{ height: Math.max(3, (n / max) * 64) }} transition={{ type: "spring", stiffness: 140, damping: 18, delay: i * 0.04 }} />;
-          })}
-        </div>
+      <Card className={tile}>
+        <Stat icon={<Bank weight="duotone" />} label={t("docs.yearly")} value={costs.length ? <AnimatedNumber value={Math.round(costs[0][1])} format={(n) => formatNumber(locale, n, { style: "currency", currency: costs[0][0], maximumFractionDigits: 0 })} /> : "—"} sub={costs.length ? costs.slice(1).map(([c, n]) => formatNumber(locale, n, { style: "currency", currency: c, maximumFractionDigits: 0 })).join(" · ") || t("docs.all") : t("docs.noCosts")} wrapSub />
       </Card>
     </Stagger>
   );
