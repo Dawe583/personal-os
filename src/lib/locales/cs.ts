@@ -2604,7 +2604,7 @@ export const cs: Record<MessageKey, string> = {
   "launches.created": "Spuštění založeno",
   "launches.createFailed": "Spuštění se nepodařilo založit. Ověř, že zakázka stále existuje, a zkus to znovu.",
   "launches.inProgress": "Probíhá",
-  "launches.ready": "Připraveno k předání",
+  "launches.ready": "Připraveno",
   "launches.handedOver": "Předáno",
   "launches.filter": "Filtrovat spuštění",
   "launches.search": "Hledat spuštění nebo klienta",
