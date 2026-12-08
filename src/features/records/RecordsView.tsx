@@ -11,7 +11,7 @@ import { parseDate } from "@internationalized/date";
 import { toast } from "sonner";
 import { DownloadSimple, FileText, House, IdCard, ListChecks, Plus, Trash, UsersThree, Warning } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, CardHeader, Field, Input, Select, Stat } from "@/components/ui/primitives";
+import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, Select, Stat } from "@/components/ui/primitives";
 import { APPLE_THEME, AppleSegments, JobFrame } from "@/features/jobs/ui";
 import { dayKey } from "@/lib/dates";
 import { uid } from "@/lib/utils";
@@ -107,15 +107,19 @@ export function RecordsView() {
         <AppleSegments label={t("records.title")} value={tab} onChange={setTab} options={[{ value: "profile", label: t("records.tab.profile") }, { value: "packets", label: t("records.tab.packets") }, { value: "submissions", label: t("records.tab.submissions") }, { value: "accountant", label: t("records.tab.accountant") }]} />
       </div>
       <p className="text-xs text-fg-subtle">{t("records.privacy")}</p>
+      {profileDone === 0 && packets.length === 0 && submissions.length === 0 ? (
+        <Card className="p-4" data-testid="records-overview"><EmptyState icon={<IdCard weight="duotone" />} title={t("records.overview.emptyTitle")} hint={t("records.overview.emptyHint")} /></Card>
+      ) : (
       <div className="compact-overview grid gap-3 sm:grid-cols-3" data-testid="records-overview">
         <Card className="p-3 sm:p-4"><Stat icon={<IdCard weight="duotone" />} label={t("records.tab.profile")} value={`${profileDone}/6`} sub={profileDone === 6 ? t("records.overview.profileComplete") : t("records.overview.profileIncomplete")} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<ListChecks weight="duotone" />} label={t("records.tab.packets")} value={packets.length} sub={t("records.overview.packetsHint")} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<FileText weight="duotone" />} label={t("records.tab.submissions")} value={openSubmissions} sub={due.length ? t("records.overview.submissionsDue", { count: due.length }) : t("records.overview.submissionsClear")} wrapSub /></Card>
       </div>
+      )}
       {tab === "profile" && <ProfileSection locale={locale} />}
       {tab === "packets" && <PacketsSection today={today} locale={locale} packets={packets} paperwork={paperwork} />}
       {tab === "accountant" && <AccountantSection today={today} />}
-      {tab === "submissions" && <SubmissionsSection today={today} locale={locale} submissions={submissions} packets={packets} overdue={due} />}
+      {tab === "submissions" && <SubmissionsSection today={today} locale={locale} submissions={submissions} packets={packets} />}
     </div>
   </Page></JobFrame></I18nProvider>;
 }
@@ -163,9 +167,9 @@ function ProfileSection({ locale }: { locale: "cs" | "en" }) {
   return <div className="space-y-6" data-testid="records-profile">
     <Card><CardHeader title={t("records.tab.profile")} icon={<IdCard />} action={<Badge color={doneCount === checks.length ? "var(--success)" : "var(--warning)"}>{t("records.profile.completeness", { done: doneCount, total: checks.length })}</Badge>} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label={t("records.profile.businessId")} value={profile.businessId ?? ""} onCommit={(v) => save({ businessId: v.trim() || undefined })} placeholder="25596641" warn={!!profile.businessId && !icoOk(profile.businessId)} />
-        <TextField label={t("records.profile.vatId")} value={profile.vatId ?? ""} onCommit={(v) => save({ vatId: v.trim() || undefined })} placeholder="CZ25596641" warn={!!profile.vatId && !dicOk(profile.vatId)} />
-        <TextField label={t("records.profile.bankAccount")} value={profile.bankAccount ?? ""} onCommit={(v) => save({ bankAccount: v.trim() || undefined })} placeholder="19-2000145399/0800" warn={!!profile.bankAccount && !bankAccountOk(profile.bankAccount)} />
+        <TextField label={t("records.profile.businessId")} value={profile.businessId ?? ""} onCommit={(v) => save({ businessId: v.trim() || undefined })} placeholder={locale === "cs" ? "8 číslic" : "8 digits"} warn={!!profile.businessId && !icoOk(profile.businessId)} />
+        <TextField label={t("records.profile.vatId")} value={profile.vatId ?? ""} onCommit={(v) => save({ vatId: v.trim() || undefined })} placeholder={locale === "cs" ? "CZ + 8–10 číslic" : "CZ + 8–10 digits"} warn={!!profile.vatId && !dicOk(profile.vatId)} />
+        <TextField label={t("records.profile.bankAccount")} value={profile.bankAccount ?? ""} onCommit={(v) => save({ bankAccount: v.trim() || undefined })} placeholder={locale === "cs" ? "číslo účtu/kód banky" : "account number/bank code"} warn={!!profile.bankAccount && !bankAccountOk(profile.bankAccount)} />
         <Field label={t("records.profile.healthInsurer")}><Select value={profile.healthInsurer ?? ""} onChange={(e) => save({ healthInsurer: e.target.value || undefined })}>
           <option value="">—</option>
           {insurerChoices.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -480,16 +484,12 @@ function SubmissionCard({ submission, today, locale, packets }: { submission: Pa
   </Card>;
 }
 
-function SubmissionsSection({ today, locale, submissions, packets, overdue }: { today: DayKey; locale: "cs" | "en"; submissions: PaperworkSubmission[]; packets: PaperworkPacket[]; overdue: PaperworkSubmission[] }) {
+function SubmissionsSection({ today, locale, submissions, packets }: { today: DayKey; locale: "cs" | "en"; submissions: PaperworkSubmission[]; packets: PaperworkPacket[] }) {
   const t = useT();
   const [adding, setAdding] = useState(false);
   const open = submissions.filter((s) => OPEN_SUBMISSION_STATUSES.includes(s.status));
   const done = submissions.filter((s) => !OPEN_SUBMISSION_STATUSES.includes(s.status));
   return <div className="space-y-5" data-testid="records-submissions">
-    <div className="compact-overview grid gap-3 sm:grid-cols-2">
-      <Card className="p-3 sm:p-4"><Stat icon={<FileText weight="duotone" />} label={t("records.submission.status.waiting")} value={open.length} sub={t("records.overview.openSubmissionsHint")} wrapSub /></Card>
-      <Card className="p-3 sm:p-4"><Stat icon={<Warning weight="duotone" />} label={t("records.submission.responseDue")} value={overdue.length ? <span className="text-danger">{overdue.length}</span> : overdue.length} sub={overdue.length ? t("records.overview.responseDueHint") : t("records.overview.submissionsClear")} wrapSub /></Card>
-    </div>
     <div className="flex justify-end"><Button onPress={() => setAdding(true)}><Plus className="size-4" />{t("records.submission.new")}</Button></div>
     {submissions.length === 0 && <Card><p className="text-sm text-fg-muted">{t("records.submission.empty")}</p></Card>}
     {[...open, ...done].map((s) => <SubmissionCard key={s.id} submission={s} today={today} locale={locale} packets={packets} />)}
