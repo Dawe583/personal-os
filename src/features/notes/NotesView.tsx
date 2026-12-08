@@ -563,7 +563,7 @@ export function NotesView() {
                 <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("notes.search")} aria-label={t("notes.search")} className="notes-search h-10 pl-10" />
               </div>
               {tags.length > 0 && (
-                <div className="scrollbar-none flex gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap">
+                <div className="scrollbar-none scroll-fade-x flex gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:[mask-image:none]">
                   {tags.map((x) => (
                     <button
                       key={x.tag}

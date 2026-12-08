@@ -139,7 +139,7 @@ function MoreNavigation({ onNavigate, onCustomize }: { onNavigate: () => void; o
       </div>
     </div>
     <div ref={scroller} className="mobile-nav-results min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 sm:px-5" data-testid="mobile-nav-results">
-      <div role="group" aria-label={t("nav.spaces")} className="mobile-nav-filters -mx-4 flex gap-1.5 overflow-x-auto px-4 py-3 sm:-mx-5 sm:px-5">
+      <div role="group" aria-label={t("nav.spaces")} className="mobile-nav-filters scroll-fade-x -mx-4 flex gap-1.5 overflow-x-auto px-4 py-3 sm:-mx-5 sm:px-5">
         {[{ id: "all", label: t("nav.allSpaces") }, ...groups].map((g) => <button key={g.id} type="button" aria-pressed={space === g.id} onClick={() => { setSpace(g.id); resetScroll(); }} className={cn("mobile-nav-filter min-h-11 shrink-0 rounded-xl border px-3.5 text-[13px] font-medium transition-colors", space === g.id ? "border-hairline-strong bg-bg-elevated text-fg" : "border-transparent text-fg-muted hover:bg-fill")}>{g.label}</button>)}
       </div>
       <p role="status" className="sr-only">{t("nav.searchResults", { n: count })}</p>

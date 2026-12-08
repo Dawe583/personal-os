@@ -1515,6 +1515,10 @@
     display: none;
   }
 }
+@utility scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 14px, black calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to right, transparent, black 14px, black calc(100% - 14px), transparent);
+}
 @utility shimmer {
   background: linear-gradient(100deg, var(--fill) 30%, var(--fill-strong) 50%, var(--fill) 70%) 0 0 / 300% 100%;
   animation: shimmer 1.4s linear infinite;
