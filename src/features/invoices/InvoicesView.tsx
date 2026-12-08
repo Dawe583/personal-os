@@ -94,7 +94,7 @@ function useTogglePaid() {
   };
 }
 
-function Overview({ year, currency, today }: { year: number; currency: string; today: DayKey }) {
+function Overview({ year, currency, today, years, currencies, onYear, onCurrency }: { year: number; currency: string; today: DayKey; years: number[]; currencies: string[]; onYear: (year: number) => void; onCurrency: (currency: string) => void }) {
   const t = useT();
   const money = useMoney();
   const invoices = useStore((s) => s.invoices);
@@ -108,6 +108,10 @@ function Overview({ year, currency, today }: { year: number; currency: string; t
     <Stagger className="invoice-overview compact-overview grid gap-3 md:grid-cols-3 md:gap-4" data-testid="inv-overview">
       <Card className="p-3 sm:p-4">
         <Stat icon={<ReceiptText weight="duotone" />} label={t("inv.income", { year: String(year) })} value={<AnimatedNumber value={income} format={(n) => money(n, currency)} />} sub={t("inv.paidCount", { count: String(paidCount) })} wrapSub />
+        <div className="mt-3 flex flex-wrap gap-2 sm:hidden">
+          {currencies.length > 1 && <InvoiceSelect hideLabel label={t("inv.reportCurrency")} value={currency} onChange={onCurrency} options={currencies} className="w-24" />}
+          <InvoiceSelect hideLabel label={t("inv.year")} value={String(year)} onChange={(value) => onYear(Number(value))} options={years.map(String)} className="w-24" />
+        </div>
       </Card>
       <Card className="p-3 sm:p-4">
         <Stat icon={<WarningCircle weight="duotone" />} label={t("inv.unpaid")} value={<AnimatedNumber value={open} format={(n) => money(n, currency)} />} sub={late.length > 0 ? t("inv.overdueCount", { count: String(late.length) }) : open === 0 ? t("inv.nothingDue") : t("inv.status.open")} wrapSub />
@@ -437,6 +441,8 @@ function InvoiceWorkspace({ invoiceId, closeMonth }: { invoiceId?: string; close
     <Page
       title={t("nav.invoices")}
       subtitle={t("inv.subtitle")}
+      hideActionsOnMobile
+      mobileActions={<Button isIconOnly aria-label={t("inv.export")} onPress={exportCsv}><DownloadSimple /></Button>}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {currencies.length > 1 && (
@@ -448,7 +454,7 @@ function InvoiceWorkspace({ invoiceId, closeMonth }: { invoiceId?: string; close
       }
     >
       <RecurringCard today={today} onCreated={select} />
-      <Overview year={year} currency={currency} today={today} />
+      <Overview year={year} currency={currency} today={today} years={years} currencies={currencies} onYear={setYear} onCurrency={setReportCurrency} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <InvoiceList today={today} currency={budgetCurrency} selected={selected?.id} onSelect={select} />
         <div id="inv-detail" ref={detail} className="min-w-0 scroll-mt-4 lg:sticky lg:top-4 lg:self-start">
