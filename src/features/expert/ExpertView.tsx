@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowRight, ChartLineUp, CheckCircle, Lightning, Stack, ShieldCheck, Sparkle, Target, TrendUp } from "@/components/icons";
+import { ArrowRight, ChartLineUp, CheckCircle, Lightning, Package, Stack, ShieldCheck, Sparkle, Target, TrendUp } from "@/components/icons";
+import { Button } from "@heroui/react/button";
+import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Card, CardHeader, EmptyState, Stat } from "@/components/ui/primitives";
 import { useMemo, type ReactNode } from "react";
@@ -8,7 +10,9 @@ import { useLocale, useT } from "@/lib/i18n";
 import { formatNumber } from "@/lib/format";
 import { dayKey } from "@/lib/dates";
 import { billingEnforced, expertAccess } from "@/lib/billing";
-import { expertSnapshot, type ExpertMove, type ExpertPattern } from "@/lib/expert";
+import { expertSnapshot, patternOffers, type ExpertMove, type ExpertPattern } from "@/lib/expert";
+import { packageFromOffers } from "@/lib/service-packages";
+import { uid } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { BillingPaywall } from "@/features/billing/BillingPaywall";
 import { useBilling } from "@/features/billing/useBilling";
@@ -29,13 +33,24 @@ function Move({ move }: { move: ExpertMove }) {
     recurring_gap: t("expert.move.recurringGap"),
     rate_evidence: t("expert.move.rateEvidence"),
     pipeline_gap: t("expert.move.pipelineGap"),
+    renewal: t("expert.move.renewal"),
+    month_close: t("expert.move.monthClose"),
   } as const;
   return <ShellLink href={move.href} className="group flex items-center justify-between gap-3 rounded-xl border border-hairline bg-bg-elevated px-3.5 py-3 transition-colors hover:border-hairline-strong hover:bg-fill"><span className="flex min-w-0 items-center gap-2.5"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-text"><ArrowRight aria-hidden className="size-4" /></span><span className="min-w-0 text-sm font-medium wrap-anywhere">{labels[move.kind]}</span></span>{move.count !== undefined && <span className="tabular shrink-0 text-xs text-fg-muted">{move.count}</span>}</ShellLink>;
 }
 
 function Pattern({ pattern, money }: { pattern: ExpertPattern; money: (minor: number, currency: string) => string }) {
   const t = useT();
-  return <li className="rounded-xl border border-hairline bg-bg-elevated p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-sm font-semibold wrap-anywhere">{pattern.label}</p><p className="mt-1 text-xs text-fg-muted">{t("expert.pattern.evidence", { offers: pattern.offerCount, clients: pattern.clientCount })}</p></div><Stack aria-hidden className="size-5 shrink-0 text-accent-text" /></div><div className="mt-3 grid grid-cols-2 gap-3 text-xs"><div><p className="text-fg-muted">{t("expert.pattern.averageTime")}</p><p className="tabular mt-1 font-medium">{Math.round(pattern.averageMinutes / 60 * 10) / 10} h</p></div><div><p className="text-fg-muted">{t("expert.pattern.package")}</p><p className="tabular mt-1 font-medium">{money(pattern.suggestedPackageMinor, pattern.currency)}</p></div></div><p className="mt-3 text-xs text-fg-subtle">{pattern.evidence.join(" · ")}</p></li>;
+  const offers = useStore((state) => state.offers);
+  const savePackage = useStore((state) => state.savePackage);
+  const packaged = useStore((state) => state.packages.some((pkg) => pkg.scope.includes(pattern.label)));
+  const createPackage = () => {
+    const draft = packageFromOffers(patternOffers(offers, pattern), pattern.label, "", Math.max(3, Math.ceil(pattern.averageMinutes / 60 / 4)));
+    if (!draft || !draft.sourceOfferIds.length) { toast.error(t("pkg.invalid")); return; }
+    const saved = savePackage({ ...draft, id: uid(), priceMinor: pattern.suggestedPackageMinor || draft.priceMinor, currency: pattern.currency });
+    if (saved) toast.success(t("pkg.suggestedDone"));
+  };
+  return <li className="rounded-xl border border-hairline bg-bg-elevated p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-sm font-semibold wrap-anywhere">{pattern.label}</p><p className="mt-1 text-xs text-fg-muted">{t("expert.pattern.evidence", { offers: pattern.offerCount, clients: pattern.clientCount })}</p></div><Stack aria-hidden className="size-5 shrink-0 text-accent-text" /></div><div className="mt-3 grid grid-cols-2 gap-3 text-xs"><div><p className="text-fg-muted">{t("expert.pattern.averageTime")}</p><p className="tabular mt-1 font-medium">{Math.round(pattern.averageMinutes / 60 * 10) / 10} h</p></div><div><p className="text-fg-muted">{t("expert.pattern.package")}</p><p className="tabular mt-1 font-medium">{money(pattern.suggestedPackageMinor, pattern.currency)}</p></div></div><p className="mt-3 text-xs text-fg-subtle">{pattern.evidence.join(" · ")}</p><div className="mt-3 flex justify-end"><Button size="sm" variant="secondary" isDisabled={packaged} onPress={createPackage}><Package weight="bold" />{packaged ? t("pkg.inCatalog") : t("expert.pattern.create")}</Button></div></li>;
 }
 
 export function ExpertView() {
