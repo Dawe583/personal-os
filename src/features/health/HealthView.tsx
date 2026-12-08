@@ -1,6 +1,6 @@
 "use client";
 
-import { BedIcon, BikeIcon, DumbbellIcon, FootprintsIcon, HeartPulse, Minus, PersonIcon, Plus, Pulse, ScaleIcon, Sparkle, Target, Trash, WavesIcon, type Icon } from "@/components/icons";
+import { BedIcon, BikeIcon, DumbbellIcon, FootprintsIcon, DownloadSimple, HeartPulse, Minus, PersonIcon, Plus, Pulse, ScaleIcon, Sparkle, Target, Trash, WavesIcon, type Icon } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { ShellLink } from "@/components/shell/ShellLink";
 import { useState } from "react";
@@ -150,7 +150,7 @@ function DayLog({ date, setDate, today }: { date: DayKey; setDate: (d: DayKey) =
 
         <section>
           <p className="mb-2 flex items-center gap-1.5 text-sm font-medium"><Pulse className="size-4 text-success" />{t("health.workouts")}</p>
-          <div role="radiogroup" aria-label={t("health.kind")} className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+          <div role="radiogroup" aria-label={t("health.kind")} className="grid grid-cols-4 gap-1.5">
             {WORKOUT_KINDS.map((k) => {
               const KindIcon = KIND_ICON[k];
               return (
@@ -308,7 +308,16 @@ export function HealthView() {
   const date = picked ?? today;
   const setDate = (d: DayKey) => setPicked(d > today ? today : d);
   return (
-    <Page title={t("nav.health")} subtitle={t("health.subtitle")} actions={<><ShellLink href="/health/correlations" className="flex items-center gap-1.5 rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill"><Sparkle className="size-4" />{t("insights.open")}</ShellLink><ShellLink href="/health/import" className="rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill">{t("healthImport.title")}</ShellLink></>}>
+    <Page
+      title={t("nav.health")}
+      subtitle={t("health.subtitle")}
+      hideActionsOnMobile
+      mobileActions={<>
+        <ShellLink href="/health/correlations" aria-label={t("insights.open")} title={t("insights.open")} className="grid size-11 shrink-0 place-items-center rounded-xl border border-hairline bg-bg-elevated transition-colors hover:bg-fill"><Sparkle className="size-[18px]" /></ShellLink>
+        <ShellLink href="/health/import" aria-label={t("healthImport.title")} title={t("healthImport.title")} className="grid size-11 shrink-0 place-items-center rounded-xl border border-hairline bg-bg-elevated transition-colors hover:bg-fill"><DownloadSimple className="size-[18px]" /></ShellLink>
+      </>}
+      actions={<><ShellLink href="/health/correlations" className="flex items-center gap-1.5 rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill"><Sparkle className="size-4" />{t("insights.open")}</ShellLink><ShellLink href="/health/import" className="rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill">{t("healthImport.title")}</ShellLink></>}
+    >
       <Overview today={today} onPick={setMetric} />
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <DayLog date={date} setDate={setDate} today={today} />
