@@ -20,6 +20,7 @@ export function Page({
   actions,
   mobileActions,
   hideActionsOnMobile,
+  hideCaptureOnMobile,
   children,
   wide,
   className,
@@ -31,6 +32,8 @@ export function Page({
   mobileActions?: ReactNode;
   /** Hide the secondary action row on phones when mobileActions carries the essential action. */
   hideActionsOnMobile?: boolean;
+  /** Hide the global quick-capture button on phones when module actions already provide the primary creation action. */
+  hideCaptureOnMobile?: boolean;
   children: ReactNode;
   wide?: boolean;
   className?: string;
@@ -74,7 +77,7 @@ export function Page({
               <MagnifyingGlass aria-hidden weight="bold" className="size-[18px]" />
             </button>
             {mobileActions && <div className="contents sm:hidden">{mobileActions}</div>}
-            <button type="button" onClick={() => openCapture()} aria-label={t("capture.title")} title={t("capture.title")} className={cn(headerTool, "bg-accent text-accent-fg shadow-accent hover:brightness-110", pathname === "/" && "lg:flex lg:w-auto lg:items-center lg:gap-2 lg:px-3 lg:text-sm lg:font-semibold")}>
+            <button type="button" onClick={() => openCapture()} aria-label={t("capture.title")} title={t("capture.title")} className={cn(headerTool, "bg-accent text-accent-fg shadow-accent hover:brightness-110", hideCaptureOnMobile && "max-sm:hidden", pathname === "/" && "lg:flex lg:w-auto lg:items-center lg:gap-2 lg:px-3 lg:text-sm lg:font-semibold")}>
               <Plus aria-hidden weight="bold" className="size-[18px]" />
               <span className={cn("hidden", pathname === "/" && "lg:inline")}>{t("capture.title")}</span>
             </button>
