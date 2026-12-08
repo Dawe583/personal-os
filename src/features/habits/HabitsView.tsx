@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartLine, DotsThree, Flame, GridFour, Minus, PencilSimple, PiggyBank, Plus, Target, Trash, Trophy } from "@/components/icons";
+import { ChartLine, DotsThree, Flame, GridFour, Minus, PencilSimple, PiggyBank, Plus, Repeat, Target, Trash, Trophy } from "@/components/icons";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Page } from "@/components/shell/Page";
@@ -248,6 +248,26 @@ function GoalCard({ goal, today, onEdit, netWorth, fxRates }: { goal: Goal; toda
   );
 }
 
+function HabitsOverview({ habits, doneToday, scheduledToday, rate7, rate30, bestCurrent }: { habits: Habit[]; doneToday: number; scheduledToday: number; rate7: number; rate30: number; bestCurrent: number }) {
+  const t = useT();
+  if (habits.length === 0) return null;
+  const metrics = [
+    { icon: <Repeat weight="duotone" />, label: t("habits.overview.active"), value: habits.length, sub: t("habits.overview.activeSub") },
+    { icon: <Target weight="duotone" />, label: t("habits.overview.today"), value: `${doneToday}/${scheduledToday}`, sub: t("habits.overview.todaySub") },
+    { icon: <ChartLine weight="duotone" />, label: t("habits.rate7"), value: `${Math.round(rate7 * 100)}%`, sub: t("habits.rate30", { n: Math.round(rate30 * 100) }) },
+    { icon: <Flame weight="duotone" />, label: t("today.stat.streak"), value: bestCurrent, sub: t("habits.daysInRow") },
+  ];
+  return (
+    <div className="compact-overview grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="habits-overview">
+      {metrics.map((metric) => (
+        <Card key={metric.label} className="p-3 sm:p-4">
+          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 export function HabitsView() {
   const t = useT();
   const locale = useLocale();
@@ -284,16 +304,19 @@ export function HabitsView() {
 
   return (
     <Page
+      hideActionsOnMobile
+      mobileActions={<Button variant="primary" size="icon" aria-label={t("habits.new")} title={t("habits.new")} onClick={() => setHabitDialog({})} className="size-11 rounded-xl"><Target /></Button>}
       title={t("nav.habits")}
       subtitle={t("habits.todayCount", { done: doneToday, total: scheduledToday.length })}
       actions={
-        <Button variant="primary" aria-label={t("habits.new")} onClick={() => setHabitDialog({})}>
+        <Button variant="primary" aria-label={t("habits.new")} title={t("habits.new")} onClick={() => setHabitDialog({})} className="max-sm:size-11 max-sm:px-0">
           <Plus />
-          <span>{t("habits.new")}</span>
+          <span className="max-sm:hidden">{t("habits.new")}</span>
         </Button>
       }
     >
-      <Stagger className="grid gap-6 lg:grid-cols-3">
+      <HabitsOverview habits={habits} doneToday={doneToday} scheduledToday={scheduledToday.length} rate7={rate7} rate30={rate30} bestCurrent={bestCurrent} />
+      <Stagger className="mt-5 grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader icon={<Target />} title={t("habits.thisWeek")} />
           {habits.length === 0 ? (
@@ -372,8 +395,6 @@ export function HabitsView() {
         <Card>
           <CardHeader icon={<Trophy />} title={t("habits.weeklyReview")} />
           <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-            <Stat label={t("habits.rate7")} value={`${Math.round(rate7 * 100)}%`} sub={t("habits.rate30", { n: Math.round(rate30 * 100) })} />
-            <Stat icon={<Flame />} label={t("today.stat.streak")} value={bestCurrent} sub={t("habits.daysInRow")} />
             <Stat label={t("habits.tasksDone")} value={tasksDone} sub={t("habits.last7Lower")} />
             <Stat label={t("habits.notesTouched")} value={notesTouched} sub={t("habits.last7Lower")} />
           </div>

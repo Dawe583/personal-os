@@ -19,6 +19,7 @@ export function Page({
   subtitle,
   actions,
   mobileActions,
+  hideActionsOnMobile,
   children,
   wide,
   className,
@@ -28,6 +29,8 @@ export function Page({
   actions?: ReactNode;
   /** Compact actions that stay in the mobile title row beside search and capture. */
   mobileActions?: ReactNode;
+  /** Hide the secondary action row on phones when mobileActions carries the essential action. */
+  hideActionsOnMobile?: boolean;
   children: ReactNode;
   wide?: boolean;
   className?: string;
@@ -77,7 +80,7 @@ export function Page({
             </button>
           </div>
         </div>
-        <div className="page-heading-actions flex max-w-full min-w-0 flex-wrap items-center gap-2 empty:hidden max-sm:w-full max-sm:justify-end">
+        <div className={cn("page-heading-actions flex max-w-full min-w-0 flex-wrap items-center gap-2 empty:hidden max-sm:w-full max-sm:justify-end", hideActionsOnMobile && "max-sm:hidden")}>
           {actions}
         </div>
       </motion.header>
