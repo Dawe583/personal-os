@@ -459,6 +459,175 @@
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 10%, transparent);
 }
 
+/* First open: a short branded loading moment. The overlay never waits on a fixed
+   timer alone; it leaves only after workspace hydration (or first-run choice) is
+   known, while a minimum display time prevents a flashing skeleton. */
+.opening-experience {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--fg);
+  background: var(--bg);
+  opacity: 1;
+  transition: opacity 0.48s cubic-bezier(0.32, 0.72, 0.22, 1), visibility 0s linear 0.5s;
+}
+[data-look="glass"] .opening-experience {
+  background: var(--page-grain), var(--page-light), var(--bg);
+  background-attachment: fixed;
+}
+.opening-experience::before,
+.opening-experience::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.opening-experience::before {
+  inset: -18% -22% auto;
+  height: 62%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.72), transparent 72%);
+  filter: blur(34px);
+  opacity: 0.7;
+}
+.opening-experience::after {
+  right: -18%;
+  bottom: -24%;
+  width: min(76vw, 620px);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, oklch(0.64 var(--accent-c) var(--accent-h) / 0.13), transparent 72%);
+  filter: blur(28px);
+}
+[data-theme="dark"] .opening-experience::before {
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.13), transparent 72%);
+  opacity: 0.9;
+}
+.opening-stage {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  padding: 2rem;
+  text-align: center;
+  transform: translateY(-1.5vh);
+  transition: opacity 0.42s cubic-bezier(0.32, 0.72, 0.22, 1), translate 0.48s cubic-bezier(0.32, 0.72, 0.22, 1), scale 0.48s cubic-bezier(0.32, 0.72, 0.22, 1);
+}
+.opening-experience-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.opening-experience-leaving .opening-stage {
+  opacity: 0;
+  translate: 0 -12px;
+  scale: 0.985;
+}
+.opening-logo-scene {
+  position: relative;
+  display: grid;
+  width: clamp(116px, 30vw, 150px);
+  aspect-ratio: 1;
+  place-items: center;
+  margin-bottom: 18px;
+}
+.opening-logo-well {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 72%;
+  aspect-ratio: 1;
+  border: 1px solid var(--glass-border);
+  border-radius: 28%;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.32), transparent 48%), var(--glass-strong);
+  box-shadow: inset 1px 1px 0 var(--specular), inset -1px -1px 0 var(--specular-low, transparent), var(--shadow-float);
+  padding: 9px;
+  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(180%);
+  backdrop-filter: blur(var(--blur-chrome)) saturate(180%);
+}
+.opening-ring {
+  position: absolute;
+  inset: 3%;
+  border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+  border-radius: 31%;
+  opacity: 0.22;
+  scale: 0.72;
+  pointer-events: none;
+}
+.opening-orb {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: clamp(32px, 8vw, 38px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.28), transparent 52%), var(--glass-strong);
+  color: var(--accent-text);
+  box-shadow: inset 0 1px 0 var(--specular), 0 9px 20px -12px rgb(20 25 40 / 0.34);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+}
+.opening-orb svg {
+  width: 18px;
+  height: 18px;
+}
+.opening-orb-today { left: -22px; top: 6%; }
+.opening-orb-tasks { right: -24px; top: 16%; }
+.opening-orb-notes { left: -16px; bottom: 2%; }
+.opening-orb-money { right: -18px; bottom: -4px; }
+.opening-title {
+  font-size: clamp(24px, 7vw, 34px);
+  font-weight: 650;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+.opening-subtitle {
+  margin-top: 8px;
+  color: var(--fg-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.opening-progress {
+  display: block;
+  width: min(168px, 42vw);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fill-strong);
+  margin-top: 24px;
+}
+.opening-progress > span {
+  display: block;
+  width: 44%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .opening-logo-well { animation: opening-logo-in 0.72s cubic-bezier(0.2, 0.9, 0.24, 1) both; }
+  .opening-ring { animation: opening-ring 2.15s cubic-bezier(0.16, 0.84, 0.3, 1) 0.05s infinite; }
+  .opening-ring-late { animation-delay: 0.68s; }
+  .opening-orb { animation: opening-orb-in 0.56s cubic-bezier(0.2, 0.9, 0.3, 1) both, opening-orb-float 3.8s ease-in-out 1s infinite; }
+  .opening-orb-tasks { animation-delay: 0.08s, 1.35s; }
+  .opening-orb-notes { animation-delay: 0.16s, 1.7s; }
+  .opening-orb-money { animation-delay: 0.24s, 2.05s; }
+  .opening-title { animation: opening-copy-in 0.56s cubic-bezier(0.2, 0.9, 0.3, 1) 0.12s both; }
+  .opening-subtitle { animation: opening-copy-in 0.56s cubic-bezier(0.2, 0.9, 0.3, 1) 0.2s both; }
+  .opening-progress { animation: opening-copy-in 0.56s cubic-bezier(0.2, 0.9, 0.3, 1) 0.28s both; }
+  .opening-progress > span { animation: opening-progress 1.3s ease-in-out infinite; }
+
+  /* A restrained stagger makes dense mobile metric grids feel assembled rather
+     than popping in as one block. Cards remain static when reduced motion is on. */
+  .compact-overview > * { animation: opening-card-in 0.44s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  .compact-overview > *:nth-child(2) { animation-delay: 0.035s; }
+  .compact-overview > *:nth-child(3) { animation-delay: 0.07s; }
+  .compact-overview > *:nth-child(4) { animation-delay: 0.105s; }
+}
+
 /* The sidebar stays ink in either theme; overrides are scoped, not global. */
 .workspace-sidebar {
   color-scheme: dark;
@@ -1421,6 +1590,36 @@
   [data-theme="dark"][data-look="glass"] .daily-overview { background: var(--bg-elevated); }
 }
 
+@keyframes opening-logo-in {
+  0% { opacity: 0; scale: 0.78; rotate: -5deg; }
+  58% { opacity: 1; scale: 1.035; rotate: 1deg; }
+  100% { opacity: 1; scale: 1; rotate: 0deg; }
+}
+@keyframes opening-copy-in {
+  from { opacity: 0; translate: 0 10px; filter: blur(5px); }
+  to { opacity: 1; translate: 0 0; filter: blur(0); }
+}
+@keyframes opening-ring {
+  0% { opacity: 0.22; scale: 0.72; rotate: -4deg; }
+  24% { opacity: 0.78; }
+  100% { opacity: 0; scale: 1.2; rotate: 5deg; }
+}
+@keyframes opening-orb-in {
+  from { opacity: 0; scale: 0.64; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes opening-orb-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+@keyframes opening-progress {
+  0% { translate: -110% 0; }
+  100% { translate: 260% 0; }
+}
+@keyframes opening-card-in {
+  from { opacity: 0; translate: 0 10px; scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
 @keyframes pop-in {
   from { opacity: 0; scale: 0.97; }
   to { opacity: 1; scale: 1; }

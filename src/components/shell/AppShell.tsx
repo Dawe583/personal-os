@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { UploadSimple, WifiSlash } from "@/components/icons";
+import { CheckSquare, Notebook, SunHorizon, UploadSimple, Wallet, WifiSlash } from "@/components/icons";
 import { Button, Card } from "@/components/ui/primitives";
 import { FocusPill, FocusPillSpacer } from "@/features/focus/FocusPill";
 import { downloadDeviceBackup } from "@/lib/backup-device";
-import { useOnline } from "@/lib/hooks";
+import { useMediaQuery, useOnline } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { saveWorkspace, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -33,15 +33,69 @@ function OfflineStatus() {
 }
 
 function Skeleton() {
+  const t = useT();
   return (
-    <div className="mx-auto w-full max-w-[1180px] animate-pulse px-4 pt-8 sm:px-6 lg:px-8" aria-hidden>
-      <div className="h-4 w-32 rounded-full bg-fill-strong" />
-      <div className="mt-3 h-9 w-56 rounded-full bg-fill-strong" />
-      <div className="mt-8 grid gap-4 lg:grid-cols-3">
-        <div className="glass h-56 rounded-(--radius-card) lg:col-span-2" />
-        <div className="glass h-56 rounded-(--radius-card)" />
-        <div className="glass h-44 rounded-(--radius-card)" />
-        <div className="glass h-44 rounded-(--radius-card) lg:col-span-2" />
+    <div className="mx-auto w-full max-w-[1180px] px-4 pt-8 sm:px-6 lg:px-8" role="status">
+      <span className="sr-only">{t("shell.opening")}</span>
+      <div aria-hidden>
+        <div className="shimmer h-4 w-32 rounded-full" />
+        <div className="shimmer mt-3 h-9 w-56 rounded-full" />
+        <div className="mt-8 grid gap-4 lg:grid-cols-3">
+          <div className="glass shimmer h-56 rounded-(--radius-card) lg:col-span-2" />
+          <div className="glass shimmer h-56 rounded-(--radius-card)" />
+          <div className="glass shimmer h-44 rounded-(--radius-card)" />
+          <div className="glass shimmer h-44 rounded-(--radius-card) lg:col-span-2" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OpeningExperience() {
+  const t = useT();
+  const hydrated = useStore((s) => s.hydrated);
+  const needsWorkspaceChoice = useStore((s) => s.needsWorkspaceChoice);
+  const saveReadError = useStore((s) => s.saveStatus === "readError");
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [leaving, setLeaving] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const startedAt = useRef<number | undefined>(undefined);
+  const ready = hydrated || needsWorkspaceChoice || saveReadError;
+
+  useEffect(() => {
+    startedAt.current ??= Date.now();
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    startedAt.current ??= Date.now();
+    const minimumVisible = reducedMotion ? 120 : 760;
+    const exitDuration = reducedMotion ? 30 : 520;
+    const wait = Math.max(0, minimumVisible - (Date.now() - startedAt.current));
+    const leaveTimer = window.setTimeout(() => setLeaving(true), wait);
+    const hideTimer = window.setTimeout(() => setHidden(true), wait + exitDuration);
+    return () => {
+      window.clearTimeout(leaveTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [ready, reducedMotion]);
+
+  if (hidden) return null;
+  return (
+    <div className={cn("opening-experience", leaving && "opening-experience-leaving")} role="status" aria-label={t("shell.opening")}>
+      <div className="opening-stage">
+        <div className="opening-logo-scene" aria-hidden>
+          <span className="opening-ring" />
+          <span className="opening-ring opening-ring-late" />
+          <span className="opening-logo-well"><Logo className="size-full rounded-[24%]" /></span>
+          <span className="opening-orb opening-orb-today"><SunHorizon weight="duotone" /></span>
+          <span className="opening-orb opening-orb-tasks"><CheckSquare weight="duotone" /></span>
+          <span className="opening-orb opening-orb-notes"><Notebook weight="duotone" /></span>
+          <span className="opening-orb opening-orb-money"><Wallet weight="duotone" /></span>
+        </div>
+        <p className="opening-title">Personal OS</p>
+        <p className="opening-subtitle">{t("shell.opening")}</p>
+        <span className="opening-progress" aria-hidden><span /></span>
       </div>
     </div>
   );
@@ -176,6 +230,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {hydrated && <Dock />}
       {hydrated && <CustomizeNav />}
       {hydrated && <NavUsageAgent />}
+      <OpeningExperience />
     </div>
   );
 }
