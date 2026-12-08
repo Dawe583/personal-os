@@ -1,6 +1,6 @@
 "use client";
 
-import { BedIcon, BikeIcon, DumbbellIcon, FootprintsIcon, HeartPulse, Minus, PersonIcon, Plus, Pulse, ScaleIcon, Sparkle, Target, Trash, TrendDown, TrendUp, WavesIcon, type Icon } from "@/components/icons";
+import { BedIcon, BikeIcon, DumbbellIcon, FootprintsIcon, DownloadSimple, HeartPulse, Minus, PersonIcon, Plus, Pulse, ScaleIcon, Sparkle, Target, Trash, WavesIcon, type Icon } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { ShellLink } from "@/components/shell/ShellLink";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, Res
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
-import { AnimatedNumber, Button, Card, CardHeader, Field, Input, ProgressBar, ProgressRing, Segmented, Stagger } from "@/components/ui/primitives";
+import { AnimatedNumber, Button, Card, CardHeader, Field, Input, ProgressBar, Segmented, Stagger, Stat } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { formatDue, formatNumber, formatShortDay } from "@/lib/format";
@@ -45,46 +45,23 @@ function Overview({ today, onPick }: { today: DayKey; onPick: (metric: Metric) =
   const streak = activeStreak(days, today);
   const weight = weightChange(days, today);
   const toGoal = weight && goals.weight !== undefined ? Math.round((weight.latest - goals.weight) * 10) / 10 : null;
-  const tile = "health-metric";
+  const tile = "cursor-pointer p-3 text-left transition-colors hover:border-accent/40 sm:p-4";
 
   return (
-    <Stagger className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" data-testid="health-overview">
+    <Stagger className="compact-overview grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" data-testid="health-overview">
       <Card className={`${tile} col-span-2 sm:col-span-1`} role="button" tabIndex={0} onClick={() => onPick("sleep")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onPick("sleep")}>
-        <ProgressRing value={(lastNight ?? 0) / goals.sleep} size={76} stroke={7} color="#818cf8" label={t("health.sleep")}>
-          <BedIcon className="size-6 text-[#818cf8]" />
-        </ProgressRing>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-fg-muted">{t("health.lastNight")}</p>
-          <p className="metric-value tabular font-semibold">{lastNight === null ? "—" : hours(locale, lastNight)}</p>
-          <p className="truncate text-xs text-fg-subtle">{avg === null ? t("health.goalOf", { goal: hours(locale, goals.sleep) }) : t("health.avg7", { value: hours(locale, avg) })}</p>
-          <p className={cn("truncate text-xs", debt > 0 ? "text-warning" : "text-success")}>{debt > 0 ? t("health.debt", { value: hours(locale, debt) }) : t("health.noDebt")}</p>
-        </div>
+        <Stat icon={<BedIcon />} label={t("health.lastNight")} value={lastNight === null ? "—" : hours(locale, lastNight)} sub={avg === null ? t("health.goalOf", { goal: hours(locale, goals.sleep) }) : t("health.avg7", { value: hours(locale, avg) })} wrapSub />
+        <ProgressBar value={(lastNight ?? 0) / goals.sleep} color="#818cf8" label={t("health.sleep")} className="mt-3" />
+        <p className={cn("mt-2 truncate text-xs", debt > 0 ? "text-warning" : "text-success")}>{debt > 0 ? t("health.debt", { value: hours(locale, debt) }) : t("health.noDebt")}</p>
       </Card>
       <Card className={tile} role="button" tabIndex={0} onClick={() => onPick("activity")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onPick("activity")}>
-        <ProgressRing value={goals.activeMinutes ? minutes / goals.activeMinutes : 0} size={76} stroke={7} color="var(--success)" label={t("health.activity")}>
-          <Pulse className="size-6 text-success" />
-        </ProgressRing>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-fg-muted">{t("health.week")}</p>
-          <p className="metric-value tabular font-semibold"><AnimatedNumber value={minutes} /> min</p>
-          <p className="truncate text-xs text-fg-subtle">{t("health.goalOf", { goal: `${goals.activeMinutes} min` })}</p>
-          {streak > 0 && <p className="truncate text-xs text-accent-text">{t("health.streak", { count: String(streak) })}</p>}
-        </div>
+        <Stat icon={<Pulse />} label={t("health.week")} value={<><AnimatedNumber value={minutes} /> min</>} sub={t("health.goalOf", { goal: `${goals.activeMinutes} min` })} wrapSub />
+        <ProgressBar value={goals.activeMinutes ? minutes / goals.activeMinutes : 0} color="var(--success)" label={t("health.activity")} className="mt-3" />
+        {streak > 0 && <p className="mt-2 truncate text-xs text-accent-text">{t("health.streak", { count: String(streak) })}</p>}
       </Card>
       <Card className={tile} role="button" tabIndex={0} onClick={() => onPick("weight")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onPick("weight")}>
-        <div className="glass-soft grid size-[76px] shrink-0 place-items-center rounded-full text-warning"><ScaleIcon className="size-7" /></div>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-fg-muted">{t("health.weight")}</p>
-          <p className="metric-value tabular font-semibold">{weight ? kg(locale, weight.latest) : "—"}</p>
-          {!weight && <p className="text-xs text-fg-subtle">{t("health.noWeight")}</p>}
-          {weight?.change != null && (
-            <p className={cn("flex items-center gap-1 text-xs", weight.change <= 0 ? "text-success" : "text-warning")}>
-              {weight.change <= 0 ? <TrendDown className="size-3.5" /> : <TrendUp className="size-3.5" />}
-              {t("health.change30", { value: kg(locale, weight.change, true) })}
-            </p>
-          )}
-          {toGoal !== null && toGoal !== 0 && <p className="truncate text-xs text-fg-subtle">{t("health.toGoal", { value: kg(locale, Math.abs(toGoal)) })}</p>}
-        </div>
+        <Stat icon={<ScaleIcon />} label={t("health.weight")} value={weight ? kg(locale, weight.latest) : "—"} sub={!weight ? t("health.noWeight") : weight.change != null ? t("health.change30", { value: kg(locale, weight.change, true) }) : t("health.weight")} wrapSub />
+        {toGoal !== null && toGoal !== 0 && <p className="mt-3 truncate text-xs text-fg-subtle">{t("health.toGoal", { value: kg(locale, Math.abs(toGoal)) })}</p>}
       </Card>
     </Stagger>
   );
@@ -173,7 +150,7 @@ function DayLog({ date, setDate, today }: { date: DayKey; setDate: (d: DayKey) =
 
         <section>
           <p className="mb-2 flex items-center gap-1.5 text-sm font-medium"><Pulse className="size-4 text-success" />{t("health.workouts")}</p>
-          <div role="radiogroup" aria-label={t("health.kind")} className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+          <div role="radiogroup" aria-label={t("health.kind")} className="grid grid-cols-4 gap-1.5">
             {WORKOUT_KINDS.map((k) => {
               const KindIcon = KIND_ICON[k];
               return (
@@ -331,7 +308,16 @@ export function HealthView() {
   const date = picked ?? today;
   const setDate = (d: DayKey) => setPicked(d > today ? today : d);
   return (
-    <Page title={t("nav.health")} subtitle={t("health.subtitle")} actions={<><ShellLink href="/health/correlations" className="flex items-center gap-1.5 rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill"><Sparkle className="size-4" />{t("insights.open")}</ShellLink><ShellLink href="/health/import" className="rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill">{t("healthImport.title")}</ShellLink></>}>
+    <Page
+      title={t("nav.health")}
+      subtitle={t("health.subtitle")}
+      hideActionsOnMobile
+      mobileActions={<>
+        <ShellLink href="/health/correlations" aria-label={t("insights.open")} title={t("insights.open")} className="grid size-11 shrink-0 place-items-center rounded-xl border border-hairline bg-bg-elevated transition-colors hover:bg-fill"><Sparkle className="size-[18px]" /></ShellLink>
+        <ShellLink href="/health/import" aria-label={t("healthImport.title")} title={t("healthImport.title")} className="grid size-11 shrink-0 place-items-center rounded-xl border border-hairline bg-bg-elevated transition-colors hover:bg-fill"><DownloadSimple className="size-[18px]" /></ShellLink>
+      </>}
+      actions={<><ShellLink href="/health/correlations" className="flex items-center gap-1.5 rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill"><Sparkle className="size-4" />{t("insights.open")}</ShellLink><ShellLink href="/health/import" className="rounded-xl border border-hairline bg-bg-elevated px-4 py-2.5 text-sm font-medium transition-colors hover:bg-fill">{t("healthImport.title")}</ShellLink></>}
+    >
       <Overview today={today} onPick={setMetric} />
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <DayLog date={date} setDate={setDate} today={today} />

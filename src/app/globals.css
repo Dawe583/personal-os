@@ -745,34 +745,6 @@
   box-shadow: none;
 }
 
-/* Data-first metric cards: label, large value and supporting trend; the
-   instrument is secondary instead of repeating a large ring-led row. */
-.health-metric {
-  position: relative;
-  min-height: 200px;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
-}
-.health-metric:hover { border-color: var(--accent); }
-.health-metric > :first-child {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-}
-.health-metric > :last-child > :first-child {
-  max-width: calc(100% - 84px);
-  min-height: 72px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.health-metric .metric-value {
-  margin-bottom: 6px;
-  font-size: clamp(28px, 3vw, 38px);
-  line-height: 1.1;
-  letter-spacing: -0.045em;
-}
-
 .workspace-page {
   position: relative;
   isolation: isolate;
@@ -1348,10 +1320,6 @@
   .daily-mobile-progress { display: block; }
   .learning-metric-header { gap: 8px; }
   .learning-metric-header > :first-child { display: none; }
-  .health-metric { min-height: 132px; padding: 16px; }
-  .health-metric > :first-child { display: none; }
-  .health-metric > :last-child > :first-child { max-width: none; min-height: 22px; font-size: 12px; }
-  .health-metric .metric-value { margin-block: 6px; font-size: 25px; }
   .daily-overview { gap: 16px; }
   .daily-overview > .daily-progress-ring { display: none; }
 }
@@ -1873,8 +1841,6 @@
   :is(.workspace-field, .workspace-select, .date-input-group, .select__trigger, .number-field__group, .combo-box__input-group) { min-height: 44px; }
 
   .compact-overview > .workspace-card { padding: 12px; gap: 10px; }
-  .health-metric { min-height: 112px; padding: 12px; }
-  .health-metric .metric-value { font-size: 22px; }
 
   #focus-timer { gap: 12px; }
   #focus-timer .segmented-track { flex-wrap: nowrap; overflow-x: auto; }
