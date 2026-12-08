@@ -296,10 +296,10 @@ export function AssetsView() {
           const r = assetReturn(asset, jobs, today);
           return <Card key={asset.id}>
             <CardHeader title={asset.name} action={<span>{t(`assets.category.${asset.category}`)}</span>} icon={<Desktop />} />
-            <div className="compact-overview mt-3 grid gap-3 sm:grid-cols-3">
+            <div className="compact-overview mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
               <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("assets.tco")} value={fmt.money(r.costMinor, asset.currency)} wrapLabel /></Card>
               <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("assets.recovered")} value={fmt.money(r.recoveredMinor, asset.currency)} wrapLabel /></Card>
-              <Card className="p-3 sm:p-4"><Stat icon={<ChartLineUp weight="duotone" />} label={t("assets.returnPercent")} value={fmt.percent(r.percent)} wrapLabel /></Card>
+              <Card className="col-span-2 p-3 sm:col-span-1 sm:p-4"><Stat icon={<ChartLineUp weight="duotone" />} label={t("assets.returnPercent")} value={fmt.percent(r.percent)} wrapLabel /></Card>
             </div>
             {r.costMinor > 0 && <ProgressBar className="mt-3" color={r.recoveredMinor >= r.costMinor ? "var(--success)" : "var(--accent)"} label={`${t("assets.recovered")} ${fmt.percent(r.percent)}`} value={r.recoveredMinor / r.costMinor} />}
             <div className="mt-3 text-sm text-fg-muted">
