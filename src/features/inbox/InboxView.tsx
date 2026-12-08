@@ -21,7 +21,6 @@ import { openInboxItems, type InboxItem, type InboxSource } from "@/lib/inbox";
 import { spring } from "@/lib/motion";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
-import { cn } from "@/lib/utils";
 
 const TARGET_LABEL: Record<NonNullable<InboxItem["targetType"]>, MessageKey> = {
   task: "inbox.target.task",

@@ -10,7 +10,7 @@ import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlays";
-import { Badge, Button, Card, EmptyState, Input, Segmented, Textarea } from "@/components/ui/primitives";
+import { Badge, Button, Card, EmptyState, Input, Segmented, Stat, Textarea } from "@/components/ui/primitives";
 import { mentionedClients } from "@/lib/clients";
 import { allTags, backlinksOf, findNoteByTitle, parseTags, searchNotes } from "@/lib/domain";
 import { formatRelativeTime } from "@/lib/format";
@@ -391,6 +391,26 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
   );
 }
 
+function NotesOverview({ notes }: { notes: Note[] }) {
+  const t = useT();
+  const metrics = [
+    { icon: <Notebook weight="duotone" />, label: t("notes.overview.notes"), value: notes.length, sub: t("notes.overview.notesSub") },
+    { icon: <PushPin weight="duotone" />, label: t("notes.overview.pinned"), value: notes.filter((note) => note.pinned).length, sub: t("notes.overview.pinnedSub") },
+    { icon: <BracketsSquare weight="duotone" />, label: t("notes.overview.tagged"), value: notes.filter((note) => note.tags.length > 0).length, sub: t("notes.overview.taggedSub") },
+    { icon: <BookmarkSimple weight="duotone" />, label: t("notes.overview.bookmarks"), value: notes.filter((note) => !!note.url).length, sub: t("notes.overview.bookmarksSub") },
+  ];
+  if (notes.length === 0) return null;
+  return (
+    <div className="compact-overview mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="notes-overview">
+      {metrics.map((metric) => (
+        <Card key={metric.label} className="p-3 sm:p-4">
+          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 export function NotesView() {
   const t = useT();
   const locale = useLocale();
@@ -515,6 +535,7 @@ export function NotesView() {
         </div>
       }
     >
+      <NotesOverview notes={notes} />
       {/* On a phone the switch gets its own row so the page title keeps its width. */}
       <div className="mb-3 sm:hidden">{switcher}</div>
       {view === "graph" ? (
