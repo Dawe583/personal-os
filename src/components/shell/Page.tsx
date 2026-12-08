@@ -18,6 +18,7 @@ export function Page({
   title,
   subtitle,
   actions,
+  mobileActions,
   children,
   wide,
   className,
@@ -25,6 +26,8 @@ export function Page({
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
+  /** Compact actions that stay in the mobile title row beside search and capture. */
+  mobileActions?: ReactNode;
   children: ReactNode;
   wide?: boolean;
   className?: string;
@@ -67,6 +70,7 @@ export function Page({
             <button type="button" onClick={() => setPalette(true)} aria-label={t("shell.search")} title={t("shell.search")} className={cn(headerTool, "glass text-fg-muted hover:text-fg lg:hidden")}>
               <MagnifyingGlass aria-hidden weight="bold" className="size-[18px]" />
             </button>
+            {mobileActions && <div className="contents sm:hidden">{mobileActions}</div>}
             <button type="button" onClick={() => openCapture()} aria-label={t("capture.title")} title={t("capture.title")} className={cn(headerTool, "bg-accent text-accent-fg shadow-accent hover:brightness-110", pathname === "/" && "lg:flex lg:w-auto lg:items-center lg:gap-2 lg:px-3 lg:text-sm lg:font-semibold")}>
               <Plus aria-hidden weight="bold" className="size-[18px]" />
               <span className={cn("hidden", pathname === "/" && "lg:inline")}>{t("capture.title")}</span>

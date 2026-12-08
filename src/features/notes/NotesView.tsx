@@ -10,7 +10,7 @@ import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlays";
-import { Badge, Button, Card, EmptyState, Input, Segmented, Textarea } from "@/components/ui/primitives";
+import { Badge, Button, Card, EmptyState, Input, Segmented, Stat, Textarea } from "@/components/ui/primitives";
 import { mentionedClients } from "@/lib/clients";
 import { allTags, backlinksOf, findNoteByTitle, parseTags, searchNotes } from "@/lib/domain";
 import { formatRelativeTime } from "@/lib/format";
@@ -391,6 +391,26 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
   );
 }
 
+function NotesOverview({ notes }: { notes: Note[] }) {
+  const t = useT();
+  const metrics = [
+    { icon: <Notebook weight="duotone" />, label: t("notes.overview.notes"), value: notes.length, sub: t("notes.overview.notesSub") },
+    { icon: <PushPin weight="duotone" />, label: t("notes.overview.pinned"), value: notes.filter((note) => note.pinned).length, sub: t("notes.overview.pinnedSub") },
+    { icon: <BracketsSquare weight="duotone" />, label: t("notes.overview.tagged"), value: notes.filter((note) => note.tags.length > 0).length, sub: t("notes.overview.taggedSub") },
+    { icon: <BookmarkSimple weight="duotone" />, label: t("notes.overview.bookmarks"), value: notes.filter((note) => !!note.url).length, sub: t("notes.overview.bookmarksSub") },
+  ];
+  if (notes.length === 0) return null;
+  return (
+    <div className="compact-overview mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="notes-overview">
+      {metrics.map((metric) => (
+        <Card key={metric.label} className="p-3 sm:p-4">
+          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 export function NotesView() {
   const t = useT();
   const locale = useLocale();
@@ -464,57 +484,65 @@ export function NotesView() {
     />
   );
 
+  const renderTemplateMenu = () => (
+    <Menu>
+      <MenuTrigger asChild>
+        <Button size="icon" aria-label={t("notes.newFromTemplate")} title={t("notes.newFromTemplate")}>
+          <Stack />
+        </Button>
+      </MenuTrigger>
+      <MenuContent
+        align="end"
+        onCloseAutoFocus={(e) => {
+          if (!createdFromMenu.current) return;
+          createdFromMenu.current = false;
+          e.preventDefault();
+          if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLInputElement>("[data-note-title]")?.focus();
+        }}
+      >
+        <MenuLabel>{t("notes.newFromTemplate")}</MenuLabel>
+        {templateItems.map((x) => (
+          <MenuItem key={x.id} onSelect={fromMenu(() => createFromTemplate(x.id))}>
+            {x.icon}
+            {x.label}
+          </MenuItem>
+        ))}
+        <MenuSeparator />
+        <MenuItem onSelect={fromMenu(() => create())}>
+          <FileText />
+          {t("notes.blank")}
+        </MenuItem>
+        <MenuItem disabled={notes.length === 0} onSelect={() => {
+          const zip = notesArchive(useStore.getState().notes, locale, t("notes.untitled"));
+          downloadNoteFile(`personal-os-notes-${today}.zip`, new Blob([zip], { type: "application/zip" }));
+        }}>
+          <FileMd />
+          {t("notes.exportAll")}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+
   return (
     <Page
       wide
+      mobileActions={renderTemplateMenu()}
       title={t("nav.notes")}
       subtitle={t("notes.count", { n: notes.length })}
       actions={
         <div className="flex items-center gap-2">
           <div className="max-sm:hidden">{switcher}</div>
-          <Menu>
-            <MenuTrigger asChild>
-              <Button size="icon" aria-label={t("notes.newFromTemplate")} title={t("notes.newFromTemplate")}>
-                <Stack />
-              </Button>
-            </MenuTrigger>
-            <MenuContent
-              align="end"
-              onCloseAutoFocus={(e) => {
-                if (!createdFromMenu.current) return;
-                createdFromMenu.current = false;
-                e.preventDefault();
-                if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLInputElement>("[data-note-title]")?.focus();
-              }}
-            >
-              <MenuLabel>{t("notes.newFromTemplate")}</MenuLabel>
-              {templateItems.map((x) => (
-                <MenuItem key={x.id} onSelect={fromMenu(() => createFromTemplate(x.id))}>
-                  {x.icon}
-                  {x.label}
-                </MenuItem>
-              ))}
-              <MenuSeparator />
-              <MenuItem onSelect={fromMenu(() => create())}>
-                <FileText />
-                {t("notes.blank")}
-              </MenuItem>
-              <MenuItem disabled={notes.length === 0} onSelect={() => {
-                const zip = notesArchive(useStore.getState().notes, locale, t("notes.untitled"));
-                downloadNoteFile(`personal-os-notes-${today}.zip`, new Blob([zip], { type: "application/zip" }));
-              }}>
-                <FileMd />
-                {t("notes.exportAll")}
-              </MenuItem>
-            </MenuContent>
-          </Menu>
-          <Button variant="primary" aria-label={t("notes.new")} onClick={() => create()}>
-            <Plus />
-            <span className="hidden sm:inline">{t("notes.new")}</span>
-          </Button>
+          <div className="max-sm:hidden">{renderTemplateMenu()}</div>
+          <div className="hidden sm:block">
+            <Button variant="primary" aria-label={t("notes.new")} onClick={() => create()}>
+              <Plus />
+              <span className="hidden sm:inline">{t("notes.new")}</span>
+            </Button>
+          </div>
         </div>
       }
     >
+      <NotesOverview notes={notes} />
       {/* On a phone the switch gets its own row so the page title keeps its width. */}
       <div className="mb-3 sm:hidden">{switcher}</div>
       {view === "graph" ? (
