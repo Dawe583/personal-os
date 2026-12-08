@@ -40,6 +40,7 @@ export const NAV: NavItem[] = [
   { href: "/clients", space: "clients", formerSpace: "work", label: "nav.clients", icon: Handshake, tone: "rose" },
   { href: "/expert", space: "clients", formerSpace: "work", label: "nav.expert", icon: TrendUp, tone: "violet" },
   { href: "/offers", space: "clients", formerSpace: "work", label: "nav.offers", icon: Tray, tone: "amber" },
+  { href: "/packages", space: "clients", formerSpace: "work", label: "nav.packages", icon: Diamond, tone: "violet" },
   { href: "/jobs", space: "clients", formerSpace: "work", label: "nav.jobs", icon: Stack, tone: "amber" },
   { href: "/time", space: "work", label: "nav.time", icon: Timer, tone: "violet" },
   { href: "/expenses", space: "money", label: "nav.expenses", icon: PiggyBank, tone: "green" },
