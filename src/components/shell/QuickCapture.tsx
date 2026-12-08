@@ -149,7 +149,7 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
       {kind === "task" && (
         <div className="flex flex-wrap items-end gap-2">
           <Field label={t("tasks.due")}>
-            <CalendarPicker value={effective.due} aria-label={t("tasks.due")} onChange={pickDue} className="h-9 w-auto" />
+            <CalendarPicker value={effective.due} aria-label={t("tasks.due")} onChange={pickDue} className="h-9 w-auto min-w-0 max-w-full" />
           </Field>
           <Field label={t("tasks.time")}>
             <TimeInput

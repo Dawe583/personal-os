@@ -441,7 +441,7 @@ function InvoiceWorkspace({ invoiceId, closeMonth }: { invoiceId?: string; close
     <Page
       title={t("nav.invoices")}
       subtitle={t("inv.subtitle")}
-      hideActionsOnMobile
+      hideActionsOnMobile hideCaptureOnMobile
       mobileActions={<Button isIconOnly aria-label={t("inv.export")} onPress={exportCsv}><DownloadSimple /></Button>}
       actions={
         <div className="flex flex-wrap items-center gap-2">
