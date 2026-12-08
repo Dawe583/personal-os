@@ -97,7 +97,7 @@ export function MonthlyCloseView() {
       </Select>
     </label>
   }>
-    <div className="compact-overview mb-4 grid gap-3 sm:grid-cols-3" data-testid="close-overview">
+    <div className="compact-overview mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="close-overview">
       <Card className="p-3 sm:p-4"><Stat icon={<Hourglass weight="duotone" />} label={t("close.unreported")} value={hours(time.minutes)} /></Card>
       <Card className="p-3 sm:p-4"><Stat icon={<FileText weight="duotone" />} label={t("close.pendingReports")} value={number(openReports.length)} /></Card>
       <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("close.unpaid")} value={number(payments.filter((invoice) => !invoice.paidOn).length)} /></Card>

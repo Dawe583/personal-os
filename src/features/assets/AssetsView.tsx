@@ -223,7 +223,7 @@ export function AssetsView() {
     {assets.length === 0 ? <EmptyState icon={<Desktop />} title={t("assets.empty")} /> : <>
 
       {tab === "list" && <>
-        <div className="compact-overview mb-4 grid gap-3 sm:grid-cols-3" data-testid="assets-overview">
+        <div className="compact-overview mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="assets-overview">
           <Card className="p-3 sm:p-4"><Stat icon={<Desktop weight="duotone" />} label={t("nav.assets")} value={assets.length} sub={t("assets.overview.assetsHint")} wrapSub /></Card>
           <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("assets.tco")} value={totalTco} sub={otherTco || t("assets.overview.tcoHint")} wrapSub /></Card>
           <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("assets.due.title")} value={ending ? <span className="text-danger">{ending}</span> : ending} sub={ending ? t("assets.overview.dueHint") : t("assets.overview.noDueHint")} wrapSub /></Card>

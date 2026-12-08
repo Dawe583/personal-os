@@ -201,7 +201,7 @@ export function ContractsView() {
   return (
     <Page title={t("ctr.title")} subtitle={t("ctr.sub")} hideActionsOnMobile mobileActions={<Button isIconOnly aria-label={t("ctr.add")} onPress={() => setDialog("new")}><Plus /></Button>} actions={<Button onPress={() => setDialog("new")}><Plus />{t("ctr.add")}</Button>}>
       {contracts.length > 0 && (
-        <div className="compact-overview mb-5 grid gap-3 sm:grid-cols-3" data-testid="contracts-overview">
+        <div className="compact-overview mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="contracts-overview">
           <Card className="p-3 sm:p-4"><Stat icon={<FileSignature weight="duotone" />} label={t("ctr.overview.contracts")} value={contracts.length} sub={t("ctr.overview.contractsSub")} wrapSub /></Card>
           <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("ctr.calendar")} value={due.length} sub={due.length ? t("ctr.overview.nextDue", { date: formatDayMonth(locale, due[0].dueOn) }) : t("ctr.calendar.empty")} wrapSub /></Card>
           <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("ctr.overview.monthly")} value={monthlyTotal} sub={activeCount ? `${activeCount} × ${t("ctr.status.active").toLowerCase()}` : t("ctr.overview.noValue")} wrapSub /></Card>
