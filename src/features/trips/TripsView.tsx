@@ -6,12 +6,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
-import { Car, DownloadSimple, PencilSimple, Plus, Trash } from "@/components/icons";
+import { Car, DownloadSimple, Gauge, PencilSimple, Plus, Trash, Wallet } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, CardHeader, EmptyState, Field, ProgressBar, Stagger } from "@/components/ui/primitives";
+import { Badge, Button, Card, CardHeader, EmptyState, Field, ProgressBar, Stat, Stagger } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
-import { APPLE_THEME, AppleSelect, Metric, numeric, useJobFormat } from "@/features/jobs/ui";
+import { APPLE_THEME, AppleSelect, numeric, useJobFormat } from "@/features/jobs/ui";
 import { toCsv, downloadCsv } from "@/lib/csv";
 import { formatDayMonth, formatMonth, formatNumber } from "@/lib/format";
 import { useLocale, useT, plural } from "@/lib/i18n";
@@ -203,10 +203,31 @@ export function TripsView() {
     deleteTrip(tr.id);
     toast.success(t("trip.deleted"), { action: { label: t("trip.undo"), onClick: () => restoreTrip(tr) } });
   };
+  const totalKm = stats.reduce((a, s) => a + s.totalKm, 0);
+  const businessKm = stats.reduce((a, s) => a + s.businessKm, 0);
+  const tripCount = stats.reduce((a, s) => a + s.trips, 0);
+  const businessShareValue = totalKm ? Math.round((businessKm / totalKm) * 1000) / 10 : 0;
 
   return (
-    <Page title={t("trip.title")} subtitle={t("trip.sub")} actions={<div className="flex gap-2"><Button variant="glass" onPress={exportCsv} isDisabled={monthTrips.length === 0}><DownloadSimple />{t("trip.export")}</Button><Button onPress={() => setTripDialog("new")} isDisabled={vehicles.length === 0}><Plus />{t("trip.add")}</Button></div>}>
+    <Page
+      title={t("trip.title")}
+      subtitle={t("trip.sub")}
+      hideActionsOnMobile
+      hideCaptureOnMobile
+      actions={<div className="flex gap-2"><Button variant="glass" onPress={exportCsv} isDisabled={monthTrips.length === 0}><DownloadSimple />{t("trip.export")}</Button><Button onPress={() => setTripDialog("new")} isDisabled={vehicles.length === 0}><Plus />{t("trip.add")}</Button></div>}
+      mobileActions={<>
+        <Button isIconOnly variant="glass" aria-label={t("trip.export")} onPress={exportCsv} isDisabled={monthTrips.length === 0}><DownloadSimple /></Button>
+        <Button isIconOnly variant="primary" aria-label={t("trip.add")} onPress={() => setTripDialog("new")} isDisabled={vehicles.length === 0}><Plus weight="bold" /></Button>
+      </>}
+    >
       <Stagger>
+        {stats.length > 0 && (
+          <div className="compact-overview grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="trips-year-overview">
+            <Card className="p-3 sm:p-4"><Stat icon={<Car weight="duotone" />} label={t("trip.totalKm")} value={formatNumber(locale, totalKm)} sub={`${tripCount} ${plural(locale, tripCount, [t("trip.count.one"), t("trip.count.few"), t("trip.count.many")])}`} wrapSub /></Card>
+            <Card className="p-3 sm:p-4"><Stat icon={<Gauge weight="duotone" />} label={t("trip.businessKm")} value={formatNumber(locale, businessKm)} sub={fmt.percent(businessShareValue)} wrapSub /></Card>
+            {totalDeduct !== undefined && <Card className="col-span-2 p-3 sm:col-span-1 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("trip.deduction")} value={fmt.money(totalDeduct, "CZK")} sub={String(year)} wrapSub /></Card>}
+          </div>
+        )}
         <Card>
           <CardHeader title={t("trip.vehicles")} icon={<Car size={18} />} action={<Button size="sm" variant="glass" onPress={() => setVehicleDialog("new")}><Plus />{t("trip.vehicle.add")}</Button>} />
           {vehicles.length === 0 && <p className="text-sm text-fg-muted">{t("trip.vehicle.none")}</p>}
@@ -243,13 +264,6 @@ export function TripsView() {
             </div>
           ))}
           {mileage === undefined && stats.length > 0 && <p className="mt-2 text-xs text-fg-muted">{t("trip.noRules", { year })}</p>}
-          {stats.length > 0 && (
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Metric label={t("trip.totalKm")} value={`${formatNumber(locale, stats.reduce((a, s) => a + s.totalKm, 0))} km`} />
-              <Metric label={t("trip.businessKm")} value={`${formatNumber(locale, stats.reduce((a, s) => a + s.businessKm, 0))} km`} />
-              {totalDeduct !== undefined && <Metric label={t("trip.deduction")} value={fmt.money(totalDeduct, "CZK")} />}
-            </div>
-          )}
         </Card>
 
         <Card>
