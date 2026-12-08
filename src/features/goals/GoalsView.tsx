@@ -10,11 +10,11 @@ import { money } from "@/features/budget/BankPanel";
 import { latestReliableNetWorth } from "@/features/finance/netWorth";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import { GoalDialog } from "./GoalDialog";
-import { formatDue, formatNumber, formatShortDay } from "@/lib/format";
+import { formatDue, formatNumber } from "@/lib/format";
 import { projectGoalCenter, type GoalAttention, type GoalCenter, type GoalCenterItem, type GoalPaceStatus } from "@/lib/goal-center";
 import { monthlyNeeded } from "@/lib/goalProgress";
 import { useToday } from "@/lib/hooks";
-import { useLocale, useT, type TFunction } from "@/lib/i18n";
+import { plural, useLocale, useT, type TFunction } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Goal, Locale } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
@@ -29,6 +29,29 @@ function valueText(locale: Locale, goal: Goal, currency: string, value: number) 
 function progressText(locale: Locale, goal: Goal, currency: string, current: number) {
   if (goal.source) return `${valueText(locale, goal, currency, current)} / ${valueText(locale, goal, currency, goal.target)}`;
   return `${number(locale, current)} / ${number(locale, goal.target)}${goal.unit ? ` ${goal.unit}` : ""}`;
+}
+
+function unitText(locale: Locale, count: number, unit: string) {
+  const normalized = unit.trim().toLocaleLowerCase(locale === "cs" ? "cs-CZ" : "en-GB");
+  if (locale === "cs") {
+    if (["kniha", "knihy", "knih"].includes(normalized)) return plural(locale, count, ["kniha", "knihy", "knih"]);
+    if (["hodina", "hodiny", "hodin", "h"].includes(normalized)) return plural(locale, count, ["hodina", "hodiny", "hodin"]);
+    if (["den", "dny", "dní"].includes(normalized)) return plural(locale, count, ["den", "dny", "dní"]);
+    return unit;
+  }
+  if (["book", "books"].includes(normalized)) return plural(locale, count, ["book", "books", "books"]);
+  if (["hour", "hours", "h"].includes(normalized)) return plural(locale, count, ["hour", "hours", "hours"]);
+  if (["day", "days"].includes(normalized)) return plural(locale, count, ["day", "days", "days"]);
+  return unit;
+}
+
+function paceAmountText(locale: Locale, goal: Goal, currency: string, value: number) {
+  if (goal.source) return money(locale, currency, value);
+  return `${number(locale, value)}${goal.unit ? ` ${unitText(locale, value, goal.unit)}` : ""}`;
+}
+
+function displaysPositive(locale: Locale, value: number) {
+  return number(locale, value) !== number(locale, 0);
 }
 
 function paceText(status: GoalPaceStatus, t: TFunction) {
@@ -229,13 +252,15 @@ function GoalDetail({ item, edit, select }: { item: GoalCenterItem; edit: () => 
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label={t("goals.detail.progress")} value={current === null ? "—" : valueText(locale, goal, currency, current)} sub={t("goals.detail.target", { target: valueText(locale, goal, currency, goal.target) })} />
-        <Stat label={t("goals.detail.deadline")} value={goal.due ? formatShortDay(locale, goal.due) : "—"} sub={goal.due ? formatDue(locale, goal.due, today) : t("goals.noDeadline")} wrapSub />
+        <Stat label={t("goals.detail.deadline")} value={goal.due ? formatDue(locale, goal.due, today) : "—"} sub={goal.due ? undefined : t("goals.noDeadline")} wrapSub />
         <Stat label={t("goals.detail.linked")} value={number(locale, linkedCount)} sub={t("goals.detail.linkedSub")} />
       </div>
     </div>
-    {item.pace.requiredPerDay !== undefined && current !== null && item.pace.status !== "complete" && <p className="tabular mt-4 text-sm text-fg-muted">
-      {t("goals.requiredPerDay", { amount: valueText(locale, goal, currency, item.pace.requiredPerDay) })}
-      {needed !== null && needed > 0 ? ` · ${t("goals.monthly", { amount: valueText(locale, goal, currency, needed) })}` : ""}
+    {item.pace.requiredPerDay !== undefined && current !== null && item.pace.status !== "complete" && (displaysPositive(locale, item.pace.requiredPerDay) || (needed !== null && needed > 0)) && <p className="tabular mt-4 text-sm text-fg-muted">
+      {[
+        displaysPositive(locale, item.pace.requiredPerDay) ? t("goals.requiredPerDay", { amount: paceAmountText(locale, goal, currency, item.pace.requiredPerDay) }) : "",
+        needed !== null && needed > 0 ? t("goals.monthly", { amount: paceAmountText(locale, goal, currency, needed) }) : "",
+      ].filter(Boolean).join(" · ")}
     </p>}
     {!goal.source && <div id={`goal-progress-${goal.id}`} className="mt-4 flex items-center gap-2">
       <Button size="icon-sm" onClick={() => step(-1)} aria-label={t("goals.decrease")} disabled={goal.current <= 0}><Minus /></Button>

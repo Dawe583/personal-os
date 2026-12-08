@@ -578,7 +578,7 @@ export const en = {
   "goals.sourceCategory": "Budget category",
   "goals.sourceAccount": "Account balance",
   "goals.live": "Live · {source}",
-  "goals.monthly": "needs {amount}/month",
+  "goals.monthly": "Monthly need {amount}",
   "goals.sinkingHint": "Sinking fund for a yearly cost (insurance, car, taxes)",
   "goals.sinkingHeading": "Sinking funds",
   "goals.centerTitle": "Goals",
