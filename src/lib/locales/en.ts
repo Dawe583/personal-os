@@ -1856,6 +1856,7 @@ export const en = {
   "health.weight": "Weight",
   "health.activity": "Activity",
   "health.lastNight": "Last night",
+  "health.noSleep": "not logged",
   "health.avg7": "{value} average over 7 days",
   "health.debt": "{value} sleep debt this week",
   "health.noDebt": "No sleep debt this week",

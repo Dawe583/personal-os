@@ -1921,6 +1921,7 @@ export const cs: Record<MessageKey, string> = {
   "health.weight": "Váha",
   "health.activity": "Pohyb",
   "health.lastNight": "Minulá noc",
+  "health.noSleep": "nezaznamenáno",
   "health.avg7": "průměr {value} za 7 dní",
   "health.debt": "spánkový dluh {value} za týden",
   "health.noDebt": "Tento týden bez spánkového dluhu",
