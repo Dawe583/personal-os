@@ -27,6 +27,15 @@ const buttonSizes: Record<ButtonSize, string> = {
   "icon-sm": "size-9 rounded-lg",
 };
 
+export function buttonClass({ variant = "glass", size = "md", className }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
+  return cn(
+    "workspace-button inline-flex shrink-0 items-center justify-center font-medium transition-[background,filter,color,box-shadow,border-color] duration-200 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.15em] [&_svg]:shrink-0",
+    buttonVariants[variant],
+    buttonSizes[size],
+    className,
+  );
+}
+
 export function Button({
   variant = "glass",
   size = "md",
@@ -44,12 +53,7 @@ export function Button({
       data-variant={variant}
       data-size={size}
       isDisabled={disabled || isDisabled}
-      className={cn(
-        "workspace-button shrink-0 font-medium transition-[background,filter,color,box-shadow,border-color] duration-200 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-[1.15em] [&_svg]:shrink-0",
-        buttonVariants[variant],
-        buttonSizes[size],
-        className,
-      )}
+      className={buttonClass({ variant, size, className })}
       {...props}
     />
   );

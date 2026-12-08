@@ -7,8 +7,11 @@ import { useMemo } from "react";
 import { useLocale, useT } from "@/lib/i18n";
 import { formatNumber } from "@/lib/format";
 import { dayKey } from "@/lib/dates";
+import { billingEnforced, expertAccess } from "@/lib/billing";
 import { expertSnapshot, type ExpertMove, type ExpertPattern } from "@/lib/expert";
 import { useStore } from "@/lib/store";
+import { BillingPaywall } from "@/features/billing/BillingPaywall";
+import { useBilling } from "@/features/billing/useBilling";
 import { ShellLink } from "@/components/shell/ShellLink";
 import { JobFrame, Metric } from "@/features/jobs/ui";
 
@@ -39,10 +42,14 @@ export function ExpertView() {
   const contracts = useStore((state) => state.contracts);
   const timeEntries = useStore((state) => state.timeEntries);
   const budget = useStore((state) => state.budget);
+  const billing = useBilling();
   const snapshot = useMemo(() => expertSnapshot({ offers, jobs, contracts, timeEntries, budget }, dayKey()), [offers, jobs, contracts, timeEntries, budget]);
   const primary = snapshot.metrics.find((row) => row.currency === snapshot.primaryCurrency) ?? snapshot.metrics[0];
   const money = (minor: number, currency: string) => formatNumber(locale, minor / 100, { style: "currency", currency, maximumFractionDigits: 0 });
   const percent = snapshot.winRate === undefined ? "—" : formatNumber(locale, snapshot.winRate * 100, { maximumFractionDigits: 0 }) + " %";
+  if (billingEnforced && billing.phase !== "unconfigured" && !expertAccess(billing.entitlement)) {
+    return <JobFrame><Page title={t("nav.expert")} subtitle={t("expert.subtitle")}><BillingPaywall /></Page></JobFrame>;
+  }
   return <JobFrame><Page title={t("nav.expert")} subtitle={t("expert.subtitle")} wide>
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,.65fr)]">
       <section className="rounded-[24px] border border-hairline-strong bg-glass-strong p-5 shadow-sm sm:p-7" data-testid="expert-hero"><div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent text-accent-fg shadow-accent"><Sparkle aria-hidden className="size-5" /></span><div><p className="text-xs font-semibold uppercase tracking-[.12em] text-accent-text">{t("expert.hero.eyebrow")}</p><h2 className="mt-2 text-2xl font-semibold tracking-[-.04em] sm:text-3xl">{t("expert.hero.title")}</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">{t("expert.hero.hint")}</p></div></div><div className="mt-6 grid gap-3 sm:grid-cols-3"><Metric icon={<ChartLineUp />} label={t("expert.metric.mrr")} value={primary ? money(primary.monthlyRecurringMinor, primary.currency) : "—"} detail={primary ? `${money(primary.annualRecurringMinor, primary.currency)} ${t("expert.metric.arr")}` : t("expert.metric.noRevenue")} /><Metric icon={<TrendUp />} label={t("expert.metric.pipeline")} value={primary ? money(primary.weightedPipelineMinor, primary.currency) : "—"} detail={t("expert.metric.weighted")} /><Metric icon={<Target />} label={t("expert.metric.winRate")} value={percent} detail={t("expert.metric.decided", { count: snapshot.decidedOffers })} /></div></section>

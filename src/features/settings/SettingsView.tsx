@@ -26,6 +26,7 @@ import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { PasswordDialog } from "./PasswordDialog";
 import { BackupCard } from "./BackupCard";
+import { BillingCard } from "./BillingCard";
 import { SyncCard } from "./SyncCard";
 import { RemindersCard } from "./RemindersCard";
 import { VoiceCard } from "@/features/voice/VoiceSettings";
@@ -233,6 +234,7 @@ export function SettingsView() {
         </Card>
 
         <SyncCard />
+        <BillingCard />
         <RemindersCard />
         <VoiceCard />
         <AiCard />

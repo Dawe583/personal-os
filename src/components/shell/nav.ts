@@ -1,4 +1,4 @@
-import { FileSignature, Bank, BookOpen, ChartBar, Brain, Desktop, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, Trophy, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse, Handshake, Lightning, ListChecks, Flask, Kanban, TrendUp } from "@/components/icons";
+import { FileSignature, Bank, BookOpen, ChartBar, Brain, Desktop, Diamond, HeartPulse, CalendarDots, ChartLineUp, CheckSquareOffset, GearSix, Notebook, Repeat, Rocket, Sparkle, Stack, SunHorizon, Target, TerminalWindow, Timer, Trophy, UsersThree, Wallet, type Icon, CalendarClock, ReceiptText, Tray, IdCard, PiggyBank, Car, GithubLogo, Code, Pulse, Handshake, Lightning, ListChecks, Flask, Kanban, TrendUp } from "@/components/icons";
 import type { MessageKey } from "@/lib/locales/en";
 import { navLayout, type SpaceId } from "@/lib/nav-prefs";
 import { useStore } from "@/lib/store";
@@ -57,6 +57,7 @@ export const NAV: NavItem[] = [
   { href: "/omp", space: "build", formerSpace: "work", label: "nav.omp", icon: TerminalWindow, tone: "slate" },
   { href: "/budget", space: "money", label: "nav.budget", icon: Wallet, tone: "green" },
   { href: "/subscriptions", space: "money", label: "nav.subscriptions", icon: Repeat, tone: "violet" },
+  { href: "/pricing", space: "money", label: "nav.pricing", icon: Diamond, tone: "violet" },
 ];
 
 export const SETTINGS_NAV: NavItem = { href: "/settings", label: "nav.settings", icon: GearSix, tone: "slate", space: "work" };
