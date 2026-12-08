@@ -51,6 +51,8 @@ export interface MissionMetrics {
   taskDone: number;
   taskDoing: number;
   trackedMinutes: number;
+  plannedJobMinutes: number;
+  actualJobMinutes: number;
   billableMinutes: number;
   unbilledMinutes: number;
   unpricedUnbilledMinutes: number;
@@ -216,6 +218,8 @@ function finishMission(base: Omit<MissionSnapshot, "metrics" | "money" | "attent
       taskDone: done,
       taskDoing: base.tasks.filter((task) => task.status === "doing").length,
       trackedMinutes,
+      plannedJobMinutes: plannedMinutes,
+      actualJobMinutes,
       billableMinutes: billable.reduce((sum, entry) => sum + entry.minutes, 0),
       unbilledMinutes: openUnbilled.reduce((sum, entry) => sum + entry.minutes, 0),
       unpricedUnbilledMinutes,

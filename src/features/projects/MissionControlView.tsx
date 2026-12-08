@@ -17,7 +17,7 @@ const money = (locale: Locale, minor: number, currency: string) => formatNumber(
 const hours = (locale: Locale, minutes: number) => formatNumber(locale, minutes / 60, { maximumFractionDigits: 1 });
 const count = (locale: Locale, value: number) => formatNumber(locale, value, { maximumFractionDigits: 0 });
 
-function attentionText(item: MissionAttention, t: TFunction, locale: Locale) {
+function attentionText(item: MissionAttention, t: TFunction, locale: Locale, today: string) {
   const date = item.date ? formatShortDay(locale, item.date) : "";
   switch (item.kind) {
     case "overdueTask": return t("missions.attention.overdueTask", { title: item.title, date });
@@ -29,7 +29,7 @@ function attentionText(item: MissionAttention, t: TFunction, locale: Locale) {
     case "invoiceOverdue": return t("missions.attention.invoiceOverdue", { title: item.title, date });
     case "invoiceDue": return t("missions.attention.invoiceDue", { title: item.title, date });
     case "staleUnbilled": return t("missions.attention.staleUnbilled", { hours: hours(locale, item.value ?? 0) });
-    case "contractObligation": return t("missions.attention.contractObligation", { title: item.title, date });
+    case "contractObligation": return item.date && item.date < today ? t("missions.attention.contractObligationOverdue", { title: item.title, date }) : t("missions.attention.contractObligation", { title: item.title, date });
     case "uncontractedJob": return t("missions.attention.uncontractedJob", { title: item.title });
   }
 }
@@ -113,12 +113,13 @@ function RecordGroup({ title, children }: { title: ReactNode; children: ReactNod
 function AttentionList({ mission }: { mission: MissionSnapshot }) {
   const t = useT();
   const locale = useLocale();
+  const today = useToday();
   if (!mission.attention.length) return <EmptyState className="py-4" icon={<WarningCircle weight="duotone" />} title={t("missions.clear")} hint={t("missions.clearHint")} />;
   return <ul className="-mx-2 divide-y divide-hairline" data-testid="mission-attention">
     {mission.attention.slice(0, 6).map((item) => <li key={item.id}>
       <ShellLink href={item.href} className="group flex min-h-11 items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-fill focus-visible:-outline-offset-2">
         <span aria-hidden className={cn("size-2 shrink-0 rounded-full", item.severity === "high" ? "bg-danger" : item.severity === "medium" ? "bg-warning" : "bg-accent")} />
-        <span className="min-w-0 flex-1 text-sm leading-snug wrap-anywhere">{attentionText(item, t, locale)}</span>
+        <span className="min-w-0 flex-1 text-sm leading-snug wrap-anywhere">{attentionText(item, t, locale, today)}</span>
         <ArrowRight aria-hidden className="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5" />
       </ShellLink>
     </li>)}
@@ -148,10 +149,10 @@ function MissionDetail({ mission }: { mission: MissionSnapshot }) {
     />
     {mission.subtitle && <p className="-mt-2 mb-4 text-sm leading-relaxed text-fg-muted">{mission.subtitle}</p>}
     <div className="grid gap-4 sm:grid-cols-4">
-      <Stat label={t("missions.detail.progress")} value={mission.metrics.progress === undefined ? "—" : formatNumber(locale, mission.metrics.progress, { style: "percent", maximumFractionDigits: 0 })} sub={t("missions.detail.progressSub")} />
-      <Stat label={t("missions.detail.openTasks")} value={count(locale, mission.metrics.taskOpen)} sub={t("missions.detail.totalTasks", { count: mission.metrics.taskTotal })} />
-      <Stat label={t("missions.detail.tracked")} value={`${hours(locale, mission.metrics.trackedMinutes)} h`} sub={t("missions.detail.unbilledHours", { hours: hours(locale, mission.metrics.unbilledMinutes) })} />
-      <Stat label={t("missions.detail.records")} value={count(locale, mission.tasks.length + mission.jobs.length + mission.offers.length + mission.invoices.length + mission.notes.length + mission.contracts.length + mission.timeEntries.length)} sub={t("missions.detail.recordsSub")} />
+      <Stat label={t("missions.detail.progress")} value={mission.metrics.progress === undefined ? "—" : formatNumber(locale, mission.metrics.progress, { style: "percent", maximumFractionDigits: 0 })} sub={mission.metrics.taskTotal ? t("missions.detail.progressSubTasks") : t("missions.detail.progressSubTime", { worked: `${hours(locale, mission.metrics.actualJobMinutes)} h`, planned: `${hours(locale, mission.metrics.plannedJobMinutes)} h` })} wrapSub wrapLabel />
+      <Stat label={t("missions.detail.openTasks")} value={count(locale, mission.metrics.taskOpen)} sub={t("missions.detail.totalTasks", { count: mission.metrics.taskTotal })} wrapSub wrapLabel />
+      <Stat label={t("missions.detail.tracked")} value={`${hours(locale, mission.metrics.trackedMinutes)} h`} sub={t("missions.detail.unbilledHours", { hours: hours(locale, mission.metrics.unbilledMinutes) })} wrapSub wrapLabel />
+      <Stat label={t("missions.detail.records")} value={count(locale, mission.tasks.length + mission.jobs.length + mission.offers.length + mission.invoices.length + mission.notes.length + mission.contracts.length + mission.timeEntries.length)} sub={t("missions.detail.recordsSub")} wrapSub wrapLabel />
     </div>
     {mission.metrics.progress !== undefined && <ProgressBar className="mt-4" value={mission.metrics.progress} label={t("missions.progress", { title: mission.title })} />}
     {mission.nextTask && <div className="mt-4 rounded-2xl border border-accent/25 bg-accent-soft/45 p-3" data-testid="mission-next">
