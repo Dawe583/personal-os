@@ -239,7 +239,6 @@ function RuleRow({ rule, onEdit, actions }: { rule: BookingRule; onEdit: () => v
 
 export function MeetingsView() {
   const t = useT();
-  const locale = useLocale();
   const today = useToday();
   const meetings = useStore((s) => s.meetings);
   const rules = useStore((s) => s.bookingRules);
