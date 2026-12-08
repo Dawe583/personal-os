@@ -45,7 +45,7 @@ export function Dock() {
     <>
       <nav
         aria-label={t("shell.navigation")}
-        className="workspace-dock glass-strong fixed inset-x-3 z-30 mx-auto flex h-(--dock-h) max-w-lg items-stretch gap-0.5 rounded-[16px] p-1.5 sm:rounded-[18px] lg:hidden"
+        className="workspace-dock glass-strong fixed inset-x-3 z-30 mx-auto flex h-(--dock-h) max-w-lg items-stretch gap-1 rounded-[22px] p-1.5 sm:rounded-[24px] lg:hidden"
         style={{ bottom: "calc(env(safe-area-inset-bottom) + 10px)" }}
       >
         {primary.map(link)}

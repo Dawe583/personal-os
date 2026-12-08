@@ -1,10 +1,11 @@
+import { cs } from "./locales/cs";
 import { en, type MessageKey } from "./locales/en";
 import type { Locale } from "./types";
 
 export type Dictionary = Record<MessageKey, string>;
 
-/** English ships with the app as the fallback; other dictionaries load on demand so a user only downloads the language they use. */
-const DICTS: Partial<Record<Locale, Dictionary>> = { en };
+/* Both dictionaries ship synchronously: the Czech-first product must render identical Czech on server and client from the very first paint, and a deferred dictionary caused hydration mismatches in every chrome string. */
+const DICTS: Partial<Record<Locale, Dictionary>> = { en, cs };
 const LOADERS: Record<Locale, () => Promise<Dictionary>> = {
   en: async () => en,
   cs: () => import("./locales/cs").then((m) => m.cs),

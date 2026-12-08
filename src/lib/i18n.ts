@@ -39,6 +39,7 @@ export function useT(): TFunction {
   useEffect(() => {
     if (settled && !loaded) void loadLocale(locale);
   }, [settled, loaded, locale]);
-  const shown = loaded ? locale : "en";
+  // Before the workspace settles, render in the server's locale (cs) so the client's first paint always matches SSR; the real locale applies once hydration finishes.
+  const shown = settled ? locale : "cs";
   return useCallback((key, vars) => translate(shown, key, vars), [shown]);
 }
