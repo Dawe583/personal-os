@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useEffectEvent, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
-import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, ProgressBar, ProgressRing, Segmented, Stagger, Textarea } from "@/components/ui/primitives";
+import { AnimatedNumber, Button, Card, CardHeader, EmptyState, Field, Input, ProgressBar, ProgressRing, Segmented, Stagger, Stat, Textarea } from "@/components/ui/primitives";
 import { formatDue, formatShortDay } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
@@ -58,29 +58,12 @@ function Overview({ today }: { today: DayKey }) {
           </p>
         </div>
       </Card>
-      <Card className={tile} role="button" tabIndex={0} onClick={() => scrollTo("learning-review")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("learning-review")}>
-        <div className="learning-metric-header flex items-center gap-3">
-          <ProgressRing value={reviewed + due ? reviewed / (reviewed + due) : cards.length ? 1 : 0} size={48} stroke={4} color="var(--accent)" label={t("learning.due")}>
-            <Brain className="size-5 text-accent-text" />
-          </ProgressRing>
-          <p className="text-xs font-medium text-fg-muted">{t("learning.due")}</p>
-        </div>
-        <div className="min-w-0">
-          <p className="tabular text-[32px] font-semibold tracking-tight"><AnimatedNumber value={due} /></p>
-          <p className="truncate text-xs text-fg-subtle">{t("learning.reviewedToday", { count: String(reviewed) })}</p>
-          {streak > 0 && <p className="flex items-center gap-1 truncate text-xs text-accent-text"><Flame className="size-3.5" />{t("learning.streak", { count: String(streak) })}</p>}
-        </div>
+      <Card className={cn(tile, "p-3 sm:p-4")} role="button" tabIndex={0} onClick={() => scrollTo("learning-review")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("learning-review")}>
+        <Stat icon={<Brain weight="duotone" />} label={t("learning.due")} value={<AnimatedNumber value={due} />} sub={t("learning.reviewedToday", { count: String(reviewed) })} wrapSub />
+        {streak > 0 && <p className="mt-2 flex items-center gap-1 truncate text-xs text-accent-text"><Flame className="size-3.5" />{t("learning.streak", { count: String(streak) })}</p>}
       </Card>
-      <Card className={tile} role="button" tabIndex={0} onClick={() => scrollTo("learning-articles")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("learning-articles")}>
-        <div className="learning-metric-header flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-success/10 text-success"><FileText className="size-6" /></span>
-          <p className="text-xs font-medium text-fg-muted">{t("learning.readingList")}</p>
-        </div>
-        <div className="min-w-0">
-          <p className="tabular text-[32px] font-semibold tracking-tight">{unread}</p>
-          <p className="text-xs text-fg-muted">{t("learning.unreadCount", { count: String(unread) })}</p>
-          <p className="truncate text-xs text-fg-subtle">{t("learning.readMonth", { count: String(readMonth) })}</p>
-        </div>
+      <Card className={cn(tile, "p-3 sm:p-4")} role="button" tabIndex={0} onClick={() => scrollTo("learning-articles")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("learning-articles")}>
+        <Stat icon={<FileText weight="duotone" />} label={t("learning.readingList")} value={unread} sub={t("learning.readMonth", { count: String(readMonth) })} wrapSub />
       </Card>
     </Stagger>
   );
