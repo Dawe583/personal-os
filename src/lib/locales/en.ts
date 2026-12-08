@@ -1780,6 +1780,7 @@ export const en = {
   "subs.overview.yearlyHint": "Including yearly plans converted monthly",
   "subs.overview.otherCurrency": "{monthly} monthly · {yearly} yearly",
   "subs.overview.noUpcoming": "No payment due within 30 days",
+  "subs.share.foreignExcluded": "{names} uses another currency, so it is excluded without an exchange rate.",
   "subs.active": "{count} active",
   "subs.next": "Next charge",
   "subs.all": "Subscriptions",
