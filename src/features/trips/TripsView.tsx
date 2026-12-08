@@ -187,7 +187,7 @@ export function TripsView() {
   const stats = yearStats(trips, vehicles, mileage, year);
   const totalDeduct = deductionTotal(stats);
 
-  const shareFor = (v: Vehicle) => businessShare(trips, v.id, { from: `${month}-01`, to: `${month}-31` });
+  const shareFor = (v: Vehicle) => businessShare(trips, v.id, { from: `${year}-01-01`, to: `${year}-12-31` });
   const jobLabel = (tr: Trip) => {
     const job = tr.jobId && jobs.find((j) => j.id === tr.jobId);
     if (job) return job.title;
