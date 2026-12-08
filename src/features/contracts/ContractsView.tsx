@@ -10,9 +10,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FileSignature, FileText, Plus, Trash } from "@/components/icons";
+import { FileSignature, FileText, Plus, Trash, Wallet, WarningCircle } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Badge, Button, Card, CardHeader, CheckCircleMark, EmptyState, Field, ProgressBar, Stagger } from "@/components/ui/primitives";
+import { Badge, Button, Card, CardHeader, CheckCircleMark, EmptyState, Field, ProgressBar, Stagger, Stat } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
@@ -189,8 +189,24 @@ export function ContractsView() {
     saveContract({ ...c, obligations: c.obligations.map((x) => x.id === o.id ? { ...x, doneOn: doneOn.length ? doneOn : undefined } : x) });
   };
 
+  const activeCount = contracts.filter((c) => c.status === "active").length;
+  const monthlyByCurrency = contracts.filter((contract) => contract.status === "active").reduce<Record<string, number>>((sum, contract) => {
+    const monthly = contractValue(contract);
+    if (monthly !== undefined) sum[contract.currency ?? "CZK"] = (sum[contract.currency ?? "CZK"] ?? 0) + monthly;
+    return sum;
+  }, {});
+  const monthlyCurrencies = Object.entries(monthlyByCurrency);
+  const monthlyTotal = monthlyCurrencies.length === 1 ? fmt.money(monthlyCurrencies[0][1], monthlyCurrencies[0][0]) : monthlyCurrencies.length ? t("ctr.overview.mixed") : "—";
+
   return (
-    <Page title={t("ctr.title")} subtitle={t("ctr.sub")} actions={<Button onPress={() => setDialog("new")}><Plus />{t("ctr.add")}</Button>}>
+    <Page title={t("ctr.title")} subtitle={t("ctr.sub")} hideActionsOnMobile mobileActions={<Button isIconOnly aria-label={t("ctr.add")} onPress={() => setDialog("new")}><Plus /></Button>} actions={<Button onPress={() => setDialog("new")}><Plus />{t("ctr.add")}</Button>}>
+      {contracts.length > 0 && (
+        <div className="compact-overview mb-5 grid gap-3 sm:grid-cols-3" data-testid="contracts-overview">
+          <Card className="p-3 sm:p-4"><Stat icon={<FileSignature weight="duotone" />} label={t("ctr.overview.contracts")} value={contracts.length} sub={t("ctr.overview.contractsSub")} wrapSub /></Card>
+          <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("ctr.calendar")} value={due.length} sub={due.length ? t("ctr.overview.nextDue", { date: formatDayMonth(locale, due[0].dueOn) }) : t("ctr.calendar.empty")} wrapSub /></Card>
+          <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("ctr.overview.monthly")} value={monthlyTotal} sub={activeCount ? `${activeCount} × ${t("ctr.status.active").toLowerCase()}` : t("ctr.overview.noValue")} wrapSub /></Card>
+        </div>
+      )}
       <Stagger>
         <Card>
           <CardHeader title={t("ctr.calendar")} icon={<FileSignature size={18} />} />
