@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@heroui/react/button";
 import { Desktop, Plus, Trash, Wallet, WarningCircle } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { Card, CardHeader, EmptyState, Field, ProgressBar } from "@/components/ui/primitives";
+import { Card, CardHeader, EmptyState, Field, ProgressBar, Stat } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSegments, AppleSelect, JobFrame, Metric, NumberField, minor, numeric, useJobFormat } from "@/features/jobs/ui";
@@ -194,24 +194,30 @@ export function AssetsView() {
   const [adding, setAdding] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("");
   const today = dayKey();
-  const totalTco = useMemo(() => {
+  const budgetCurrency = useStore((s) => s.budget.currency);
+  const totalsByCurrency = useMemo(() => {
     const byCurrency = new Map<string, number>();
     for (const asset of assets) byCurrency.set(asset.currency, (byCurrency.get(asset.currency) ?? 0) + assetTotalCost(asset));
-    return [...byCurrency.entries()].map(([currency, sum]) => fmt.money(sum, currency)).join(" + ");
-  }, [assets, fmt]);
+    return [...byCurrency.entries()];
+  }, [assets]);
+  const primaryTotal = totalsByCurrency.find(([currency]) => currency === budgetCurrency) ?? totalsByCurrency[0];
+  const totalTco = primaryTotal ? fmt.money(primaryTotal[1], primaryTotal[0]) : fmt.money(0, budgetCurrency);
+  const otherTco = totalsByCurrency.filter((entry) => entry !== primaryTotal).map(([currency, sum]) => fmt.money(sum, currency)).join(" · ");
   const ending = useMemo(() => assetExpiries(assets, today).length, [assets, today]);
   const byId = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets]);
 
-  return <JobFrame><Page title={t("assets.title")} subtitle={t("jobs.local")} actions={<Button variant="primary" onPress={() => setAdding(true)}><Plus />{t("assets.add")}</Button>}>
+  return <JobFrame><Page title={t("assets.title")} subtitle={t("jobs.local")} hideActionsOnMobile hideCaptureOnMobile
+      mobileActions={<Button isIconOnly variant="primary" aria-label={t("assets.add")} onPress={() => setAdding(true)}><Plus weight="bold" /></Button>}
+      actions={<Button variant="primary" onPress={() => setAdding(true)}><Plus />{t("assets.add")}</Button>}>
     <div className="mb-5"><AppleSegments label={t("jobs.tabs")} value={tab} onChange={(v) => setTab(v)} options={[{ value: "list" as Tab, label: t("assets.tab.list") }, { value: "depreciation" as Tab, label: t("assets.tab.depreciation") }, { value: "return" as Tab, label: t("assets.tab.return") }]} /></div>
 
     {assets.length === 0 ? <EmptyState icon={<Desktop />} title={t("assets.empty")} /> : <>
 
       {tab === "list" && <>
-        <div className="mb-5 grid gap-3 sm:grid-cols-3">
-          <Metric label={t("nav.assets")} value={assets.length} icon={<Desktop />} />
-          <Metric label={t("assets.tco")} value={totalTco} icon={<Wallet />} />
-          <Metric label={t("assets.due.title")} value={ending} icon={<WarningCircle />} danger={ending > 0} />
+        <div className="compact-overview mb-4 grid gap-3 sm:grid-cols-3" data-testid="assets-overview">
+          <Card className="p-3 sm:p-4"><Stat icon={<Desktop weight="duotone" />} label={t("nav.assets")} value={assets.length} sub={t("assets.overview.assetsHint")} wrapSub /></Card>
+          <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("assets.tco")} value={totalTco} sub={otherTco || t("assets.overview.tcoHint")} wrapSub /></Card>
+          <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("assets.due.title")} value={ending ? <span className="text-danger">{ending}</span> : ending} sub={ending ? t("assets.overview.dueHint") : t("assets.overview.noDueHint")} wrapSub /></Card>
         </div>
         {new Set(assets.map((a) => a.category)).size > 1 && <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label={t("assets.category")}>
           {(["", ...ASSET_CATEGORIES.filter((c) => assets.some((a) => a.category === c))] as const).map((c) => {
