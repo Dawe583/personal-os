@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CheckSquare, Notebook, SunHorizon, UploadSimple, Wallet, WifiSlash } from "@/components/icons";
+import { ShieldCheck, CheckSquare, Notebook, SunHorizon, UploadSimple, Wallet, WifiSlash } from "@/components/icons";
 import { Button, Card } from "@/components/ui/primitives";
 import { FocusPill, FocusPillSpacer } from "@/features/focus/FocusPill";
 import { downloadDeviceBackup } from "@/lib/backup-device";
@@ -159,6 +159,11 @@ function WorkspaceStart() {
             </div>
             <p className="mt-2.5 min-h-10 text-sm leading-relaxed text-fg-muted" aria-live="polite">{t(`onboarding.${guide}Hint`)}</p>
           </fieldset>
+          <ul className="mt-5 grid gap-1.5 text-sm text-fg-muted">
+            {(["trustDevice", "trustOffline", "trustSync"] as const).map((key) => (
+              <li key={key} className="flex items-center gap-2"><ShieldCheck aria-hidden className="size-4 shrink-0 text-success" /><span>{t(`onboarding.${key}`)}</span></li>
+            ))}
+          </ul>
           <div className="mt-5 border-t border-hairline pt-4">
             <p className="text-sm leading-relaxed text-fg-muted">{t("onboarding.demoHint")}</p>
             <div className="mt-3 flex flex-wrap gap-2">
