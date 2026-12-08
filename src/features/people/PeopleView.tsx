@@ -83,16 +83,16 @@ function Overview({ today }: { today: DayKey }) {
   const tile = "p-3 text-left transition-colors hover:border-accent/40 sm:p-4";
 
   return (
-    <Stagger className="compact-overview grid gap-3 md:grid-cols-3 md:gap-4" data-testid="people-overview">
+    <Stagger className="compact-overview grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" data-testid="people-overview">
       <Card className={`${tile} cursor-pointer`} role="button" tabIndex={0} onClick={() => scrollTo("people-reach")} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && scrollTo("people-reach")}>
         <Stat icon={<UsersThree weight="duotone" />} label={t("people.inTouch")} value={<AnimatedNumber value={tracked.length - due.length} />} sub={due.length ? t("people.toReachOut", { count: String(due.length) }) : t("people.allInTouch")} wrapSub />
         <ProgressBar value={onTrack} color={warmthColor(onTrack)} label={t("people.inTouch")} className="mt-3" />
       </Card>
       <Card className={tile}>
-        <Stat icon={<Gift weight="duotone" />} label={t("people.nextBirthday")} value={birthday?.contact.name ?? "—"} sub={birthday ? `${birthday.inDays === 0 ? t("people.birthdayToday") : t("people.inDays", { count: String(birthday.inDays), date: formatDayMonth(locale, birthday.on) })}${birthday.turns ? ` · ${t("people.turns", { age: String(birthday.turns) })}` : ""}` : t("people.noBirthdays")} wrapSub />
+        <Stat icon={<Gift weight="duotone" />} wrapLabel label={t("people.nextBirthday")} value={birthday?.contact.name ?? "—"} sub={birthday ? `${birthday.inDays === 0 ? t("people.birthdayToday") : t("people.inDays", { count: String(birthday.inDays), date: formatDayMonth(locale, birthday.on) })}${birthday.turns ? ` · ${t("people.turns", { age: String(birthday.turns) })}` : ""}` : t("people.noBirthdays")} wrapSub />
       </Card>
       <Card className={tile}>
-        <Stat icon={<ChatCircle weight="duotone" />} label={t("people.touches30")} value={<AnimatedNumber value={month} />} sub={t("people.weeks", { count: String(WEEKS) })} wrapSub />
+        <Stat icon={<ChatCircle weight="duotone" />} wrapLabel label={t("people.touches30")} value={<AnimatedNumber value={month} />} sub={t("people.weeks", { count: String(WEEKS) })} wrapSub />
         <div className="mt-3 flex h-8 items-end gap-1" aria-hidden>
           {weeks.map((n, i) => (
             <motion.span key={i} className="w-2 rounded-full bg-accent" style={{ opacity: n ? 0.45 + (0.55 * n) / max : 0.15 }} initial={{ height: 2 }} animate={{ height: Math.max(3, (n / max) * 32) }} transition={{ type: "spring", stiffness: 140, damping: 18, delay: i * 0.025 }} />

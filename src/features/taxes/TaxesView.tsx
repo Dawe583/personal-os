@@ -119,22 +119,22 @@ export function TaxesView() {
       </Card>
 
       {tab === "year" && <>
-        <div className="tax-metrics compact-overview grid gap-3 xl:grid-cols-4" data-testid="tax-metrics">
-          <Card className="p-3 sm:p-4"><Stat label={t("tax.income")} value={money(income.totalMinor)} icon={<Bank weight="duotone" />} /></Card>
-          <Card className="p-3 sm:p-4"><Stat label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} icon={<PiggyBank weight="duotone" />} />
+        <div className="tax-metrics compact-overview grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="tax-metrics">
+          <Card className="p-3 sm:p-4"><Stat wrapLabel label={t("tax.income")} value={money(income.totalMinor)} icon={<Bank weight="duotone" />} /></Card>
+          <Card className="p-3 sm:p-4"><Stat wrapLabel label={t("tax.expenses")} value={expenses.currency === "CZK" ? money(expenses.totalMinor) : "—"} icon={<PiggyBank weight="duotone" />} />
             <div className="mt-1 space-y-0.5 text-xs leading-snug text-fg-subtle">
               <p>{expenses.currency !== "CZK" ? `${expenses.currency} —` : t("tax.expense.rows", { count: expenses.rows.length })}</p>
               {moduleExpenses && <p>{t("tax.expenses.module", { total: money(moduleExpenses.totalMinor) })}</p>}
               {mileageExtra + vehicleExtra > 0 && <p>{t("tax.expenses.mileage", { total: money(mileageExtra + vehicleExtra) })}</p>}
             </div>
           </Card>
-          {selected && <Card className="p-3 sm:p-4"><Stat label={t("tax.annualCost")} value={!selected.eligible ? <span className="text-danger">{money(selected.totalMinor)}</span> : money(selected.totalMinor)} icon={<ShieldCheck weight="duotone" />} />
+          {selected && <Card className="p-3 sm:p-4"><Stat wrapLabel label={t("tax.annualCost")} value={!selected.eligible ? <span className="text-danger">{money(selected.totalMinor)}</span> : money(selected.totalMinor)} icon={<ShieldCheck weight="duotone" />} />
             <div className="mt-1 space-y-0.5 text-xs leading-snug text-fg-subtle">
               <p>{selected.eligible ? t(`tax.regime.${taxYear.regime}`) : selected.blockedReason?.[cs ? "cs" : "en"]}</p>
               {selected.lines.some((l) => (l.key === "tax.social" || l.key === "tax.health") && l.minimumFloor) && <p>{t("tax.minimumsNote")}</p>}
             </div>
           </Card>}
-          {vat && <Card className="p-3 sm:p-4"><Stat label={t("tax.vat.watch")} value={vat.fraction >= 0.8 ? <span className="text-danger">{money(vat.turnoverMinor)}</span> : money(vat.turnoverMinor)} icon={<Warning weight="duotone" />} />
+          {vat && <Card className="p-3 sm:p-4"><Stat wrapLabel label={t("tax.vat.watch")} value={vat.fraction >= 0.8 ? <span className="text-danger">{money(vat.turnoverMinor)}</span> : money(vat.turnoverMinor)} icon={<Warning weight="duotone" />} />
             <p className="mt-1 text-xs leading-snug text-fg-subtle">{t("tax.vat.text", { amount: money(vat.turnoverMinor), threshold: money(vat.thresholdMinor), percent: formatNumber(locale, vat.fraction * 100, { maximumFractionDigits: 1 }) })}</p>
           </Card>}
         </div>
