@@ -8,6 +8,7 @@ import { Page } from "@/components/shell/Page";
 import { ShellLink } from "@/components/shell/ShellLink";
 import { Badge, Button, Card, Select, Stat } from "@/components/ui/primitives";
 import { useSupplier } from "@/features/invoices/InvoiceExtras";
+import { UpgradeMoment } from "@/features/billing/UpgradeMoment";
 import { useJobFormat } from "@/features/jobs/ui";
 import { download } from "@/features/records/AccountantSection";
 import { useInvoiceFromTimesheet } from "@/features/time/useInvoiceFromTimesheet";
@@ -91,6 +92,7 @@ export function MonthlyCloseView() {
 
   return <Page title={t("nav.monthlyClose")} subtitle={t("close.subtitle")} hideActionsOnMobile actions={
     <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-fg-muted">
+    <div className="mb-4"><UpgradeMoment moment="monthClose" /></div>
       {t("close.month")}
       <Select className="min-h-11 min-w-40 text-sm text-fg" value={month} onChange={(event) => window.history.replaceState(null, "", `?month=${event.target.value}`)}>
         {months.map((value) => <option key={value} value={value}>{formatMonth(locale, value)}</option>)}
