@@ -492,6 +492,7 @@ export function NotesView() {
       actions={
         <div className="flex items-center gap-2">
           <div className="max-sm:hidden">{switcher}</div>
+          <div className="hidden items-center gap-2 sm:flex">
           <Menu>
             <MenuTrigger asChild>
               <Button size="icon" aria-label={t("notes.newFromTemplate")} title={t("notes.newFromTemplate")}>
@@ -532,6 +533,7 @@ export function NotesView() {
             <Plus />
             <span className="hidden sm:inline">{t("notes.new")}</span>
           </Button>
+          </div>
         </div>
       }
     >
