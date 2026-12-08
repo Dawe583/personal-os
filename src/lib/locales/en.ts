@@ -1254,6 +1254,11 @@ export const en = {
   "finance.alerts.firedNow": "Now at {price}",
   "finance.alerts.note": "Alerts are checked on every quote refresh while Personal OS is open.",
 
+  "settings.overview.storage": "Workspace",
+  "settings.overview.storageSub": "Local-first on this device",
+  "settings.overview.appearance": "Appearance",
+  "settings.overview.app": "App",
+  "settings.overview.online": "Online and offline-ready",
   "settings.subtitle": "Everything is stored on this device",
   "settings.offline": "You are offline. Everything still works.",
   "settings.appearance": "Appearance",

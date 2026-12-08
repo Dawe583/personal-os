@@ -1319,6 +1319,11 @@ export const cs: Record<MessageKey, string> = {
   "finance.alerts.firedNow": "Nyní {price}",
   "finance.alerts.note": "Upozornění se kontrolují při každé aktualizaci kurzů, dokud je Personal OS otevřený.",
 
+  "settings.overview.storage": "Pracovní prostor",
+  "settings.overview.storageSub": "Local-first v tomto zařízení",
+  "settings.overview.appearance": "Vzhled",
+  "settings.overview.app": "Aplikace",
+  "settings.overview.online": "Online a připravená offline",
   "settings.subtitle": "Všechno je uložené v tomto zařízení",
   "settings.offline": "Jsi offline. Všechno funguje dál.",
   "settings.appearance": "Vzhled",
