@@ -82,7 +82,7 @@ it("rejects invalid pending URLs on cleanup and never recreates deleted notes", 
 
 it("gives the responsive new-note button a localized accessible name", () => {
   const html = renderToStaticMarkup(createElement(NotesView));
-  // The server render uses English until the workspace's own locale has loaded on the client.
-  const label = translate("en", "notes.new");
+  // The Czech-first server render uses Czech until the workspace's own locale has loaded on the client.
+  const label = translate("cs", "notes.new");
   expect(html).toContain(`aria-label="${label}"`);
 });

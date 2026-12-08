@@ -604,6 +604,7 @@ export interface AppData {
   invoices: Invoice[];
   jobs: Job[];
   offers: Offer[];
+  packages: import("./service-packages").ServicePackage[];
   cashflow: CashflowPlan[];
   taxYears: import("./taxes/types").TaxYear[];
   paperwork: import("./paperwork").PaperworkItem[];

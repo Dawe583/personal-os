@@ -1,0 +1,130 @@
+"use client";
+
+import { useMemo, useState, type FormEvent } from "react";
+import { Button } from "@heroui/react/button";
+import { Input } from "@heroui/react/input";
+import { Modal } from "@heroui/react/modal";
+import { TextArea } from "@heroui/react/textarea";
+import { Diamond, PencilSimple, Plus, Trash } from "@/components/icons";
+import { Page } from "@/components/shell/Page";
+import { Card, CardHeader, EmptyState, Field, Stat } from "@/components/ui/primitives";
+import { packageFromOffers } from "@/lib/service-packages";
+import type { ServicePackage } from "@/lib/service-packages";
+import { useT } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
+import { uid } from "@/lib/utils";
+import { toast } from "sonner";
+import { NumberField, APPLE_THEME, useJobFormat } from "@/features/jobs/ui";
+
+function PackageDialog({ pkg, onClose }: { pkg?: ServicePackage; onClose: () => void }) {
+  const t = useT();
+  const budgetCurrency = useStore((s) => s.budget.currency);
+  const [name, setName] = useState(pkg?.name ?? "");
+  const [description, setDescription] = useState(pkg?.description ?? "");
+  const [currency, setCurrency] = useState(pkg?.currency ?? budgetCurrency);
+  const [price, setPrice] = useState(pkg ? String(pkg.priceMinor / 100) : "");
+  const [delivery, setDelivery] = useState(pkg ? String(pkg.deliveryDays) : "14");
+  const [scope, setScope] = useState(pkg?.scope ?? "");
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const priceMinor = Math.round(Number(price.replace(",", ".")) * 100);
+    const saved = useStore.getState().savePackage({
+      id: pkg?.id ?? uid(), name, description, currency, priceMinor,
+      deliveryDays: Math.max(1, Math.round(Number(delivery) || 14)), scope, sourceOfferIds: pkg?.sourceOfferIds ?? [],
+    });
+    if (saved) { toast.success(t("pkg.saved")); onClose(); } else toast.error(t("pkg.invalid"));
+  };
+  return <Modal.Dialog><form onSubmit={submit} className="flex min-h-0 flex-col gap-4">
+    <Modal.CloseTrigger aria-label={t("common.close")} />
+    <Modal.Header><Modal.Icon><Diamond /></Modal.Icon><Modal.Heading>{pkg ? t("pkg.edit") : t("pkg.new")}</Modal.Heading></Modal.Header>
+    <Modal.Body className="space-y-4">
+      <Field label={t("pkg.name")}><Input autoFocus required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      <Field label={t("pkg.description")}><TextArea rows={2} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
+      <div className="grid grid-cols-[minmax(0,1fr)_6rem_6rem] gap-3">
+        <NumberField label={`${t("pkg.price")} (${currency})`} value={price} onChange={setPrice} max={100000000} required />
+        <NumberField label={t("pkg.delivery")} value={delivery} onChange={setDelivery} step="1" min={1} max={3650} required />
+        <Field label={t("pkg.currency")}><Input maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></Field>
+      </div>
+      <Field label={t("pkg.scope")}><TextArea rows={5} maxLength={8000} placeholder={t("pkg.scopeHint")} value={scope} onChange={(e) => setScope(e.target.value)} /></Field>
+    </Modal.Body>
+    <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="tertiary" onPress={onClose}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!name.trim() || !(Number(price.replace(",", ".")) > 0)}>{t("pkg.save")}</Button></Modal.Footer>
+  </form></Modal.Dialog>;
+}
+
+function SuggestFromOffers() {
+  const t = useT();
+  const fmt = useFmt();
+  const offers = useStore((s) => s.offers);
+  const packages = useStore((s) => s.packages);
+  const approved = offers.filter((o) => o.status === "approved" && o.work.length > 0);
+  const fresh = approved.filter((o) => !packages.some((p) => p.sourceOfferIds.includes(o.id)));
+  if (!fresh.length) return null;
+  const draft = packageFromOffers(fresh, "", "", 14);
+  if (!draft) return null;
+  const apply = () => {
+    const saved = useStore.getState().savePackage({
+      id: uid(),
+      name: fresh[0].title,
+      description: t("pkg.suggestedNote", { count: String(fresh.length) }),
+      currency: draft.currency, priceMinor: draft.priceMinor, deliveryDays: draft.deliveryDays, scope: draft.scope,
+      sourceOfferIds: draft.sourceOfferIds,
+    });
+    if (saved) toast.success(t("pkg.suggestedDone"));
+  };
+  return <Card className="space-y-3" data-testid="pkg-suggestion">
+    <CardHeader title={t("pkg.suggestTitle")} icon={<Diamond />} />
+    <p className="text-sm text-fg-muted">{t("pkg.suggestHint", { count: String(fresh.length), name: fresh[0].title })}</p>
+    <p className="tabular text-lg font-semibold">{fmt(draft.currency, draft.priceMinor)}</p>
+    <div className="flex flex-wrap gap-2"><Button variant="primary" onPress={apply}>{t("pkg.suggestApply")}</Button></div>
+  </Card>;
+}
+
+function useFmt() {
+  const { money } = useJobFormat();
+  return (currency: string, minor: number) => money(minor, currency);
+}
+
+export function PackagesView() {
+  const t = useT();
+  const fmt = useFmt();
+  const packages = useStore((s) => s.packages);
+  const [editing, setEditing] = useState<ServicePackage | "new" | null>(null);
+  const total = useMemo(() => packages.length, [packages]);
+  return (
+    <Page title={t("nav.packages")} subtitle={t("pkg.subtitle")} hideActionsOnMobile hideCaptureOnMobile
+      mobileActions={<Button isIconOnly variant="primary" aria-label={t("pkg.new")} onPress={() => setEditing("new")}><Plus weight="bold" /></Button>}
+      actions={<Button variant="primary" onPress={() => setEditing("new")}><Plus />{t("pkg.new")}</Button>}>
+      <div className="compact-overview mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="pkg-overview">
+        <Card className="p-3 sm:p-4"><Stat icon={<Diamond weight="duotone" />} label={t("pkg.count")} value={total} sub={t("pkg.countHint")} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<Diamond weight="duotone" />} label={t("pkg.avgPrice")} value={packages.length ? fmt(packages[0].currency, Math.round(packages.reduce((sum, p) => sum + p.priceMinor, 0) / packages.length)) : "—"} wrapSub /></Card>
+      </div>
+      <SuggestFromOffers />
+      {packages.length === 0 ? (
+        <EmptyState icon={<Diamond weight="duotone" />} title={t("pkg.empty")} hint={t("pkg.emptyHint")} />
+      ) : (
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2" data-testid="pkg-list">
+          {packages.map((pkg) => (
+            <li key={pkg.id}><Card className="flex h-full flex-col gap-2 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0"><p className="break-words text-sm font-semibold">{pkg.name}</p>
+                  {pkg.description && <p className="mt-1 break-words text-xs text-fg-muted">{pkg.description}</p>}</div>
+                <div className="flex shrink-0 gap-1">
+                  <Button isIconOnly size="sm" variant="tertiary" aria-label={t("pkg.edit")} onPress={() => setEditing(pkg)}><PencilSimple /></Button>
+                  <Button isIconOnly size="sm" variant="tertiary" aria-label={t("pkg.delete")} onPress={() => { useStore.getState().deletePackage(pkg.id); toast(t("pkg.deleted"), { action: { label: t("common.undo"), onClick: () => useStore.getState().restorePackage(pkg) } }); }}><Trash /></Button>
+                </div>
+              </div>
+              <p className="tabular text-lg font-semibold">{fmt(pkg.currency, pkg.priceMinor)}</p>
+              <p className="text-xs text-fg-muted">{t("pkg.deliveryDays", { count: String(pkg.deliveryDays) })}</p>
+              {pkg.scope && <pre className="whitespace-pre-wrap break-words text-xs text-fg-muted">{pkg.scope}</pre>}
+            </Card></li>
+          ))}
+        </ul>
+      )}
+      {editing && (
+        <Modal isOpen onOpenChange={(open) => { if (!open) setEditing(null); }}>
+          <Modal.Backdrop className={APPLE_THEME}><Modal.Container><PackageDialog pkg={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} /></Modal.Container></Modal.Backdrop>
+        </Modal>
+      )}
+    </Page>
+  );
+}

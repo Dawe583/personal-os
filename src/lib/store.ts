@@ -17,6 +17,7 @@ import { invoicePaymentSuggestions, validInvoicePayment } from "./invoice-paymen
 import { validJob, MAX_JOB_WORK } from "./jobs";
 import { assessLaunch, launchBlockers, LAUNCH_TEMPLATE_VERSION, MAX_LAUNCHES, validLaunch, websiteLaunchChecks, type LaunchAssessment, type LaunchRun } from "./launches";
 import { MAX_OFFER_ITEMS, canSendOffer, offerToJob, offerTotals, validOffer } from "./offers";
+import { validServicePackage, type ServicePackage } from "./service-packages";
 import { validCashflowPlan } from "./cashflow";
 import { lockOn, MAX_PAPERWORK, validPaperwork, type PaperworkItem } from "./paperwork";
 import { validTaxYear } from "./taxes";
@@ -67,7 +68,7 @@ export const MEETINGS_KEY = "personal-os:meetings:v1";
 export const BOOKING_RULES_KEY = "personal-os:bookingRules:v1";
 export const SNIPPETS_KEY = "personal-os:snippets:v1";
 export const SITES_KEY = "personal-os:sites:v1";
-const SIDE_DOMAINS = [{ field: "jobs", valid: validJob }, { field: "offers", valid: validOffer }, { field: "cashflow", valid: validCashflowPlan }, { field: "launches", valid: validLaunch }, { field: "taxYears", valid: validTaxYear }, { field: "paperwork", valid: validPaperwork }, { field: "voice", valid: validVoiceProfile }, { field: "aiExamples", valid: validAiExample }, { field: "assets", valid: validAsset }, { field: "timeEntries", valid: validTimeEntry }, { field: "timesheets", valid: validTimesheet }, { field: "expenses", valid: validExpense }, { field: "contracts", valid: validContract }, { field: "vehicles", valid: validVehicle }, { field: "trips", valid: validTrip }, { field: "meetings", valid: validMeeting }, { field: "bookingRules", valid: validBookingRule }, { field: "snippets", valid: validSnippet }, { field: "sites", valid: validSite }, { field: "decisions", valid: validDecision }, { field: "inbox", valid: validInboxItem }] as const;
+const SIDE_DOMAINS = [{ field: "jobs", valid: validJob }, { field: "offers", valid: validOffer }, { field: "packages", valid: validServicePackage }, { field: "cashflow", valid: validCashflowPlan }, { field: "launches", valid: validLaunch }, { field: "taxYears", valid: validTaxYear }, { field: "paperwork", valid: validPaperwork }, { field: "voice", valid: validVoiceProfile }, { field: "aiExamples", valid: validAiExample }, { field: "assets", valid: validAsset }, { field: "timeEntries", valid: validTimeEntry }, { field: "timesheets", valid: validTimesheet }, { field: "expenses", valid: validExpense }, { field: "contracts", valid: validContract }, { field: "vehicles", valid: validVehicle }, { field: "trips", valid: validTrip }, { field: "meetings", valid: validMeeting }, { field: "bookingRules", valid: validBookingRule }, { field: "snippets", valid: validSnippet }, { field: "sites", valid: validSite }, { field: "decisions", valid: validDecision }, { field: "inbox", valid: validInboxItem }] as const;
 const workspaceDB = createStore("keyval-store", "keyval");
 
 function isDomainWorkspace(value: unknown): value is { format: typeof WORKSPACE_FORMAT; stamp: string } {
@@ -109,7 +110,7 @@ function legacyCalendarSelected() {
   }
 }
 
-const DATA_KEYS = ["inbox", "projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "meetings", "bookingRules", "snippets", "sites", "decisions", "settings"] as const;
+const DATA_KEYS = ["inbox", "projects", "tasks", "notes", "habits", "goals", "chat", "budget", "diary", "health", "learning", "people", "documents", "invoices", "jobs", "offers", "packages", "cashflow", "taxYears", "paperwork", "launches", "voice", "aiExamples", "assets", "timeEntries", "timesheets", "expenses", "contracts", "vehicles", "trips", "meetings", "bookingRules", "snippets", "sites", "decisions", "settings"] as const;
 
 interface Actions {
   saveCashflowPlan: (plan: CashflowPlan) => void;
@@ -272,6 +273,10 @@ interface Actions {
   deleteOffer: (id: ID) => void;
   restoreOffer: (offer: Offer) => void;
 
+  savePackage: (input: Omit<ServicePackage, "createdAt" | "updatedAt"> & Partial<Pick<ServicePackage, "createdAt" | "updatedAt">>) => ServicePackage | undefined;
+  deletePackage: (id: ID) => void;
+  restorePackage: (pkg: ServicePackage) => void;
+
   /** Adds or replaces a snippet; keeps its usage when editing. */
   saveSnippet: (input: Omit<Snippet, "id" | "uses" | "lastUsedAt" | "createdAt" | "updatedAt"> & { id?: ID }) => Snippet | undefined;
   deleteSnippet: (id: ID) => void;
@@ -407,7 +412,8 @@ export const useStore = create<Store>()((set_, get_) => ({
     ownedJournal = undefined;
     knownStamp = stampOf(stored);
     if (isAppData(stored)) {
-      data = stored;
+      // Older workspaces predate newer side domains; missing keys get their empty defaults.
+      data = { ...emptyData(), ...stored };
     }
     const { journal, raw } = readJournal() ?? {};
     const recovered = !!journal && (journal.base === knownStamp || journal.inFlight === knownStamp && knownStamp !== undefined);
@@ -904,6 +910,16 @@ export const useStore = create<Store>()((set_, get_) => ({
   },
   deleteOffer: (id) => set_((s) => ({ offers: s.offers.filter((q) => q.id !== id) })),
   restoreOffer: (offer) => { if (validOffer(offer)) set_((s) => ({ offers: s.offers.some((q) => q.id === offer.id) ? s.offers : [...s.offers, offer] })); },
+  savePackage: (input) => {
+    const stamp = now();
+    const pkg: ServicePackage = { ...input, name: input.name.trim(), description: input.description.trim(), scope: input.scope.trim(), createdAt: input.createdAt ?? stamp, updatedAt: input.updatedAt ?? stamp };
+    if (!validServicePackage(pkg)) return;
+    set_((s) => ({ packages: [...s.packages.filter((p) => p.id !== pkg.id), pkg] }));
+    return pkg;
+  },
+  deletePackage: (id) => set_((s) => ({ packages: s.packages.filter((p) => p.id !== id) })),
+  restorePackage: (pkg) => { if (validServicePackage(pkg)) set_((s) => ({ packages: s.packages.some((p) => p.id === pkg.id) ? s.packages : [...s.packages, pkg] })); },
+
 
   addTimeEntry: (input) => {
     const stamp = now();
