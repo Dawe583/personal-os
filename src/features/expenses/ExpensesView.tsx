@@ -270,8 +270,10 @@ export function ExpensesView() {
   const months = expenseMonths(expenses);
   const filtered = expenses.filter((e) => (!month || e.date.startsWith(`${month}-`)) && (!category || e.category === category));
   const totals = expenseTotals(expenses, { month: month || undefined, category: category || undefined });
-  const totalSummary = totals.length === 1 ? fmt.money(totals[0].totalMinor, totals[0].currency) : totals.length > 1 ? t("exp.overview.mixed") : fmt.money(0, budgetCurrency);
-  const totalDetail = totals.length > 1 ? totals.map((row) => fmt.money(row.totalMinor, row.currency)).join(" · ") : month || category ? t("exp.overview.filtered") : t("exp.overview.all");
+  const primaryTotal = totals.find((row) => row.currency === budgetCurrency) ?? totals[0];
+  const totalSummary = primaryTotal ? fmt.money(primaryTotal.totalMinor, primaryTotal.currency) : fmt.money(0, budgetCurrency);
+  const otherTotals = totals.filter((row) => row !== primaryTotal).map((row) => fmt.money(row.totalMinor, row.currency));
+  const totalDetail = otherTotals.length ? otherTotals.join(" · ") : month || category ? t("exp.overview.filtered") : t("exp.overview.all");
   const toReimburse = reimbursable(expenses).length;
   const jobTitle = (id?: ID) => (id ? jobs.find((j) => j.id === id)?.title : undefined);
   const capture = async (file: File | undefined) => {
@@ -293,6 +295,7 @@ export function ExpensesView() {
     <Page title={t("nav.expenses")} subtitle={t("exp.subtitle")} hideActionsOnMobile
       mobileActions={<>
         <input ref={captureRef} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" data-testid="receipt-capture" onChange={(e) => { void capture(e.target.files?.[0]); e.target.value = ""; }} />
+        <Button isIconOnly variant="glass" aria-label={t("exp.capture")} isDisabled={progress !== null} onPress={() => captureRef.current?.click()}><ReceiptText /></Button>
         <Button isIconOnly variant="primary" aria-label={t("exp.new")} onPress={() => setAdding(true)}><Plus /></Button>
       </>}
       actions={<div className="flex flex-wrap gap-2">
@@ -311,7 +314,6 @@ export function ExpensesView() {
             <div className="min-w-40 flex-1"><AppleSelect label={t("exp.category")} value={category} onChange={(v) => setCategory(v as ExpenseCategory | "")} options={[{ id: "", label: t("exp.filters.all") }, ...EXPENSE_CATEGORIES.map((c) => ({ id: c, label: t(`exp.category.${c}`) }))]} /></div>
             {(month || category) && <Button size="sm" variant="glass" onPress={() => { setMonth(""); setCategory(""); }}><FunnelX />{t("exp.filters.clear")}</Button>}
           </div>
-          <div className="mt-3 sm:hidden"><Button className="w-full" variant="glass" isDisabled={progress !== null} onPress={() => captureRef.current?.click()}><ReceiptText />{progress === null ? t("exp.capture") : `${t("exp.ocr.scanning")} ${Math.round(progress * 100)}%`}</Button></div>
         </Card>
         <SpendBreakdown expenses={expenses} month={month} category={category} onMonth={setMonth} onCategory={setCategory} />
         <AnimatePresence mode="popLayout" initial={false}>
