@@ -105,7 +105,7 @@ export function MonthlyCloseView() {
     <Card strong className="mb-4 grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-8 sm:p-6">
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-xs font-medium text-fg-muted"><CalendarBlank aria-hidden className="size-4" />{t("close.period")}</p>
-        <p className="mt-2 text-2xl font-semibold tracking-tight">{formatMonth(locale, month)}</p>
+        <p className="mt-2 hidden text-2xl font-semibold tracking-tight sm:block">{formatMonth(locale, month)}</p>
         <label className="mt-3 flex min-w-0 flex-col gap-1.5 text-xs font-medium text-fg-muted sm:hidden">
           {t("close.month")}
           <Select className="min-h-11 min-w-40 text-sm text-fg" value={month} onChange={(event) => window.history.replaceState(null, "", `?month=${event.target.value}`)}>
