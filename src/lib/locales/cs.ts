@@ -643,7 +643,7 @@ export const cs: Record<MessageKey, string> = {
   "goals.sourceCategory": "Rozpočtová kategorie",
   "goals.sourceAccount": "Stav účtu",
   "goals.live": "Živě · {source}",
-  "goals.monthly": "potřeba {amount}/měs",
+  "goals.monthly": "Měsíčně potřeba {amount}",
   "goals.sinkingHint": "Rezervní fond pro roční výdaj (pojištění, auto, daně)",
   "goals.sinkingHeading": "Rezervní fondy",
   "goals.centerTitle": "Cíle",
