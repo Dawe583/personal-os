@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRight, CalendarBlank, CheckCircle, DownloadSimple, Plus, ShieldCheck } from "@/components/icons";
+import { ArrowRight, CalendarBlank, CheckCircle, DownloadSimple, FileText, Hourglass, Plus, ShieldCheck, WarningCircle } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { ShellLink } from "@/components/shell/ShellLink";
-import { Badge, Button, Card, Select } from "@/components/ui/primitives";
+import { Badge, Button, Card, Select, Stat } from "@/components/ui/primitives";
 import { useSupplier } from "@/features/invoices/InvoiceExtras";
 import { useJobFormat } from "@/features/jobs/ui";
 import { download } from "@/features/records/AccountantSection";
@@ -89,7 +89,7 @@ export function MonthlyCloseView() {
   const plan = plans.find((item) => item.currency === budget.currency);
   const number = (n: number) => formatNumber(locale, n);
 
-  return <Page title={t("nav.monthlyClose")} subtitle={t("close.subtitle")} actions={
+  return <Page title={t("nav.monthlyClose")} subtitle={t("close.subtitle")} hideActionsOnMobile actions={
     <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-fg-muted">
       {t("close.month")}
       <Select className="min-h-11 min-w-40 text-sm text-fg" value={month} onChange={(event) => window.history.replaceState(null, "", `?month=${event.target.value}`)}>
@@ -97,15 +97,21 @@ export function MonthlyCloseView() {
       </Select>
     </label>
   }>
+    <div className="compact-overview mb-4 grid gap-3 sm:grid-cols-3" data-testid="close-overview">
+      <Card className="p-3 sm:p-4"><Stat icon={<Hourglass weight="duotone" />} label={t("close.unreported")} value={hours(time.minutes)} /></Card>
+      <Card className="p-3 sm:p-4"><Stat icon={<FileText weight="duotone" />} label={t("close.pendingReports")} value={number(openReports.length)} /></Card>
+      <Card className="p-3 sm:p-4"><Stat icon={<WarningCircle weight="duotone" />} label={t("close.unpaid")} value={number(payments.filter((invoice) => !invoice.paidOn).length)} /></Card>
+    </div>
     <Card strong className="mb-4 grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-8 sm:p-6">
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-xs font-medium text-fg-muted"><CalendarBlank aria-hidden className="size-4" />{t("close.period")}</p>
         <p className="mt-2 text-2xl font-semibold tracking-tight">{formatMonth(locale, month)}</p>
-        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <div><dt className="text-xs text-fg-muted">{t("close.unreported")}</dt><dd className="tabular mt-0.5 font-medium">{hours(time.minutes)}</dd></div>
-          <div><dt className="text-xs text-fg-muted">{t("close.pendingReports")}</dt><dd className="tabular mt-0.5 font-medium">{number(openReports.length)}</dd></div>
-          <div><dt className="text-xs text-fg-muted">{t("close.unpaid")}</dt><dd className="tabular mt-0.5 font-medium">{number(payments.filter((invoice) => !invoice.paidOn).length)}</dd></div>
-        </dl>
+        <label className="mt-3 flex min-w-0 flex-col gap-1.5 text-xs font-medium text-fg-muted sm:hidden">
+          {t("close.month")}
+          <Select className="min-h-11 min-w-40 text-sm text-fg" value={month} onChange={(event) => window.history.replaceState(null, "", `?month=${event.target.value}`)}>
+            {months.map((value) => <option key={value} value={value}>{formatMonth(locale, value)}</option>)}
+          </Select>
+        </label>
       </div>
       <aside className="min-w-0 border-t border-hairline pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-7">
         <h2 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck aria-hidden className="size-4 text-accent-text" />{t("close.reserve")}</h2>
