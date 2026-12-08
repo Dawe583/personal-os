@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { toast } from "sonner";
 import { ArrowSquareOut, ArrowsClockwise, Flame, GitFork, GitMerge, GitPullRequest, GithubLogo, Key, MagnifyingGlass, Star, WarningCircle, WifiSlash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field, Input, Segmented, Stagger } from "@/components/ui/primitives";
+import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field, Input, Segmented, Stat } from "@/components/ui/primitives";
 import { formatNumber, formatRelativeTime, formatShortDay, formatWeekday } from "@/lib/format";
 import { ageDays, calendarWeeks, contributionStats, languageColor, languageShare, type ContributionDay, type GithubItem, type GithubSnapshot } from "@/lib/github";
 import { cachedSnapshot, clearSnapshot, fetchSnapshot, GITHUB_FRESH_MS, saveSnapshot, GithubError, githubToken, setGithubToken } from "@/lib/github-client";
@@ -61,9 +61,9 @@ function Profile({ snap, busy, onRefresh, onChange }: { snap: GithubSnapshot; bu
           {u.bio && <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{u.bio}</p>}
           <div className="mt-2 flex flex-wrap gap-1.5"><Badge>{t("gh.followers", { count: u.followers })}</Badge><Badge>{t("gh.repos", { count: u.repos })}</Badge></div>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex flex-col items-end gap-2 max-sm:w-full max-sm:items-start">
           <span className="flex items-center gap-1 text-xs text-fg-subtle">{!online && <WifiSlash className="size-3.5" />}{t(online ? "gh.synced" : "gh.offline", { time: formatRelativeTime(locale, snap.fetchedAt) })}</span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={onRefresh} disabled={busy || !online}><ArrowsClockwise className={cn(busy && "animate-spin")} />{t("gh.refresh")}</Button>
             <Button size="sm" variant="ghost" onClick={onChange}>{t("gh.change")}</Button>
           </div>
@@ -83,16 +83,13 @@ function Metrics({ snap, today }: { snap: GithubSnapshot; today: DayKey }) {
     { label: t("gh.merged"), value: snap.totals?.mergedPrs ?? snap.mergedPrs.length, sub: t("gh.mergedHint", { count: snap.totals?.issues ?? snap.issues.length }), icon: <GitMerge /> },
   ];
   return (
-    <Stagger className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="gh-metrics">
+    <div className="compact-overview mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="gh-metrics">
       {items.map((m) => (
-        <Card key={m.label} interactive className="relative overflow-hidden p-4">
-          {m.hot && <motion.div aria-hidden className="pointer-events-none absolute -right-6 -top-6 size-24 rounded-full bg-warning/25 blur-2xl" animate={{ scale: [1, 1.15, 1] }} transition={{ repeat: Infinity, duration: 2.4 }} />}
-          <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted"><span className={cn("[&_svg]:size-3.5", m.hot ? "text-warning" : "text-accent-text")}>{m.icon}</span><span className="truncate">{m.label}</span></p>
-          <p className="tabular mt-1.5 text-3xl font-semibold tracking-tight"><AnimatedNumber value={m.value} />{m.suffix}</p>
-          {m.sub && <p className="mt-0.5 truncate text-xs text-fg-subtle">{m.sub}</p>}
+        <Card key={m.label} interactive className={cn("p-3 sm:p-4", m.hot && "border-warning/30")}>
+          <Stat icon={<span className={cn(m.hot ? "text-warning" : "text-accent-text")}>{m.icon}</span>} label={m.label} value={<><AnimatedNumber value={m.value} />{m.suffix}</>} sub={m.sub} wrapLabel wrapSub />
         </Card>
       ))}
-    </Stagger>
+    </div>
   );
 }
 
