@@ -24,6 +24,11 @@ const CURRENCIES = ["CZK", "EUR", "USD", "GBP", "PLN", "CHF"];
 const money = (locale: Locale, currency: string, n: number) =>
   formatNumber(locale, n, { style: "currency", currency, maximumFractionDigits: Number.isInteger(n) ? 0 : 2 });
 
+const dueLabel = (locale: Locale, date: DayKey, today: DayKey) => {
+  const label = formatDue(locale, date, today);
+  return /^[\p{L}]/u.test(label) ? label.charAt(0).toLocaleLowerCase(locale === "cs" ? "cs-CZ" : "en-GB") + label.slice(1) : label;
+};
+
 export function SubscriptionsView() {
   const t = useT();
   const locale = useLocale();
@@ -38,6 +43,8 @@ export function SubscriptionsView() {
   const categories = new Map(budget.categories.map((c) => [c.id, c]));
   const shareTotal = totals.find((x) => x.currency === budget.currency) ?? totals[0];
   const shares = shareTotal ? subs.filter((sub) => !sub.cancelled && sub.currency === shareTotal.currency).map((sub) => ({ sub, monthly: monthlyCost(sub) })).sort((a, b) => b.monthly - a.monthly) : [];
+  const foreignShares = shareTotal ? subs.filter((sub) => !sub.cancelled && sub.currency !== shareTotal.currency) : [];
+  const activeCount = subs.filter((sub) => !sub.cancelled).length;
   const primaryTotal = shareTotal;
   const otherTotalDetails = totals.filter((total) => total !== primaryTotal).map((total) => t("subs.overview.otherCurrency", {
     monthly: money(locale, total.currency, Math.round(total.monthly * 100) / 100),
@@ -59,14 +66,14 @@ export function SubscriptionsView() {
       actions={budget.subscriptions.length < MAX_SUBSCRIPTIONS ? <Button variant="primary" onClick={() => setEditing("new")}><Plus /> {t("subs.add")}</Button> : undefined}
     >
       <div className="compact-overview mb-4 grid gap-3 sm:grid-cols-3" data-testid="subs-totals">
-        <Card className="p-3 sm:p-4"><Stat icon={<Repeat weight="duotone" />} label={t("subs.monthly")} value={primaryTotal ? <AnimatedNumber value={primaryTotal.monthly} format={(n) => money(locale, primaryTotal.currency, Math.round(n * 100) / 100)} /> : "—"} sub={primaryTotal ? t("subs.active", { count: String(primaryTotal.count) }) : t("subs.overview.empty")} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<Repeat weight="duotone" />} label={t("subs.monthly")} value={primaryTotal ? <AnimatedNumber value={primaryTotal.monthly} format={(n) => money(locale, primaryTotal.currency, Math.round(n * 100) / 100)} /> : "—"} sub={primaryTotal ? t("subs.active", { count: String(activeCount) }) : t("subs.overview.empty")} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<CalendarDots weight="duotone" />} label={t("subs.yearly")} value={primaryTotal ? <AnimatedNumber value={primaryTotal.yearly} format={(n) => money(locale, primaryTotal.currency, Math.round(n * 100) / 100)} /> : "—"} sub={otherTotalDetails || t("subs.overview.yearlyHint")} wrapSub /></Card>
-        <Card className="p-3 sm:p-4"><Stat icon={<CalendarCheck weight="duotone" />} label={t("subs.next")} value={soon[0] ? formatDue(locale, soon[0].date, today) : "—"} sub={soon[0]?.sub.name ?? t("subs.overview.noUpcoming")} wrapSub /></Card>
+        <Card className="p-3 sm:p-4"><Stat icon={<CalendarCheck weight="duotone" />} label={t("subs.next")} value={soon[0] ? dueLabel(locale, soon[0].date, today) : "—"} sub={soon[0]?.sub.name ?? t("subs.overview.noUpcoming")} wrapSub /></Card>
       </div>
 
       {shareTotal && shares.length > 1 && (
         <Card className="mb-4 p-5" data-testid="subs-share">
-          <CardHeader title={t("subs.share")} icon={<CalendarDots />} />
+          <CardHeader title={`${t("subs.share")} · ${shareTotal.currency}`} icon={<CalendarDots />} />
           <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-fill" aria-hidden>
             {shares.map(({ sub, monthly }, i) => (
               <motion.button
@@ -92,6 +99,7 @@ export function SubscriptionsView() {
               </li>
             ))}
           </ul>
+          {foreignShares.length > 0 && <p className="mt-2 text-xs text-fg-subtle">{t("subs.share.foreignExcluded", { names: foreignShares.map((sub) => sub.name).join(", ") })}</p>}
         </Card>
       )}
 
@@ -117,7 +125,7 @@ export function SubscriptionsView() {
                   transition={spring.gentle}
                   onPointerEnter={() => setHovered(sub.id)}
                   onPointerLeave={() => setHovered(null)}
-                  className={cn("group -mx-2 flex flex-col gap-3 rounded-xl px-2 py-4 text-sm transition-colors sm:flex-row sm:items-center", hovered === sub.id && "bg-fill")}
+                  className={cn("group -mx-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 rounded-xl px-2 py-3.5 text-sm transition-colors sm:flex sm:items-center sm:gap-3", hovered === sub.id && "bg-fill")}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                   <SubscriptionIcon name={sub.name} />
@@ -132,19 +140,19 @@ export function SubscriptionsView() {
                       )}
                     </p>
                     <p className="text-xs text-fg-subtle">
-                      {sub.cancelled ? t("subs.cancelled") : t("subs.renews", { date: formatDue(locale, next, today) })}
+                      {sub.cancelled ? t("subs.cancelled") : t("subs.renews", { date: dueLabel(locale, next, today) })}
                       {sub.cycle !== "monthly" && !sub.cancelled ? ` · ${t("subs.perMonth", { amount: money(locale, sub.currency, Math.round(monthlyCost(sub) * 100) / 100) })}` : ""}
                     </p>
                   </div>
                   </div>
-                  <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
-                  {canBook && (
-                    <Button size="sm" variant="ghost" onClick={() => book(sub, last)}>{t("subs.book", { date: formatDue(locale, last, today) })}</Button>
-                  )}
-                  <span className="ml-auto min-w-0 text-right font-medium tabular-nums sm:w-28">
+                  <span className="min-w-0 self-start text-right font-medium tabular-nums sm:w-28 sm:self-center">
                     {money(locale, sub.currency, sub.amount)}
                     <span className="block text-xs font-normal text-fg-subtle">{t(`subs.cycle.${sub.cycle}`)}</span>
                   </span>
+                  <div className="col-span-2 flex min-w-0 flex-wrap items-center justify-end gap-2 sm:col-span-1 sm:flex-nowrap">
+                  {canBook && (
+                    <Button size="sm" variant="ghost" onClick={() => book(sub, last)}>{t("subs.book", { date: dueLabel(locale, last, today) })}</Button>
+                  )}
                   <Button size="icon" variant="ghost" className="size-8" aria-label={t("common.edit")} onClick={() => setEditing(sub)}><PencilSimple /></Button>
                   </div>
                 </motion.li>

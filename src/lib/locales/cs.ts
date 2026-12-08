@@ -1845,6 +1845,7 @@ export const cs: Record<MessageKey, string> = {
   "subs.overview.yearlyHint": "Včetně přepočtu ročních plateb",
   "subs.overview.otherCurrency": "{monthly} měsíčně · {yearly} ročně",
   "subs.overview.noUpcoming": "Žádná platba do 30 dnů",
+  "subs.share.foreignExcluded": "{names} je v jiné měně, proto není v podílu bez kurzu.",
   "subs.active": "Aktivních: {count}",
   "subs.next": "Další platba",
   "subs.all": "Předplatné",
