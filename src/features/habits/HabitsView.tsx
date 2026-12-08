@@ -437,10 +437,10 @@ export function HabitsView() {
 
         <Card>
           <CardHeader icon={<GridFour />} title={t("habits.activity", { n: ACTIVITY_WEEKS })} />
-          <div className="mb-4 grid grid-cols-3 gap-x-3">
-            <Stat icon={<Flame />} label={t("habits.currentStreak")} value={current?.n ?? 0} sub={streakSub(current)} wrapSub />
-            <Stat icon={<Trophy />} label={t("habits.bestStreak")} value={best?.n ?? 0} sub={streakSub(best)} wrapSub />
-            <Stat label={t("habits.rate30Label")} value={`${Math.round(rate30 * 100)}%`} sub={t("habits.last30Lower")} />
+          <div className="mb-4 grid gap-3">
+            <Stat icon={<Flame weight="duotone" />} label={t("habits.currentStreak")} value={current?.n ?? 0} sub={streakSub(current)} wrapSub />
+            <Stat icon={<Trophy weight="duotone" />} label={t("habits.bestStreak")} value={best?.n ?? 0} sub={streakSub(best)} wrapSub />
+            <Stat icon={<ChartLine weight="duotone" />} label={t("habits.rate30Label")} value={`${Math.round(rate30 * 100)}%`} sub={t("habits.last30Lower")} />
           </div>
           <ActivityHeatmap habits={habits} today={today} />
         </Card>
