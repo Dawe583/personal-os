@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { dictionary, loadLocale, subscribeLocales } from "./locale-loader";
+import { bootstrapMessage, dictionary, loadLocale, subscribeLocales } from "./locale-loader";
 import { en, type MessageKey } from "./locales/en";
 import { THEME_KEY, useStore } from "./store";
 import type { Locale } from "./types";
@@ -16,7 +16,7 @@ if (typeof window !== "undefined") {
 export type TFunction = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
 export function translate(locale: Locale, key: MessageKey, vars?: Record<string, string | number>): string {
-  const template = dictionary(locale)?.[key] ?? en[key] ?? key;
+  const template = dictionary(locale)?.[key] ?? bootstrapMessage(locale, key) ?? en[key] ?? key;
   if (!vars) return template;
   return template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? `{${name}}`));
 }
@@ -39,6 +39,5 @@ export function useT(): TFunction {
   useEffect(() => {
     if (settled && !loaded) void loadLocale(locale);
   }, [settled, loaded, locale]);
-  const shown = loaded ? locale : "en";
-  return useCallback((key, vars) => translate(shown, key, vars), [shown]);
+  return useCallback((key, vars) => translate(locale, key, vars), [locale]);
 }

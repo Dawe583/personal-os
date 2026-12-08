@@ -202,7 +202,7 @@ function MoneyHero({ snapshot, fmt }: { snapshot: MoneyHomeSnapshot; fmt: (minor
     <Card className="p-3 sm:p-4"><Stat icon={<Wallet weight="duotone" />} label={t("moneyHome.monthNet")} value={fmt(snapshot.monthly.netMinor, snapshot.monthly.currency)} sub={formatMonth(locale, snapshot.month)} /></Card>
     <Card className="p-3 sm:p-4"><Stat icon={<ReceiptText weight="duotone" />} label={t("moneyHome.unpaidInvoices")} value={invoiceValue} sub={t("moneyHome.invoiceCount", { count: snapshot.invoices.reduce((sum, row) => sum + row.count, 0) })} wrapSub wrapLabel /></Card>
     <Card className="p-3 sm:p-4"><Stat icon={<Timer weight="duotone" />} label={t("moneyHome.unbilled")} value={`${hours(locale, unbilledMinutes)} h`} sub={unbilledValue || t("moneyHome.unpriced")} wrapSub wrapLabel /></Card>
-    <Card className="p-3 sm:p-4"><Stat icon={<ChartLineUp weight="duotone" />} label={t("moneyHome.runway")} value={firstPlan?.runwayMonths === undefined ? "—" : t("moneyHome.months", { n: monthCount(locale, firstPlan.runwayMonths) })} sub={firstPlan ? firstPlan.currency : t("moneyHome.noCashflowShort")} /></Card>
+    <Card className="p-3 sm:p-4"><Stat icon={<ChartLineUp weight="duotone" />} label={t("moneyHome.runway")} value={firstPlan?.runwayMonths === undefined ? <span className="text-sm font-medium text-fg-muted">{t("moneyHome.noCashflowShort")}</span> : t("moneyHome.months", { n: monthCount(locale, firstPlan.runwayMonths) })} sub={firstPlan ? firstPlan.currency : undefined} /></Card>
   </div>;
 }
 

@@ -351,7 +351,8 @@ export type SaveStatus = "loading" | "saving" | "saved" | "error" | "conflict" |
 export type Store = AppData & { hydrated: boolean; needsWorkspaceChoice: boolean; saveStatus: SaveStatus; recovery?: AppData } & Actions;
 
 function detectLocale(): Locale {
-  if (typeof navigator === "undefined") return "cs";
+  // On the server Node exposes a meaningless en-US navigator; the Czech-first default keeps the first paint Czech.
+  if (typeof window === "undefined") return "cs";
   const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
   return langs.some((l) => /^(cs|sk)\b/i.test(l)) ? "cs" : "en";
 }
@@ -380,6 +381,7 @@ export const useStore = create<Store>()((set_, get_) => ({
   savePaperwork: (item) => { if (!validPaperwork(item)) return; set_((s) => { const rest = s.paperwork.filter((p) => !(p.id === item.id || (item.kind === "profile" && p.kind === "profile"))); if (rest.length >= MAX_PAPERWORK) return {}; return { paperwork: [...rest, item] }; }); },
   deletePaperwork: (id) => set_((s) => ({ paperwork: s.paperwork.filter((p) => p.id !== id) })),
   ...emptyData(),
+  settings: { ...DEFAULT_SETTINGS, locale: lastLocale() },
   hydrated: false,
   needsWorkspaceChoice: false,
   saveStatus: "loading",
