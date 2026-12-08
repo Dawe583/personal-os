@@ -70,7 +70,7 @@ function SettingsOverview() {
     { icon: <DeviceMobile weight="duotone" />, label: t("settings.overview.app"), value: appState, sub: online ? t("settings.overview.online") : t("settings.offline") },
   ];
   return (
-    <div className="compact-overview grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="settings-overview">
+    <div className="compact-overview grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="settings-overview">
       {metrics.map((metric) => (
         <Card key={metric.label} className="p-3 sm:p-4">
           <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />

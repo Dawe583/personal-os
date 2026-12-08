@@ -124,7 +124,7 @@ export function CashflowView() {
         <PlanForm key={`${currency}-${plan.balanceMinor}-${plan.reserveMinor}-${plan.asOf}`} plan={plan} cs={cs} />
         {plan.asOf < today && <p className="mt-3 text-xs text-fg-muted">{cs ? "Plán vychází z uloženého data. Pro aktuální výhled obnov zůstatek i datum." : "This plan uses its saved date. Refresh both balance and date for a current outlook."}</p>}
       </Card>
-      <div className="compact-overview grid gap-3 xl:grid-cols-4" data-testid="cashflow-metrics">
+      <div className="compact-overview grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="cashflow-metrics">
         <Card className="p-3 sm:p-4"><Stat icon={<ChartLineUp weight="duotone" />} label={cs ? "Na konci výhledu" : "Closing balance"} value={saved ? money(result.months.at(-1)!.balance) : "—"} sub={date(result.end)} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<Hourglass weight="duotone" />} label={cs ? "Do vyčerpání hotovosti" : "Cash runway"} value={saved ? (result.zeroOn ? <span className="text-danger">{runway}</span> : runway) : "—"} sub={cs ? "Včetně očekávaných příjmů" : "Including expected income"} wrapSub /></Card>
         <Card className="p-3 sm:p-4"><Stat icon={<ShieldCheck weight="duotone" />} label={cs ? "Pod minimální rezervou" : "Below reserve"} value={saved ? (result.reserveOn ? <span className="text-danger">{date(result.reserveOn)}</span> : cs ? "V bezpečí" : "No breach") : "—"} sub={money(plan.reserveMinor)} wrapSub /></Card>
