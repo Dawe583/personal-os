@@ -292,7 +292,7 @@ export function ExpensesView() {
     </Modal>
   );
   return (
-    <Page title={t("nav.expenses")} subtitle={t("exp.subtitle")} hideActionsOnMobile
+    <Page title={t("nav.expenses")} subtitle={t("exp.subtitle")} hideActionsOnMobile hideCaptureOnMobile
       mobileActions={<>
         <input ref={captureRef} type="file" accept="image/*,application/pdf" capture="environment" className="hidden" data-testid="receipt-capture" onChange={(e) => { void capture(e.target.files?.[0]); e.target.value = ""; }} />
         <Button isIconOnly variant="glass" aria-label={t("exp.capture")} isDisabled={progress !== null} onPress={() => captureRef.current?.click()}><ReceiptText /></Button>
