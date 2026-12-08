@@ -1826,6 +1826,8 @@ export const cs: Record<MessageKey, string> = {
   "bank.quickAssign": "Doplnit na cíle",
   "bank.assign": "Přidělit do {name}",
   "bank.spentOf": "Utraceno {spent} z {holds}",
+  "bank.noLimit": "bez limitu",
+  "bank.spentNoLimit": "Utraceno {spent} · bez limitu",
   "bank.carried": "Převedeno {amount}",
   "bank.rules": "Pravidla",
   "bank.addRule": "Přidat pravidlo",
