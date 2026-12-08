@@ -265,12 +265,12 @@ export function TodayView() {
                 { icon: <Target />, value: `${habitsDone}/${todaysHabits.length}`, label: t("today.stat.habits") },
                 { icon: <Flame />, value: String(topStreak), label: t("today.stat.streak") },
               ].map((s) => (
-                <div key={s.label} className="min-w-0 border-l border-hairline px-3 py-1 first:border-l-0 first:pl-0">
-                  <p className="flex items-center gap-1 text-[11.5px] font-medium text-fg-muted sm:gap-1.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-accent-text">
+                <div key={s.label} className="min-w-0 rounded-xl border border-white/[0.07] bg-white/[0.045] px-3 py-2.5 first:pl-3">
+                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-white/60 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-accent-text">
                     {s.icon}
-                    <span className="break-words">{s.label}</span>
+                    <span className="truncate">{s.label}</span>
                   </p>
-                  <p className="tabular mt-1 text-[20px] font-semibold tracking-tight sm:text-[23px]">{s.value}</p>
+                  <p className="tabular mt-1 text-[20px] font-semibold tracking-tight text-white sm:text-[23px]">{s.value}</p>
                 </div>
               ))}
             </div>

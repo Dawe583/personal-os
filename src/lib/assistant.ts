@@ -3,6 +3,7 @@ import { focusTasks, matches, suggestNext } from "./domain";
 import { computePortfolio } from "@/features/finance/portfolio";
 import type { FinanceBackup } from "./backup";
 import { sessionsOn, type FocusHistory } from "./focus";
+import { plural } from "./i18n";
 import type { AppData, ChatAction, DayKey, Locale, Priority, Task } from "./types";
 
 /**
@@ -34,6 +35,11 @@ function csPlural(n: number, one: string, few: string, many: string) {
 
 function count(locale: Locale, n: number, cs: [string, string, string], en: [string, string]) {
   return `${n} ${locale === "cs" ? csPlural(n, ...cs) : n === 1 ? en[0] : en[1]}`;
+}
+
+function remainingPriorities(locale: Locale, n: number) {
+  if (locale === "cs") return `${n === 1 ? "Zbývá" : "Zbývají"} ${n} ${plural(locale, n, ["priorita", "priority", "priorit"])}.`;
+  return `${count(locale, n, ["", "", ""], ["priority", "priorities"])} left.`;
 }
 
 /**
@@ -73,7 +79,7 @@ export function dailyBrief(data: Workspace, today: DayKey, locale: Locale): { he
   } else {
     headline = pick(
       locale,
-      `Zbývá ${count(locale, focusOpen.length, ["priorita", "priority", "priorit"], ["priority", "priorities"])}. Další na řadě: „${focusOpen[0].title}“.`,
+      `${remainingPriorities(locale, focusOpen.length)} Další na řadě: „${focusOpen[0].title}“.`,
       `${count(locale, focusOpen.length, ["", "", ""], ["priority", "priorities"])} left. Up next: “${focusOpen[0].title}”.`,
     );
   }
