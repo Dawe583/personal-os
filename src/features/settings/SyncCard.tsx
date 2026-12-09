@@ -254,7 +254,7 @@ export function SyncCard() {
   const phase = useSync((s) => s.phase);
   if (!syncConfigured) return null;
   return (
-    <Card data-testid="sync-card">
+    <Card id="sync-settings" className="scroll-mt-6" data-testid="sync-card">
       <CardHeader icon={<User />} title={t("sync.title")} />
       {phase === "loading" ? (
         <p className="text-[13px] text-fg-muted" role="status">{t("sync.loading")}</p>

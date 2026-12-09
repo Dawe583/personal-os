@@ -49,7 +49,7 @@ export function AiCard() {
 
   return (
     <>
-      <Card data-testid="ai-card">
+      <Card id="ai-settings" className="scroll-mt-6" data-testid="ai-card">
         <CardHeader title={t("ai.title")} icon={<Brain />} />
         <p className="text-sm leading-relaxed text-fg-muted">{t("ai.hint")}</p>
 
