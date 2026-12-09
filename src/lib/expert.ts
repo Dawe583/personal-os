@@ -42,6 +42,14 @@ export interface ExpertMove {
   currency?: string;
 }
 
+export interface ExpertClientRate {
+  client: string;
+  currency: string;
+  effectiveHourlyMinor: number;
+  completedJobs: number;
+  minutes: number;
+}
+
 export interface ExpertSnapshot {
   metrics: ExpertCurrencyMetrics[];
   primaryCurrency?: string;
@@ -54,6 +62,7 @@ export interface ExpertSnapshot {
   missingCostOffers: number;
   missingJobRates: number;
   patterns: ExpertPattern[];
+  clientRates: ExpertClientRate[];
   moves: ExpertMove[];
 }
 
@@ -228,6 +237,23 @@ export function expertSnapshot(data: ExpertData, today: string): ExpertSnapshot 
     row.unbilledMinor += entryAmount(entry) ?? 0;
   }
 
+  const clientRows = new Map<string, ExpertClientRate & { netMinor: number }>();
+  for (const job of data.jobs) {
+    if (job.status !== "completed" || !job.client.trim()) continue;
+    const budget = jobBudget(job);
+    if (!budget.actualMinutes) continue;
+    const key = `${job.currency}:${job.client.trim().toLowerCase()}`;
+    const row = clientRows.get(key) ?? { client: job.client.trim(), currency: job.currency, effectiveHourlyMinor: 0, completedJobs: 0, minutes: 0, netMinor: 0 };
+    row.netMinor += budget.priceMinor - job.directCostMinor;
+    row.minutes += budget.actualMinutes;
+    row.completedJobs++;
+    clientRows.set(key, row);
+  }
+  const clientRates = [...clientRows.values()]
+    .map(({ netMinor, ...row }) => ({ ...row, effectiveHourlyMinor: Math.round(netMinor * 60 / row.minutes) }))
+    .sort((a, b) => b.effectiveHourlyMinor - a.effectiveHourlyMinor)
+    .slice(0, 5);
+
   const metrics = [...byCurrency.values()].sort((a, b) => (a.currency === data.budget.currency ? -1 : b.currency === data.budget.currency ? 1 : a.currency.localeCompare(b.currency)));
   const primaryCurrency = metrics.find((row) => row.monthlyRecurringMinor || row.pipelineMinor || row.effectiveHourlyMinor !== undefined || row.unbilledMinutes)?.currency;
   const uncontracted = findUncontractedJobs(data).length;
@@ -262,6 +288,7 @@ export function expertSnapshot(data: ExpertData, today: string): ExpertSnapshot 
     missingCostOffers,
     missingJobRates,
     patterns,
+    clientRates,
     moves,
   };
 }
