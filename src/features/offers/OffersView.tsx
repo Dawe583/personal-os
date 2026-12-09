@@ -49,15 +49,36 @@ function CreateOffer({ onCreated, close }: { onCreated: (id: string) => void; cl
   const [inquiry, setInquiry] = useState("");
   const [receivedOn, setReceivedOn] = useState(dayKey());
   const [currency, setCurrency] = useState<string>(JOB_CURRENCIES.includes(budgetCurrency as typeof JOB_CURRENCIES[number]) ? budgetCurrency : "CZK");
+  const packages = useStore((s) => s.packages);
+  const [pkgId, setPkgId] = useState("");
+  const applyPackage = (id: string) => {
+    setPkgId(id);
+    if (id === "custom") return;
+    const pkg = packages.find((p) => p.id === id);
+    if (!pkg) return;
+    if (!title.trim()) setTitle(pkg.name);
+    if (JOB_CURRENCIES.includes(pkg.currency as typeof JOB_CURRENCIES[number])) setCurrency(pkg.currency);
+    if (!inquiry.trim()) setInquiry(pkg.description || pkg.name);
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const offer = useStore.getState().addOffer({ title, client, currency, inquiry, receivedOn, source });
-    if (offer) { toast.success(t("offers.created")); onCreated(offer.id); }
+    const pkg = packages.find((p) => p.id === pkgId);
+    const offer = useStore.getState().addOffer({ title, client, currency, inquiry, receivedOn, source: source || (pkg ? t("offers.fromPackage") : undefined) });
+    if (offer) {
+      if (pkg) {
+        useStore.getState().updateOffer(offer.id, { scope: pkg.scope });
+        useStore.getState().addOfferWork(offer.id, { title: pkg.name, minutes: Math.max(60, pkg.deliveryDays * 60), rateMinor: Math.round(pkg.priceMinor * 60 / Math.max(60, pkg.deliveryDays * 60)) });
+        if (pkg.deliveryDays) useStore.getState().updateOffer(offer.id, { deliveryDays: pkg.deliveryDays });
+      }
+      toast.success(t("offers.created"));
+      onCreated(offer.id);
+    }
   };
   return <Modal.Dialog><form onSubmit={submit} className="flex min-h-0 flex-col gap-4">
     <Modal.CloseTrigger aria-label={t("common.close")} />
     <Modal.Header><Modal.Icon><Tray /></Modal.Icon><Modal.Heading>{t("offers.new")}</Modal.Heading></Modal.Header>
     <Modal.Body className="space-y-4">
+      {packages.length > 0 && <AppleSelect label={t("offers.package")} value={pkgId} onChange={applyPackage} options={[{ id: "custom", label: t("offers.noPackage") }, ...packages.map((p) => ({ id: p.id, label: p.name }))]} />}
       <Field label={t("offers.title")}><Input autoFocus required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
       <ClientPicker label={t("jobs.client")} value={client} onChange={setClient} clients={clients ? clients.split("\n") : []} />
       <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3"><Field label={t("offers.source")}><Input maxLength={200} placeholder={t("offers.sourceHint")} value={source} onChange={(e) => setSource(e.target.value)} /></Field><AppleSelect label={t("jobs.currency")} value={currency} onChange={setCurrency} options={JOB_CURRENCIES} /></div>
