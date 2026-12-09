@@ -2583,6 +2583,7 @@ export const cs: Record<MessageKey, string> = {
   "offers.stage.approved": "Schváleno",
   "offers.stage.declined": "Odmítnuto",
   "offers.followUp": "Připomenout",
+  "offers.attentionFollowUp": "Ozvat se klientovi k {count} nabídkám",
   "offers.converted": "Zakázka vytvořena",
   "offers.price": "Cena",
   "offers.tab.inquiry": "Poptávka",

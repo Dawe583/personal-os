@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { needsFollowUp } from "@/features/offers/followUp";
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
@@ -177,6 +178,8 @@ export function TodayView() {
     return undefined;
   }, [expenses, today, t, locale]);
   const contracts = useStore((s) => s.contracts);
+  const offers = useStore((s) => s.offers);
+  const followUpCount = useMemo(() => offers.filter((offer) => needsFollowUp(offer, today)).length, [offers, today]);
   const ctrSignal = useMemo(() => {
     const bare = uncontractedJobs({ contracts, jobs });
     if (bare.length === 1) return t("ctr.today.jobs.one");
@@ -226,6 +229,7 @@ export function TodayView() {
   const attention: AttentionItem[] = [
     ...(riskJob ? [{ href: `/jobs?job=${encodeURIComponent(riskJob.id)}`, label: t("jobs.todayRisk", { title: riskJob.title }), urgent: true }] : []),
     ...(unbilledMinutes > 0 ? [{ href: "/time?tab=invoice", label: t("time.todayUnbilled", { hours: hours(unbilledMinutes) }) }] : []),
+    ...(followUpCount > 0 ? [{ href: "/offers", label: t("offers.attentionFollowUp", { count: followUpCount }), urgent: true }] : []),
     ...(ctrSignal ? [{ href: "/contracts", label: ctrSignal }] : []),
     ...(meetSignal ? [{ href: "/meet", label: meetSignal }] : []),
     ...(unconfirmedSignal ? [{ href: "/meet", label: unconfirmedSignal }] : []),
