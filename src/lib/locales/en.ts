@@ -2582,6 +2582,7 @@ export const en = {
   "offers.stage.approved": "Approved",
   "offers.stage.declined": "Declined",
   "offers.followUp": "Follow up",
+  "offers.attentionFollowUp": "Follow up with the client on {count} quotes",
   "offers.converted": "Job created",
   "offers.price": "Price",
   "offers.tab.inquiry": "Inquiry",
