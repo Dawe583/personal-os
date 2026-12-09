@@ -3329,6 +3329,8 @@ export const cs: Record<MessageKey, string> = {
   "ctr.today.notice.many": "Výpovědní lhůty {n} smluv vyprší",
   "ctr.today.obligation.one": "Závazek {title} je na řadě",
   "ctr.today.obligation.many": "{n} závazků ze smluv je na řadě",
+  "ctr.today.renewal.one": "1 smlouva se blíží k obnově — rozhodni ji včas",
+  "ctr.today.renewal.many": "{n} smlouvy se blíží k obnově — rozhodni je včas",
   "ctr.today.jobs.one": "Jedna aktivní zakázka bez smlouvy",
   "ctr.today.jobs.many": "{n} aktivních zakázek bez smlouvy",
   "ofv.contract.create": "Založit návrh smlouvy",

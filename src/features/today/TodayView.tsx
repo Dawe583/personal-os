@@ -24,7 +24,7 @@ import { useFocus } from "@/features/focus/state";
 import { fromTemplate } from "@/features/notes/templates";
 import { TaskRow } from "@/features/tasks/TaskRow";
 import { dailyBrief } from "@/lib/assistant";
-import { completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastNDays } from "@/lib/dates";
+import { addDays, completionRate, currentStreak, dayKey, dueLabelKind, isScheduled, lastNDays } from "@/lib/dates";
 import { completedPerDay, focusTasks, MAX_FOCUS, suggestNext, unfinishedToday } from "@/lib/domain";
 import { formatLongDate, formatNumber, formatRelativeTime, formatWeekday } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -181,11 +181,18 @@ export function TodayView() {
   const offers = useStore((s) => s.offers);
   const followUpCount = useMemo(() => offers.filter((offer) => needsFollowUp(offer, today)).length, [offers, today]);
   const ctrSignal = useMemo(() => {
+    const renewing = contracts.filter((contract) => {
+      if (contract.status === "ended" || contract.status === "terminated" || !contract.endsOn) return false;
+      const horizon = contract.autoRenew && contract.noticeDays ? addDays(contract.endsOn, -contract.noticeDays) : contract.endsOn;
+      return horizon >= today && horizon <= addDays(today, 30);
+    }).length;
+    if (renewing === 1) return t("ctr.today.renewal.one");
+    if (renewing > 1) return t("ctr.today.renewal.many", { n: renewing });
     const bare = uncontractedJobs({ contracts, jobs });
     if (bare.length === 1) return t("ctr.today.jobs.one");
     if (bare.length > 1) return t("ctr.today.jobs.many", { n: bare.length });
     return undefined;
-  }, [contracts, jobs, t]);
+  }, [contracts, jobs, today, t]);
   const trips = useStore((s) => s.trips);
   const meetings = useStore((s) => s.meetings);
   const meetSignal = useMemo(() => {
