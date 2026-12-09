@@ -1575,6 +1575,7 @@ export const cs: Record<MessageKey, string> = {
   "firstSteps.invoice": "Vystav první fakturu",
   "firstSteps.invoice.hint": "Z výkazu jedním klikem",
   "firstSteps.done": "hotovo",
+  "firstSteps.progress": "Dokončeno {completed} z {total} kroků",
   "onboarding.title": "Vítej v Personal OS",
   "onboarding.description": "Od odpracovaného času k faktuře a podkladům pro účetní. Vše najdeš v Měsíční uzávěrce přímo na stránce Dnes.",
   "onboarding.empty": "Začít s prázdným prostorem",

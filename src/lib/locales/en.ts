@@ -1510,6 +1510,7 @@ export const en = {
   "firstSteps.invoice": "Issue your first invoice",
   "firstSteps.invoice.hint": "One click from the timesheet",
   "firstSteps.done": "done",
+  "firstSteps.progress": "Completed {completed} of {total} steps",
   "onboarding.title": "Welcome to Personal OS",
   "onboarding.description": "Go from tracked time to invoices and accountant files. Find the monthly close on Today.",
   "onboarding.empty": "Start empty",

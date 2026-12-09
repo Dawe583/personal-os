@@ -2,7 +2,7 @@
 
 import { ArrowRight, Timer, Handshake, ReceiptText, Sparkle, User, X } from "@/components/icons";
 import { ShellLink } from "@/components/shell/ShellLink";
-import { Card, CardHeader } from "@/components/ui/primitives";
+import { Card, CardHeader, ProgressBar } from "@/components/ui/primitives";
 import { useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { useState } from "react";
@@ -26,6 +26,7 @@ export function FirstStepsCard() {
   const jobs = useStore((s) => s.jobs.length);
   const [dismissed, setDismissed] = useState(() => typeof localStorage !== "undefined" && localStorage.getItem(DISMISS_KEY) === "1");
   const done = [clients > 0, offers > 0, timeEntries > 0, invoices > 0];
+  const completed = done.filter(Boolean).length;
   // Sample workspaces already show the product; the card is for a fresh start or a lightly used one.
   if (dismissed || jobs > 2 || done.every(Boolean)) return null;
   const dismiss = () => { localStorage.setItem(DISMISS_KEY, "1"); setDismissed(true); };
@@ -34,6 +35,10 @@ export function FirstStepsCard() {
       <button type="button" aria-label={t("common.close")} onClick={dismiss} className="absolute end-3 top-3 grid size-8 place-items-center rounded-lg text-fg-subtle transition-colors hover:bg-fill hover:text-fg"><X aria-hidden className="size-4" /></button>
       <CardHeader title={t("firstSteps.title")} icon={<Sparkle />} />
       <p className="text-sm leading-relaxed text-fg-muted">{t("firstSteps.hint")}</p>
+      <div className="mt-4 flex items-center gap-3">
+        <ProgressBar value={completed / STEPS.length * 100} label={t("firstSteps.progress", { completed, total: STEPS.length })} className="flex-1" />
+        <span className="tabular shrink-0 text-xs font-medium text-fg-muted">{completed}/{STEPS.length}</span>
+      </div>
       <ul className="mt-4 space-y-2">
         {STEPS.map((step, i) => {
           const complete = done[i];
