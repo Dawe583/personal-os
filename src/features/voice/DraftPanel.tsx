@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button, Textarea } from "@/components/ui/primitives";
-import { ArrowSquareOut, Check, Sparkle, Trash, WarningCircle } from "@/components/icons";
+import { ArrowSquareOut, Check, ShieldCheck, Sparkle, Trash, WarningCircle } from "@/components/icons";
 import { styleLint, templateDraft, type Draft } from "@/lib/ai/draft";
 import { exampleInput, modelDraft } from "@/lib/ai/run";
 import { TASK_AREA } from "@/lib/ai/policy";
@@ -119,7 +119,10 @@ export function DraftPanel({ kind, context, subject }: { kind: VoiceKind; contex
     <div className="mb-16 rounded-2xl border border-hairline bg-bg-elevated p-4 sm:mb-2" data-testid="draft-panel">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold">{t(`voice.draft.${kind}`)}</p>
-        <span className="text-xs text-fg-subtle">{draft?.provider === "cloud" ? t("voice.provider.cloud") : draft?.provider === "lan" ? t("voice.provider.lan") : draft?.provider === "webgpu" ? t("voice.provider.webgpu") : t("voice.provider.template")}</span>
+        <span className={cn("inline-flex items-center gap-1 text-xs", draft?.provider === "cloud" ? "text-warning" : "text-success")} data-testid="draft-privacy">
+          {draft?.provider === "cloud" ? <WarningCircle aria-hidden className="size-3.5" /> : <ShieldCheck aria-hidden className="size-3.5" />}
+          {draft?.provider === "cloud" ? t("voice.provider.cloud") : draft?.provider === "lan" ? t("voice.provider.lan") : draft?.provider === "webgpu" ? t("voice.provider.webgpu") : t("voice.provider.template")}
+        </span>
       </div>
       <Textarea aria-label={t("voice.panelTitle")} rows={8} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} className="text-sm leading-relaxed" data-testid="draft-text" />
       {warnings.length > 0 && (
