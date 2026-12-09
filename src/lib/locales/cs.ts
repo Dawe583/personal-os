@@ -2333,6 +2333,8 @@ export const cs: Record<MessageKey, string> = {
   "pkg.edit": "Upravit balíček",
   "pkg.save": "Uložit balíček",
   "pkg.saved": "Balíček uložen",
+  "pkg.copyText": "Kopírovat text pro klienta",
+  "pkg.copied": "Text balíčku zkopírován",
   "pkg.invalid": "Balíček se nepodařilo uložit",
   "pkg.delete": "Smazat",
   "pkg.deleted": "Balíček smazán",
