@@ -36,6 +36,7 @@ function Move({ move }: { move: ExpertMove }) {
     pipeline_gap: t("expert.move.pipelineGap"),
     renewal: t("expert.move.renewal"),
     month_close: t("expert.move.monthClose"),
+    rate_raise: t("expert.move.rateRaise"),
   } as const;
   return <ShellLink href={move.href} className="group flex items-center justify-between gap-3 rounded-xl border border-hairline bg-bg-elevated px-3.5 py-3 transition-colors hover:border-hairline-strong hover:bg-fill"><span className="flex min-w-0 items-center gap-2.5"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-text"><ArrowRight aria-hidden className="size-4" /></span><span className="min-w-0 text-sm font-medium wrap-anywhere">{labels[move.kind]}</span></span>{move.count !== undefined && <span className="tabular shrink-0 text-xs text-fg-muted">{move.count}</span>}</ShellLink>;
 }

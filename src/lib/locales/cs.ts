@@ -4298,6 +4298,7 @@ export const cs: Record<MessageKey, string> = {
   "expert.move.rateEvidence": "Doplň podklady ke své ceně",
   "expert.move.pipelineGap": "Přidej další příležitost",
   "expert.move.renewal": "Rozhodni obnovu smlouvy",
+  "expert.move.rateRaise": "Zvedni sazbu nejhůř placenému klientovi",
   "expert.move.monthClose": "Uzavři minulý měsíc",
   "expert.evidence.title": "Podklady, ne dohady",
   "expert.patterns.title": "Služby vhodné k zabalení",

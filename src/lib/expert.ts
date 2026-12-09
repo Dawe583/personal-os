@@ -32,7 +32,7 @@ export interface ExpertPattern {
   evidence: string[];
 }
 
-export type ExpertMoveKind = "follow_up" | "bill_time" | "productize" | "contract_coverage" | "recurring_gap" | "rate_evidence" | "pipeline_gap" | "renewal" | "month_close";
+export type ExpertMoveKind = "follow_up" | "bill_time" | "productize" | "contract_coverage" | "recurring_gap" | "rate_evidence" | "pipeline_gap" | "renewal" | "month_close" | "rate_raise";
 
 export interface ExpertMove {
   kind: ExpertMoveKind;
@@ -259,6 +259,14 @@ export function expertSnapshot(data: ExpertData, today: string): ExpertSnapshot 
   const uncontracted = findUncontractedJobs(data).length;
   const patterns = servicePatterns(data.offers);
   const moves: ExpertMove[] = [];
+  const sameCurrency = clientRates.filter((row) => row.currency === clientRates[0]?.currency && row.minutes >= 120);
+  if (sameCurrency.length >= 2) {
+    const best = sameCurrency[0].effectiveHourlyMinor;
+    const worst = sameCurrency[sameCurrency.length - 1];
+    if (best > 0 && worst.effectiveHourlyMinor > 0 && worst.effectiveHourlyMinor < best * 0.7) {
+      moves.push({ kind: "rate_raise", href: "/expert", currency: worst.currency, patternKey: worst.client });
+    }
+  }
   if (followUps) moves.push({ kind: "follow_up", href: "/offers", count: followUps });
   const unbilledCurrency = metrics.find((row) => row.unbilledMinutes > 0);
   if (unbilledCurrency) moves.push({ kind: "bill_time", href: "/time", count: Math.round(unbilledCurrency.unbilledMinutes / 60), currency: unbilledCurrency.currency });
