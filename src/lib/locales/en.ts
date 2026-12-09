@@ -3329,6 +3329,8 @@ export const en = {
   "ctr.today.notice.many": "Notice periods of {n} contracts are running out",
   "ctr.today.obligation.one": "Obligation {title} is due",
   "ctr.today.obligation.many": "{n} contract obligations are due",
+  "ctr.today.renewal.one": "1 contract is nearing renewal — decide it in time",
+  "ctr.today.renewal.many": "{n} contracts are nearing renewal — decide them in time",
   "ctr.today.jobs.one": "One active job without a contract",
   "ctr.today.jobs.many": "{n} active jobs without a contract",
   "ofv.contract.create": "Draft contract",
