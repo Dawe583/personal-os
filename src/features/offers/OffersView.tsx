@@ -243,6 +243,7 @@ function Decision({ offer }: { offer: Offer }) {
 }
 
 function OfferTab({ offer }: { offer: Offer }) {
+  const today = dayKey();
   const t = useT();
   const locale = useLocale();
   const go = useGo();
@@ -269,6 +270,7 @@ function OfferTab({ offer }: { offer: Offer }) {
     <div className="space-y-6">
       {offer.status === "open" && <Card><CardHeader title={t("offers.send")} /><p className="mb-4 text-xs leading-relaxed text-fg-muted">{t(canSendOffer(offer) ? "offers.sendHint" : "offers.sendBlocked")}</p>{offer.validUntil && offer.validUntil < dayKey() && <p className="mb-4 text-xs leading-relaxed text-warning" data-testid="offer-send-expired">{t("offers.sendExpired")}</p>}<Button isDisabled={!canSendOffer(offer)} onPress={() => { useStore.getState().sendOffer(offer.id); toast.success(t("offers.sentToast")); }}>{t("offers.markSent")}</Button></Card>}
       {offer.status === "sent" && <Decision offer={offer} />}
+      {(offer.status === "open" || offer.status === "sent") && offer.inquiry.trim() && <Card><CardHeader title={t("voice.draft.inquiry_reply")} /><DraftPanel kind="inquiry_reply" subject={`Re: ${offer.title}`} context={{ title: offer.title, client: offer.client, inquiry: offer.inquiry.slice(0, 2000), replyBy: formatShortDay(locale, addDays(today, 2)) }} /></Card>}
       {offer.status === "sent" && <Card><CardHeader title={t("voice.draft.quote_followup")} /><DraftPanel kind="quote_followup" subject={offer.title} context={{ title: offer.title, client: offer.client, quote: offerClientText(offer, locale).slice(0, 2000), sentAt: offer.sentAt ? formatShortDay(locale, dayKey(new Date(offer.sentAt))) : "", validUntil: offer.validUntil ? formatShortDay(locale, offer.validUntil) : (locale === "cs" ? "bez termínu" : "no expiry set") }} /></Card>}
       {(offer.status === "approved" || offer.status === "declined") && <Card data-testid="offer-outcome"><CardHeader title={t(`offers.stage.${offer.status}`)} /><p className="whitespace-pre-wrap break-words text-sm">{offer.decisionNote}</p><p className="mt-2 text-xs text-fg-subtle">{formatShortDay(locale, dayKey(new Date(offer.decidedAt!)))}</p>
         {offer.status === "approved" && (offer.jobId ? <div className="mt-4">{jobExists ? <Link href={`/jobs?job=${encodeURIComponent(offer.jobId)}`} className="text-sm text-accent-text underline">{t("offers.openJob")}</Link> : <p className="text-xs text-fg-muted">{t("offers.jobRemoved")}</p>}</div>
