@@ -1,4 +1,4 @@
-import type { ID, Offer } from "./types";
+import type { ID, Locale, Offer } from "./types";
 
 export interface ServicePackage {
   id: ID;
@@ -41,4 +41,22 @@ export function packageFromOffers(offers: Offer[], name: string, description: st
   const minutes = items.reduce((sum, item) => sum + item.minutes / sameCurrency.length, 0);
   const priceMinor = Math.round(items.reduce((sum, item) => sum + (item.minutes / sameCurrency.length) * item.rateMinor / 60, 0));
   return { name: name.trim(), description: description.trim(), currency, priceMinor, deliveryDays, scope: items.map((item, index) => `- ${[...work.keys()][index]}`).join("\n"), sourceOfferIds: sameCurrency.map((offer) => offer.id) };
+}
+
+/** Plain-text catalog entry of one package, ready to paste into a client message. */
+export function packageClientText(pkg: ServicePackage, locale: Locale): string {
+  const cs = locale === "cs";
+  const amount = new Intl.NumberFormat(cs ? "cs-CZ" : "en-GB", { style: "currency", currency: pkg.currency }).format(pkg.priceMinor / 100);
+  return [
+    `${pkg.name} — ${amount}`,
+    "",
+    ...(pkg.description ? [pkg.description, ""] : []),
+    cs ? "Co dostaneš:" : "What you get:",
+    pkg.scope,
+    "",
+    `${cs ? "Dodání" : "Delivery"}: ${pkg.deliveryDays} ${cs ? "dní" : "days"}`,
+    `${cs ? "Cena bez DPH" : "Price excluding VAT"}: ${amount}`,
+    "",
+    cs ? "Cenová nabídka není faktura ani daňový doklad." : "This quote is not an invoice or tax document.",
+  ].join("\n");
 }

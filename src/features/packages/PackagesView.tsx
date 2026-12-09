@@ -5,12 +5,12 @@ import { Button } from "@heroui/react/button";
 import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
 import { TextArea } from "@heroui/react/textarea";
-import { Diamond, PencilSimple, Plus, Trash } from "@/components/icons";
+import { Copy, Diamond, PencilSimple, Plus, Trash } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
 import { Card, CardHeader, EmptyState, Field, Stat } from "@/components/ui/primitives";
-import { packageFromOffers } from "@/lib/service-packages";
+import { packageClientText, packageFromOffers } from "@/lib/service-packages";
 import type { ServicePackage } from "@/lib/service-packages";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { UpgradeMoment } from "@/features/billing/UpgradeMoment";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/utils";
@@ -87,6 +87,7 @@ function useFmt() {
 
 export function PackagesView() {
   const t = useT();
+  const locale = useLocale();
   const fmt = useFmt();
   const packages = useStore((s) => s.packages);
   const [editing, setEditing] = useState<ServicePackage | "new" | null>(null);
@@ -111,6 +112,7 @@ export function PackagesView() {
                 <div className="min-w-0"><p className="break-words text-sm font-semibold">{pkg.name}</p>
                   {pkg.description && <p className="mt-1 break-words text-xs text-fg-muted">{pkg.description}</p>}</div>
                 <div className="flex shrink-0 gap-1">
+                  <Button isIconOnly size="sm" variant="tertiary" aria-label={t("pkg.copyText")} onPress={async () => { const text = packageClientText(pkg, locale); try { await navigator.clipboard.writeText(text); toast.success(t("pkg.copied")); } catch { toast.error(t("jobs.copyFailed")); } }}><Copy /></Button>
                   <Button isIconOnly size="sm" variant="tertiary" aria-label={t("pkg.edit")} onPress={() => setEditing(pkg)}><PencilSimple /></Button>
                   <Button isIconOnly size="sm" variant="tertiary" aria-label={t("pkg.delete")} onPress={() => { useStore.getState().deletePackage(pkg.id); toast(t("pkg.deleted"), { action: { label: t("common.undo"), onClick: () => useStore.getState().restorePackage(pkg) } }); }}><Trash /></Button>
                 </div>

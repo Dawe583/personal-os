@@ -2332,6 +2332,8 @@ export const en = {
   "pkg.edit": "Edit package",
   "pkg.save": "Save package",
   "pkg.saved": "Package saved",
+  "pkg.copyText": "Copy client text",
+  "pkg.copied": "Package text copied",
   "pkg.invalid": "The package could not be saved",
   "pkg.delete": "Delete",
   "pkg.deleted": "Package deleted",
