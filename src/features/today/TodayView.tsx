@@ -46,6 +46,7 @@ import { useJobFormat } from "@/features/jobs/ui";
 import { reflectionDraft, reviewSnapshot, reviewTag } from "./reflection";
 import { Rituals } from "./Rituals";
 import { SmartRadar } from "./SmartRadar";
+import { FirstStepsCard } from "./FirstStepsCard";
 import { WellbeingCard } from "@/features/wellbeing/Wellbeing";
 import { AttentionPanel, type AttentionItem } from "./AttentionPanel";
 
@@ -276,6 +277,8 @@ export function TodayView() {
             </div>
           </div>
         </Card>
+
+        <FirstStepsCard />
 
         <FocusCard compact className="lg:col-span-4" />
 
