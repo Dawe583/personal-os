@@ -4,6 +4,7 @@ import { MAX_WORKOUTS_PER_DAY, type DayKey, type Workout } from "@/lib/types";
 export const MAX_HEALTH_FILE = 64 * 1024 * 1024;
 export const MAX_HEALTH_XML = 256 * 1024 * 1024;
 export const MAX_HEALTH_RECORDS = 2_000_000;
+export type HealthImportSource = "apple" | "csv" | "huawei";
 export type HealthImportErrorCode = "file" | "size" | "xml" | "empty" | "format" | "mapping";
 export class HealthImportError extends Error {
   constructor(readonly code: HealthImportErrorCode) { super(code); }
