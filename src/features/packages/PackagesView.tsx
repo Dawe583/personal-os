@@ -26,12 +26,21 @@ function PackageDialog({ pkg, onClose }: { pkg?: ServicePackage; onClose: () => 
   const [price, setPrice] = useState(pkg ? String(pkg.priceMinor / 100) : "");
   const [delivery, setDelivery] = useState(pkg ? String(pkg.deliveryDays) : "14");
   const [scope, setScope] = useState(pkg?.scope ?? "");
+  const [priceFloor, setPriceFloor] = useState(pkg?.priceFloorMinor !== undefined ? String(pkg.priceFloorMinor / 100) : "");
+  const [deliveryChecklist, setDeliveryChecklist] = useState(pkg?.deliveryChecklist?.join("\n") ?? "");
+  const [evidenceTemplate, setEvidenceTemplate] = useState(pkg?.evidenceTemplate ?? "");
+  const priceMinor = Math.round(Number(price.replace(",", ".")) * 100);
+  const floorMinor = priceFloor.trim() ? Math.round(Number(priceFloor.replace(",", ".")) * 100) : undefined;
+  const floorInvalid = floorMinor !== undefined && (!Number.isSafeInteger(floorMinor) || floorMinor < 0 || priceMinor < floorMinor);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const priceMinor = Math.round(Number(price.replace(",", ".")) * 100);
+    if (floorInvalid) return;
     const saved = useStore.getState().savePackage({
       id: pkg?.id ?? uid(), name, description, currency, priceMinor,
-      deliveryDays: Math.max(1, Math.round(Number(delivery) || 14)), scope, sourceOfferIds: pkg?.sourceOfferIds ?? [],
+      deliveryDays: Math.max(1, Math.round(Number(delivery) || 14)), scope,
+      priceFloorMinor: floorMinor,
+      deliveryChecklist: deliveryChecklist.split(/\r?\n/).map((step) => step.trim()).filter(Boolean),
+      evidenceTemplate: evidenceTemplate.trim(), sourceOfferIds: pkg?.sourceOfferIds ?? [],
     });
     if (saved) { toast.success(t("pkg.saved")); onClose(); } else toast.error(t("pkg.invalid"));
   };
@@ -47,8 +56,20 @@ function PackageDialog({ pkg, onClose }: { pkg?: ServicePackage; onClose: () => 
         <Field label={t("pkg.currency")}><Input maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></Field>
       </div>
       <Field label={t("pkg.scope")}><TextArea rows={5} maxLength={8000} placeholder={t("pkg.scopeHint")} value={scope} onChange={(e) => setScope(e.target.value)} /></Field>
+      <div className="space-y-1.5">
+        <p className="text-xs font-medium text-fg-muted">{t("pkg.priceFloor")}</p>
+        <p className="text-xs text-fg-subtle">{t("pkg.priceFloorHint")}</p>
+        <NumberField label={`${t("pkg.priceFloor")} (${currency})`} value={priceFloor} onChange={setPriceFloor} max={100000000} />
+        {floorInvalid && <p role="alert" className="text-xs text-danger">{t("pkg.priceFloorError")}</p>}
+      </div>
+      <Field label={<>{t("pkg.deliveryChecklist")}<span className="mt-0.5 block font-normal text-fg-subtle">{t("pkg.deliveryChecklistHint")}</span></>}>
+        <TextArea aria-label={t("pkg.deliveryChecklist")} rows={4} maxLength={15000} value={deliveryChecklist} onChange={(e) => setDeliveryChecklist(e.target.value)} />
+      </Field>
+      <Field label={<>{t("pkg.evidenceTemplate")}<span className="mt-0.5 block font-normal text-fg-subtle">{t("pkg.evidenceTemplateHint")}</span></>}>
+        <TextArea aria-label={t("pkg.evidenceTemplate")} rows={3} maxLength={4000} value={evidenceTemplate} onChange={(e) => setEvidenceTemplate(e.target.value)} />
+      </Field>
     </Modal.Body>
-    <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="tertiary" onPress={onClose}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!name.trim() || !(Number(price.replace(",", ".")) > 0)}>{t("pkg.save")}</Button></Modal.Footer>
+    <Modal.Footer className="shrink-0 flex-wrap"><Button type="button" variant="tertiary" onPress={onClose}>{t("common.cancel")}</Button><Button type="submit" isDisabled={!name.trim() || !(Number(price.replace(",", ".")) > 0) || floorInvalid}>{t("pkg.save")}</Button></Modal.Footer>
   </form></Modal.Dialog>;
 }
 
@@ -120,6 +141,14 @@ export function PackagesView() {
               <p className="tabular text-lg font-semibold">{fmt(pkg.currency, pkg.priceMinor)}</p>
               <p className="text-xs text-fg-muted">{t("pkg.deliveryDays", { count: String(pkg.deliveryDays) })}</p>
               {pkg.scope && <pre className="whitespace-pre-wrap break-words text-xs text-fg-muted">{pkg.scope}</pre>}
+              {(pkg.deliveryChecklist?.length || pkg.evidenceTemplate || pkg.priceFloorMinor !== undefined) ? (
+                <details className="mt-2 rounded-xl border border-hairline px-3 py-2 text-sm" data-testid="pkg-playbook">
+                  <summary className="cursor-pointer font-medium">{t("pkg.playbook")}</summary>
+                  {pkg.priceFloorMinor !== undefined && <p className="mt-2 text-xs text-fg-muted">{t("pkg.priceFloor")}: {fmt(pkg.currency, pkg.priceFloorMinor)}</p>}
+                  {!!pkg.deliveryChecklist?.length && <div className="mt-2"><p className="text-xs font-medium">{t("pkg.deliveryChecklist")}</p><ol className="mt-1 list-inside list-decimal text-xs text-fg-muted">{pkg.deliveryChecklist.map((step, index) => <li key={`${index}:${step}`}>{step}</li>)}</ol></div>}
+                  {pkg.evidenceTemplate && <div className="mt-2"><p className="text-xs font-medium">{t("pkg.evidenceTemplate")}</p><p className="mt-1 whitespace-pre-wrap text-xs text-fg-muted">{pkg.evidenceTemplate}</p></div>}
+                </details>
+              ) : null}
             </Card></li>
           ))}
         </ul>
