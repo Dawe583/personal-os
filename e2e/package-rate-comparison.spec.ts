@@ -68,6 +68,7 @@ test("compares package pricing with linked job evidence in English and Czech", a
     await floorInput.fill("1500");
     await edit.getByRole("button", { name: "Save package" }).click();
     await expect(packageComparison).toContainText("CZK 1,500.00");
+    await expect(packageComparison).toContainText("CZK 600.00 / h");
   } else {
     await edit.getByRole("button", { name: "Cancel" }).click();
     await expect(packageComparison).toContainText("Not set");
