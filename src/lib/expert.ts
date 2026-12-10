@@ -64,6 +64,8 @@ export interface ExpertSnapshot {
   missingCostOffers: number;
   missingJobRates: number;
   patterns: ExpertPattern[];
+  /** All completed-client rates for local comparison tools; the page shows only the top five. */
+  allClientRates: ExpertClientRate[];
   clientRates: ExpertClientRate[];
   moves: ExpertMove[];
 }
@@ -253,10 +255,10 @@ export function expertSnapshot(data: ExpertData, today: string): ExpertSnapshot 
     row.evidence.push({ id: job.id, title: job.title, netMinor: jobNetMinor, minutes: budget.actualMinutes });
     clientRows.set(key, row);
   }
-  const clientRates = [...clientRows.values()]
+  const allClientRates = [...clientRows.values()]
     .map(({ netMinor, ...row }) => ({ ...row, effectiveHourlyMinor: Math.round(netMinor * 60 / row.minutes) }))
-    .sort((a, b) => b.effectiveHourlyMinor - a.effectiveHourlyMinor)
-    .slice(0, 5);
+    .sort((a, b) => b.effectiveHourlyMinor - a.effectiveHourlyMinor);
+  const clientRates = allClientRates.slice(0, 5);
 
   const metrics = [...byCurrency.values()].sort((a, b) => (a.currency === data.budget.currency ? -1 : b.currency === data.budget.currency ? 1 : a.currency.localeCompare(b.currency)));
   const primaryCurrency = metrics.find((row) => row.monthlyRecurringMinor || row.pipelineMinor || row.effectiveHourlyMinor !== undefined || row.unbilledMinutes)?.currency;
@@ -292,6 +294,7 @@ export function expertSnapshot(data: ExpertData, today: string): ExpertSnapshot 
     missingCostOffers,
     missingJobRates,
     patterns,
+    allClientRates,
     clientRates,
     moves,
   };
