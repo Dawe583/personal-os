@@ -129,3 +129,38 @@ test("rejects a non-CSV file on the watch tab without a preview", async ({ page 
   await expect(page.getByRole("alert").filter({ hasText: "Nothing was imported" })).toBeVisible();
   await expect(page.getByTestId("health-import-preview")).not.toBeVisible();
 });
+
+test("previews Huawei workouts in the worker and prevents a duplicate import", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-11-22T18:00:00Z") });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start empty" }).click();
+  await page.goto("/health/import");
+  const input = page.getByLabel("Choose health export", { exact: true });
+  const workout = {
+    startTime: Date.parse("2026-11-21T23:10:00Z"),
+    timeZone: "+0100",
+    sportType: 4,
+    totalTime: 30 * 60_000,
+  };
+  const upload = { name: "motion path detail data.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify([workout, workout])) };
+  await page.getByRole("radio", { name: "Huawei Health (workout JSON)" }).click();
+  await input.setInputFiles(upload);
+  const preview = page.getByTestId("health-import-preview");
+  await expect(preview).toContainText("30 min");
+  await expect(preview).toContainText("Days to save: 1");
+  await expect(preview.getByRole("checkbox")).toHaveCount(0);
+  await page.getByRole("button", { name: "Import selected data" }).click();
+  await expect(page.getByTestId("health-import-result")).toContainText("Workouts: 1");
+  await page.getByRole("link", { name: "View health overview" }).click();
+  await expect(page.getByTestId("health-workouts").getByRole("listitem")).toHaveCount(1);
+
+  await page.getByRole("link", { name: "Import health data" }).click();
+  await page.getByRole("radio", { name: "Huawei Health (workout JSON)" }).click();
+  await input.setInputFiles(upload);
+  await expect(preview).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import selected data" })).toBeDisabled();
+
+  await input.setInputFiles({ ...upload, buffer: Buffer.from(JSON.stringify([{ samplePoints: [] }])) });
+  await expect(page.getByRole("alert").filter({ hasText: "Nothing was imported" })).toContainText("Huawei Health");
+  await expect(preview).not.toBeVisible();
+});

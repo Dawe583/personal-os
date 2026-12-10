@@ -16,12 +16,37 @@ import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { ColumnMap } from "@/lib/types";
-import type { HealthImport, HealthImportErrorCode, ImportSummary } from "./import";
+import { MAX_HEALTH_FILE, type HealthImport, type HealthImportErrorCode, type HealthImportSource, type ImportSummary } from "./import";
 import type { NeedsMapping } from "./csv-import";
 import { mergeHealthImport } from "./health-import-merge";
 import "./health-import.css";
 
-type Source = "apple" | "csv";
+const SOURCE_COPY = {
+  apple: {
+    accept: ".zip,.xml,application/zip,application/xml,text/xml",
+    hint: "healthImport.fileHint", limits: "healthImport.limits", guide: "healthImport.guide",
+    steps: ["healthImport.step1", "healthImport.step2", "healthImport.step3"],
+  },
+  csv: {
+    accept: ".csv,.tsv,.txt,text/csv,text/plain",
+    hint: "healthImport.csvHint", limits: "healthImport.csvLimits", guide: "healthImport.watchGuide",
+    steps: ["healthImport.watchStep1", "healthImport.watchStep2", "healthImport.watchStep3"],
+  },
+  huawei: {
+    accept: ".json,application/json",
+    hint: "healthImport.huaweiHint", limits: "healthImport.huaweiLimits", guide: "healthImport.huaweiGuide",
+    steps: ["healthImport.huaweiStep1", "healthImport.huaweiStep2", "healthImport.huaweiStep3"],
+  },
+} as const;
+
+const HUAWEI_ERRORS = { file: "huaweiFile", format: "huaweiFormat", empty: "huaweiEmpty", size: "huaweiSize" } as const;
+
+function errorMessage(source: HealthImportSource, error: HealthImportErrorCode) {
+  if (source === "huawei" && (error === "file" || error === "format" || error === "empty" || error === "size")) {
+    return HUAWEI_ERRORS[error];
+  }
+  return source === "csv" && error === "file" ? "csvFile" : error;
+}
 type MappingField = keyof ColumnMap;
 const MAPPING_FIELDS: MappingField[] = ["date", "sleepStart", "sleepEnd", "weight", "workout", "minutes"];
 
@@ -46,7 +71,7 @@ export function HealthImportView() {
   const existing = useStore((s) => s.health.days);
   const savedMaps = useStore((s) => s.settings.healthImportMaps) ?? {};
   const setSettings = useStore((s) => s.setSettings);
-  const [source, setSource] = useState<Source>("apple");
+  const [source, setSource] = useState<HealthImportSource>("apple");
   const [data, setData] = useState<HealthImport | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState<HealthImportErrorCode | null>(null);
@@ -95,12 +120,13 @@ export function HealthImportView() {
   };
   const read = (file: File) => {
     cancel(); setData(null); setResult(null); setError(null); setPending(null); setMapping({}); setParsedSignature(undefined); setReplace(false);
-    if (file.size > 64 * 1024 * 1024) { setLastFile(null); setError("size"); return; }
+    if (file.size > MAX_HEALTH_FILE) { setLastFile(null); setError("size"); return; }
     setName(file.name);
     run(file);
   };
-  const switchSource = (next: Source) => { if (next !== source) { cancel(); setSource(next); setData(null); setResult(null); setError(null); setPending(null); setMapping({}); setParsedSignature(undefined); setLastFile(null); setName(""); } };
-  const options = { from, to, replace };
+  const switchSource = (next: HealthImportSource) => { if (next !== source) { cancel(); setReplace(false); setSource(next); setData(null); setResult(null); setError(null); setPending(null); setMapping({}); setParsedSignature(undefined); setLastFile(null); setName(""); } };
+  const copy = SOURCE_COPY[source];
+  const options = { from, to, replace: source !== "huawei" && replace };
   const validRange = !!from && !!to && from <= to && to <= today;
   const preview = data && validRange ? mergeHealthImport(existing, data.days, options, "") : null;
   const selected = data?.days.filter((d) => d.date >= from && d.date <= to) ?? [];
@@ -136,23 +162,24 @@ export function HealthImportView() {
             <Segmented label={t("healthImport.source")} value={source} onChange={switchSource} className="mb-4 h-auto w-full flex-col items-stretch sm:flex-row [&>button]:h-auto [&>button]:min-w-0 [&>button]:py-2 [&>button]:whitespace-normal"
               options={[
                 { value: "apple", label: t("healthImport.tab.apple"), icon: <DeviceMobile /> },
-                { value: "csv", label: t("healthImport.tab.watch"), icon: <Watch /> },
+                { value: "huawei", label: t("healthImport.tab.huawei"), icon: <Watch /> },
+                { value: "csv", label: t("healthImport.tab.watch"), icon: <FileCsv /> },
               ]} />
             <div className="rounded-2xl border border-dashed border-accent/35 bg-accent/4 px-5 py-7 text-center">
               <span className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-accent/10 text-accent-text"><UploadSimple className="size-7" /></span>
               <h2 className="text-base font-semibold tracking-tight">{t("healthImport.chooseTitle")}</h2>
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-fg-muted">{t(source === "apple" ? "healthImport.fileHint" : "healthImport.csvHint")}</p>
-              <input ref={input} type="file" accept={source === "apple" ? ".zip,.xml,application/zip,application/xml,text/xml" : ".csv,.tsv,.txt,text/csv,text/plain"} aria-label={t("healthImport.choose")} aria-hidden="true" className="sr-only" tabIndex={-1}
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-fg-muted">{t(copy.hint)}</p>
+              <input ref={input} type="file" accept={copy.accept} aria-label={t("healthImport.choose")} aria-hidden="true" className="sr-only" tabIndex={-1}
                 onChange={(e) => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (file) read(file); }} />
               <Button variant="primary" className="mt-5" onPress={() => input.current?.click()} isDisabled={progress !== null}><UploadSimple />{t("healthImport.choose")}</Button>
-              <p className="mt-3 text-xs text-fg-subtle">{t(source === "apple" ? "healthImport.limits" : "healthImport.csvLimits")}</p>
+              <p className="mt-3 text-xs text-fg-subtle">{t(copy.limits)}</p>
             </div>
             {progress !== null && <div className="mt-4 space-y-3" role="status">
               <p className="text-sm text-fg-muted">{t("healthImport.reading", { progress })}</p>
               <progress className="w-full accent-[var(--accent)]" aria-label={t("healthImport.processing")} value={progress} max={100} />
               <Button variant="tertiary" size="sm" onPress={cancel}>{t("common.cancel")}</Button>
             </div>}
-            {error && <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-danger/10 p-3 text-sm text-danger"><span>{t(`healthImport.error.${error === "file" && source === "csv" ? "csvFile" : error}`)}</span>{canRemap && <Button variant="tertiary" size="sm" onPress={remap}>{t("healthImport.map.again")}</Button>}</div>}
+            {error && <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-danger/10 p-3 text-sm text-danger"><span>{t(`healthImport.error.${errorMessage(source, error)}`)}</span>{canRemap && <Button variant="tertiary" size="sm" onPress={remap}>{t("healthImport.map.again")}</Button>}</div>}
           </Card>
 
           {pending && <Card data-testid="health-import-mapping">
@@ -199,12 +226,12 @@ export function HealthImportView() {
               <div><Label id="health-import-to-label">{t("healthImport.to")}</Label><CalendarPicker aria-label={t("healthImport.to")} value={to} min={from} max={today} onChange={setTo} /></div>
             </div>
             {!validRange && <p role="alert" className="mt-2 text-sm text-danger">{t("healthImport.rangeError")}</p>}
-            <div className="my-4 rounded-xl bg-fill p-3">
+            {source !== "huawei" && <div className="my-4 rounded-xl bg-fill p-3">
               <Checkbox isSelected={replace} onChange={setReplace}>
                 <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control><Label>{t("healthImport.replace")}</Label></Checkbox.Content>
               </Checkbox>
               <p className="mt-2 text-xs leading-relaxed text-fg-muted">{t(replace ? "healthImport.replaceHint" : "healthImport.keepHint")}</p>
-            </div>
+            </div>}
             <div className="overflow-x-auto">
               <table className="w-full min-w-80 text-left text-sm">
                 <caption className="sr-only">{t("healthImport.preview")}</caption>
@@ -224,7 +251,8 @@ export function HealthImportView() {
         </div>
 
         <div className="min-w-0 space-y-5">
-          <Card><CardHeader title={source === "apple" ? t("healthImport.guide") : t("healthImport.watchGuide")} /><ol className="space-y-4 text-sm leading-relaxed text-fg-muted">{(source === "apple" ? [t("healthImport.step1"), t("healthImport.step2"), t("healthImport.step3")] : [t("healthImport.watchStep1"), t("healthImport.watchStep2"), t("healthImport.watchStep3")]).map((step, i) => <li key={step} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-fill text-xs font-semibold text-fg">{i + 1}</span>{step}</li>)}</ol>
+          <Card><CardHeader title={t(copy.guide)} /><ol className="space-y-4 text-sm leading-relaxed text-fg-muted">{copy.steps.map((key) => t(key)).map((step, i) => <li key={step} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-fill text-xs font-semibold text-fg">{i + 1}</span>{step}</li>)}</ol>
+            {source === "huawei" && <a href="https://consumer.huawei.com/es/support/content/es-es15919588/" target="_blank" rel="noreferrer" className="mt-5 inline-block text-xs font-medium text-accent-text underline underline-offset-4">{t("healthImport.huaweiSupport")}</a>}
             {source === "apple" && <a href="https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios" target="_blank" rel="noreferrer" className="mt-5 inline-block text-xs font-medium text-accent-text underline underline-offset-4">{t("healthImport.appleGuide")}</a>}
           </Card>
           <Card><CardHeader title={t("healthImport.privacy")} icon={<ShieldCheck />} /><p className="text-sm leading-relaxed text-fg-muted">{t("healthImport.privacyHint")}</p></Card>
