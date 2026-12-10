@@ -4,10 +4,9 @@ import { FEEDBACK_LIMIT, type ApprovalDecision, type ApprovalInput, type Approva
 
 const formatDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 
-export function PortalDeliverableReview({ request, initialDecision, submit }: {
-  request: ApprovalRequest; initialDecision?: ApprovalDecision; submit?: SubmitApproval;
+export function PortalDeliverableReview({ request, outcome, onDecision, submit }: {
+  request: ApprovalRequest; outcome?: ApprovalDecision; onDecision: (decision: ApprovalDecision) => void; submit?: SubmitApproval;
 }) {
-  const [outcome, setOutcome] = useState(initialDecision);
   const [choice, setChoice] = useState<ApprovalInput["decision"]>();
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState(false);
@@ -27,7 +26,8 @@ export function PortalDeliverableReview({ request, initialDecision, submit }: {
         decision: choice,
         feedback: choice === "changes_requested" ? feedback.trim() : "",
       }, controller.signal);
-      if (!controller.signal.aborted) setOutcome(result);
+      if (result.deliverable_id !== request.deliverable_id) throw new Error("Approval does not match the request");
+      if (!controller.signal.aborted) onDecision(result);
     } catch {
       if (!controller.signal.aborted) setError(true);
     } finally {

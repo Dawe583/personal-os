@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowDownToLine, ArrowRight, CalendarDays, FileText, Layers3, NotebookText } from "@/components/icons";
-import type { SubmitApproval } from "./approval-data";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { ArrowDownToLine, ArrowRight, CalendarClock, CalendarDays, FileText, Layers3, NotebookText } from "@/components/icons";
+import type { ApprovalDecision, SubmitApproval } from "./approval-data";
 import type { PortalDashboardData, PortalFile, PortalReport } from "./data";
 import { PortalDeliverableReview } from "./PortalDeliverableReview";
+import { findOverdueApprovals, subscribeToUtcDay, utcDay, type OverdueApproval } from "./approval-deadlines";
 
 export function PortalLayout({ children, actions, identity = "Agency Client Portal", color, demo }: {
   children: ReactNode; actions?: ReactNode; identity?: string; color?: string; demo?: boolean;
@@ -54,12 +55,36 @@ function PortalReports({ reports }: { reports: PortalReport[] | null }) {
   </section>;
 }
 
+const deliverableAnchor = (id: string) => `portal-deliverable-${id}`;
+const noServerDay = () => "";
+
+function OverdueApprovals({ items }: { items: OverdueApproval[] }) {
+  if (!items.length) return null;
+  return <section className="portal-overdue" aria-labelledby="portal-overdue-approvals">
+    <h3 id="portal-overdue-approvals"><CalendarClock size={17} aria-hidden /> Overdue approvals <span>{items.length}</span></h3>
+    <p>These reviews are still awaiting a decision after their deadline. Review dates use UTC.</p>
+    <ul>
+      {items.map(({ id, title, reviewBy }) => <li key={id}>
+        <a href={`#${deliverableAnchor(id)}`}>{title}</a>
+        <time dateTime={reviewBy}>{dateFormat.format(new Date(reviewBy + "T00:00:00Z"))}</time>
+      </li>)}
+    </ul>
+  </section>;
+}
+
 export function PortalDashboard({ data, download, submitApproval }: {
   data: PortalDashboardData; download: (file: PortalFile, signal: AbortSignal) => Promise<Blob>; submitApproval?: SubmitApproval;
 }) {
   const { client, deliverables, files, reports, approvals } = data;
   const requests = new Map(approvals?.requests.map((item) => [item.deliverable_id, item]));
+  const [decisionsHere, setDecisionsHere] = useState(() => new Map<string, ApprovalDecision>());
+  const today = useSyncExternalStore(subscribeToUtcDay, utcDay, noServerDay);
   const outcomes = new Map(approvals?.decisions.map((item) => [item.deliverable_id, item]));
+  for (const [id, decision] of decisionsHere) outcomes.set(id, decision);
+  const overdue = approvals ? findOverdueApprovals(deliverables, approvals.requests, new Set(outcomes.keys()), today) : [];
+  const recordDecision = (decision: ApprovalDecision) => {
+    setDecisionsHere((current) => new Map(current).set(decision.deliverable_id, decision));
+  };
   const [downloading, setDownloading] = useState<string>();
   const [downloadError, setDownloadError] = useState<string>();
   const active = useRef<AbortController | null>(null);
@@ -100,15 +125,16 @@ export function PortalDashboard({ data, download, submitApproval }: {
       <section className="portal-card" aria-labelledby="portal-deliverables">
         <div className="portal-section-title"><Layers3 size={20} aria-hidden /><h2 id="portal-deliverables">Deliverables</h2></div>
         {!approvals && <p className="portal-empty">Deliverable approvals are unavailable.</p>}
+        <OverdueApprovals items={overdue} />
         {deliverables.length === 0 ? <p className="portal-empty">No deliverables yet.</p> : <ul className="portal-list">
           {deliverables.map((item) => {
             const request = requests.get(item.id);
             const outcome = outcomes.get(item.id);
-            return <li key={item.id} className="portal-row">
+            return <li key={item.id} id={deliverableAnchor(item.id)} tabIndex={-1} className="portal-row">
               <div className="portal-row-heading"><h3>{item.title}</h3><span className="portal-chip" data-status={item.status}>{statusLabels[item.status]}</span></div>
               {item.description && <p>{item.description}</p>}
               {item.due_on && <span className="portal-date"><CalendarDays size={14} aria-hidden /> Due <time dateTime={item.due_on}>{dateFormat.format(new Date(item.due_on + "T00:00:00Z"))}</time></span>}
-              {request && (outcome || item.status === "delivered") && <PortalDeliverableReview request={request} initialDecision={outcome}
+              {request && (outcome || item.status === "delivered") && <PortalDeliverableReview request={request} outcome={outcome} onDecision={recordDecision}
                 submit={approvals?.canReview && item.status === "delivered" ? submitApproval : undefined} />}
             </li>;
           })}
