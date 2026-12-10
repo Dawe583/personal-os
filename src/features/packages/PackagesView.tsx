@@ -16,6 +16,9 @@ import { useStore } from "@/lib/store";
 import { uid } from "@/lib/utils";
 import { toast } from "sonner";
 import { NumberField, APPLE_THEME, useJobFormat } from "@/features/jobs/ui";
+import { PackageRateComparison } from "@/features/packages/PackageRateComparison";
+import { expertSnapshot } from "@/lib/expert";
+import { dayKey } from "@/lib/dates";
 
 function PackageDialog({ pkg, onClose }: { pkg?: ServicePackage; onClose: () => void }) {
   const t = useT();
@@ -90,6 +93,12 @@ export function PackagesView() {
   const locale = useLocale();
   const fmt = useFmt();
   const packages = useStore((s) => s.packages);
+  const offers = useStore((s) => s.offers);
+  const jobs = useStore((s) => s.jobs);
+  const contracts = useStore((s) => s.contracts);
+  const timeEntries = useStore((s) => s.timeEntries);
+  const budget = useStore((s) => s.budget);
+  const allClientRates = useMemo(() => expertSnapshot({ offers, jobs, contracts, timeEntries, budget }, dayKey()).allClientRates, [offers, jobs, contracts, timeEntries, budget]);
   const [editing, setEditing] = useState<ServicePackage | "new" | null>(null);
   const total = useMemo(() => packages.length, [packages]);
   return (
@@ -102,6 +111,7 @@ export function PackagesView() {
       </div>
       <UpgradeMoment moment="packages" />
       <SuggestFromOffers />
+      {packages.length > 0 && <section className="mt-4" data-testid="pkg-rate-comparisons"><h2 className="mb-3 text-base font-semibold">{t("pkg.rate.catalogTitle")}</h2><div className="grid gap-3 sm:grid-cols-2">{packages.map((pkg) => <Card key={pkg.id} className="min-w-0 p-3"><h3 className="truncate text-sm font-semibold">{pkg.name}</h3><PackageRateComparison sourceOfferIds={pkg.sourceOfferIds} offers={offers} allClientRates={allClientRates} currency={pkg.currency} priceMinor={pkg.priceMinor} priceFloorMinor={(pkg as ServicePackage & { priceFloorMinor?: number }).priceFloorMinor} /></Card>)}</div></section>}
       {packages.length === 0 ? (
         <EmptyState icon={<Diamond weight="duotone" />} title={t("pkg.empty")} hint={t("pkg.emptyHint")} />
       ) : (
