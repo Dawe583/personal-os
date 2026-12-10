@@ -109,3 +109,20 @@
 .portal-choices a:hover strong { text-decoration: underline; }
 .portal-choices small { display: block; margin-top: .2rem; color: #46566d; }
 @media (max-width: 42rem) { .portal-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.portal-overdue {
+  margin-top: .9rem;
+  padding: .8rem 1rem;
+  border: 1px solid #e8c987;
+  border-radius: .75rem;
+  color: #693e0b;
+  background: #fff7e7;
+}
+.portal-overdue h3 { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .95rem; }
+.portal-overdue h3 > span { padding: .1rem .4rem; border-radius: 999px; background: #ffe8b7; font-size: .82rem; }
+.portal-overdue p { margin: .45rem 0; font-size: .85rem; line-height: 1.5; }
+.portal-overdue ul { list-style: none; margin: .4rem 0 0; padding: 0; }
+.portal-overdue li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem .6rem; padding: .25rem 0; }
+.portal-overdue a { color: #693e0b; overflow-wrap: anywhere; font-weight: 650; text-underline-offset: .2em; }
+.portal-overdue time { font-size: .82rem; }
+.portal-row:target { outline: 2px solid #94640f; outline-offset: .3rem; scroll-margin-block: .85rem; border-radius: .25rem; }

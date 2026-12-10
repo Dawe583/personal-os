@@ -4,6 +4,43 @@ test.use({ serviceWorkers: "block" });
 
 const row = (page: Page, title: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 
+test.describe("overdue in-app review reminders", () => {
+  test.use({ timezoneId: "America/Los_Angeles", viewport: { width: 390, height: 844 } });
+
+  test("rolls over at midnight UTC, links to a deliverable and clears resolved reminders", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-11-25T23:59:30Z") });
+    const portalRequests: string[] = [];
+    page.on("request", (event) => {
+      if (event.url().startsWith("https://agency-portal.example/")) portalRequests.push(event.url());
+    });
+    await page.goto("/portal/demo");
+    const overdue = page.getByRole("region", { name: /Overdue approvals/ });
+    await expect(overdue.getByRole("link", { name: "Project brief" })).toHaveCount(1);
+    await expect(overdue.getByRole("link", { name: "Launch artwork" })).toHaveCount(0);
+    await page.clock.fastForward(60_000);
+    await expect(overdue.getByRole("link", { name: "Launch artwork" })).toHaveCount(1);
+    const link = overdue.getByRole("link", { name: "Project brief" });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#portal-deliverable-brief$/);
+    await expect(row(page, "Project brief")).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    const brief = row(page, "Project brief");
+    await brief.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(overdue.getByRole("link", { name: "Project brief" })).toHaveCount(1);
+    await brief.getByRole("button", { name: "Confirm approval" }).click();
+    await expect(overdue.getByRole("link", { name: "Project brief" })).toHaveCount(0);
+
+    const artwork = row(page, "Launch artwork");
+    await artwork.getByRole("button", { name: "Request changes" }).click();
+    await artwork.getByRole("textbox", { name: "What should change?" }).fill("Clarify the label.");
+    await artwork.getByRole("button", { name: "Send change request" }).click();
+    await expect(overdue).toHaveCount(0);
+    expect(portalRequests).toEqual([]);
+  });
+});
+
 test("tries both decisions in the public demo without saving anything", async ({ page }) => {
   const portalRequests: string[] = [];
   page.on("request", (request) => {
@@ -57,6 +94,7 @@ test("only a designated client can decide and the agency sees both outcomes", as
   async function signIn(account: keyof typeof accounts) {
     const page = await browser.newPage({ baseURL, serviceWorkers: "block" });
     contexts.push(page);
+    await page.clock.setFixedTime(new Date("2026-11-26T00:01:00Z"));
     const { client, canReview } = accounts[account];
     const email = `${account}@example.test`;
     const jwt = [JSON.stringify({ alg: "HS256", typ: "JWT" }), JSON.stringify({ sub: account, aud: "authenticated", exp: Math.floor(Date.now() / 1000) + 3600 }), "fixture"]
@@ -118,6 +156,7 @@ test("only a designated client can decide and the agency sees both outcomes", as
     const reviewer = await signIn("reviewer");
     const agency = await signIn("agency");
     await expect(row(agency, "Homepage proof").getByText("Awaiting approval")).toBeVisible();
+    await expect(agency.getByRole("region", { name: /Overdue approvals/ }).getByRole("link")).toHaveCount(2);
     await expect(agency.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
     await expect(agency.getByRole("button", { name: "Request changes" })).toHaveCount(0);
     await expect(row(reviewer, "Homepage copy").getByRole("button")).toHaveCount(0);
@@ -138,10 +177,14 @@ test("only a designated client can decide and the agency sees both outcomes", as
     await agency.reload();
     await expect(row(agency, "Homepage proof").getByText("Approved", { exact: true })).toBeVisible();
     await expect(row(agency, "Mobile mockups").getByText("Increase the navigation contrast.")).toBeVisible();
+    await expect(agency.getByRole("region", { name: /Overdue approvals/ })).toHaveCount(0);
     await expect(agency.getByRole("button", { name: "Request changes" })).toHaveCount(0);
 
     const other = await signIn("other");
     await expect(row(other, "Book cover").getByText("Awaiting approval")).toBeVisible();
+    const otherOverdue = other.getByRole("region", { name: /Overdue approvals/ });
+    await expect(otherOverdue.getByRole("link", { name: "Book cover" })).toBeVisible();
+    await expect(otherOverdue.getByRole("link")).toHaveCount(1);
     await expect(other.getByText("Increase the navigation contrast.")).toHaveCount(0);
     await other.goto(`/portal/${studio.slug}`);
     await expect(other.getByRole("heading", { name: "Portal unavailable" })).toBeVisible();

@@ -31,3 +31,9 @@ Clients see up to 12 recent published reports, and only for their own portal. Pu
 3. For a delivered item, add a row to `portal_approval_requests` with its deliverable ID, client ID, and optional `review_by` date. A reviewer can record one decision per requested deliverable: approved, or changes requested with written feedback. Request a fresh decision on revised work by adding a new deliverable for that revision.
 4. The client opens their portal, chooses **Approve** or **Request changes** on the deliverable, and confirms. The agency opens the same portal with its own invited account to see the result and any feedback. Decisions do not send emails. The public demo uses sample deliverables and forgets demo decisions on reload.
 5. To verify the boundary, run `psql -v ON_ERROR_STOP=1 "$PORTAL_TEST_DB_URL" -f scripts/test-portal-deliverable-approvals.sql` in the disposable project. The test verifies both decisions, read-only agency access, tenant separation, and revocation.
+
+### Overdue review reminders
+
+The Deliverables section lists pending reviews whose `review_by` date has ended in UTC. A request remains on time through that date; it is overdue on the following UTC day. Only delivered items in the portal currently open appear. Requests without review dates and items with either decision are excluded. Reviewers and read-only agency members see the same list for their own portal; membership and decision permissions are unchanged.
+
+The section updates in the same tab when a reviewer confirms a decision and when the next UTC day starts. Other viewers see the new decision when they reload their portal. It does not send emails, run in the background, or fetch any extra data. Use the public demo or `e2e/portal-approvals.spec.ts` to check the behavior without a database.
