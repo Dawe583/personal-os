@@ -39,7 +39,9 @@ interface Expense {
 
 ## Receipt reading
 
-Field proposal is deterministic first: date and total from filename/EXIF and an on-device pass over the image is out of v1. Optional cloud help adds an `expense_read` mode to `/api/assistant` that receives the receipt image only (no other workspace data), returns proposed fields, and the user edits before save — same "AI proposes" rule as everywhere. Without it, capture is a fast manual form.
+Photo and PDF OCR runs on-device. In the expense draft, Review receipt text lets the user correct the scan or paste a receipt transcription, preview clearly labelled totals and other fields, apply the suggestions, then edit and save separately. The source text is held only in the open form and is never part of the expense or backup. When amounts disagree or a tax line cannot be attributed confidently, the corresponding amount remains blank for manual entry.
+
+Optional cloud `expense_read` remains a separate follow-up: it would require an explicit receipt-specific privacy policy and a separate informed send action for one receipt image, a privately configured provider, and no other workspace data. The local review makes no assistant request and does not change any AI settings.
 
 ## Integrations
 
@@ -53,7 +55,7 @@ Field proposal is deterministic first: date and total from filename/EXIF and an 
 
 1. ~~`expenses` domain, rules, attachment blob store reuse, backup version, tests.~~ Shipped; `expenses` is backup version 23.
 2. ~~`/expenses` list and capture; Czech and English, desktop and mobile.~~ Shipped.
-3. ~~Quarter packet ZIP+CSV export, Taxes and Budget integrations, Studio overview signal, optional `expense_read`.~~ Shipped except `expense_read`: the quarter packet, `deductibleTotal` in Taxes, `bookExpense` into Budget and the Today signals exist; reading a receipt image with a model is still open, so capture is a manual form.
+3. ~~Quarter packet ZIP+CSV export, Taxes and Budget integrations, Studio overview signal, optional `expense_read`.~~ Shipped except `expense_read`: the quarter packet, `deductibleTotal` in Taxes, `bookExpense` into Budget and the Today signals exist; cloud receipt-image reading is still open. On-device OCR and an editable local text review offer field proposals without sending the receipt.
 
 ## Risks
 

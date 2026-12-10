@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseReceiptText } from "./receipt-parse";
+import { parseReceiptText, proposeReceiptFields, RECEIPT_REVIEW_LIMIT } from "./receipt-parse";
 
 const today = "2026-11-30";
 
@@ -46,5 +46,32 @@ describe("parseReceiptText", () => {
     expect(p.totalMinor).toBeUndefined();
     const future = parseReceiptText("Datum 12.12.2099\nCelkem 100 Kč", today);
     expect(future.date).toBeUndefined();
+  });
+});
+
+describe("proposeReceiptFields", () => {
+  it("only proposes labelled amounts and an explicitly present currency", () => {
+    const source = ["Fictional Vendor", "12345678", "Doc 2026-11-12", "SUBTOTAL 11.00", "TOTAL 12.50 EUR"].join("\n");
+    expect(proposeReceiptFields(source, today)).toMatchObject({
+      vendor: "Fictional Vendor", date: "2026-11-12", totalMinor: 1250, currency: "EUR",
+    });
+    const incomplete = proposeReceiptFields("Fictional Vendor\n12345678\nReceipt 12.50", today);
+    expect(incomplete.totalMinor).toBeUndefined();
+    expect(incomplete.currency).toBeUndefined();
+    expect(incomplete.vendorIco).toBeUndefined();
+  });
+
+  it("does not choose between conflicting totals or mixed currencies", () => {
+    expect(proposeReceiptFields("TOTAL 12 EUR\nAmount due 18 EUR", today).totalMinor).toBeUndefined();
+    const mixed = proposeReceiptFields("Subtotal 5 EUR\nTOTAL 8.00 USD", today);
+    expect(mixed).toMatchObject({ totalMinor: 800, currency: "USD" });
+  });
+
+  it("keeps a sub-unit amount, never recommends VAT without a confirmed total, and rejects text beyond the review cap", () => {
+    expect(proposeReceiptFields("TOTAL 0.99 USD\nVAT 0.20 USD", today)).toMatchObject({ totalMinor: 99, vatMinor: 20 });
+    expect(proposeReceiptFields("VAT 3.00 USD\n2012.00", today).vatMinor).toBeUndefined();
+    expect(proposeReceiptFields("TOTAL 1,234 USD", today).totalMinor).toBe(123400);
+    expect(proposeReceiptFields("CELKEM 1 234,05 Kč", today).totalMinor).toBe(123405);
+    expect(proposeReceiptFields("A".repeat(RECEIPT_REVIEW_LIMIT + 1), today)).toEqual({});
   });
 });

@@ -58,9 +58,24 @@ const amounts = (line: string): { minor: number; index: number }[] => {
   return out;
 };
 
+function receiptIdentity(lines: string[], today: DayKey): Pick<ReceiptParse, "date" | "vendor"> {
+  let date: DayKey | undefined;
+  let vendor: string | undefined;
+  for (const [i, line] of lines.entries()) {
+    const day = line.match(DATE_RE);
+    if (day && !date) date = day[4] ? toDay(day[4], day[5], day[6]) : toDay(day[3], day[2], day[1]);
+    // The first letter-heavy line that is not a receipt header is a vendor hint.
+    if (!vendor && i < 6 && /[a-zA-Zá-žÁ-Ž]{3}/.test(line) && !TOTAL_LABEL.test(line) && !VAT_LABEL.test(line) && !day
+      && !/účtenka|receipt|paragon|doklad|faktura/i.test(line)) {
+      vendor = line.replace(/\s{2,}/g, " ").slice(0, 60);
+    }
+  }
+  return { ...(date && date <= today ? { date } : {}), ...(vendor ? { vendor } : {}) };
+}
+
 export function parseReceiptText(text: string, today: DayKey): ReceiptParse {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const result: ReceiptParse = {};
+  const result: ReceiptParse = receiptIdentity(lines, today);
 
   const ico = text.match(ICO_LABEL) ?? text.match(/\b(\d{8})\b/);
   if (ico) result.vendorIco = ico[1];
@@ -68,16 +83,11 @@ export function parseReceiptText(text: string, today: DayKey): ReceiptParse {
   let bestTotal = 0;
   let bestCurrency: string | undefined;
   let bestVat: number | undefined;
-  let vendor = "";
-  for (const [i, line] of lines.entries()) {
+  for (const line of lines) {
     const cur = currencyOf(line);
     if (cur && !result.currency) result.currency = cur;
     if (cur) bestCurrency = cur;
 
-    const day = line.match(DATE_RE);
-    if (day && !result.date) {
-      result.date = day[4] ? toDay(day[4], day[5], day[6]) : toDay(day[3], day[2], day[1]);
-    }
 
     const found = amounts(line);
     const vatLine = VAT_LABEL.test(line) && (!TOTAL_LABEL.test(line) || /z\s*toho|základ|zaklad|vč|incl/i.test(line));
@@ -86,10 +96,6 @@ export function parseReceiptText(text: string, today: DayKey): ReceiptParse {
       else if (TOTAL_LABEL.test(line) && minor > bestTotal) bestTotal = minor;
     }
 
-    // Vendor guess: the first line that is mostly letters and is not a header word.
-    if (!vendor && i < 6 && /[a-zA-Zá-žÁ-Ž]{3}/.test(line) && !TOTAL_LABEL.test(line) && !VAT_LABEL.test(line) && !DATE_RE.test(line) && !/účtenka|receipt|paragon|doklad|faktura/i.test(line)) {
-      vendor = line.replace(/\s{2,}/g, " ").slice(0, 60);
-    }
   }
 
   // No labelled total: take the largest amount on the receipt — on most
@@ -101,7 +107,55 @@ export function parseReceiptText(text: string, today: DayKey): ReceiptParse {
   if (bestCurrency) result.currency = bestCurrency ?? "CZK";
   else result.currency = "CZK";
   if (bestVat && bestVat < (result.totalMinor ?? Infinity)) result.vatMinor = bestVat;
-  if (result.date && result.date > today) result.date = undefined;
-  if (vendor) result.vendor = vendor;
   return result;
+}
+
+export const RECEIPT_REVIEW_LIMIT = 12_000;
+const EXPLICIT_CURRENCY = "(CZK|Kč|EUR|€|USD)";
+const LABELLED_AMOUNT = "([0-9]+(?:[ ,.'\u00a0][0-9]{3})*(?:[.,][0-9]{1,2})?)";
+const AMOUNT_END = `\\s*(?:${EXPLICIT_CURRENCY}\\s*)?${LABELLED_AMOUNT}\\s*(?:${EXPLICIT_CURRENCY})?\\s*$`;
+const TOTAL_ROW = new RegExp(`^(?:celkem(?: k úhradě)?|celkom|k úhradě|k uhrade|total(?: due)?|grand total|amount due)\\s*:?${AMOUNT_END}`, "iu");
+const TAX_ROW = new RegExp(`^(?:dph|vat|mwst\\.?)\\s*(?:[0-9]{1,2}\\s*%\\s*)?:?${AMOUNT_END}`, "iu");
+
+function labelledMinor(raw: string): number | undefined {
+  const decimal = /[.,](\d{1,2})$/.exec(raw);
+  const wholePart = decimal ? raw.slice(0, decimal.index) : raw;
+  const whole = Number(wholePart.replace(/[^0-9]/g, ""));
+  const value = whole * 100 + (decimal ? Number(decimal[1].padEnd(2, "0")) : 0);
+  return value > 0 && value <= 100_000_000_000 ? value : undefined;
+}
+
+function agreedAmount(rows: string[], pattern: RegExp): { minor: number; currency?: string } | undefined {
+  const values = new Set<number>();
+  const currencies = new Set<string>();
+  for (const row of rows) {
+    const match = pattern.exec(row.trim());
+    if (!match) continue;
+    const value = labelledMinor(match[2]);
+    if (value === undefined) continue;
+    values.add(value);
+    for (const value of [match[1], match[3]]) {
+      const currency = value ? currencyOf(value) : undefined;
+      if (currency) currencies.add(currency);
+    }
+  }
+  if (values.size !== 1 || currencies.size > 1) return undefined;
+  return { minor: [...values][0], currency: [...currencies][0] };
+}
+
+/** Only an unambiguous labelled amount reaches the on-device review draft. */
+export function proposeReceiptFields(text: string, today: DayKey): ReceiptParse {
+  if (!text.trim() || text.length > RECEIPT_REVIEW_LIMIT) return {};
+  const rows = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const identity = receiptIdentity(rows, today);
+  const vendorIco = text.match(ICO_LABEL)?.[1];
+  const total = agreedAmount(rows, TOTAL_ROW);
+  const vat = total && agreedAmount(rows, TAX_ROW);
+  return {
+    ...identity,
+    ...(vendorIco ? { vendorIco } : {}),
+    ...(total ? { totalMinor: total.minor } : {}),
+    ...(total?.currency ? { currency: total.currency } : {}),
+    ...(vat && total && vat.minor < total.minor && (!vat.currency || vat.currency === total.currency) ? { vatMinor: vat.minor } : {}),
+  };
 }

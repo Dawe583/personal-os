@@ -1,6 +1,6 @@
 "use client";
 
-import { parseReceiptText, type ReceiptParse } from "./receipt-parse";
+import { proposeReceiptFields, type ReceiptParse } from "./receipt-parse";
 import type { DayKey } from "./types";
 
 /**
@@ -89,5 +89,5 @@ export async function scanReceipt(file: Blob & { type: string }, today: DayKey, 
   } else {
     text = await ocrBlob(file, onProgress);
   }
-  return { fields: parseReceiptText(text, today), text };
+  return { fields: proposeReceiptFields(text, today), text };
 }
