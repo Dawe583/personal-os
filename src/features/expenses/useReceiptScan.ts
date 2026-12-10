@@ -7,6 +7,10 @@ import type { Expense, ExpenseReceipt } from "@/lib/expenses";
 import { useToday } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { scanReceipt } from "@/lib/ocr";
+import { RECEIPT_REVIEW_LIMIT } from "@/lib/receipt-parse";
+
+/** OCR source text lives only in this dialog draft, never in the expense. */
+export type ExpenseDraft = Partial<Expense> & { receiptText?: string };
 
 export async function fileToReceipt(file: File): Promise<ExpenseReceipt> {
   const { blob, mime, name } = await compressReceipt(file);
@@ -24,7 +28,7 @@ export function useReceiptScan() {
   /** 0–1 while the OCR pass runs, `null` otherwise. */
   const [progress, setProgress] = useState<number | null>(null);
 
-  const scan = useCallback(async (file: File): Promise<Partial<Expense> | undefined> => {
+  const scan = useCallback(async (file: File): Promise<ExpenseDraft | undefined> => {
     let receipt: ExpenseReceipt;
     try {
       receipt = await fileToReceipt(file);
@@ -34,10 +38,10 @@ export function useReceiptScan() {
     }
     try {
       setProgress(0);
-      const { fields } = await scanReceipt(file, today, setProgress);
+      const { fields, text } = await scanReceipt(file, today, setProgress);
       if (fields.totalMinor !== undefined || fields.date || fields.vendorIco || fields.vendor) toast.success(t("exp.ocr.found"));
       else toast(t("exp.ocr.empty"));
-      return { receipt, ...fields };
+      return { receipt, receiptText: text.length <= RECEIPT_REVIEW_LIMIT ? text : undefined, ...fields };
     } catch {
       toast(t("exp.ocr.empty"));
       return { receipt };

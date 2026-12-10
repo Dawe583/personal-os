@@ -6,22 +6,23 @@ import { Input } from "@heroui/react/input";
 import { Modal } from "@heroui/react/modal";
 import { strToU8, zipSync } from "fflate";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, useId } from "react";
 import { toast } from "sonner";
 import { ArrowDownToLine, ChartBar, DownloadSimple, FunnelX, PiggyBank, Plus, ReceiptText, Trash, Wallet } from "@/components/icons";
 import { Page } from "@/components/shell/Page";
-import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field, Stat } from "@/components/ui/primitives";
+import { AnimatedNumber, Badge, Button, Card, CardHeader, EmptyState, Field, Stat, Textarea } from "@/components/ui/primitives";
 
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, minor, useJobFormat } from "@/features/jobs/ui";
 import { getAttachment, removeAttachment } from "@/lib/attachments";
-import { fileToReceipt, useReceiptScan } from "./useReceiptScan";
+import { fileToReceipt, useReceiptScan, type ExpenseDraft } from "./useReceiptScan";
 import { formatDayMonth, formatMonth, formatMonthShort, formatNumber } from "@/lib/format";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { EXPENSE_CATEGORIES, expenseMonths, expenseTotals, PAID_BY, quarterOf, quarterPacket, reimbursable, type Expense, type ExpenseCategory, type ExpenseReceipt, type PaidBy, type Quarter } from "@/lib/expenses";
 import { plural, useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
+import { proposeReceiptFields, RECEIPT_REVIEW_LIMIT, type ReceiptParse } from "@/lib/receipt-parse";
 import { useStore } from "@/lib/store";
 import type { ID } from "@/lib/types";
 
@@ -36,7 +37,43 @@ async function openReceipt(receipt: ExpenseReceipt) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export function ExpenseDialog({ expense, prefill, onClose, onSaved }: { expense?: Expense; prefill?: Partial<Expense>; onClose: () => void; onSaved?: (expense: Expense) => void }) {
+function ReceiptTextReview({ initial, today, currency, onApply }: {
+  initial?: string; today: string; currency: string; onApply: (fields: ReceiptParse) => void;
+}) {
+  const t = useT();
+  const fieldId = useId();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(initial ?? "");
+  const [applied, setApplied] = useState(false);
+  const fields = useMemo(() => open ? proposeReceiptFields(text, today) : {}, [open, text, today]);
+  const unit = fields.currency ?? currency;
+  const rows = [
+    [t("exp.vendor"), fields.vendor],
+    [t("exp.vendorIco"), fields.vendorIco],
+    [t("exp.date"), fields.date],
+    [t("exp.total", { currency: unit }), fields.totalMinor !== undefined ? (fields.totalMinor / 100).toFixed(2) : undefined],
+    [t("exp.vat", { currency: unit }), fields.vatMinor !== undefined ? (fields.vatMinor / 100).toFixed(2) : undefined],
+    [t("exp.currency"), fields.currency],
+  ].filter((row): row is [string, string] => row[1] !== undefined);
+
+  return <section className="space-y-3 rounded-xl border border-hairline bg-fill/40 p-3">
+    <Button type="button" size="sm" variant="glass" aria-expanded={open} aria-controls={fieldId} onPress={() => setOpen(!open)}>{t("exp.ocr.review")}</Button>
+    <div id={fieldId} hidden={!open} className="space-y-3">
+      <p className="text-sm text-fg-muted">{t("exp.ocr.reviewPrivacy")}</p>
+      <Field label={t("exp.ocr.text")}>
+        <Textarea value={text} onChange={(event) => { setText(event.target.value); setApplied(false); }} maxLength={RECEIPT_REVIEW_LIMIT}
+          autoComplete="off" spellCheck={false} autoCorrect="off" rows={4} />
+      </Field>
+      {rows.length ? <dl data-testid="receipt-suggestions" className="grid gap-x-3 gap-y-1 break-words rounded-lg bg-fill p-3 text-sm sm:grid-cols-2">
+        {rows.map(([key, value]) => <div key={key} className="grid min-w-0 grid-cols-2 gap-2"><dt className="text-fg-muted">{key}</dt><dd className="min-w-0 font-medium">{value}</dd></div>)}
+      </dl> : <p className="text-sm text-fg-muted">{t("exp.ocr.reviewEmpty")}</p>}
+      <Button type="button" size="sm" variant="glass" isDisabled={!rows.length} onPress={() => { onApply(fields); setApplied(true); }}>{t("exp.ocr.apply")}</Button>
+      <p role="status" className="text-xs text-fg-subtle">{applied ? t("exp.ocr.applied") : t("exp.ocr.applyHint")}</p>
+    </div>
+  </section>;
+}
+
+export function ExpenseDialog({ expense, prefill, onClose, onSaved }: { expense?: Expense; prefill?: ExpenseDraft; onClose: () => void; onSaved?: (expense: Expense) => void }) {
   const t = useT();
   const jobs = useStore((s) => s.jobs);
   const assets = useStore((s) => s.assets);
@@ -115,6 +152,14 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: { expense?
         <Field label={t("exp.vat", { currency })}><Input inputMode="decimal" value={vat} onChange={(e) => setVat(e.target.value)} placeholder="—" /></Field>
       </div>
       <p className="-mt-2 text-xs text-fg-subtle">{t("exp.vatHint")}</p>
+      <ReceiptTextReview initial={prefill?.receiptText} today={today} currency={currency} onApply={(fields) => {
+        if (fields.date !== undefined) setDate(fields.date);
+        if (fields.vendor !== undefined) setVendor(fields.vendor);
+        if (fields.vendorIco !== undefined) setIco(fields.vendorIco);
+        if (fields.totalMinor !== undefined) setTotal(String(fields.totalMinor / 100));
+        if (fields.currency !== undefined) setCurrency(fields.currency);
+        if (fields.vatMinor !== undefined) setVat(String(fields.vatMinor / 100));
+      }} />
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("exp.category")}><AppleSelect label={t("exp.category")} hideLabel placeholder={t("exp.categoryPlaceholder")} value={category} onChange={(v) => setCategory(v as ExpenseCategory)} options={EXPENSE_CATEGORIES.map((c) => ({ id: c, label: t(`exp.category.${c}`) }))} /></Field>
         <Field label={t("exp.paidBy")}><AppleSelect label={t("exp.paidBy")} hideLabel placeholder={t("exp.paidByPlaceholder")} value={paidBy} onChange={(v) => setPaidBy(v as PaidBy)} options={PAID_BY.map((p) => ({ id: p, label: t(`exp.paidBy.${p}`) }))} /></Field>
@@ -262,7 +307,7 @@ export function ExpensesView() {
   const budgetCurrency = useStore((s) => s.budget.currency);
   const [editing, setEditing] = useState<Expense | undefined>();
   const [adding, setAdding] = useState(false);
-  const [prefill, setPrefill] = useState<Partial<Expense> | undefined>();
+  const [prefill, setPrefill] = useState<ExpenseDraft | undefined>();
   const [month, setMonth] = useState("");
   const [category, setCategory] = useState<ExpenseCategory | "">("");
   const captureRef = useRef<HTMLInputElement>(null);

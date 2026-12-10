@@ -65,7 +65,7 @@ test("expenses survive a backup export and restore", async ({ page, browser }) =
   await fresh.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(text) });
   const dialog = fresh.getByRole("dialog", { name: "Restore from backup?" });
   await dialog.getByRole("button", { name: "Replace data" }).click();
-  await expect(fresh.getByText("Workspace saved", { exact: true })).toBeVisible();
+  await expect(fresh.locator("#workspace-data").getByRole("status").filter({ hasText: "Workspace saved" })).toBeVisible();
   await fresh.waitForTimeout(500);
   await fresh.goto("/expenses");
   await expect(fresh.getByText("Adobe")).toBeVisible();
@@ -82,4 +82,74 @@ test("spend breakdown chips filter the list by category", async ({ page }) => {
   await equipment.click();
   await expect(equipment).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByTestId("expense-row")).not.toHaveCount(1);
+});
+
+test("reviews receipt text locally and saves only explicitly confirmed, edited fields", async ({ page, context }) => {
+  let assistantRequests = 0;
+  await context.route("**/api/assistant", async (route) => {
+    assistantRequests++;
+    await route.abort();
+  });
+  await openEmpty(page, "/expenses");
+  await page.getByRole("button", { name: "New expense" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Review receipt text" }).click();
+  const source = dialog.getByRole("textbox", { name: "Receipt text" });
+  await source.fill("Fictional Vendor\nTOTAL 12.50 EUR\nVAT 2.50 EUR\nRaw scanned text marker");
+  const total = dialog.getByRole("textbox", { name: /^Total/ });
+  await expect(total).toHaveValue("");
+  await expect(dialog.getByTestId("receipt-suggestions")).toContainText("12.50");
+  await dialog.getByRole("button", { name: "Apply suggestions" }).click();
+  await expect(total).toHaveValue("12.5");
+  await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+
+  await total.fill("13.20");
+  await dialog.getByRole("button", { name: "Paid by" }).click();
+  await page.getByRole("option", { name: "Card" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Fictional Vendor")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Fictional Vendor")).toBeVisible();
+  await expect(page.getByText(/€13\.20/).first()).toBeVisible();
+  await expect(page.getByText("Raw scanned text marker")).toHaveCount(0);
+  expect(assistantRequests).toBe(0);
+});
+
+function fixtureReceiptPdf() {
+  const commands = "BT /F1 14 Tf 40 400 Td (Synthetic PDF Vendor) Tj 0 -18 Td (TOTAL 8.50 EUR) Tj ET\n";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 500] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Length ${Buffer.byteLength(commands)} >>\nstream\n${commands}endstream`,
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((object, i) => {
+    const offset = Buffer.byteLength(pdf);
+    pdf += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return offset;
+  });
+  const start = Buffer.byteLength(pdf);
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
+  return Buffer.from(pdf);
+}
+
+test("shows text read from a synthetic receipt PDF in the editable local review", async ({ page }) => {
+  await openEmpty(page, "/expenses");
+  await page.getByTestId("receipt-capture").setInputFiles({
+    name: "synthetic.pdf",
+    mimeType: "application/pdf",
+    buffer: fixtureReceiptPdf(),
+  });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("textbox", { name: "Vendor" })).toHaveValue("Synthetic PDF Vendor");
+  await expect(dialog.getByRole("textbox", { name: /^Total/ })).toHaveValue("8.5");
+  await dialog.getByRole("button", { name: "Review receipt text" }).click();
+  await expect(dialog.getByRole("textbox", { name: "Receipt text" })).toHaveValue(/TOTAL 8\.50 EUR/);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByText("Synthetic PDF Vendor")).toHaveCount(0);
 });

@@ -12,8 +12,7 @@ import { ShellLink } from "@/components/shell/ShellLink";
 import { Badge, Button, Card, CardHeader } from "@/components/ui/primitives";
 import { APPLE_THEME } from "@/features/jobs/ui";
 import { ExpenseDialog } from "@/features/expenses/ExpensesView";
-import { useReceiptScan } from "@/features/expenses/useReceiptScan";
-import type { Expense } from "@/lib/expenses";
+import { useReceiptScan, type ExpenseDraft } from "@/features/expenses/useReceiptScan";
 import { captureLinkTemplate, readCaptureLink, type CaptureKind } from "@/lib/capture-link";
 import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -205,7 +204,7 @@ function Anywhere({ origin }: { origin: string }) {
 }
 
 /** Drop or pick a receipt photo/PDF: reads it on-device and opens it as an expense for confirmation. */
-function ReceiptZone({ onPrefill }: { onPrefill: (p: Partial<Expense>) => void }) {
+function ReceiptZone({ onPrefill }: { onPrefill: (p: ExpenseDraft) => void }) {
   const t = useT();
   const { scan, progress } = useReceiptScan();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -245,7 +244,7 @@ export function CaptureView() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [round, setRound] = useState(0);
   const [origin, setOrigin] = useState("");
-  const [prefill, setPrefill] = useState<Partial<Expense> | undefined>();
+  const [prefill, setPrefill] = useState<ExpenseDraft | undefined>();
   const [autoFailed, setAutoFailed] = useState(false);
   const handled = useRef(false);
   const { scan } = useReceiptScan();
