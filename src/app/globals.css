@@ -1499,6 +1499,27 @@
   .daily-overview > .daily-progress-ring { display: none; }
 }
 
+.today-priorities {
+  border-color: color-mix(in oklab, var(--accent) 23%, var(--hairline));
+}
+
+.today-priority-lead {
+  border-color: color-mix(in oklab, var(--accent) 28%, var(--hairline));
+  background: color-mix(in oklab, var(--accent) 8%, transparent);
+}
+
+.today-priority-lead .today-priority-rank {
+  border-color: color-mix(in oklab, var(--accent) 44%, var(--hairline));
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+@media (max-width: 639px) {
+  .today-priorities {
+    border-inline-start: 3px solid color-mix(in oklab, var(--accent) 60%, var(--hairline));
+  }
+}
+
 .daily-overview {
   background: #242936;
   border-color: rgb(255 255 255 / 0.08);
