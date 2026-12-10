@@ -48,6 +48,8 @@ export interface ExpertClientRate {
   effectiveHourlyMinor: number;
   completedJobs: number;
   minutes: number;
+  /** Source jobs used to calculate this rate, kept local with the source data. */
+  evidence: { id: string; title: string; netMinor: number; minutes: number }[];
 }
 
 export interface ExpertSnapshot {
@@ -243,10 +245,12 @@ export function expertSnapshot(data: ExpertData, today: string): ExpertSnapshot 
     const budget = jobBudget(job);
     if (!budget.actualMinutes) continue;
     const key = `${job.currency}:${job.client.trim().toLowerCase()}`;
-    const row = clientRows.get(key) ?? { client: job.client.trim(), currency: job.currency, effectiveHourlyMinor: 0, completedJobs: 0, minutes: 0, netMinor: 0 };
-    row.netMinor += budget.priceMinor - job.directCostMinor;
+    const jobNetMinor = budget.priceMinor - job.directCostMinor;
+    const row = clientRows.get(key) ?? { client: job.client.trim(), currency: job.currency, effectiveHourlyMinor: 0, completedJobs: 0, minutes: 0, netMinor: 0, evidence: [] };
+    row.netMinor += jobNetMinor;
     row.minutes += budget.actualMinutes;
     row.completedJobs++;
+    row.evidence.push({ id: job.id, title: job.title, netMinor: jobNetMinor, minutes: budget.actualMinutes });
     clientRows.set(key, row);
   }
   const clientRates = [...clientRows.values()]

@@ -98,6 +98,8 @@ The first slice is `/expert`, a local-first **Expert intelligence** surface. It 
 - repeated service patterns that can become productized offers,
 - ranked next moves with links back to Offers, Jobs, Contracts, Time and Invoices.
 
+The client-rate view links each displayed rate back to the completed jobs and logged time behind it; the rate can be expanded to inspect each job's value after direct costs.
+
 Later waves:
 
 1. **Productized service playbooks** — reusable scope, delivery checklist, price floor, evidence template and client-safe output.
