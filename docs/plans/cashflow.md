@@ -26,8 +26,10 @@ Inspired by the RFS theme *Vertical Foundation Models*: a time-series outlook an
 
 Adding a `source` value is a type change only; the forecast already sums events by month.
 
-## Remaining slices
+## Delivery status
 
 1. ~~Merge #65 (domain, screens, Today warning).~~ Merged.
-2. ~~Accept `tax`, `asset` and `contract` events.~~ Shipped. A filter chip per source on Outlook is the only open part.
+2. ~~Accept `tax`, `asset` and `contract` events; add source filtering to Outlook.~~ Shipped. The monthly breakdown selector filters invoices, jobs, offers, contract retainers, the Budget expense baseline, subscriptions, tax advances and asset instalments. It changes only this breakdown, not the forecast or balance; when a source has no movements in the period, the breakdown shows an empty state. [The 320px Playwright scenario](../../e2e/cashflow.spec.ts#L3) covers filtering, the empty state, resetting to all sources, unchanged forecast metrics and horizontal overflow.
 3. ~~Move the reserve warning into the Studio overview card.~~ Shipped: `cashflowSignals` replaced `ReserveWarning`, and the radar item opens `/cashflow?currency=<CUR>`.
+
+No other Cashflow implementation slice is currently listed as pending.

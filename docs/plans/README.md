@@ -4,7 +4,7 @@ Architecture plans for the six studio modules proposed for Czech and Slovak free
 
 | # | Module | Route | Plan | State |
 | --- | --- | --- | --- | --- |
-| 1 | Cashflow and forecast (Cashflow a prognóza) | `/cashflow` | [cashflow.md](cashflow.md) | Shipped ([#65](https://github.com/Dawe583/personal-os/pull/65) merged); source filter open |
+| 1 | Cashflow and forecast (Cashflow a prognóza) | `/cashflow` | [cashflow.md](cashflow.md) | Shipped ([#65](https://github.com/Dawe583/personal-os/pull/65) merged); source-filtered monthly breakdown shipped ([test](../../e2e/cashflow.spec.ts)) |
 | 2 | Taxes and contributions (Daně a odvody OSVČ) | `/taxes` | [taxes.md](taxes.md) | Shipped |
 | 3 | Official records (Úřední složka) | `/records` | [records.md](records.md) | Shipped |
 | 4 | Studio voice (Hlas studia) | Assistant, Settings | [studio-voice.md](studio-voice.md) | Shipped |
