@@ -73,4 +73,21 @@ describe("expert intelligence", () => {
     expect(snapshot.moves.map((move) => move.kind)).toContain("follow_up");
     expect(snapshot.moves.map((move) => move.kind)).toContain("bill_time");
   });
+
+  it("keeps each completed job as traceable evidence for a client's effective rate", () => {
+    const first = job({ id: "job-a", title: "Storefront", work: [{ id: "work-a", date: today, minutes: 1200, note: "Delivery", costRateMinor: 40_000 }] });
+    const second = job({ id: "job-b", title: "Campaign", baselinePriceMinor: 3_000_000, directCostMinor: 150_000, work: [{ id: "work-b", date: today, minutes: 600, note: "Delivery", costRateMinor: 40_000 }] });
+    const snapshot = expertSnapshot({
+      offers: [], jobs: [first, second], contracts: [], timeEntries: [],
+      budget: { currency: "CZK", categories: [], transactions: [], subscriptions: [] },
+    }, today);
+
+    const client = snapshot.clientRates[0];
+    expect(client).toMatchObject({ client: "Client A", completedJobs: 2, minutes: 1800 });
+    expect(client.effectiveHourlyMinor).toBe(Math.round(((6_000_000 - 370_000) + (3_000_000 - 150_000)) * 60 / 1800));
+    expect(client.evidence).toEqual([
+      { id: "job-a", title: "Storefront", netMinor: 5_630_000, minutes: 1200 },
+      { id: "job-b", title: "Campaign", netMinor: 2_850_000, minutes: 600 },
+    ]);
+  });
 });
