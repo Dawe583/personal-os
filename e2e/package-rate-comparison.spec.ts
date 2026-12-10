@@ -55,12 +55,20 @@ test("compares package pricing with linked job evidence in English and Czech", a
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.goto("/packages");
+  await page.getByRole("button", { name: "New package" }).click();
+  const manualPackage = page.getByRole("dialog");
+  await manualPackage.getByRole("textbox", { name: "Name" }).fill("Synthetic package without sources");
+  await manualPackage.getByRole("spinbutton", { name: "Price (CZK)", exact: true }).fill("1000");
+  await manualPackage.getByRole("button", { name: "Save package" }).click();
+  const missingComparison = page.getByTestId("pkg-rate-comparisons").getByTestId("package-rate-comparison").first();
+  await expect(missingComparison).toContainText("This package has no linked source quotes.");
+  await expect(missingComparison).toContainText("No hourly estimate without logged hours");
   await page.getByTestId("pkg-suggestion").getByRole("button", { name: "Create package" }).click();
   await expect(page.getByTestId("pkg-rate-comparisons")).toBeVisible();
-  const packageComparison = page.getByTestId("pkg-rate-comparisons").getByTestId("package-rate-comparison").first();
+  const packageComparison = page.getByTestId("pkg-rate-comparisons").getByTestId("package-rate-comparison").nth(1);
   await expect(packageComparison).toContainText("Realized net per hour");
   await expect(packageComparison).toContainText("Only 2 comparable jobs");
-  await page.getByRole("button", { name: "Edit package" }).first().click();
+  await page.getByRole("button", { name: "Edit package" }).nth(1).click();
   const edit = page.getByRole("dialog");
   const floorInput = edit.getByRole("spinbutton", { name: "Minimum price (CZK)", exact: true });
   const hasPackageFloor = await floorInput.count() > 0;
@@ -75,7 +83,7 @@ test("compares package pricing with linked job evidence in English and Czech", a
   }
   await expect(packageComparison).toContainText("Internal floor");
 
-  await page.getByRole("button", { name: "Copy client text" }).first().click();
+  await page.getByRole("button", { name: "Copy client text" }).nth(1).click();
   const clientText = await page.evaluate(() => navigator.clipboard.readText());
   expect(clientText).toContain("Synthetic recurring service");
   expect(clientText).not.toContain(hasPackageFloor ? "1500" : "5000");
