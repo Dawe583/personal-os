@@ -8,6 +8,12 @@ export interface ServicePackage {
   priceMinor: number;
   deliveryDays: number;
   scope: string;
+  /** Optional internal minimum price. It is never included in client-facing text. */
+  priceFloorMinor?: number;
+  /** Reusable delivery steps; absent on packages saved before playbooks were added. */
+  deliveryChecklist?: string[];
+  /** Internal evidence to capture during delivery; never copied to a client message. */
+  evidenceTemplate?: string;
   sourceOfferIds: ID[];
   createdAt: string;
   updatedAt: string;
@@ -23,6 +29,9 @@ export function validServicePackage(value: unknown): value is ServicePackage {
   const item = value as Partial<ServicePackage>;
   return text(item.id, 100) && text(item.name, 200) && !!item.name?.trim() && text(item.description, 2000)
     && text(item.currency, 3) && money(item.priceMinor) && dayCount(item.deliveryDays) && text(item.scope, 8000)
+    && (item.priceFloorMinor === undefined || (money(item.priceFloorMinor) && item.priceFloorMinor <= (item.priceMinor ?? -1)))
+    && (item.deliveryChecklist === undefined || (Array.isArray(item.deliveryChecklist) && item.deliveryChecklist.length <= 50 && item.deliveryChecklist.every((step) => text(step, 300) && !!step.trim())))
+    && (item.evidenceTemplate === undefined || text(item.evidenceTemplate, 4000))
     && Array.isArray(item.sourceOfferIds) && item.sourceOfferIds.length <= 50 && item.sourceOfferIds.every((id) => text(id, 100))
     && timestamp(item.createdAt) && timestamp(item.updatedAt);
 }
@@ -38,7 +47,6 @@ export function packageFromOffers(offers: Offer[], name: string, description: st
     work.set(item.title.trim().toLowerCase(), { minutes: (current?.minutes ?? 0) + item.minutes, rateMinor: current?.rateMinor ?? item.rateMinor });
   }
   const items = [...work.values()];
-  const minutes = items.reduce((sum, item) => sum + item.minutes / sameCurrency.length, 0);
   const priceMinor = Math.round(items.reduce((sum, item) => sum + (item.minutes / sameCurrency.length) * item.rateMinor / 60, 0));
   return { name: name.trim(), description: description.trim(), currency, priceMinor, deliveryDays, scope: items.map((item, index) => `- ${[...work.keys()][index]}`).join("\n"), sourceOfferIds: sameCurrency.map((offer) => offer.id) };
 }
@@ -53,6 +61,7 @@ export function packageClientText(pkg: ServicePackage, locale: Locale): string {
     ...(pkg.description ? [pkg.description, ""] : []),
     cs ? "Co dostaneš:" : "What you get:",
     pkg.scope,
+    ...(pkg.deliveryChecklist?.length ? ["", cs ? "Postup dodání:" : "Delivery steps:", ...pkg.deliveryChecklist.map((step) => `- ${step}`)] : []),
     "",
     `${cs ? "Dodání" : "Delivery"}: ${pkg.deliveryDays} ${cs ? "dní" : "days"}`,
     `${cs ? "Cena bez DPH" : "Price excluding VAT"}: ${amount}`,

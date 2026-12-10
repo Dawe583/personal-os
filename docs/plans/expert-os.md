@@ -100,7 +100,7 @@ The first slice is `/expert`, a local-first **Expert intelligence** surface. It 
 
 Later waves:
 
-1. **Productized service playbooks** — reusable scope, delivery checklist, price floor, evidence template and client-safe output.
+1. **Productized service playbooks** — reusable scope, delivery checklist, price floor, evidence template and client-safe output. The first local slice is implemented on this branch: service packages can keep an internal minimum price, delivery checklist and evidence reminder. The client copy includes only the agreed scope and delivery steps.
 2. **Rate and packaging advisor** — compare effective rate by client/service, detect stale rates and recommend package pricing.
 3. **Expert memory** — reusable proof, outcomes, testimonials, decisions and delivery patterns linked to real work.
 4. **Release monetization shell** — activation, billing, pricing page, paywall states, upgrade analytics and cancellation-safe local data export.
