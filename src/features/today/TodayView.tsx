@@ -155,6 +155,7 @@ export function TodayView() {
   };
 
   const focus = useMemo(() => focusTasks(tasks, today), [tasks, today]);
+  const leadPriorityId = focus.find((task) => task.status !== "done")?.id;
   const suggestions = useMemo(() => suggestNext(tasks.filter((x) => x.focus !== today), today, 6), [tasks, today]);
   const agenda = useMemo(
     () =>
@@ -295,13 +296,35 @@ export function TodayView() {
 
         <AttentionPanel items={attention} />
 
-        <Card className="lg:col-span-7">
-          <CardHeader icon={<Star />} title={t("today.top3")} action={<span className="tabular text-xs text-fg-subtle">{focus.length}/{MAX_FOCUS}</span>} />
+        <Card className="today-priorities lg:col-span-7" data-testid="today-priorities">
+          <CardHeader
+            icon={<Star />}
+            title={t("today.top3")}
+            action={
+              <>
+                <span className="tabular rounded-full border border-hairline bg-fill px-2.5 py-1 text-fg-muted">{focus.length}/{MAX_FOCUS}</span>
+                <Button className="min-h-11 gap-1.5" size="sm" variant="ghost" onClick={() => openCapture("task")}>
+                  <Plus aria-hidden className="size-4" />
+                  {t("palette.newTask")}
+                </Button>
+              </>
+            }
+          />
           <ol className="flex flex-col gap-2">
             <AnimatePresence initial={false} mode="popLayout">
               {focus.map((task, i) => (
-                <motion.li key={task.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="priority-row flex flex-col items-stretch gap-0 rounded-xl py-1.5 transition-colors hover:bg-fill sm:flex-row sm:items-center sm:gap-3 sm:pl-2">
-                  <span className="tabular shrink-0 px-2.5 text-xs font-semibold tracking-tight text-fg-subtle sm:px-0 sm:text-xl">0{i + 1}</span>
+                <motion.li
+                  key={task.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  aria-current={task.id === leadPriorityId ? "true" : undefined}
+                  className={cn(
+                    "priority-row flex min-w-0 items-center gap-1.5 rounded-2xl border border-transparent py-1.5 pl-2 transition-colors hover:bg-fill sm:gap-2.5",
+                    task.id === leadPriorityId && "today-priority-lead",
+                  )}
+                >
+                  <span aria-hidden className="today-priority-rank tabular grid size-8 shrink-0 place-items-center rounded-lg border border-hairline bg-fill text-xs font-semibold tracking-tight text-fg-muted sm:size-9 sm:text-sm">0{i + 1}</span>
                   <TaskRow task={task} today={today} stacked onStartFocus={startTaskFocus} className="min-w-0 flex-1 hover:bg-transparent" />
                 </motion.li>
               ))}
