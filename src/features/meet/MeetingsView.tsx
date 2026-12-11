@@ -4,7 +4,7 @@ import { Input } from "@heroui/react/input";
 import { ClientLink } from "@/features/clients/ClientLink";
 import { Modal } from "@heroui/react/modal";
 import { Checkbox } from "@heroui/react/checkbox";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { CalendarCheck, CalendarDots, LinkSimple, Notebook, PencilSimple, Plus, Trash, WarningCircle } from "@/components/icons";
@@ -16,6 +16,7 @@ import { AppleSelect } from "@/features/jobs/ui";
 import { useLocale, useT } from "@/lib/i18n";
 import { useToday } from "@/lib/hooks";
 import { dayKey } from "@/lib/dates";
+import { formatUtcOffset, localDateTimeCandidates } from "@/lib/local-date-time";
 import { useStore } from "@/lib/store";
 import { BookingControls, BookingWorkspace } from "./BookingWorkspace";
 import { bookingSlug, isUnconfirmed, pastMeetings, upcomingMeetings, MEETING_KINDS, MEETING_STATUSES, type BookingRule, type BookingWindow, type Meeting, type MeetingKind } from "@/lib/meetings";
@@ -25,13 +26,6 @@ const DOWS = [0, 1, 2, 3, 4, 5, 6] as const;
 const fmtTime = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const fmtDay = (iso: string, locale: string) => new Date(iso).toLocaleDateString(locale === "cs" ? "cs-CZ" : "en-GB", { weekday: "short", day: "numeric", month: "long" });
 const toDateKey = (iso: string) => dayKey(new Date(iso));
-const localIso = (date: string, time: string): string | undefined => {
-  const [y, m, d] = date.split("-").map(Number);
-  const [h, mi] = (time || "09:00").split(":").map(Number);
-  const start = new Date(y, m - 1, d, h, mi);
-  if (dayKey(start) !== date || start.getHours() !== h || start.getMinutes() !== mi) return undefined;
-  return start.toISOString();
-};
 
 function MeetingDialog({ meeting, onClose }: { meeting?: Meeting; onClose: () => void }) {
   const t = useT();
@@ -45,12 +39,16 @@ function MeetingDialog({ meeting, onClose }: { meeting?: Meeting; onClose: () =>
   const [status, setStatus] = useState(meeting?.status ?? "confirmed");
   const [date, setDate] = useState(meeting ? toDateKey(meeting.startsAt) : "");
   const [time, setTime] = useState(meeting ? fmtTime(meeting.startsAt) : "");
+  const [selectedInstant, setSelectedInstant] = useState<string | undefined>(meeting?.startsAt);
   const [minutes, setMinutes] = useState(String(meeting?.minutes ?? 30));
   const [clientId, setClientId] = useState(meeting?.clientId ?? "");
   const [jobId, setJobId] = useState(meeting?.jobId ?? "");
   const [agenda, setAgenda] = useState(meeting?.agenda ?? "");
-  const startsAt = date && time ? localIso(date, time) : undefined;
-  const invalidLocalTime = Boolean(date && time && !startsAt);
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timeOptions = useMemo(() => date && time ? localDateTimeCandidates(date, time, timeZone) : [], [date, time, timeZone]);
+  const preservedOption = selectedInstant ? timeOptions.find((option) => new Date(option.instant).getTime() === new Date(selectedInstant).getTime()) : undefined;
+  const startsAt = timeOptions.length === 1 ? timeOptions[0].instant : preservedOption?.instant;
+  const invalidLocalTime = Boolean(date && time && timeOptions.length === 0);
 
   const save = () => {
     if (!title.trim() || !date || !time || !startsAt) return;
@@ -75,12 +73,22 @@ function MeetingDialog({ meeting, onClose }: { meeting?: Meeting; onClose: () =>
             {meeting && <Field label={t("meet.status")}><AppleSelect label={t("meet.status")} hideLabel placeholder={t("meet.status")} value={status} onChange={(v) => setStatus(v as Meeting["status"])} options={MEETING_STATUSES.map((s) => ({ id: s, label: t(`meet.status.${s}`) }))} /></Field>}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={t("meet.date")}><CalendarPicker value={date} onChange={setDate} required aria-label={t("meet.date")} /></Field>
+            <Field label={t("meet.date")}><CalendarPicker value={date} onChange={(value) => { setDate(value); setSelectedInstant(undefined); }} required aria-label={t("meet.date")} /></Field>
             <Field label={t("meet.time")}>
-              <TimeInput value={time} onChange={setTime} required aria-label={t("meet.time")} />
+              <TimeInput value={time} onChange={(value) => { setTime(value); setSelectedInstant(undefined); }} required aria-label={t("meet.time")} />
               {invalidLocalTime && <span role="alert" className="text-xs text-danger">{t("meet.invalidLocalTime")}</span>}
             </Field>
           </div>
+          {timeOptions.length > 1 && <fieldset className="grid gap-2">
+            <legend className="mb-1 text-sm font-medium">{t("meet.ambiguousLocalTime")}</legend>
+            {timeOptions.map((option, index) => {
+              const label = `${t(index === 0 ? "meet.occurrence.first" : "meet.occurrence.second")} · ${formatUtcOffset(option.offsetSeconds)}`;
+              return <label key={option.instant} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-hairline bg-bg-elevated px-3 py-2 text-sm has-[:checked]:border-accent">
+                <input type="radio" name="meeting-time-occurrence" value={option.instant} checked={startsAt === option.instant} onChange={() => setSelectedInstant(option.instant)} className="size-4 shrink-0 accent-accent" />
+                <span>{label}</span>
+              </label>;
+            })}
+          </fieldset>}
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("meet.minutes")}><Input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} /></Field>
             <Field label={t("meet.client")}><AppleSelect label={t("meet.client")} hideLabel placeholder={t("meet.client.ph")} value={clientId} onChange={setClientId} options={clients} /></Field>
@@ -91,7 +99,7 @@ function MeetingDialog({ meeting, onClose }: { meeting?: Meeting; onClose: () =>
         <Modal.Footer className="shrink-0 flex-wrap">
           {meeting && <Button type="button" variant="glass" onPress={() => { deleteMeeting(meeting.id); toast.success(t("meet.deleted"), { action: { label: t("meet.restore"), onClick: () => restoreMeeting(meeting) } }); onClose(); }} aria-label={t("meet.deleted")}><Trash /></Button>}
           <Button type="button" variant="glass" onPress={onClose}>{t("common.cancel")}</Button>
-          <Button type="button" onPress={save} isDisabled={!title.trim() || !date || !time || invalidLocalTime}>{t("meet.save")}</Button>
+          <Button type="button" onPress={save} isDisabled={!title.trim() || !date || !time || !startsAt}>{t("meet.save")}</Button>
         </Modal.Footer>
       </form>
     </Modal.Dialog>
