@@ -26,24 +26,26 @@ export function addDays(key: DayKey, n: number): DayKey {
 }
 
 /** Same day of the month `n` months later, or that month's last day when it is shorter. */
-export function addMonthsClamped(key: DayKey, n: number): DayKey {
+export function addMonthsClamped(key: DayKey, n: number, preferredDay?: number): DayKey {
   const [y, m, d] = key.split("-").map(Number);
   const lastDay = new Date(y, m - 1 + n + 1, 0).getDate();
-  return dayKey(new Date(y, m - 1 + n, Math.min(d, lastDay)));
+  return dayKey(new Date(y, m - 1 + n, Math.min(preferredDay ?? d, lastDay)));
 }
 
 /**
  * Due date of the occurrence that follows a repeating task completed on `today`.
- * It keeps the rhythm of the old due date (same weekday, same day of the month) and always lands after `today`,
+ * It keeps the rhythm of the old due date (same weekday; monthly tasks retain their original day of month)
+ * and always lands after `today`,
  * so finishing a long-overdue task does not file another overdue one.
  */
-export function nextDue(recurrence: Recurrence | null | undefined, due: DayKey | undefined, today: DayKey = dayKey()): DayKey | undefined {
+export function nextDue(recurrence: Recurrence | null | undefined, due: DayKey | undefined, today: DayKey = dayKey(), monthlyDay?: number): DayKey | undefined {
   if (!recurrence || recurrence === "none") return undefined;
   const base = due ?? today;
   if (recurrence === "monthly") {
+    const preferredDay = monthlyDay && Number.isInteger(monthlyDay) && monthlyDay <= 31 ? monthlyDay : undefined;
     let n = 1;
-    while (addMonthsClamped(base, n) <= today) n++;
-    return addMonthsClamped(base, n);
+    while (addMonthsClamped(base, n, preferredDay) <= today) n++;
+    return addMonthsClamped(base, n, preferredDay);
   }
   if (recurrence === "weekly") {
     const behind = base < today ? Math.floor(diffDays(today, base) / 7) * 7 : 0;

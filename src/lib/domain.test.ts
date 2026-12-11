@@ -248,6 +248,24 @@ describe("repeating tasks", () => {
     expect(isRecurring(done)).toBe(false);
   });
 
+  it("keeps the original monthly day after a short-month occurrence", () => {
+    const jan31 = createTask([], { title: "Month end", due: "2027-01-31", recurrence: "monthly" }, new Date(2027, 0, 1));
+    expect(jan31.recurrenceDay).toBe(31);
+    const feb = changeStatus([jan31], jan31.id, "done", new Date(2027, 0, 31, 10)).next!;
+    expect(feb.due).toBe("2027-02-28");
+
+    const mar = changeStatus([feb], feb.id, "done", new Date(2027, 1, 28, 10)).next!;
+    expect(mar.due).toBe("2027-03-31");
+    expect(mar.recurrenceDay).toBe(31);
+  });
+
+  it("drops the monthly anchor when an occurrence is completed and restores it on undo", () => {
+    const jan31 = task("month-end", { due: "2027-01-31", recurrence: "monthly", recurrenceDay: 31 });
+    const completed = changeStatus([jan31], jan31.id, "done", new Date(2027, 0, 31, 10));
+    expect(completed.tasks.find((item) => item.id === jan31.id)?.recurrenceDay).toBeUndefined();
+    expect(undoCompletion(completed.tasks, jan31, completed.next?.id).find((item) => item.id === jan31.id)?.recurrenceDay).toBe(31);
+  });
+
   it("files the same next occurrence on two devices that complete the same task", () => {
     const phone = changeStatus([repeating], "r", "done", NOW).next!;
     const laptop = changeStatus([task("other", { order: 9 }), repeating], "r", "done", new Date(NOW.getTime() + 3_600_000)).next!;

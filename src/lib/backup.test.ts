@@ -394,6 +394,16 @@ describe("subtasks and repeating tasks in backups", () => {
     expect(parseBackup(JSON.stringify(backup)).data).toEqual(data);
   });
 
+  it("round-trips a monthly recurrence day and restores v33 without one", () => {
+    const data = emptyData();
+    data.tasks = [{ ...base, status: "todo", priority: 1, recurrence: "monthly", recurrenceDay: 31 }];
+    const backup = createBackup(data, NOW);
+    expect(backup.version).toBe(34);
+    expect(parseBackup(JSON.stringify(backup)).data.tasks).toEqual(data.tasks);
+    const legacy = parseBackup(withTask({ ...base, recurrence: "monthly" }, 33)).data.tasks[0];
+    expect(legacy.recurrenceDay).toBeUndefined();
+  });
+
   it("round-trips a task time", () => {
     expect(parseBackup(withTask({ ...base, time: "07:45" })).data.tasks[0].time).toBe("07:45");
   });
@@ -423,6 +433,8 @@ describe("subtasks and repeating tasks in backups", () => {
     [{ time: "24:00" }, "tasks[0].time"],
     [{ time: "9:00" }, "tasks[0].time"],
     [{ recurrence: 7 }, "tasks[0].recurrence"],
+    [{ recurrenceDay: 0 }, "tasks[0].recurrenceDay"],
+    [{ recurrenceDay: 32 }, "tasks[0].recurrenceDay"],
     [{ subtasks: {} }, "tasks[0].subtasks"],
     [{ subtasks: ["Buy milk"] }, "tasks[0].subtasks[0]"],
     [{ subtasks: [{ title: "No id", done: false }] }, "tasks[0].subtasks[0].id"],

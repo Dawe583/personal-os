@@ -131,6 +131,7 @@ describe("repeating due dates", () => {
     expect(addMonthsClamped("2027-01-31", 1)).toBe("2027-02-28");
     expect(addMonthsClamped("2028-01-31", 1)).toBe("2028-02-29");
     expect(nextDue("monthly", "2027-01-31", "2027-01-31")).toBe("2027-02-28");
+    expect(nextDue("monthly", "2027-02-28", "2027-02-28", 31)).toBe("2027-03-31");
   });
 
   it("always lands after today when the task was overdue", () => {

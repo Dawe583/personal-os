@@ -30,12 +30,14 @@ export interface NewTask {
   focus?: DayKey;
   subtasks?: Subtask[];
   recurrence?: Recurrence;
+  recurrenceDay?: number;
   estimateMin?: number;
   radarSource?: Task["radarSource"];
 }
 
 export function createTask(tasks: Task[], input: NewTask, now: Date = new Date()): Task {
   const status = input.status ?? "todo";
+  const recurrenceDay = input.recurrenceDay ?? (input.due ? Number(input.due.slice(-2)) : undefined);
   return {
     id: uid(),
     title: input.title.trim(),
@@ -52,6 +54,7 @@ export function createTask(tasks: Task[], input: NewTask, now: Date = new Date()
     order: nextOrder(tasks, status),
     ...(input.subtasks?.length ? { subtasks: input.subtasks } : {}),
     ...(isRecurring(input) ? { recurrence: input.recurrence } : {}),
+    ...(input.recurrence === "monthly" && recurrenceDay && Number.isInteger(recurrenceDay) && recurrenceDay <= 31 ? { recurrenceDay } : {}),
     ...(input.estimateMin ? { estimateMin: input.estimateMin } : {}),
     ...(input.radarSource ? { radarSource: input.radarSource } : {}),
   };
@@ -94,9 +97,10 @@ export function nextOccurrence(tasks: Task[], task: Task, now: Date = new Date()
       priority: task.priority,
       projectId: task.projectId,
       goalId: task.goalId,
-      due: nextDue(task.recurrence, task.due, dayKey(now)),
+      due: nextDue(task.recurrence, task.due, dayKey(now), task.recurrenceDay),
       time: task.time,
       recurrence: task.recurrence,
+      recurrenceDay: task.recurrenceDay ?? (task.due ? Number(task.due.slice(-2)) : undefined),
       estimateMin: task.estimateMin,
       subtasks: task.subtasks?.map((s) => ({ id: derivedId(`${id}:${s.id}`), title: s.title, done: false })),
     },
@@ -115,7 +119,7 @@ export function rollOver(tasks: Task[], before: Task | undefined, now: Date = ne
   if (!before || !after || before.status === "done" || after.status !== "done") return { tasks };
   const next = nextOccurrence(tasks, before, now);
   if (!next) return { tasks };
-  return { tasks: [...tasks.map((t) => (t.id === before.id ? { ...t, recurrence: undefined } : t)), next], next };
+  return { tasks: [...tasks.map((t) => (t.id === before.id ? { ...t, recurrence: undefined, recurrenceDay: undefined } : t)), next], next };
 }
 
 /** Sets a task's status; completing a repeating task also files its next occurrence. */
@@ -128,7 +132,7 @@ export function changeStatus(tasks: Task[], id: ID, status: TaskStatus, now: Dat
 export function undoCompletion(tasks: Task[], previous: Task, nextId?: ID): Task[] {
   return tasks
     .filter((t) => t.id !== nextId)
-    .map((t) => (t.id === previous.id ? { ...t, status: previous.status, completedAt: previous.completedAt, recurrence: previous.recurrence } : t));
+    .map((t) => (t.id === previous.id ? { ...t, status: previous.status, completedAt: previous.completedAt, recurrence: previous.recurrence, recurrenceDay: previous.recurrenceDay } : t));
 }
 
 export function setTaskStatus(task: Task, status: TaskStatus, now: Date = new Date()): Task {
