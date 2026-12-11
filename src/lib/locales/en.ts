@@ -4362,6 +4362,7 @@ export const en = {
   "expert.move.rateEvidence": "Complete your pricing evidence",
   "expert.move.pipelineGap": "Add the next opportunity",
   "expert.move.renewal": "Decide the contract renewal",
+  "expert.move.rateRaise": "Raise the rate for your worst-paying client",
   "expert.move.monthClose": "Close last month",
   "expert.evidence.title": "Evidence, not guesses",
   "expert.patterns.title": "Services worth packaging",
