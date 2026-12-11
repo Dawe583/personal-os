@@ -10,7 +10,9 @@ async function openSample(page: Page, path: string) {
 test("adds a meeting and confirms a booked one", async ({ page }) => {
   await openSample(page, "/meet");
   await expect(page.getByText("Call – Studio Nova").first()).toBeVisible();
-  await expect(page.getByText("1 unconfirmed booking").first()).toBeVisible();
+  const unconfirmed = page.getByText("Unconfirmed", { exact: true }).locator("..");
+  await expect(unconfirmed.locator("p").nth(1)).toHaveText("1");
+  await expect(unconfirmed.locator("p").nth(2)).toHaveText("from public bookings");
 
   // Confirm the seeded booking request.
   await page.getByRole("button", { name: "Confirm" }).first().click();
@@ -97,10 +99,10 @@ async function waitForServiceWorker(page: Page) {
 
 test("opens the Meetings workspace offline", async ({ page, context }) => {
   await openSample(page, "/meet");
-  await expect(page.getByText("Call – Studio Nova")).toBeVisible();
+  await expect(page.getByText("Call – Studio Nova", { exact: true })).toBeVisible();
   await waitForServiceWorker(page);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Meetings" })).toBeVisible();
-  await expect(page.getByText("Call – Studio Nova")).toBeVisible();
+  await expect(page.getByText("Call – Studio Nova", { exact: true })).toBeVisible();
 });
