@@ -28,7 +28,8 @@ test("logs a manual entry, runs the timer and keeps both across an offline reloa
 
   await page.getByRole("textbox", { name: "Note", exact: true }).fill("Timer note");
   await page.getByRole("button", { name: "Start", exact: true }).click();
-  await expect(page.getByText(/Running \d{2}:\d{2}:\d{2}/)).toBeVisible();
+  await expect(page.getByText("Running", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^\d{2}:\d{2}:\d{2}$/)).toBeVisible();
   await page.getByRole("button", { name: "Stop & save" }).click();
   await expect(page.getByText(/Timer note/)).toBeVisible();
 
