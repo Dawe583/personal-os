@@ -37,6 +37,14 @@ async function openReceipt(receipt: ExpenseReceipt) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+function removeExpenseAttachmentIfUnreferenced(blobKey: string) {
+  const { expenses, documents, contracts } = useStore.getState();
+  const stillReferenced = expenses.some((expense) => expense.receipt?.blobKey === blobKey)
+    || documents.some((document) => document.files?.some((file) => file.blobKey === blobKey))
+    || contracts.some((contract) => contract.file?.blobKey === blobKey);
+  if (!stillReferenced) void removeAttachment(blobKey);
+}
+
 function ReceiptTextReview({ initial, today, currency, onApply }: {
   initial?: string; today: string; currency: string; onApply: (fields: ReceiptParse) => void;
 }) {
@@ -95,12 +103,11 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: { expense?
   const [deductible, setDeductible] = useState(expense?.deductible ?? true);
   const [note, setNote] = useState(expense?.note ?? prefill?.note ?? "");
   const [receipt, setReceipt] = useState<ExpenseReceipt | undefined>(expense?.receipt ?? prefill?.receipt);
-  const [removedOld, setRemovedOld] = useState(false);
   const [attaching, setAttaching] = useState(false);
   // Blob staged in this dialog (from capture or attach); delete it if the dialog closes unsaved.
   const stagedKey = useRef<string | undefined>(prefill?.receipt?.blobKey);
   const fileRef = useRef<HTMLInputElement>(null);
-  useEffect(() => () => { if (stagedKey.current) void removeAttachment(stagedKey.current); }, []);
+  useEffect(() => () => { if (stagedKey.current) removeExpenseAttachmentIfUnreferenced(stagedKey.current); }, []);
   const currencies = useMemo(() => [...new Set([budgetCurrency, "CZK", "EUR", "USD", ...expenses.map((e) => e.currency)])], [budgetCurrency, expenses]);
   const totalMinor = minor(total);
   const vatMinor = vat.trim() === "" ? undefined : minor(vat);
@@ -110,15 +117,17 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: { expense?
     setAttaching(true);
     try {
       const next = await fileToReceipt(file);
+      const previousStagedKey = stagedKey.current;
       stagedKey.current = next.blobKey;
       setReceipt(next);
+      if (previousStagedKey) removeExpenseAttachmentIfUnreferenced(previousStagedKey);
     } catch (err) {
       toast.error(t(err instanceof Error && err.message === "unsupported receipt type" ? "exp.receipt.unsupported" : "exp.receipt.tooLarge"));
     } finally {
       setAttaching(false);
     }
   };
-  const discard = () => { if (stagedKey.current) void removeAttachment(stagedKey.current); stagedKey.current = undefined; onClose(); };
+  const discard = () => { if (stagedKey.current) removeExpenseAttachmentIfUnreferenced(stagedKey.current); stagedKey.current = undefined; onClose(); };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!valid || attaching) return;
@@ -132,7 +141,7 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: { expense?
     if (!saved) return;
     onSaved?.(saved);
     stagedKey.current = undefined;
-    if (removedOld && expense?.receipt) void removeAttachment(expense.receipt.blobKey);
+    if (expense?.receipt && receipt?.blobKey !== expense.receipt.blobKey) removeExpenseAttachmentIfUnreferenced(expense.receipt.blobKey);
     onClose();
   };
   const jobOptions = [{ id: "", label: t("exp.jobPlaceholder") }, ...jobs.map((j) => ({ id: j.id, label: j.title }))];
@@ -175,7 +184,11 @@ export function ExpenseDialog({ expense, prefill, onClose, onSaved }: { expense?
         <Button type="button" size="sm" variant="glass" onPress={() => fileRef.current?.click()}><ReceiptText />{receipt ? receipt.name : t("exp.receipt.attach")}</Button>
         {receipt && <>
           <Button type="button" size="sm" variant="glass" onPress={() => void openReceipt(receipt)}><DownloadSimple /></Button>
-          <Button type="button" size="sm" variant="glass" onPress={() => { setReceipt(undefined); if (expense?.receipt) setRemovedOld(true); }}><Trash />{t("exp.receipt.remove")}</Button>
+          <Button type="button" size="sm" variant="glass" onPress={() => {
+            setReceipt(undefined);
+            if (stagedKey.current) removeExpenseAttachmentIfUnreferenced(stagedKey.current);
+            stagedKey.current = undefined;
+          }}><Trash />{t("exp.receipt.remove")}</Button>
         </>}
       </div>
     </Modal.Body>
