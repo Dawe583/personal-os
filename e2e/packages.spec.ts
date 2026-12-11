@@ -17,7 +17,7 @@ test("saves a local service playbook and enforces its price floor", async ({ pag
   await dialog.getByRole("textbox", { name: "Evidence to keep" }).fill("Save the approved summary");
   await dialog.getByRole("button", { name: "Save package" }).click();
 
-  await expect(page.getByText("Synthetic service", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("pkg-list").getByText("Synthetic service", { exact: true })).toBeVisible();
   const playbook = page.getByTestId("pkg-playbook");
   await playbook.locator("summary").click();
   await expect(playbook).toContainText("Minimum price");
