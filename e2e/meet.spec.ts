@@ -7,6 +7,47 @@ async function openSample(page: Page, path: string) {
   await page.getByRole("button", { name: "Try sample data", exact: true }).click();
 }
 
+test.describe("manual meetings around daylight saving", () => {
+  test.use({ locale: "en-GB", timezoneId: "Europe/Prague" });
+
+  test("does not silently move a meeting entered in the skipped spring hour", async ({ page }) => {
+    await page.clock.install({ time: new Date("2027-03-27T11:00:00.000Z") });
+    await page.goto("/tasks");
+    await page.getByRole("button", { name: "Start empty", exact: true }).click();
+    const taskInput = page.getByRole("textbox", { name: "Add a task…" });
+    await taskInput.fill("Date-only DST fixture");
+    await taskInput.press("Enter");
+    const task = page.getByRole("button", { name: /^Date-only DST fixture/ });
+    await task.click();
+    const taskDialog = page.getByRole("dialog");
+    await fillDate(taskDialog.getByLabel("Due date"), "2027-03-28");
+    await page.keyboard.press("Escape");
+
+    await page.goto("/meet");
+    await page.getByRole("button", { name: "New meeting", exact: true }).first().click();
+
+    const dialog = page.getByRole("dialog", { name: "New meeting" });
+    await dialog.getByLabel("Title").fill("DST gap fixture");
+    await fillDate(dialog.getByRole("group", { name: "Date" }).first(), "2027-03-28");
+    await fillTime(dialog.getByRole("group", { name: "Time" }).first(), "02:30");
+    await expect(dialog.getByRole("alert")).toHaveText("This local time does not exist because the clocks move forward. Choose another time.");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Save meeting" })).toBeDisabled();
+    await fillTime(dialog.getByRole("group", { name: "Time" }).first(), "03:30");
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Save meeting" }).click();
+    await expect(page.getByText("Meeting saved", { exact: true })).toBeVisible();
+
+    await page.goto("/calendar");
+    const calendar = page.getByTestId("unified-calendar");
+    await calendar.locator('[data-day="2027-03-28"]').click();
+    const detail = page.getByTestId("calendar-day-detail");
+    await expect(detail.getByText("Date-only DST fixture")).toBeVisible();
+    await expect(detail.getByText("DST gap fixture")).toBeVisible();
+    await expect(detail).toContainText("03:30");
+  });
+});
+
 test("adds a meeting and confirms a booked one", async ({ page }) => {
   await openSample(page, "/meet");
   await expect(page.getByText("Call – Studio Nova").first()).toBeVisible();

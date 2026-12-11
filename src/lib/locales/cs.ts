@@ -3482,6 +3482,7 @@ export const cs: Record<MessageKey, string> = {
   "meet.edit": "Upravit schůzku",
   "meet.save": "Uložit schůzku",
   "meet.saved": "Schůzka uložena",
+  "meet.invalidLocalTime": "Tento místní čas při přechodu na letní čas neexistuje. Zvolte jiný čas.",
   "meet.deleted": "Schůzka smazána",
   "meet.restore": "Obnovit",
   "meet.titleLabel": "Název",
