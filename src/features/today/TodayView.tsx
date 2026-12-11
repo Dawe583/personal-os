@@ -8,11 +8,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { needsFollowUp } from "@/features/offers/followUp";
-import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { ShellLink } from "@/components/shell/ShellLink";
-import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
 import { AnimatedNumber, Button, Card, CardHeader, CheckCircleMark, EmptyState, ProgressBar, ProgressRing } from "@/components/ui/primitives";
 import { useFxRates } from "@/features/finance/fx";
@@ -50,6 +48,7 @@ import { SmartRadar } from "./SmartRadar";
 import { FirstStepsCard } from "./FirstStepsCard";
 import { WellbeingCard } from "@/features/wellbeing/Wellbeing";
 import { AttentionPanel, type AttentionItem } from "./AttentionPanel";
+import { LazyTodayWeekChart } from "./LazyTodayWeekChart";
 
 function TodayGoalsWithNetWorth(props: { goals: Goal[]; today: DayKey; className?: string }) {
   const { result, fx } = useNetWorth();
@@ -440,43 +439,7 @@ export function TodayView() {
               <p className="text-xs text-fg-muted">{t("today.weekHabits")}</p>
             </div>
           </div>
-          <div className="mt-3 h-36">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={week} margin={{ top: 8, right: 6, bottom: 0, left: 6 }}>
-                <defs>
-                  <linearGradient id="today-bars" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="var(--accent)" stopOpacity={0.95} />
-                    <stop offset="1" stopColor="var(--accent)" stopOpacity={0.45} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="var(--hairline)" />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={AXIS_TICK} />
-                <YAxis yAxisId="count" hide allowDecimals={false} />
-                <YAxis yAxisId="rate" hide domain={[0, 100]} />
-                <Tooltip
-                  cursor={{ fill: "var(--fill)", radius: 8 }}
-                  animationDuration={160}
-                  content={<ChartTooltip formatValue={(v, key) => (key === "rate" ? `${v}%` : v)} />}
-                />
-                <Bar yAxisId="count" dataKey="count" name={t("today.weekDone")} fill="url(#today-bars)" radius={[7, 7, 3, 3]} maxBarSize={24}>
-                  {week.map((d) => (
-                    <Cell key={d.day} fillOpacity={d.day === today ? 1 : 0.55} />
-                  ))}
-                </Bar>
-                <Line
-                  yAxisId="rate"
-                  type="monotone"
-                  dataKey="rate"
-                  name={t("today.weekHabits")}
-                  stroke="var(--success)"
-                  strokeWidth={2}
-                  connectNulls={false}
-                  dot={<TrendDot color="var(--success)" />}
-                  activeDot={{ ...ACTIVE_DOT, fill: "var(--success)" }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
+          <LazyTodayWeekChart data={week} today={today} doneLabel={t("today.weekDone")} habitsLabel={t("today.weekHabits")} />
           <p className="mt-3 text-xs text-fg-muted">{t("today.weekFocus", review.focus)}</p>
           <Button className="mt-2" size="sm" variant="ghost" onClick={() => showNote("reflection")}>{t("today.reflection")}</Button>
         </Card>
