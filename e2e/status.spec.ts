@@ -87,7 +87,7 @@ test("switches ranges, survives a backup and works offline", async ({ page, cont
   const dialog = fresh.getByRole("dialog", { name: "Restore from backup?" });
   await expect(dialog.getByText("Watched sites")).toBeVisible();
   await dialog.getByRole("button", { name: "Replace data" }).click();
-  await expect(fresh.getByText("Workspace saved", { exact: true })).toBeVisible();
+  await expect(fresh.locator("#workspace-data").getByText("Workspace saved", { exact: true })).toBeVisible();
   await fresh.getByRole("link", { name: "Project status" }).first().click();
   const restored = fresh.getByTestId("site-list");
   await expect(restored.getByText("Personal OS")).toBeVisible();
