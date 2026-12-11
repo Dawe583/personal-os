@@ -3482,6 +3482,7 @@ export const en = {
   "meet.edit": "Edit meeting",
   "meet.save": "Save meeting",
   "meet.saved": "Meeting saved",
+  "meet.invalidLocalTime": "This local time does not exist because the clocks move forward. Choose another time.",
   "meet.deleted": "Meeting deleted",
   "meet.restore": "Restore",
   "meet.titleLabel": "Title",
