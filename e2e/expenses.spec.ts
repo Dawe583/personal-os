@@ -17,6 +17,40 @@ async function waitForServiceWorker(page: Page) {
   });
 }
 
+async function syntheticReceipt(page: Page, label: string): Promise<Buffer> {
+  const dataUrl = await page.evaluate((label) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 480;
+    canvas.height = 320;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "black";
+    context.font = "bold 30px sans-serif";
+    context.fillText("SYNTHETIC RECEIPT", 24, 64);
+    context.font = "24px sans-serif";
+    context.fillText(label, 24, 124);
+    context.fillText("TOTAL 12.50 CZK", 24, 184);
+    return canvas.toDataURL("image/png");
+  }, label);
+  return Buffer.from(dataUrl.split(",")[1], "base64");
+}
+
+async function storedAttachmentKeys(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("personal-os-attachments");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const request = database.transaction("attachments", "readonly").objectStore("attachments").getAllKeys();
+    return await new Promise<string[]>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result.map(String));
+      request.onerror = () => reject(request.error);
+    });
+  });
+}
+
 test("adds an expense, books it to budget and keeps it across an offline reload", async ({ page, context }) => {
   await openEmpty(page, "/expenses");
   await page.getByRole("button", { name: "New expense" }).click();
@@ -47,6 +81,49 @@ test("shows sample expenses with totals and the quarter packet card", async ({ p
   await expect(page.getByText("Adobe")).toBeVisible();
   await expect(page.getByText("Vodafone")).toBeVisible();
   await expect(page.getByTestId("quarter-card")).toBeVisible();
+});
+
+test("replacing an existing receipt cleans up the previous local attachment after save", async ({ page }) => {
+  await openEmpty(page, "/expenses");
+  await page.getByRole("button", { name: "New expense" }).click();
+  let dialog = page.getByTestId("expense-dialog");
+  await dialog.getByRole("textbox", { name: "Vendor" }).fill("Synthetic shop");
+  await dialog.getByRole("textbox", { name: /Total/ }).fill("12.50");
+  await dialog.getByRole("button", { name: "Paid by" }).click();
+  await page.getByRole("option", { name: "Card" }).click();
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "first.png", mimeType: "image/png", buffer: await syntheticReceipt(page, "First receipt") });
+  await expect(dialog.getByRole("button", { name: "first.webp" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Synthetic shop", { exact: true })).toBeVisible();
+  await expect.poll(() => storedAttachmentKeys(page)).toHaveLength(1);
+
+  await page.getByTestId("expense-row").getByRole("button", { name: "Edit expense" }).click();
+  dialog = page.getByTestId("expense-dialog");
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "temporary.png", mimeType: "image/png", buffer: await syntheticReceipt(page, "Temporary receipt") });
+  await expect(dialog.getByRole("button", { name: "temporary.webp" })).toBeVisible();
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "replacement.png", mimeType: "image/png", buffer: await syntheticReceipt(page, "Replacement receipt") });
+  await expect(dialog.getByRole("button", { name: "replacement.webp" })).toBeVisible();
+  await expect.poll(() => storedAttachmentKeys(page)).toHaveLength(2);
+  await dialog.getByRole("button", { name: "Save" }).click();
+
+  await expect.poll(() => storedAttachmentKeys(page)).toHaveLength(1);
+});
+
+test("removing a newly attached receipt before save leaves no orphaned blob", async ({ page }) => {
+  await openEmpty(page, "/expenses");
+  await page.getByRole("button", { name: "New expense" }).click();
+  const dialog = page.getByTestId("expense-dialog");
+  await dialog.getByRole("textbox", { name: "Vendor" }).fill("Synthetic shop");
+  await dialog.getByRole("textbox", { name: /Total/ }).fill("12.50");
+  await dialog.getByRole("button", { name: "Paid by" }).click();
+  await page.getByRole("option", { name: "Card" }).click();
+  await dialog.locator('input[type="file"]').setInputFiles({ name: "removed.png", mimeType: "image/png", buffer: await syntheticReceipt(page, "Removed receipt") });
+  await expect(dialog.getByRole("button", { name: "removed.webp" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByText("Synthetic shop", { exact: true })).toBeVisible();
+  await expect.poll(() => storedAttachmentKeys(page)).toHaveLength(0);
 });
 
 test("expenses survive a backup export and restore", async ({ page, browser }) => {
