@@ -88,7 +88,7 @@ test("round-trips time entries through a backup export and restore", async ({ pa
   await fresh.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(text) });
   const dialog = fresh.getByRole("dialog", { name: "Restore from backup?" });
   await dialog.getByRole("button", { name: "Replace data" }).click();
-  await expect(fresh.getByText("Workspace saved", { exact: true })).toBeVisible();
+  await expect(fresh.locator("#workspace-data").getByText("Workspace saved", { exact: true })).toBeVisible();
   await fresh.waitForLoadState("load");
   await fresh.waitForTimeout(500);
   await fresh.goto("/time");
