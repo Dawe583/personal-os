@@ -99,14 +99,17 @@ export function nextOccurrence(tasks: Task[], task: Task, now: Date = new Date()
       goalId: task.goalId,
       due: nextDue(task.recurrence, task.due, dayKey(now), task.recurrenceDay),
       time: task.time,
-      recurrence: task.recurrence,
-      recurrenceDay: task.recurrenceDay ?? (task.due ? Number(task.due.slice(-2)) : undefined),
       estimateMin: task.estimateMin,
       subtasks: task.subtasks?.map((s) => ({ id: derivedId(`${id}:${s.id}`), title: s.title, done: false })),
     },
     now,
   );
-  return { ...next, id };
+  return {
+    ...next,
+    id,
+    recurrence: task.recurrence,
+    ...(task.recurrence === "monthly" && task.recurrenceDay !== undefined ? { recurrenceDay: task.recurrenceDay } : {}),
+  };
 }
 
 /**

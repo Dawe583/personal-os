@@ -259,6 +259,15 @@ describe("repeating tasks", () => {
     expect(mar.recurrenceDay).toBe(31);
   });
 
+  it("does not infer a monthly anchor for a legacy task that has none", () => {
+    const legacy = task("legacy-month", { due: "2027-01-31", recurrence: "monthly" });
+    const feb = changeStatus([legacy], legacy.id, "done", new Date(2027, 0, 31, 10)).next!;
+    expect(feb).not.toHaveProperty("recurrenceDay");
+    const mar = changeStatus([feb], feb.id, "done", new Date(2027, 1, 28, 10)).next!;
+    expect(mar.due).toBe("2027-03-28");
+    expect(mar).not.toHaveProperty("recurrenceDay");
+  });
+
   it("drops the monthly anchor when an occurrence is completed and restores it on undo", () => {
     const jan31 = task("month-end", { due: "2027-01-31", recurrence: "monthly", recurrenceDay: 31 });
     const completed = changeStatus([jan31], jan31.id, "done", new Date(2027, 0, 31, 10));

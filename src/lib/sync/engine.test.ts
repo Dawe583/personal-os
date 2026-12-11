@@ -63,6 +63,22 @@ describe("sync", () => {
     expect(laptop.state.cursor).toBe(4);
   });
 
+  it("preserves a monthly recurrence day across a synthetic device sync", async () => {
+    const { phone, laptop } = pair();
+    phone.edit(() => ({ tasks: [task("month-end", { due: "2027-02-28", recurrence: "monthly", recurrenceDay: 31 })] }));
+    await phone.sync();
+    await laptop.sync();
+
+    expect(laptop.data.tasks[0]).toMatchObject({ due: "2027-02-28", recurrence: "monthly", recurrenceDay: 31 });
+    phone.edit((data) => ({ tasks: data.tasks.map((item) => ({ ...item, title: "Month end review" })) }));
+    laptop.edit((data) => ({ tasks: data.tasks.map((item) => ({ ...item, priority: 2 })) }));
+    await phone.sync();
+    await laptop.sync();
+    await phone.sync();
+    expect(laptop.data.tasks[0]).toMatchObject({ title: "Month end review", priority: 2, recurrenceDay: 31 });
+    expect(phone.data).toEqual(laptop.data);
+  });
+
   it("keeps edits made offline on both devices to different records", async () => {
     const { phone, laptop, server } = await seeded();
     server.online = false;
