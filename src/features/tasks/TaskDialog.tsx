@@ -42,7 +42,7 @@ export function TaskDialog() {
   const { updateTask, setStatus, deleteTask, toggleFocus, restoreTask } = useStore.getState();
   const progress = task && subtaskProgress(task);
   const suggestion = task && suggestEstimate(task, tasks, entries, focusMinutes);
-  const upcoming = task && task.status !== "done" ? nextDue(task.recurrence, task.due, today) : undefined;
+  const upcoming = task && task.status !== "done" ? nextDue(task.recurrence, task.due, today, task.recurrenceDay) : undefined;
 
   return (
     <Dialog open={!!task} onOpenChange={(o) => !o && openTask(null)} title={t("tasks.edit")} hideTitle>

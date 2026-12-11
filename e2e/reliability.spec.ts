@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createBackup, type FinanceBackup } from "../src/lib/backup";
 import { encryptBackup } from "../src/lib/backup-crypto";
 import { DEFAULT_SETTINGS, emptyData } from "../src/lib/seed";
-import { dateValue } from "./date";
+import { dateValue, fillDate } from "./date";
 
 // Block external quote feeds during tests; workspace state and the PWA use the real production server.
 test.beforeEach(async ({ context }) => {
@@ -55,6 +55,26 @@ test("creates a recurring task and undoes completion and its next occurrence", a
   await expect(task).toHaveCount(1);
   await expect(task.getByText("Tomorrow", { exact: true })).toHaveCount(0);
   await expect(task.locator("..").getByRole("checkbox", { name: "Mark as done" })).not.toBeChecked();
+});
+
+test("keeps a monthly task on its original day through February", async ({ page }) => {
+  await page.clock.install({ time: new Date("2027-01-31T10:00:00") });
+  await openEmpty(page, "/tasks");
+  const input = page.getByRole("textbox", { name: "Add a task…" });
+  await input.fill("Month end review");
+  await input.press("Enter");
+  const task = page.getByRole("button", { name: /Month end review/ }).first();
+  await task.click();
+  const dialog = page.getByRole("dialog");
+  await fillDate(dialog.getByLabel("Due date"), "2027-01-31");
+  await dialog.getByLabel("Repeat").selectOption("monthly");
+  await page.keyboard.press("Escape");
+  await page.getByRole("checkbox", { name: "Mark as done" }).click();
+  await expect(page.getByRole("button", { name: /Month end review 28 Feb/ })).toBeVisible();
+
+  await page.clock.setFixedTime(new Date("2027-02-28T10:00:00"));
+  await page.getByRole("checkbox", { name: "Mark as done" }).click();
+  await expect(page.getByRole("button", { name: /Month end review 31 Mar/ })).toBeVisible();
 });
 
 test("keeps a note edit across an offline reload", async ({ page, context }) => {

@@ -41,9 +41,9 @@ import { isNavPrefs } from "./nav-prefs";
 /** Versioned JSON backup of the whole workspace. `parseBackup` validates every record before anything is replaced. */
 
 export const BACKUP_APP = "personal-os";
-export const BACKUP_VERSION = 33;
-/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets, 28 sites, 29 finance trades, 30 Budget accounts, rules and envelopes, 31 document scans, 32 local decisions, 33 the unified inbox. */
-const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, BACKUP_VERSION];
+export const BACKUP_VERSION = 34;
+/** Every version still restores: 2 added Finance, 3 Focus history and the Calendar view, 4 subtasks and repeating tasks, 5 Budget, 6 subscriptions, 7 the journal, 8 health, 9 learning, 10 people, 11 documents, 12 invoices, 13 jobs, 14 offers, 15 launches, 16 cashflow, 17 taxYears, 18 paperwork, 19 voice, 20 aiExamples, 21 assets, 22 timeEntries and timesheets, 23 expenses, 24 contracts, 25 vehicles and trips, 26 meetings and bookingRules, 27 snippets, 28 sites, 29 finance trades, 30 Budget accounts, rules and envelopes, 31 document scans, 32 local decisions, 33 the unified inbox, 34 monthly recurrence day. */
+const SUPPORTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, BACKUP_VERSION];
 export const MAX_SUBTASKS = 200;
 
 export interface FinanceBackup {
@@ -241,6 +241,7 @@ const task = (t: Obj, at: string): Task => {
   expectField(optional(t.projectId, isStr), `${at}.projectId`);
   expectField(optional(t.note, isStr), `${at}.note`);
   expectField(optional(t.recurrence, oneOf(["none", "daily", "weekdays", "weekly", "monthly"] as const)), `${at}.recurrence`);
+  expectField(optional(t.recurrenceDay, (v): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 31), `${at}.recurrenceDay`);
   expectField(optional(t.estimateMin, isEstimate), `${at}.estimateMin`);
   expectField(optional(t.radarSource, validRadarTaskSource), `${at}.radarSource`);
   // Backups older than version 4 have neither field. An empty checklist and "none" are dropped, as the app stores them.
