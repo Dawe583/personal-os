@@ -10,7 +10,7 @@ import { plural, useLocale, useT } from "@/lib/i18n";
 import { formatNumber } from "@/lib/format";
 import { dayKey } from "@/lib/dates";
 import { billingEnforced, expertAccess } from "@/lib/billing";
-import { expertSnapshot, patternOffers, type ExpertMove, type ExpertPattern } from "@/lib/expert";
+import { expertSnapshot, normalizeService, patternOffers, type ExpertMove, type ExpertPattern } from "@/lib/expert";
 import { packageFromOffers } from "@/lib/service-packages";
 import { uid } from "@/lib/utils";
 import { useStore } from "@/lib/store";
@@ -45,7 +45,7 @@ function Move({ move }: { move: ExpertMove }) {
 function Pattern({ pattern, money, offers, allClientRates }: { pattern: ExpertPattern; money: (minor: number, currency: string) => string; offers: ReturnType<typeof useStore.getState>["offers"]; allClientRates: ExpertClientRate[] }) {
   const t = useT();
   const savePackage = useStore((state) => state.savePackage);
-  const packaged = useStore((state) => state.packages.some((pkg) => pkg.scope.includes(pattern.label)));
+  const packaged = useStore((state) => state.packages.some((pkg) => pkg.currency === pattern.currency && pkg.scope.split(/\r?\n/).some((line) => normalizeService(line.replace(/^\s*-\s*/, "")) === pattern.key)));
   const createPackage = () => {
     const draft = packageFromOffers(patternOffers(offers, pattern), pattern.label, "", Math.max(3, Math.ceil(pattern.averageMinutes / 60 / 4)));
     if (!draft || !draft.sourceOfferIds.length) { toast.error(t("pkg.invalid")); return; }
