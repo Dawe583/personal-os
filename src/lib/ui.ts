@@ -1,9 +1,20 @@
 "use client";
 
 import { create } from "zustand";
-import type { DayKey, ID } from "./types";
+import type { DayKey, ID, Priority, Recurrence } from "./types";
 
 let shortcutsReturnFocus: HTMLElement | null = null;
+
+export interface CaptureDraft {
+  text: string;
+  url?: string;
+  due?: DayKey;
+  priority: Priority;
+  projectId?: ID;
+  recurrence: Recurrence;
+  time: string;
+  touched: { due?: boolean; time?: boolean; priority?: boolean; projectId?: boolean; recurrence?: boolean };
+}
 
 export function restoreShortcutsFocus() {
   shortcutsReturnFocus?.focus({ preventScroll: true });
@@ -16,6 +27,8 @@ interface UIState {
   captureOpen: boolean;
   captureKind: "inbox" | "task" | "note";
   captureDue?: DayKey;
+  /** In-memory, unsaved Quick Capture contents survive closing its dialog. */
+  captureDraft?: CaptureDraft;
   /** Task open in the editor dialog. */
   taskId: ID | null;
   /** Task opened because the current URL names it; leaving that URL closes the editor. */
@@ -39,6 +52,7 @@ interface UIState {
   openCapture: (kind?: "inbox" | "task" | "note", due?: DayKey) => void;
   closeCapture: () => void;
   setCaptureKind: (kind: "inbox" | "task" | "note") => void;
+  setCaptureDraft: (draft: CaptureDraft | undefined) => void;
   openTask: (id: ID | null) => void;
   openLinkedTask: (id: ID) => void;
   openNote: (id: ID | null) => void;
@@ -53,6 +67,7 @@ export const useUI = create<UIState>()((set) => ({
   shortcutsOpen: false,
   captureOpen: false,
   captureKind: "task",
+  captureDraft: undefined,
   taskId: null,
   linkedTaskId: null,
   noteId: null,
@@ -73,6 +88,7 @@ export const useUI = create<UIState>()((set) => ({
   openCapture: (kind, captureDue) => set((s) => ({ captureOpen: true, captureKind: kind ?? s.captureKind, captureDue, paletteOpen: false })),
   closeCapture: () => set({ captureOpen: false }),
   setCaptureKind: (captureKind) => set({ captureKind }),
+  setCaptureDraft: (captureDraft) => set({ captureDraft }),
   openTask: (taskId) => set({ taskId, linkedTaskId: null, paletteOpen: false }),
   openLinkedTask: (taskId) => set({ taskId, linkedTaskId: taskId, paletteOpen: false }),
   openNote: (noteId) => set({ noteId, paletteOpen: false }),
