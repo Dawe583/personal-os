@@ -111,7 +111,7 @@ test("migrates a whole-workspace record from an older version on its first save"
 
 test("keeps tabs in sync without overwriting simultaneous local edits", async ({ page, context }) => {
   await openEmpty(page, "/settings");
-  await expect(page.getByText("Workspace saved", { exact: true })).toBeVisible();
+  await expect(page.locator("#workspace-data").getByText("Workspace saved", { exact: true })).toBeVisible();
   const other = await context.newPage();
   await Promise.all([page.goto("/notes"), other.goto("/notes")]);
   await createNote(page, "Shared note", "First tab");
