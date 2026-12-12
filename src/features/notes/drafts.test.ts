@@ -86,3 +86,38 @@ it("gives the responsive new-note button a localized accessible name", () => {
   const label = translate("cs", "notes.new");
   expect(html).toContain(`aria-label="${label}"`);
 });
+
+it("flushes hidden and departing pages without mutating a visible draft or leaking listeners", () => {
+  const page = new EventTarget();
+  const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  vi.stubGlobal("window", page);
+  vi.stubGlobal("document", doc);
+  const invalid = vi.fn();
+  const note = useStore.getState().addNote({ title: "Original", url: "https://localhost/old" });
+  const drafts = createNoteDrafts(note, invalid);
+  const disconnect = drafts.connect();
+  try {
+    drafts.setTitle("Renamed");
+    drafts.setUrl("localhost:3100/new");
+    doc.dispatchEvent(new Event("visibilitychange"));
+    expect(useStore.getState().notes[0]).toMatchObject({ title: "Original", url: "https://localhost/old" });
+    doc.visibilityState = "hidden";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    expect(useStore.getState().notes[0]).toMatchObject({ title: "Renamed", url: "https://localhost:3100/new" });
+
+    drafts.setTitle("On pagehide");
+    drafts.setUrl("not a url");
+    page.dispatchEvent(new Event("pagehide"));
+    expect(useStore.getState().notes[0]).toMatchObject({ title: "On pagehide", url: "https://localhost:3100/new" });
+    expect(drafts.getSnapshot().url).toBe("not a url");
+    expect(invalid).not.toHaveBeenCalled();
+  } finally {
+    disconnect();
+    vi.unstubAllGlobals();
+  }
+  expect(invalid).toHaveBeenCalledOnce();
+  drafts.setTitle("Detached");
+  doc.dispatchEvent(new Event("visibilitychange"));
+  page.dispatchEvent(new Event("pagehide"));
+  expect(useStore.getState().notes[0].title).toBe("On pagehide");
+});

@@ -15,7 +15,7 @@ export function createNoteDrafts(note: Note, onInvalidUrl: () => void) {
     const saved = current();
     if (saved && state.title !== saved.title) useStore.getState().updateNote(note.id, { title: state.title });
   };
-  const commitUrl = () => {
+  const commitUrl = (reportError = true) => {
     const saved = current();
     if (!saved) return;
     try {
@@ -23,6 +23,7 @@ export function createNoteDrafts(note: Note, onInvalidUrl: () => void) {
       if (url !== saved.url) useStore.getState().updateNote(note.id, { url });
       change({ url: url ?? "", urlError: false });
     } catch {
+      if (!reportError) return;
       change({ urlError: true });
       onInvalidUrl();
     }
@@ -45,11 +46,25 @@ export function createNoteDrafts(note: Note, onInvalidUrl: () => void) {
     setTitle: (title: string) => change({ title }),
     setUrl: (url: string) => change({ url, urlError: false }),
     commitTitle,
-    commitUrl,
+    commitUrl: () => commitUrl(),
     connect: () => {
       sync();
       const unsubscribe = useStore.subscribe(sync);
+      // Reload and mobile backgrounding can skip both blur and React cleanup.
+      // Capture before the workspace's non-capturing listeners journal the store.
+      const flush = () => {
+        commitTitle();
+        if (state.url !== (source.url ?? "")) commitUrl(false);
+      };
+      const onVisibility = () => {
+        if (document.visibilityState === "hidden") flush();
+      };
+      const capture = { capture: true };
+      globalThis.window?.addEventListener("pagehide", flush, capture);
+      globalThis.document?.addEventListener("visibilitychange", onVisibility, capture);
       return () => {
+        globalThis.window?.removeEventListener("pagehide", flush, capture);
+        globalThis.document?.removeEventListener("visibilitychange", onVisibility, capture);
         commitTitle();
         commitUrl();
         unsubscribe();

@@ -186,3 +186,37 @@ test("Folio focuses a blank title and reflects a locally saved note in a second 
   await expect(shelf.locator(".note-list-item")).toContainText("Archive the botanical survey.");
   await expect(other.getByTestId("note-desk")).toContainText("Local sketch");
 });
+
+test("Folio journals a focused title before an offline reload without blur", async ({ page, context }) => {
+  const index = await library(page, 320, "Start empty");
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "New note", exact: true }).press("Enter");
+  const editor = page.locator(".note-editor");
+  const title = editor.getByRole("textbox", { name: "Note title" });
+  await title.fill("Original");
+  await editor.getByRole("textbox", { name: "Note text" }).fill("Keep this body.");
+  await title.fill("Příliš brzy");
+  await expect(title).toBeFocused();
+  await page.reload();
+  const row = index.locator(".note-list-item").getByRole("button");
+  await expect(row).toHaveCount(1);
+  await row.press("Enter");
+  await expect(title).toHaveValue("Příliš brzy");
+  await expect(editor.locator(".prose-note")).toHaveText("Keep this body.");
+});
+
+test("Folio keeps a valid focused bookmark on reload and rejects an invalid replacement", async ({ page }) => {
+  const index = await library(page, 390, "Start empty");
+  await page.getByRole("button", { name: "New note", exact: true }).press("Enter");
+  const editor = page.locator(".note-editor");
+  const url = editor.getByRole("textbox", { name: "Web address for a bookmark (optional)" });
+  await editor.getByRole("textbox", { name: "Note title" }).fill("Field guide");
+  for (const draft of ["localhost:3100/guide", "not a url"]) {
+    await url.fill(draft);
+    await expect(url).toBeFocused();
+    await page.reload();
+    await index.getByRole("button", { name: /Field guide/ }).press("Enter");
+    await expect(url).toHaveValue("https://localhost:3100/guide");
+  }
+});
