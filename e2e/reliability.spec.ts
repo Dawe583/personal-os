@@ -190,6 +190,44 @@ for (const version of [1, 2, 3, 4]) {
   });
 }
 
+test("keeps a populated workspace unchanged after a rejected or canceled backup import", async ({ page }) => {
+  const currentTitle = "Synthetic current workspace";
+  const incomingTitle = "Synthetic unconfirmed replacement";
+  await openEmpty(page, "/notes");
+  await createNote(page, currentTitle, "Keep this local text");
+  await expect(page.getByText(currentTitle, { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(currentTitle, { exact: true }).first()).toBeVisible();
+
+  await page.goto("/settings");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "synthetic-invalid.json", mimeType: "application/json", buffer: Buffer.from("{ not a backup"),
+  });
+  await expect(page.getByText("That file is not a Personal OS backup.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goto("/notes");
+  await expect(page.getByText(currentTitle, { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(incomingTitle, { exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(currentTitle, { exact: true }).first()).toBeVisible();
+
+  await page.goto("/settings");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "synthetic-backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup(incomingTitle))),
+  });
+  const preview = page.getByRole("dialog", { name: "Restore from backup?" });
+  await expect(preview.getByRole("button", { name: "Replace data" })).toBeVisible();
+  await preview.getByRole("button", { name: "Cancel" }).click();
+  await expect(preview).toHaveCount(0);
+
+  await page.goto("/notes");
+  await expect(page.getByText(currentTitle, { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(incomingTitle, { exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(currentTitle, { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(incomingTitle, { exact: true })).toHaveCount(0);
+});
+
 test("does not report a successful restore if a device-specific write fails", async ({ page }) => {
   await openEmpty(page, "/settings");
   await restore(page, backup("Prior note"));
