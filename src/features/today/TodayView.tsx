@@ -537,12 +537,12 @@ export function TodayView() {
           ) : (
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {recentNotes.map((n) => (
-                <Link key={n.id} href="/notes" onClick={() => openNote(n.id)} className="lift flex min-h-36 flex-col gap-2 rounded-xl border border-hairline bg-fill/40 p-4">
+                <ShellLink key={n.id} href={`/notes#note=${encodeURIComponent(n.id)}`} onClick={() => openNote(n.id)} className="lift flex min-h-36 flex-col gap-2 rounded-xl border border-hairline bg-fill/40 p-4">
                   <Notebook aria-hidden weight="duotone" className="mb-1 size-5 text-accent-text" />
                   <span className="truncate text-[14.5px] font-medium">{n.title || t("notes.untitled")}</span>
                   <span className="line-clamp-2 flex-1 text-[13px] text-fg-muted">{n.body.replace(/[#>*`\[\]_-]/g, "").trim() || n.url}</span>
                   <span className="text-[11.5px] text-fg-subtle">{formatRelativeTime(locale, n.updatedAt)}</span>
-                </Link>
+                </ShellLink>
               ))}
             </div>
           )}

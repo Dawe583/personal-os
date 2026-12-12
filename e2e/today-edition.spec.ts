@@ -86,6 +86,19 @@ test("the day strip and date selector stay in sync across a week", async ({ page
   await expect(agenda).toContainText("Pay the insurance");
 });
 
+test("opens the selected recent note offline and keeps it open on reload", async ({ page, context }) => {
+  await openDay(page, 390);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+  await page.reload(); // Start without any in-memory route prefetched while online.
+  await page.getByRole("link", { name: /^Weekly review / }).click();
+  const title = page.getByRole("textbox", { name: "Note title" });
+  await expect(title).toHaveValue("Weekly review");
+  await page.reload();
+  await expect(title).toHaveValue("Weekly review");
+});
+
 test("restores a confirmed block offline and keeps existing deadlines intact", async ({ page, context }) => {
   await openDay(page, 390);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
