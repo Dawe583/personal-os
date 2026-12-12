@@ -15,7 +15,7 @@ import { TimeInput } from "@/components/ui/date-fields";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
 import { APPLE_THEME, AppleSelect, ClientPicker, minor, useJobFormat } from "@/features/jobs/ui";
 import { GithubSuggestions } from "./GithubSuggestions";
-import { dayKey } from "@/lib/dates";
+import { addDays, dayKey, fromDayKey } from "@/lib/dates";
 import { formatDayMonth, formatMonth } from "@/lib/format";
 import { MAX_INVOICE_ITEMS } from "@/lib/invoices";
 import { lockOn } from "@/lib/paperwork";
@@ -28,7 +28,7 @@ import type { DayKey, ID } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useInvoiceFromTimesheet } from "./useInvoiceFromTimesheet";
 
-type Tab = "timer" | "timesheets" | "invoice";
+type Tab = "week" | "timer" | "timesheets" | "invoice";
 
 const hhmm = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const elapsed = (iso: string, now: number) => Math.max(0, now - Date.parse(iso));
@@ -462,7 +462,7 @@ export function TimeView() {
   );
   return (
     <Page title={t("nav.time")} subtitle={t("time.subtitle")}
-      actions={<Segmented className="segmented-compact" label={t("nav.time")} value={tab} onChange={setTab} options={[{ value: "timer", label: t("time.tab.timer"), icon: <Timer /> }, { value: "timesheets", label: t("time.tab.timesheets"), icon: <Hourglass /> }, { value: "invoice", label: t("time.tab.invoice"), icon: <ReceiptText /> }]} />}>
+      actions={<Segmented className="segmented-compact" label={t("nav.time")} value={tab} onChange={setTab} options={[{ value: "timer", label: t("time.tab.timer"), icon: <Timer /> }, { value: "week", label: t("time.tab.week") }, { value: "timesheets", label: t("time.tab.timesheets"), icon: <Hourglass /> }, { value: "invoice", label: t("time.tab.invoice"), icon: <ReceiptText /> }]} />}>
       <div className="space-y-6" data-testid="time-view">
         {tab === "timer" && <>
           <TimeOverview />
@@ -471,6 +471,7 @@ export function TimeView() {
           <GithubSuggestions />
           <DayLog onLog={() => openLog()} onEdit={setEditing} />
         </>}
+        {tab === "week" && <WeekReport />}
         {tab === "timesheets" && <>
           <NewTimesheet onCreated={() => {}} />
           {[...timesheets].sort((a, b) => b.month.localeCompare(a.month) || b.createdAt.localeCompare(a.createdAt)).map((p) => <TimesheetCard key={p.id} period={p} />)}
@@ -481,4 +482,51 @@ export function TimeView() {
       {dialog}
     </Page>
   );
+}
+
+function WeekReport() {
+  const t = useT();
+  const locale = useLocale();
+  const { hours } = useJobFormat();
+  const entries = useStore((s) => s.timeEntries);
+  const today = useToday();
+  const [offset, setOffset] = useState(0);
+  const monday = addDays(today, offset * 7 - (fromDayKey(today).getDay() + 6) % 7);
+  const days = Array.from({ length: 7 }, (_, i) => ({ date: addDays(monday, i), total: 0, billable: 0 }));
+  const byDate = new Map(days.map(day => [day.date, day]));
+  let total = 0, billable = 0;
+  for (const entry of entries) {
+    const day = byDate.get(entry.date);
+    if (!day) continue;
+    day.total += entry.minutes;
+    total += entry.minutes;
+    if (entry.billable) {
+      day.billable += entry.minutes;
+      billable += entry.minutes;
+    }
+  }
+  const date = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "numeric" });
+  const peak = Math.max(1, ...days.map(day => day.total));
+  return <Card className="space-y-4">
+    <div className="flex items-center justify-between gap-2">
+      <Button variant="glass" aria-label={t("time.week.previous")} onPress={() => setOffset(offset - 1)}>←</Button>
+      <Button variant="glass" isDisabled={!offset} onPress={() => setOffset(0)}>{t("habits.thisWeek")}</Button>
+      <Button variant="glass" aria-label={t("picker.nextWeek")} isDisabled={!offset} onPress={() => setOffset(offset + 1)}>→</Button>
+    </div>
+    <h2 className="text-center font-semibold" aria-live="polite">{formatDayMonth(locale, monday)} – {formatDayMonth(locale, days[6].date)} · {days[6].date.slice(0, 4)}</h2>
+    {total === 0 ? <p className="text-center">{t("time.week.empty")}</p> : <>
+      <div className="flex flex-wrap justify-between gap-2 font-medium">
+        <span>{t("time.week.total")} · {hours(total)}</span>
+        <span>{t("time.entry.billable")} · {hours(billable)} ({Math.round(100 * billable / total)}%)</span>
+      </div>
+      <table className="w-full text-right text-sm tabular-nums">
+        <thead><tr><th className="text-left">{t("time.week.day")}</th><th>{t("time.week.total")}</th><th>{t("time.entry.billable")}</th></tr></thead>
+        <tbody>{days.map(day => <tr key={day.date} className="border-t border-hairline">
+          <th scope="row" className="py-3 text-left font-medium">{date.format(fromDayKey(day.date))}</th>
+          <td>{hours(day.total)}<div aria-hidden className="ml-auto h-1 rounded-full bg-accent" style={{ width: day.total / peak * 100 + "%" }} /></td>
+          <td>{hours(day.billable)}</td>
+        </tr>)}</tbody>
+      </table>
+    </>}
+  </Card>;
 }
