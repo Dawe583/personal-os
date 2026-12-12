@@ -115,7 +115,11 @@ export function bookValue(asset: Asset, rules: TaxRules | undefined): { schedule
   for (let i = 0; residual > 0 && (d.method === "straight" ? i < group.years : i < group.acceleratedNextCoeff); i++) {
     let amount: number;
     if (d.method === "straight") {
-      amount = Math.round(asset.priceMinor * (i === 0 ? group.straightFirstRate : group.straightRate) / 100);
+      // The final year takes whatever is left: rounding each year's rate to
+      // whole minor units can otherwise strand a few haléře on the books
+      // after the group's last year, so the asset never fully depreciates.
+      amount = i === group.years - 1 ? residual
+        : Math.round(asset.priceMinor * (i === 0 ? group.straightFirstRate : group.straightRate) / 100);
     } else if (i === 0) {
       amount = Math.round(asset.priceMinor / group.acceleratedFirstCoeff);
     } else {

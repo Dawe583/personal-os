@@ -63,6 +63,18 @@ describe("bookValue", () => {
     expect(result.schedule.map((r) => r.depreciationMinor)).toEqual([3_000_000, 4_000_000, 2_000_000]);
     expect(result.schedule.at(-1)!.bookValueMinor).toBe(0);
   });
+  it("fully depreciates straight-line schedules despite per-year rounding", () => {
+    // 80 000,01 Kč: each year's rounded rate rounds down, so without the
+    // final year absorbing the remainder a few haléře stay on the books forever.
+    for (const [group, years] of [[1, 3], [2, 5], [3, 10], [4, 20], [5, 30], [6, 50]] as const) {
+      const result = bookValue({ ...base, priceMinor: 8_000_001, depreciation: { method: "straight", group, startYear: 2026 } }, cz2026)!;
+      expect(result.schedule).toHaveLength(years);
+      expect(result.schedule.reduce((sum, r) => sum + r.depreciationMinor, 0)).toBe(8_000_001);
+      expect(result.schedule.at(-1)!.bookValueMinor).toBe(0);
+    }
+    const group2 = bookValue({ ...base, priceMinor: 8_000_001, depreciation: { method: "straight", group: 2, startYear: 2026 } }, cz2026)!;
+    expect(group2.schedule.map((r) => r.depreciationMinor)).toEqual([880_000, 1_780_000, 1_780_000, 1_780_000, 1_780_001]);
+  });
   it("hides the schedule without rules and flags below-threshold assets", () => {
     expect(bookValue(depreciable, undefined)).toBeUndefined();
     expect(bookValue({ ...base, priceMinor: 5_000_000, depreciation: depreciable.depreciation }, cz2026)!.belowThreshold).toBe(true);
