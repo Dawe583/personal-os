@@ -99,7 +99,7 @@ test("snippets survive a backup export and restore", async ({ page, browser }) =
   const dialog = fresh.getByRole("dialog", { name: "Restore from backup?" });
   await expect(dialog.getByText("Snippets")).toBeVisible();
   await dialog.getByRole("button", { name: "Replace data" }).click();
-  await expect(fresh.getByText("Workspace saved", { exact: true })).toBeVisible();
+  await expect(fresh.locator("#workspace-data").getByText("Workspace saved", { exact: true })).toBeVisible();
   await fresh.waitForTimeout(500);
   await fresh.goto("/snippets");
   await expect(fresh.getByTestId("snippet-list").getByRole("button", { name: /useDebounced/ }).first()).toBeVisible();
