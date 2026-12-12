@@ -9,7 +9,7 @@ Architecture plans for the round after the six YC W27 studio modules: what saves
 | 3 | Contracts (Smlouvy) · shipped | `/contracts` | [contracts.md](contracts.md) | Closes the offer→signed gap and gives Cashflow its missing recurring-revenue source; no existing module tracks obligations. |
 | 4 | Vehicle logbook (Kniha jízd) · shipped | `/trips` | [mileage.md](mileage.md) | Small surface, uniquely Czech/Slovak sell — the audit-ready trip log no generic tracker produces. |
 | 5 | Meetings and booking (Schůzky a rezervace) · shipped | `/meet` + `/meet/<slug>` | [booking.md](booking.md) | Highest sellability (a public booking page) but the largest surface and the first public page; also delivers the shared calendar picker #73 left open. |
-| 6 | Watch and band import (Import z hodinek) · shipped as CSV | `/health/import` | [device-import.md](device-import.md) | Smallest scope, fully independent — a column-mapped CSV over the existing Apple Health pipeline; the Huawei adapter is still open. |
+| 6 | Watch and band import (Import z hodinek) · shipped as CSV and Huawei workout JSON | `/health/import` | [device-import.md](device-import.md) | Map CSV columns or preview one extracted Huawei workout JSON file at a time. Huawei sleep and weight still require a compatible CSV or Apple Health export. |
 
 ## Order
 
