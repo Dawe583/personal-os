@@ -38,8 +38,8 @@ public/                   service worker, web app manifest, icons
 - The board (`features/tasks/KanbanBoard.tsx`) shows a working copy of the columns while a card is in the air: `hoverLayout` in `features/tasks/board.ts` moves the card into the column it hovers, and the drop writes that position once through `moveTask`. A project or a quick filter may hide tasks, so `dropTarget` places the card next to its visible neighbour in the full column instead of by its index on screen. Mouse and touch use separate sensors; a single pointer sensor claims a finger first and then loses it to scrolling.
 - Quick filters (`features/tasks/filters.ts`) narrow the project on screen in the list, board and calendar. They are view state and are not stored.
 - "Roll unfinished to tomorrow" is `rollToTomorrow` in `lib/domain.ts`: open tasks due today or earlier get tomorrow's date. It returns the changed dates, and `restoreDue` puts them back unless a date was edited again in the meantime.
-- `nextDue` in `lib/dates.ts` keeps the rhythm of the old due date (same weekday, same day of the month, clamped to shorter months) and always lands after today, so finishing a long-overdue task does not file another overdue one.
-- Backup version 4 validates both fields per task; versions 1 to 3 still restore.
+- `nextDue` in `lib/dates.ts` keeps the rhythm of the old due date (same weekday; monthly tasks retain their original day of month and clamp to shorter months) and always lands after today, so finishing a long-overdue task does not file another overdue one.
+- Backup version 4 added subtasks and recurrence; version 34 preserves the original monthly day after clamping. Earlier versions still restore.
 
 ## Note templates, link autocomplete and export
 

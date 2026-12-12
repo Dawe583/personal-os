@@ -503,7 +503,19 @@ export const useStore = create<Store>()((set_, get_) => ({
     const { title, ...rest } = patch;
     // A time only means something on a due day.
     if ("due" in patch && !patch.due) rest.time = undefined;
-    set_((s) => ({ tasks: patchById(s.tasks, id, title?.trim() ? { ...rest, title } : rest) }));
+    set_((s) => {
+      const current = s.tasks.find((task) => task.id === id);
+      if (!current) return s;
+      const next = { ...current, ...rest, ...(title?.trim() ? { title: title.trim() } : {}) };
+      if (next.recurrence !== "monthly") {
+        next.recurrenceDay = undefined;
+      } else if ("due" in patch && patch.due) {
+        next.recurrenceDay = Number(patch.due.slice(-2));
+      } else if (patch.recurrence === "monthly" && !current.recurrenceDay && next.due) {
+        next.recurrenceDay = Number(next.due.slice(-2));
+      }
+      return { tasks: s.tasks.map((task) => (task.id === id ? next : task)) };
+    });
   },
   setStatus: (id, status) => {
     const { tasks, next } = changeStatus(get_().tasks, id, status);

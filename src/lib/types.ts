@@ -50,6 +50,8 @@ export interface Task {
   subtasks?: Subtask[];
   /** Completing a repeating task files its next occurrence. Missing means `"none"`. */
   recurrence?: Recurrence;
+  /** Original day of month for a monthly series (1–31), retained when a month is shorter. */
+  recurrenceDay?: number;
   /** Planned effort in minutes; sizes the task's block on the Day timeline. */
   estimateMin?: number;
   radarSource?: import("./radar-task").RadarTaskSource;

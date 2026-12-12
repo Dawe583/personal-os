@@ -176,6 +176,20 @@ describe("task recovery", () => {
     expect(useStore.getState().tasks[0].time).toBeUndefined();
   });
 
+  it("updates an anchored monthly series when its due date is explicitly changed", () => {
+    const store = useStore.getState();
+    const task = store.addTask({ title: "Month end", due: "2027-01-31", recurrence: "monthly" });
+    expect(task.recurrenceDay).toBe(31);
+
+    store.updateTask(task.id, { due: "2027-02-27" });
+    const edited = useStore.getState().tasks[0];
+    expect(edited).toMatchObject({ due: "2027-02-27", recurrence: "monthly", recurrenceDay: 27 });
+
+    store.deleteTask(task.id);
+    store.restoreTask(edited);
+    expect(useStore.getState().tasks[0]).toMatchObject({ due: "2027-02-27", recurrence: "monthly", recurrenceDay: 27 });
+  });
+
   it("rejects blank title updates while accepting other edits", () => {
     const store = useStore.getState();
     const task = store.addTask({ title: "Keep me" });
