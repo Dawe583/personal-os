@@ -192,7 +192,11 @@ const isStr = (v: unknown): v is string => typeof v === "string";
 const isDate = (v: unknown): v is string => isStr(v) && !Number.isNaN(Date.parse(v));
 const isDay = (v: unknown): v is string => isStr(v) && DAY.test(v);
 /** A day that exists on the calendar; subscription renewals are projected from it. */
-const isRealDay = (v: unknown): v is string => isDay(v) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
+const isRealDay = (v: unknown): v is string => {
+  if (!isDay(v)) return false;
+  const date = new Date(`${v}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(v);
+};
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const optional = (v: unknown, check: (v: unknown) => boolean) => v === undefined || v === null || check(v);
 const oneOf = <T>(values: readonly T[]) => (v: unknown): v is T => values.includes(v as T);

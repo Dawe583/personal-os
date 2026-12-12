@@ -471,6 +471,19 @@ describe("budget backups", () => {
     expect(parseBackup(JSON.stringify(createBackup(data, NOW))).data.tasks[0].due).toBe("2026-02-30");
   });
 
+  it.each(["2026-00-01", "2026-13-01", "2026-01-00", "2026-01-32", "2026-02-29"])("names the invalid renewal field for %s in the import preview", (next) => {
+    const data = budgetData();
+    data.budget.subscriptions.push({ ...data.budget.subscriptions[0], id: "s2", next });
+    expect(reason(JSON.stringify(createBackup(data, NOW)))).toEqual(["shape", "budget.subscriptions[1].next"]);
+  });
+
+  it("keeps a valid leap-day renewal in a version 6 backup", () => {
+    const data = budgetData();
+    data.budget.subscriptions[0].next = "2024-02-29";
+    const parsed = parseBackup(JSON.stringify({ app: "personal-os", version: 6, data }));
+    expect(parsed.data.budget.subscriptions[0].next).toBe("2024-02-29");
+  });
+
   it.each([
     ["currency", (d: ReturnType<typeof budgetData>) => { d.budget.currency = "euro"; }, "budget.currency"],
     ["amount", (d: ReturnType<typeof budgetData>) => { d.budget.transactions[0].amount = "12" as never; }, "budget.transactions[0].amount"],
