@@ -34,13 +34,13 @@ const TOTAL_LABEL = /celkem|celkom|k\s*úhrad|k\s*uhrad|úhradě|uhradě|zaplat|
 const VAT_LABEL = /dph|vat|mwst|tax/i;
 const ICO_LABEL = /i[čc]o?[:#]?\s*(\d{8})\b/i;
 const DATE_RE = /\b(\d{1,2})[.\/ ](\d{1,2})[.\/ ](20\d{2})\b|\b(20\d{2})-(\d{2})-(\d{2})\b/;
-const CURRENCY_RE = /(Kč|CZK|EUR|€|USD|\$)/i;
+const CURRENCY_RE = /(Kč|Kc|CZK|EUR|€|USD|\$)/i;
 
 const currencyOf = (line: string): string | undefined => {
   const m = line.match(CURRENCY_RE);
   if (!m) return undefined;
   const s = m[1].toUpperCase();
-  return s === "€" ? "EUR" : s === "$" ? "USD" : s === "KČ" ? "CZK" : s;
+  return s === "€" ? "EUR" : s === "$" ? "USD" : s === "KČ" || s === "KC" ? "CZK" : s;
 };
 
 const toDay = (y: string, m: string, d: string): DayKey | undefined => {
@@ -111,9 +111,9 @@ export function parseReceiptText(text: string, today: DayKey): ReceiptParse {
 }
 
 export const RECEIPT_REVIEW_LIMIT = 12_000;
-const EXPLICIT_CURRENCY = "(CZK|Kč|EUR|€|USD)";
+const EXPLICIT_CURRENCY = "(CZK|Kč|Kc|EUR|€|USD)";
 const LABELLED_AMOUNT = "([0-9]+(?:[ ,.'\u00a0][0-9]{3})*(?:[.,][0-9]{1,2})?)";
-const AMOUNT_END = `\\s*(?:${EXPLICIT_CURRENCY}\\s*)?${LABELLED_AMOUNT}\\s*(?:${EXPLICIT_CURRENCY})?\\s*$`;
+const AMOUNT_END = `\\s*\\|?\\s*(?:${EXPLICIT_CURRENCY}\\s*)?${LABELLED_AMOUNT}\\s*(?:${EXPLICIT_CURRENCY})?\\s*$`;
 const TOTAL_ROW = new RegExp(`^(?:celkem(?: k úhradě)?|celkom|k úhradě|k uhrade|total(?: due)?|grand total|amount due)\\s*:?${AMOUNT_END}`, "iu");
 const TAX_ROW = new RegExp(`^(?:dph|vat|mwst\\.?)\\s*(?:[0-9]{1,2}\\s*%\\s*)?:?${AMOUNT_END}`, "iu");
 

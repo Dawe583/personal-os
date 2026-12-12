@@ -50,6 +50,20 @@ describe("parseReceiptText", () => {
 });
 
 describe("proposeReceiptFields", () => {
+  it("keeps labelled totals and VAT when local OCR uses ASCII Kč and a row separator", () => {
+    const text = [
+      "ALBERT CESKA REPUBLIKA",
+      "ICO: 25788001",
+      "12.11.2026",
+      "DPH 21% | 210,00",
+      "CELKEM 1210,00 Kc",
+    ].join("\n");
+    expect(proposeReceiptFields(text, today)).toMatchObject({
+      vendorIco: "25788001", totalMinor: 121000, currency: "CZK", vatMinor: 21000,
+    });
+    expect(proposeReceiptFields("Receipt | 1210,00 Kc", today).totalMinor).toBeUndefined();
+  });
+
   it("only proposes labelled amounts and an explicitly present currency", () => {
     const source = ["Fictional Vendor", "12345678", "Doc 2026-11-12", "SUBTOTAL 11.00", "TOTAL 12.50 EUR"].join("\n");
     expect(proposeReceiptFields(source, today)).toMatchObject({
