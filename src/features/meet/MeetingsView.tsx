@@ -25,7 +25,13 @@ const DOWS = [0, 1, 2, 3, 4, 5, 6] as const;
 const fmtTime = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const fmtDay = (iso: string, locale: string) => new Date(iso).toLocaleDateString(locale === "cs" ? "cs-CZ" : "en-GB", { weekday: "short", day: "numeric", month: "long" });
 const toDateKey = (iso: string) => dayKey(new Date(iso));
-const localIso = (date: string, time: string) => { const [y, m, d] = date.split("-").map(Number); const [h, mi] = (time || "09:00").split(":").map(Number); return new Date(y, m - 1, d, h, mi).toISOString(); };
+const localIso = (date: string, time: string): string | undefined => {
+  const [y, m, d] = date.split("-").map(Number);
+  const [h, mi] = (time || "09:00").split(":").map(Number);
+  const start = new Date(y, m - 1, d, h, mi);
+  if (dayKey(start) !== date || start.getHours() !== h || start.getMinutes() !== mi) return undefined;
+  return start.toISOString();
+};
 
 function MeetingDialog({ meeting, onClose }: { meeting?: Meeting; onClose: () => void }) {
   const t = useT();
@@ -43,10 +49,12 @@ function MeetingDialog({ meeting, onClose }: { meeting?: Meeting; onClose: () =>
   const [clientId, setClientId] = useState(meeting?.clientId ?? "");
   const [jobId, setJobId] = useState(meeting?.jobId ?? "");
   const [agenda, setAgenda] = useState(meeting?.agenda ?? "");
+  const startsAt = date && time ? localIso(date, time) : undefined;
+  const invalidLocalTime = Boolean(date && time && !startsAt);
 
   const save = () => {
-    if (!title.trim() || !date || !time) return;
-    const saved = saveMeeting({ id: meeting?.id, title: title.trim(), kind, status, startsAt: localIso(date, time), minutes: Math.max(1, Number(minutes) || 30), clientId: clientId || undefined, jobId: jobId || undefined, agenda: agenda.trim() || undefined, source: meeting?.source ?? "manual", noteId: meeting?.noteId });
+    if (!title.trim() || !date || !time || !startsAt) return;
+    const saved = saveMeeting({ id: meeting?.id, title: title.trim(), kind, status, startsAt, minutes: Math.max(1, Number(minutes) || 30), clientId: clientId || undefined, jobId: jobId || undefined, agenda: agenda.trim() || undefined, source: meeting?.source ?? "manual", noteId: meeting?.noteId });
     if (!saved) return;
     toast.success(t("meet.saved"));
     onClose();
@@ -68,7 +76,10 @@ function MeetingDialog({ meeting, onClose }: { meeting?: Meeting; onClose: () =>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("meet.date")}><CalendarPicker value={date} onChange={setDate} required aria-label={t("meet.date")} /></Field>
-            <Field label={t("meet.time")}><TimeInput value={time} onChange={setTime} required aria-label={t("meet.time")} /></Field>
+            <Field label={t("meet.time")}>
+              <TimeInput value={time} onChange={setTime} required aria-label={t("meet.time")} />
+              {invalidLocalTime && <span role="alert" className="text-xs text-danger">{t("meet.invalidLocalTime")}</span>}
+            </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("meet.minutes")}><Input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} /></Field>
@@ -80,7 +91,7 @@ function MeetingDialog({ meeting, onClose }: { meeting?: Meeting; onClose: () =>
         <Modal.Footer className="shrink-0 flex-wrap">
           {meeting && <Button type="button" variant="glass" onPress={() => { deleteMeeting(meeting.id); toast.success(t("meet.deleted"), { action: { label: t("meet.restore"), onClick: () => restoreMeeting(meeting) } }); onClose(); }} aria-label={t("meet.deleted")}><Trash /></Button>}
           <Button type="button" variant="glass" onPress={onClose}>{t("common.cancel")}</Button>
-          <Button type="button" onPress={save} isDisabled={!title.trim() || !date || !time}>{t("meet.save")}</Button>
+          <Button type="button" onPress={save} isDisabled={!title.trim() || !date || !time || invalidLocalTime}>{t("meet.save")}</Button>
         </Modal.Footer>
       </form>
     </Modal.Dialog>
