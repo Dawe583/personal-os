@@ -10,6 +10,10 @@ export const DEFAULT_WORKDAY_END = "17:00";
 
 export const isEstimate = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= MIN_ESTIMATE && v <= MAX_ESTIMATE;
 
+/** One duration for Today, iCalendar exports and the availability shared with guests. */
+export const TASK_MINUTES = 30;
+export const taskLength = ({ estimateMin }: Pick<Task, "estimateMin">) => isEstimate(estimateMin) ? estimateMin : TASK_MINUTES;
+
 /** Clamped to the allowed range and rounded to 5 minutes; `undefined` for anything that is not a positive number. */
 export function cleanEstimate(v: unknown): number | undefined {
   const n = typeof v === "string" ? Number(v) : v;

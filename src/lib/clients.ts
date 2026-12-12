@@ -1,6 +1,7 @@
 import { extractLinks } from "./domain";
 import { addDays, dayKey } from "./dates";
 import { jobBudget } from "./jobs";
+import { noteHref } from "./note-link";
 import { offerTotals } from "./offers";
 import { entryAmount, type TimeEntry, type TimesheetPeriod } from "./time";
 import type { Contract } from "./contracts";
@@ -168,7 +169,7 @@ export function clientTimeline(hub: ClientHub): ClientEvent[] {
   for (const m of hub.meetings) events.push({ id: `meet-${m.id}`, kind: "meeting", on: dayOf(m.startsAt), title: m.title, href: "/meet", minutes: m.minutes });
   for (const e of hub.timeEntries) events.push({ id: `time-${e.id}`, kind: "time", on: e.date, title: e.note ?? "", href: "/time", minutes: e.minutes });
   for (const x of hub.contact?.touches ?? []) events.push({ id: `touch-${x.id}`, kind: "touch", on: x.on, title: x.note ?? x.kind, href: `/people${q("id", hub.contact!.id)}` });
-  for (const n of hub.notes) events.push({ id: `note-${n.id}`, kind: "note", on: dayOf(n.updatedAt), title: n.title, href: `/notes${q("note", n.id)}` });
+  for (const n of hub.notes) events.push({ id: `note-${n.id}`, kind: "note", on: dayOf(n.updatedAt), title: n.title, href: noteHref(n.id) });
   return events.sort((a, b) => b.on.localeCompare(a.on) || a.id.localeCompare(b.id));
 }
 

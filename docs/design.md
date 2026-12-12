@@ -118,6 +118,17 @@ calendar that cannot be verified blocks suggestions; an empty feed list works
 offline. Only explicit confirmation changes the task's time, never its date.
 The selected slot is checked again on confirmation, and Undo is offered.
 
+The load meter, Smart Radar and **Find a time** use the same busy intervals.
+They reserve overnight work, busy all-day events and the full final minute of
+a call. Events marked free remain visible without using capacity. A task that
+started yesterday opens from its continuation on the next day; only the
+original block can be dragged.
+
+When the device cannot verify a subscription, **Check again** retries the
+stale or failed feeds and returns to a preview, never a booking. Smart Radar
+can still add a follow-up offline if the user chooses **Add without a time**.
+The timeline continues to show saved events offline.
+
 The date strip and native date selector show the same eight days. Dots indicate
 load (three or more is capped at three dots); the full accessible label and
 selector retain the actual count. The arrow keys, Home and End work in the strip.

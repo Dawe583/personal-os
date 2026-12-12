@@ -1,6 +1,7 @@
 import { fromDate, parseDateTime } from "@internationalized/date";
 import { addDays, dayKey, isClockTime, weekdayOf } from "./dates";
 import { fold } from "./domain";
+import { taskLength } from "./planning";
 import type { DayKey, ID, Locale, Task } from "./types";
 
 /** Pure rules of Meetings and booking (Schůzky a rezervace): meetings, availability rules and free-slot computation. */
@@ -64,7 +65,6 @@ const MAX_MEETING_MINUTES = 24 * 60;
 const MAX_BUFFER_MINUTES = 24 * 60;
 const MAX_HORIZON_DAYS = 365;
 const MAX_BLACKOUT_DAYS = 1000;
-const MINUTES_DEFAULT = 30;
 
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown, max = 2000): v is string => typeof v === "string" && v.length <= max && !v.includes("\0");
@@ -170,8 +170,8 @@ export const dayKeyInZone = (instant: Date, zone?: string): DayKey => {
 
 /**
  * Busy intervals in epoch ms, each widened by `buffer` minutes on both sides.
- * Meetings block their full duration; a dated task with a time blocks the default
- * half-hour slot used by the calendar export.
+ * Meetings block their full duration; timed tasks block their estimate,
+ * with the same half-hour fallback as Today and the calendar export.
  */
 function busyIntervals(meetings: Meeting[], tasks: Task[], buffer: number, zone?: string): Interval[] {
   const list: Interval[] = [];
@@ -184,7 +184,7 @@ function busyIntervals(meetings: Meeting[], tasks: Task[], buffer: number, zone?
   for (const task of tasks) {
     if (task.status === "done" || !task.due || !isClockTime(task.time)) continue;
     const start = at(task.due, task.time, zone);
-    list.push({ start: start - buffer * 60_000, end: start + MINUTES_DEFAULT * 60_000 + buffer * 60_000 });
+    list.push({ start: start - buffer * 60_000, end: start + (taskLength(task) + buffer) * 60_000 });
   }
   const merged: Interval[] = [];
   for (const interval of list.sort((a, b) => a.start - b.start)) {

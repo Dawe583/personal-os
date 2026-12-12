@@ -53,7 +53,7 @@ interface BookingRule {
 
 - **People**: adding a request to Meetings links a Contact if the email already matches, without creating duplicate clients.
 - **Jobs and offers**: a meeting can be linked; booked consultations on an open offer show on the offer card.
-- **Tasks**: timed, incomplete tasks contribute to the busy intervals used when publishing.
+- **Tasks**: timed, incomplete tasks block their full estimate (30 minutes without an estimate) plus the rule’s buffer on both sides, including overnight work. Republish after changing the estimate; previously published snapshots are not live calendars.
 - **Reminders**: a `meeting` kind — "call with Acme in 1 hour" while the app runs, like other kinds.
 - **Portal**: a client portal can embed its booking link later; v1 is the standalone public page only.
 - **Studio overview**: today's meetings and "3 unconfirmed bookings".

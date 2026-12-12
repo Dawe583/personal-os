@@ -1589,6 +1589,8 @@ export const cs: Record<MessageKey, string> = {
   "today.unblocked": "Vráceno mezi nenaplánované",
   "today.allDay": "Celý den",
   "today.now": "Teď",
+  "today.timelineContinues": "Pokračuje z předchozího dne",
+  "today.timelineFree": "Neblokuje čas",
   "today.timelineMeeting": "Schůzka",
   "calendar.feeds": "Kalendáře",
   "calendar.feedsTitle": "Odběry kalendářů",
