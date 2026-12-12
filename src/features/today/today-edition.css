@@ -1,0 +1,318 @@
+/* The Daily Edition lives only on Today. All controls still use the chosen
+   workspace accent, contrast and motion settings. */
+.today-edition {
+  --edition-serif: ui-serif, "Iowan Old Style", Charter, Georgia, Cambria, "Liberation Serif", serif;
+}
+.today-edition .page-heading-title .page-icon { border-radius: 50%; }
+.today-edition .page-heading-title h1 {
+  font: 500 clamp(1.7rem, 3.2vw, 2.85rem)/1.07 var(--edition-serif);
+  letter-spacing: -.042em;
+}
+.today-edition .page-heading-title h1 + p {
+  margin-top: .35rem;
+  font-size: .8125rem;
+  font-weight: 500;
+}
+.today-edition .page-heading { margin-bottom: clamp(1.1rem, 2vw, 1.65rem); }
+
+/* Typeset the story and the illustration on different planes. The illustration
+   is decorative and never the only indication of progress or availability. */
+.daily-overview.daily-brief {
+  --print-sun: #f0ca88;
+  --print-distance: #626f80;
+  --print-ridge: #475b70;
+  --print-water: #31465b;
+  --print-bank: #25364a;
+  --print-trees: #142334;
+  --edition-button: #fffaf0;
+  --edition-button-ink: #1d2732;
+  --edition-pad: clamp(1.25rem, 2.2vw, 2rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  container: edition / inline-size;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0;
+}
+[data-look="skeuo"] .daily-brief {
+  --print-distance: #79887e;
+  --print-ridge: #536861;
+  --print-water: #3c544e;
+  --print-bank: #30443f;
+  --print-trees: #162a28;
+}
+[data-look="glass"]:not([data-theme="dark"]) .daily-brief {
+  --print-sun: #ae4b19;
+  --print-distance: #c3ced4;
+  --print-ridge: #9cabb8;
+  --print-water: #c3d1d6;
+  --print-bank: #7993a1;
+  --print-trees: #445e6f;
+  --edition-button: #202f40;
+  --edition-button-ink: #fff;
+}
+.edition-scene {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-height: 12.5rem;
+  flex: 1;
+  overflow: hidden;
+}
+.day-print {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(55%, 23rem);
+  max-height: 100%;
+  color: var(--fg-muted);
+  pointer-events: none;
+  user-select: none;
+}
+.print-sky { color: var(--print-sun); }
+.print-distance { fill: var(--print-distance); }
+.print-ridge { fill: var(--print-ridge); }
+.print-water { fill: var(--print-water); }
+.print-bank { fill: var(--print-bank); }
+.print-trees { fill: var(--print-trees); }
+.edition-copy {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding: var(--edition-pad) var(--edition-pad) calc(var(--edition-pad) - .25rem);
+}
+.edition-kicker {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  color: var(--fg-muted);
+  font-size: .6875rem;
+  font-weight: 650;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.edition-kicker svg { width: .9375rem; height: .9375rem; color: var(--print-sun); }
+.edition-title {
+  color: var(--fg);
+  font-size: clamp(1.375rem, 4.7cqw, 2rem);
+  font-weight: 560;
+  line-height: 1.15;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-width: 56%;
+  margin: .875rem 0 1.25rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.edition-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.edition-actions button {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: 0 .875rem;
+  border-radius: .75rem;
+  background: color-mix(in oklab, var(--fg) 7%, transparent);
+  border: 1px solid color-mix(in oklab, var(--fg) 18%, transparent);
+  color: var(--fg);
+  font-size: .8125rem;
+  font-weight: 580;
+  transition: background .2s, transform .2s;
+}
+.edition-actions button:hover { background: color-mix(in oklab, var(--fg) 16%, transparent); }
+.edition-actions button:active { transform: translateY(1px); }
+.edition-actions button svg { width: 1rem; height: 1rem; }
+.edition-actions .edition-primary {
+  background: var(--edition-button);
+  border-color: transparent;
+  color: var(--edition-button-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .15), 0 2px 4px rgb(0 0 0 / .09);
+}
+.edition-actions .edition-primary:hover { background: color-mix(in oklab, var(--edition-button), var(--accent) 20%); }
+.edition-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--hairline);
+  padding: 1.125rem var(--edition-pad);
+  background: color-mix(in oklab, var(--fg) 2%, transparent);
+}
+.edition-metrics > div { min-width: 0; }
+.edition-metrics > div + div {
+  padding-inline-start: clamp(.5rem, 3cqw, 1.625rem);
+  border-inline-start: 1px solid var(--hairline);
+}
+.edition-metrics dt {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .75rem;
+  font-weight: 510;
+  color: var(--fg-muted);
+}
+.edition-metrics dt svg { width: .9375rem; height: .9375rem; }
+.edition-metrics dd {
+  display: flex;
+  align-items: baseline;
+  gap: .3rem;
+  margin-top: .2rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.04em;
+  font-weight: 560;
+  font-size: clamp(1.1875rem, 3.8cqw, 1.625rem);
+  line-height: 1.2;
+}
+.edition-metrics dd > span:not(.edition-meter) { font-size: .8125rem; font-weight: 460; color: var(--fg-muted); letter-spacing: -.01em; }
+.edition-meter {
+  width: min(4rem, 7cqw);
+  height: .3125rem;
+  align-self: center;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-left: .35rem;
+  background-color: var(--fill-strong);
+}
+.edition-meter > span { display: block; height: 100%; background: var(--accent-text); border-radius: inherit; transition: width .36s ease; }
+.daily-brief .daily-mobile-progress { margin: 0 var(--edition-pad); }
+@media (max-width: 639px) {
+  .edition-meter { display: none; }
+  .edition-metrics { border-top: none; background: none; }
+}
+@container edition (max-width: 30rem) {
+  .edition-scene { min-height: 10.25rem; }
+  .day-print {
+    width: 54%;
+    top: .125rem;
+    bottom: auto;
+    mask-image: linear-gradient(black 68%, transparent 100%);
+  }
+  .edition-meter { width: 1.5rem; }
+  .edition-copy { padding: 1.125rem 1rem 1rem; }
+  .edition-title { font-size: 1.35rem; margin-block: .625rem 1rem; max-width: 57%; }
+  .edition-metrics { padding: .875rem 1rem; }
+  .edition-metrics dt > span { display: none; }
+  .edition-actions button { padding-inline: .75rem; }
+  .edition-actions { margin-top: .5rem; gap: .375rem; }
+}
+@container edition (max-width: 19rem) {
+  .day-print { width: 48%; top: .5rem; }
+  .edition-kicker { font-size: .625rem; letter-spacing: .08em; }
+  .edition-title { font-size: 1.2rem; max-width: 59%; }
+  .edition-actions button { font-size: .75rem; gap: .25rem; padding-inline: .625rem; }
+  .edition-metrics dd { gap: .18rem; font-size: 1.125rem; }
+  .edition-metrics dt { font-size: .6875rem; }
+  .edition-metrics > div + div { padding-inline-start: .4rem; }
+}
+
+/* The clock and its actions have separate grid tracks. Narrow presets keep
+   a full accessible name, without wrapping the last mode to a second row. */
+.today-edition .focus-panel {
+  container: timer / inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: .75rem;
+}
+.focus-panel .focus-console { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(.875rem, 6cqw, 2rem); }
+.focus-panel .focus-dial { margin-inline: .35rem; }
+.focus-panel .focus-dial::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -.35rem;
+  background: repeating-conic-gradient(var(--fg-muted) 0deg 1.1deg, transparent 1.1deg 12deg);
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 3px), black calc(100% - 3px));
+  border-radius: 50%;
+  opacity: .48;
+}
+.focus-panel .focus-dial circle:first-child { stroke: color-mix(in oklab, var(--fg) 10%, transparent); }
+.focus-panel .focus-actions { display: grid; gap: .65rem; min-width: 0; }
+.focus-panel .focus-buttons > button { min-height: 2.75rem; }
+.focus-panel .focus-buttons > button:last-child { min-width: 2.75rem; }
+.focus-panel .focus-presets { width: 100%; min-height: 3.125rem; flex-wrap: nowrap; overflow: hidden; }
+.today-edition #focus-timer .focus-presets > button { min-width: 0; min-height: 2.75rem; height: auto; padding: 0 .25rem; }
+.focus-preset-icon { display: none; }
+.focus-panel .focus-link button { border-radius: .7rem; }
+.focus-panel .focus-link button > svg { flex-shrink: 0; }
+@container timer (max-width: 21rem) {
+  .focus-preset-label { display: none; }
+  .focus-preset-icon { display: inline-flex; }
+  .focus-panel .focus-actions p { font-size: .75rem; }
+  .focus-panel .focus-buttons > button:first-child { padding-inline: .375rem; font-size: .8125rem; }
+}
+@container timer (max-width: 17.625rem) {
+  .focus-panel .focus-console { gap: .625rem; }
+  .focus-panel .focus-dial { margin-inline: 0; }
+  .focus-panel .focus-dial::after { display: none; }
+  .focus-buttons > button:first-child svg { display: none; }
+  .focus-panel .focus-buttons > button:first-child { padding-inline: .25rem; font-size: .75rem; }
+}
+@container timer (max-width: 14.5rem) {
+  .focus-panel .focus-console { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .focus-actions { width: 100%; text-align: center; }
+}
+
+/* The chart’s previous pixel width may survive one frame after a breakpoint
+   change. Contain that frame only, not the rest of Today or the app shell. */
+.today-edition .recharts-responsive-container { overflow-x: clip; }
+.today-edition .today-priorities .card-heading,
+.today-edition .edition-agenda .card-heading { margin-bottom: .85rem; }
+.today-edition :is(.today-priorities, .edition-agenda, .focus-panel) h2 { font-size: .9375rem; }
+.today-edition .today-priority-lead {
+  border-color: color-mix(in oklab, var(--accent) 21%, var(--hairline));
+  background: color-mix(in oklab, var(--accent) 6%, transparent);
+}
+.today-edition .today-priority-rank {
+  border: none;
+  background: none;
+  font: 500 1.4rem/1 var(--edition-serif);
+  letter-spacing: -.05em;
+  font-variant-numeric: lining-nums;
+}
+.today-edition .today-priorities .priority-row { border-radius: .875rem; }
+
+/* An eight-day chooser, from today through the same date next week.
+   The native selector remains available for full localized dates. */
+.edition-agenda .edition-days {
+  display: flex;
+  gap: .25rem;
+  width: 100%;
+  height: auto;
+  margin-bottom: .75rem;
+  padding: .125rem;
+  overflow-x: auto;
+  border: none;
+  background: none;
+  scroll-padding-inline: .125rem;
+  scrollbar-width: thin;
+}
+.edition-agenda .edition-days > button {
+  min-width: 2.75rem;
+  height: auto;
+  padding: .375rem .2rem;
+  border: 1px solid transparent;
+  border-radius: .75rem;
+}
+.edition-agenda .edition-days > button[aria-checked="true"] { color: var(--accent-text); border-color: var(--accent); }
+.edition-agenda .edition-days .glass-pill { background: var(--accent-soft); box-shadow: none; }
+.edition-day { display: grid; justify-items: center; gap: .125rem; }
+.edition-day > span:first-child { font-size: .6875rem; text-transform: capitalize; }
+.edition-day strong { font-variant-numeric: tabular-nums; font-size: 1rem; line-height: 1.25; font-weight: 600; }
+.edition-dots { height: .4rem; display: flex; align-items: center; gap: .125rem; }
+.edition-dots i { width: .25rem; height: .25rem; border-radius: 50%; background: var(--accent-text); }
+@media (prefers-reduced-motion: reduce) {
+  .edition-actions button, .edition-meter > span { transition: none; }
+  .edition-actions button:active { transform: none; }
+}
+@media (forced-colors: active) {
+  .day-print { display: none; }
+  .edition-title { max-width: none; }
+  .edition-actions button, .edition-meter { border: 1px solid ButtonText; }
+  .edition-meter > span, .edition-dots i { background: Highlight; }
+  .edition-agenda .edition-days > button[aria-checked="true"] { border-color: Highlight; }
+}
