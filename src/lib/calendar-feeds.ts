@@ -2,6 +2,8 @@
 
 import { get, update } from "idb-keyval";
 import { create } from "zustand";
+import { addDays, fromDayKey } from "./dates";
+import type { DayKey } from "./types";
 import { feedUrl, occurrences, parseFeed, type FeedEvent, type ParsedEvent } from "./ics-feed";
 import { uid } from "./utils";
 
@@ -70,12 +72,25 @@ export async function removeCalendarFeed(id: string) {
   await save((feeds) => feeds.filter((f) => f.id !== id));
 }
 
+function needsRefresh(feed: CalendarFeed, now: number) {
+  const age = feed.fetchedAt ? now - Date.parse(feed.fetchedAt) : Infinity;
+  return !!feed.error || !(age >= 0 && age < FEED_TTL_MS);
+}
+
+/** Reading cached events is fine offline; promising a free opening needs a current calendar. */
+export function planningEvents(day: DayKey, now: Date, online = navigator.onLine): DayFeedEvent[] | undefined {
+  const { feeds, loaded, refreshing } = useCalendarFeeds.getState();
+  if (!loaded || refreshing || (feeds.length && !online) || feeds.some((feed) => needsRefresh(feed, now.getTime()))) return;
+  return feedEventsBetween(feeds, fromDayKey(day).getTime(), fromDayKey(addDays(day, 1)).getTime());
+}
+
 /** Refreshes stale feeds (all of them with `force`); a failed fetch keeps the cached events and records the error. */
 export async function refreshCalendarFeeds(force = false) {
   await loadCalendarFeeds();
   const { feeds, refreshing } = useCalendarFeeds.getState();
   if (refreshing || !navigator.onLine) return;
-  const stale = feeds.filter((f) => force || !f.fetchedAt || Date.now() - Date.parse(f.fetchedAt) > FEED_TTL_MS);
+  const now = Date.now();
+  const stale = feeds.filter((feed) => force || needsRefresh(feed, now));
   if (!stale.length) return;
   useCalendarFeeds.setState({ refreshing: true });
   try {

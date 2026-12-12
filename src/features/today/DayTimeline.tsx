@@ -68,7 +68,7 @@ function TrayTask({ task }: { task: Task }) {
 
 function Block({ placed: { item, col, cols }, startHour, task }: { placed: { item: TimelineItem; col: number; cols: number }; startHour: number; task?: Task }) {
   const t = useT();
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: item.id, data: { task }, disabled: item.kind !== "task" });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: item.id, data: { task }, disabled: item.kind !== "task" || item.continues });
   const minutes = item.end - item.start;
   const color = item.kind === "task" ? "var(--accent)" : item.kind === "meeting" ? "#bf5af2" : item.color ?? "#0a84ff";
   const style: CSSProperties = {
@@ -91,6 +91,13 @@ function Block({ placed: { item, col, cols }, startHour, task }: { placed: { ite
     </>
   );
   const cls = cn("absolute overflow-hidden rounded-lg border-l-[3px] px-2 text-left backdrop-blur-sm transition-shadow", compact ? "flex items-center py-0.5" : "flex flex-col py-1", item.kind !== "event" && "hover:shadow-md");
+  if (item.kind === "task" && item.continues)
+    return (
+      <button type="button" data-testid="timeline-task" style={style} className={cn(cls, "cursor-pointer focus-visible:ring-2 focus-visible:ring-accent")}
+        title={t("today.timelineContinues")} onClick={() => useUI.getState().openTask(item.id)}>
+        <span className="sr-only">{t("today.timelineContinues")}: </span>{body}
+      </button>
+    );
   if (item.kind === "task")
     return (
       <div ref={setNodeRef} {...attributes} {...listeners} data-testid="timeline-task" style={style} className={cn(cls, "cursor-grab touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-accent", isDragging && "opacity-35")} onClick={() => useUI.getState().openTask(item.id)}>
@@ -99,7 +106,9 @@ function Block({ placed: { item, col, cols }, startHour, task }: { placed: { ite
     );
   if (item.kind === "meeting")
     return <Link href="/meet" data-testid="timeline-meeting" style={style} className={cls} aria-label={`${t("today.timelineMeeting")}: ${item.title}`}>{body}</Link>;
-  return <div data-testid="timeline-event" style={style} className={cls} title={[item.title, item.location].filter(Boolean).join(" · ")}>{body}</div>;
+  return <div data-testid="timeline-event" style={style} className={cn(cls, item.transparent && "border-dashed")} title={[item.title, item.location, item.transparent && t("today.timelineFree")].filter(Boolean).join(" · ")}>
+    {item.transparent && <span className="sr-only">{t("today.timelineFree")}: </span>}{body}
+  </div>;
 }
 
 function Grid({ startHour, endHour, children }: { startHour: number; endHour: number; children: ReactNode }) {
@@ -153,7 +162,7 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
   }, []);
 
   const events = useMemo(() => feedEventsBetween(feeds, fromDayKey(day).getTime(), fromDayKey(addDays(day, 1)).getTime()), [feeds, day]);
-  const { items, allDay } = useMemo(() => dayTimeline(day, tasks, meetings, events), [day, tasks, meetings, events]);
+  const { items, allDay, busy } = useMemo(() => dayTimeline(day, tasks, meetings, events), [day, tasks, meetings, events]);
   const placed = useMemo(() => layoutColumns(items), [items]);
   const [startHour, endHour] = hourRange(items);
   const byId = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
@@ -191,7 +200,7 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
 
   const failing = feeds.some((f) => f.error);
   const endMinute = minutesOf(workdayEnd);
-  const load = useMemo(() => dayLoad(items, unscheduled, day === today ? (now ?? 0) : day < today ? 24 * 60 : 0, endMinute), [items, unscheduled, day, today, now, endMinute]);
+  const load = useMemo(() => dayLoad(busy, unscheduled, day === today ? (now ?? 0) : day < today ? 24 * 60 : 0, endMinute), [busy, unscheduled, day, today, now, endMinute]);
 
   return (
     <Card className="lg:col-span-12" aria-label={t("today.timeline")} data-testid="day-timeline">
@@ -235,7 +244,7 @@ export function DayTimeline({ tasks, meetings, today }: { tasks: Task[]; meeting
               <div className="mb-2 flex flex-wrap items-center gap-1.5 pl-11" data-testid="timeline-all-day">
                 <span className="text-[11px] font-medium uppercase tracking-wide text-fg-subtle">{t("today.allDay")}</span>
                 {allDay.map((e) => (
-                  <span key={`${e.feedId}:${e.uid}:${e.start}`} className="max-w-full truncate rounded-md px-2 py-0.5 text-[12px] font-medium" style={{ background: `color-mix(in oklab, ${e.color} 16%, transparent)`, color: `color-mix(in oklab, ${e.color} 70%, var(--fg))` }}>{e.title}</span>
+                  <span key={`${e.feedId}:${e.uid}:${e.start}`} className="max-w-full truncate rounded-md px-2 py-0.5 text-[12px] font-medium" style={{ background: `color-mix(in oklab, ${e.color} 16%, transparent)`, color: `color-mix(in oklab, ${e.color} 70%, var(--fg))` }}>{e.title}{e.transparent && ` · ${t("today.timelineFree")}`}</span>
                 ))}
               </div>
             )}

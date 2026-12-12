@@ -18,6 +18,7 @@ import { formatDue } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { spring } from "@/lib/motion";
+import { noteHref } from "@/lib/note-link";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn, writeClipboard } from "@/lib/utils";
@@ -142,7 +143,7 @@ function SavedCard({ saved, onAnother }: { saved: Saved; onAnother: () => void }
           {task ? (
             <Button onClick={() => useUI.getState().openTask(task.id)}><ArrowSquareOut />{t("common.open")}</Button>
           ) : (
-            <ShellLink href="/notes" onClick={() => useUI.getState().openNote(saved.id)} className="workspace-button inline-flex h-10 items-center gap-2 rounded-[10px] px-4 text-sm font-medium [&_svg]:size-[1.15em]">
+            <ShellLink href={noteHref(saved.id)} onClick={() => useUI.getState().openNote(saved.id)} className="workspace-button inline-flex h-10 items-center gap-2 rounded-[10px] px-4 text-sm font-medium [&_svg]:size-[1.15em]">
               <ArrowSquareOut />{t("common.open")}
             </ShellLink>
           )}
@@ -277,7 +278,6 @@ export function CaptureView() {
         // Reloading or reopening the page must not save the capture a second time.
         window.history.replaceState(null, "", "/capture");
       } else {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- a rejected automatic save must fall back to the editable draft
         setAutoFailed(true);
         toast.error(t("inbox.captureError"));
       }

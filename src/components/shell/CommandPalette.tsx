@@ -38,6 +38,7 @@ import { toast } from "sonner";
 import { Badge, Kbd } from "@/components/ui/primitives";
 import { useFinance } from "@/features/finance/state";
 import { useFocus, useFocusClock } from "@/features/focus/state";
+import { openWorkspaceNote } from "@/features/notes/navigation";
 import { fromTemplate, TEMPLATE_IDS, type TemplateId } from "@/features/notes/templates";
 import { useRollUnfinished } from "@/features/today/rollover";
 import { matches, searchNotes, unfinishedToday } from "@/lib/domain";
@@ -101,7 +102,7 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
   const focusMode = useFocus((s) => s.mode);
   const focusStatus = useFocus((s) => s.status);
   const rollUnfinished = useRollUnfinished();
-  const { setPalette, openCapture, openTask, openNote, startNote, askAssistant } = useUI.getState();
+  const { setPalette, openCapture, openTask, askAssistant } = useUI.getState();
 
   const { mode, query: q } = parseSpotlight(input);
   const close = (fn: () => void) => () => {
@@ -112,10 +113,7 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
   const go = (href: string) => close(() => {
     if (!navigateOffline(href)) router.push(href);
   });
-  const goNote = (id: string) => () => {
-    openNote(id);
-    router.push("/notes");
-  };
+  const goNote = (id: string) => () => openWorkspaceNote(router, id);
   // The Finance module owns its labels; fall back to the plain name if a key is missing.
   const marketName = (symbol: string, fallback: string) => {
     const key = `finance.asset.${symbol}`;
@@ -183,9 +181,8 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
         keywords: t("palette.templates"),
         run: () => {
           const result = fromTemplate(useStore.getState().notes, id, locale, today);
-          if ("existing" in result) openNote(result.existing.id);
-          else startNote(useStore.getState().addNote(result.draft).id);
-          router.push("/notes");
+          if ("existing" in result) openWorkspaceNote(router, result.existing.id);
+          else openWorkspaceNote(router, useStore.getState().addNote(result.draft).id, true);
         },
       };
     });

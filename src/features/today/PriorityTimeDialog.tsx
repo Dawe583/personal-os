@@ -5,18 +5,19 @@ import { toast } from "sonner";
 import { CalendarCheck, Check } from "@/components/icons";
 import { Dialog } from "@/components/ui/overlays";
 import { Button } from "@/components/ui/primitives";
-import { FEED_TTL_MS, feedEventsBetween, useCalendarFeeds } from "@/lib/calendar-feeds";
-import { addDays, dayKey, fromDayKey } from "@/lib/dates";
+import { planningEvents } from "@/lib/calendar-feeds";
+import { dayKey } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
 import { DEFAULT_WORKDAY_END, formatEstimate } from "@/lib/planning";
 import { useStore } from "@/lib/store";
 import type { Task } from "@/lib/types";
+import { CalendarRetry } from "./CalendarRetry";
 import { canPlacePriority, prioritySlots } from "./priority-slots";
 import { clock, taskLength } from "./timeline";
 
 type Offer = { kind: "changed" | "unavailable" | "full" } | { kind: "ready"; slots: number[] };
 
-/** Read the device calendar only. DayTimeline already owns refresh and caching. */
+/** Only read the current snapshot; retry is an explicit action. */
 function openings(original: Task, selected?: number): Offer {
   const now = new Date();
   const today = dayKey(now);
@@ -25,14 +26,8 @@ function openings(original: Task, selected?: number): Offer {
   if (!task || !canPlacePriority(task, today) || task.due !== original.due ||
     task.title !== original.title || task.estimateMin !== original.estimateMin) return { kind: "changed" };
 
-  const { feeds, loaded, refreshing } = useCalendarFeeds.getState();
-  const stale = feeds.some((feed) => {
-    const age = feed.fetchedAt ? now.getTime() - Date.parse(feed.fetchedAt) : Infinity;
-    return feed.error || !(age >= 0 && age <= FEED_TTL_MS);
-  });
-  if (!loaded || refreshing || stale || (feeds.length && !navigator.onLine)) return { kind: "unavailable" };
-
-  const events = feedEventsBetween(feeds, fromDayKey(today).getTime(), fromDayKey(addDays(today, 1)).getTime());
+  const events = planningEvents(today, now);
+  if (!events) return { kind: "unavailable" };
   const slots = prioritySlots({ task, now, tasks, meetings, events, workdayEnd: settings.workdayEnd ?? DEFAULT_WORKDAY_END }, selected);
   return slots.length ? { kind: "ready", slots } : { kind: "full" };
 }
@@ -109,7 +104,7 @@ export function PriorityTimeDialog({ task, onClose, restoreFocus }: { task: Task
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>{t(offer.kind === "ready" ? "common.cancel" : "common.close")}</Button>
           {offer.kind === "ready" && <Button variant="primary" onClick={schedule}>{t("today.slot.save")}</Button>}
-          {offer.kind === "unavailable" && <Button onClick={() => setOffer(openings(task))}>{t("today.slot.retry")}</Button>}
+          {offer.kind === "unavailable" && <CalendarRetry onChecked={() => setOffer(openings(task))} />}
         </div>
       </div>
     </Dialog>

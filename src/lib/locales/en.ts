@@ -1512,6 +1512,8 @@ export const en = {
   "today.unblocked": "Moved back to unscheduled",
   "today.allDay": "All day",
   "today.now": "Now",
+  "today.timelineContinues": "Continued from the previous day",
+  "today.timelineFree": "Shows as free",
   "today.timelineMeeting": "Meeting",
   "calendar.feeds": "Calendars",
   "calendar.feedsTitle": "Calendar subscriptions",

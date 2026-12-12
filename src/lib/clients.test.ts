@@ -67,6 +67,16 @@ describe("client hub", () => {
     expect(events.find((e) => e.kind === "touch")).toMatchObject({ title: "Kickoff", href: "/people?id=p1" });
   });
 
+  it("opens timeline notes by fragment without exposing local IDs in a query", () => {
+    const hub = clientHub(data, "Studio Nova")!;
+    const id = "call + ě&edit=1#notes";
+    const [event] = clientTimeline({ ...hub, notes: [{ ...hub.notes[0], id }] }).filter((e) => e.kind === "note");
+    const link = new URL(event.href, "https://example.test");
+    expect(link.pathname).toBe("/notes");
+    expect(link.search).toBe("");
+    expect([...new URLSearchParams(link.hash.slice(1))]).toEqual([["note", id]]);
+  });
+
   it("charts months in the main currency", () => {
     const hub = clientHub(data, "Studio Nova")!;
     expect(mainCurrency(hub)).toBe("CZK");

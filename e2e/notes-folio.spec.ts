@@ -19,6 +19,50 @@ async function library(page: Page, width = 1440, sample = "Try sample data") {
   return index;
 }
 
+async function openDailyNote(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.getByRole("button", { name: "Daily note", exact: true }).click();
+  const editor = page.locator(".note-editor");
+  await expect(editor.getByRole("textbox", { name: "Note title" })).toHaveValue(/^Daily note /);
+  await expect(editor.getByRole("radio", { name: "Edit", exact: true })).toBeChecked();
+  return editor;
+}
+
+test("Folio stays in the library after leaving Today's daily note and reloading offline", async ({ page, context }) => {
+  const editor = await openDailyNote(page, 390);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await editor.getByRole("button", { name: "Back" }).click();
+  await expect(page.locator(".notes-library")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".notes-library")).toBeVisible();
+  await expect(editor).toHaveCount(0);
+  await expect(page).toHaveURL(/\/notes$/);
+});
+
+test("Folio reloads the newly selected note without inheriting Today's edit request", async ({ page }) => {
+  const editor = await openDailyNote(page, 1440);
+  const title = editor.getByRole("textbox", { name: "Note title" });
+  const historyLength = await page.evaluate(() => history.length);
+  await page.locator(".notes-library").getByRole("button", { name: /^Weekly review/ }).click();
+  await expect(title).toHaveValue("Weekly review");
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  await page.reload();
+  await expect(title).toHaveValue("Weekly review");
+  await expect(editor.getByRole("radio", { name: "Preview", exact: true })).toBeChecked();
+});
+
+test("Folio keeps a plain library visit unlinked when an entry is opened", async ({ page }) => {
+  const index = await library(page, 390);
+  await index.getByRole("button", { name: /^Weekly review/ }).click();
+  await expect(page.getByRole("textbox", { name: "Note title" })).toHaveValue("Weekly review");
+  await expect(page).toHaveURL(/\/notes$/);
+  await page.reload();
+  await expect(index).toBeVisible();
+});
+
 test("Folio intersects tags, collection, query and order and never features a hidden note", async ({ page }) => {
   const index = await library(page);
   const items = index.locator(".note-list-item");
@@ -185,4 +229,38 @@ test("Folio focuses a blank title and reflects a locally saved note in a second 
   await expect(shelf.locator(".note-list-item")).toContainText("Local sketch");
   await expect(shelf.locator(".note-list-item")).toContainText("Archive the botanical survey.");
   await expect(other.getByTestId("note-desk")).toContainText("Local sketch");
+});
+
+test("Folio journals a focused title before an offline reload without blur", async ({ page, context }) => {
+  const index = await library(page, 320, "Start empty");
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "New note", exact: true }).press("Enter");
+  const editor = page.locator(".note-editor");
+  const title = editor.getByRole("textbox", { name: "Note title" });
+  await title.fill("Original");
+  await editor.getByRole("textbox", { name: "Note text" }).fill("Keep this body.");
+  await title.fill("Příliš brzy");
+  await expect(title).toBeFocused();
+  await page.reload();
+  const row = index.locator(".note-list-item").getByRole("button");
+  await expect(row).toHaveCount(1);
+  await row.press("Enter");
+  await expect(title).toHaveValue("Příliš brzy");
+  await expect(editor.locator(".prose-note")).toHaveText("Keep this body.");
+});
+
+test("Folio keeps a valid focused bookmark on reload and rejects an invalid replacement", async ({ page }) => {
+  const index = await library(page, 390, "Start empty");
+  await page.getByRole("button", { name: "New note", exact: true }).press("Enter");
+  const editor = page.locator(".note-editor");
+  const url = editor.getByRole("textbox", { name: "Web address for a bookmark (optional)" });
+  await editor.getByRole("textbox", { name: "Note title" }).fill("Field guide");
+  for (const draft of ["localhost:3100/guide", "not a url"]) {
+    await url.fill(draft);
+    await expect(url).toBeFocused();
+    await page.reload();
+    await index.getByRole("button", { name: /Field guide/ }).press("Enter");
+    await expect(url).toHaveValue("https://localhost:3100/guide");
+  }
 });

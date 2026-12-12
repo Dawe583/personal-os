@@ -66,6 +66,31 @@ describe("freeSlots", () => {
     expect(hours).toEqual([540, 570, 630]);
   });
 
+  it("holds the full timed estimate and buffer without sending the task to guests", () => {
+    const task: Task = {
+      id: "private-task", title: "Confidential draft", due: "2026-05-11", time: "09:00", estimateMin: 90,
+      status: "todo", priority: 2, order: 0, createdAt: now.toISOString(),
+    };
+    const snapshot = (patch: Partial<Task> = {}, bufferMinutes = 0) => bookingSnapshot(
+      rule({ bufferMinutes, horizonDays: 0 }), [], [{ ...task, ...patch }], "Europe/Prague", new Date("2026-05-11T06:00:00Z"),
+    );
+    expect(snapshot().p_slots).toEqual(["2026-05-11T08:30:00.000Z"]);
+    expect(snapshot({}, 5).p_slots).toEqual([]);
+    expect(snapshot({ estimateMin: undefined }).p_slots).toHaveLength(3);
+    expect(snapshot({ status: "done" }).p_slots).toHaveLength(4);
+    expect(JSON.stringify(snapshot())).not.toContain(task.title);
+    expect(JSON.stringify(snapshot())).not.toContain(task.id);
+  });
+
+  it("keeps the previous night's estimate on the next day's availability", () => {
+    const task: Task = {
+      id: "oncall", title: "Overnight support", due: "2026-05-10", time: "23:00", estimateMin: 660,
+      status: "doing", priority: 1, order: 0, createdAt: now.toISOString(),
+    };
+    const slots = freeSlots(rule(), [], [task], "2026-05-11", "2026-05-11", now);
+    expect(slots.map((t) => new Date(t).getHours() * 60 + new Date(t).getMinutes())).toEqual([600, 630]);
+  });
+
   it("skips slots already past and windows on other weekdays", () => {
     const afternoon = new Date(2026, 4, 11, 10, 15);
     const slots = freeSlots(rule(), [], [], "2026-05-11", "2026-05-11", afternoon);

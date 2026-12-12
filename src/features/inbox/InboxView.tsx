@@ -10,6 +10,7 @@ import { Page } from "@/components/shell/Page";
 import { Badge, Button, Card, CardHeader, EmptyState, Input, Stat, Textarea } from "@/components/ui/primitives";
 import { ExpenseDialog } from "@/features/expenses/ExpensesView";
 import { APPLE_THEME } from "@/features/jobs/ui";
+import { openWorkspaceNote } from "@/features/notes/navigation";
 import { captureEntry, captureNote } from "@/lib/capture-link";
 import { isExpenseCategory, parseExpense } from "@/lib/expense-capture";
 import type { Expense } from "@/lib/expenses";
@@ -209,10 +210,7 @@ export function InboxView() {
       description: note.title,
       action: {
         label: t("common.open"),
-        onClick: () => {
-          useUI.getState().openNote(note.id);
-          router.push("/notes");
-        },
+        onClick: () => openWorkspaceNote(router, note.id),
       },
     });
   };
@@ -263,8 +261,7 @@ export function InboxView() {
       return;
     }
     if (item.targetType === "note" && item.targetId && s.notes.some((note) => note.id === item.targetId)) {
-      useUI.getState().openNote(item.targetId);
-      router.push("/notes");
+      openWorkspaceNote(router, item.targetId);
       return;
     }
     if (item.targetType === "expense" && item.targetId && s.expenses.some((expense) => expense.id === item.targetId)) {

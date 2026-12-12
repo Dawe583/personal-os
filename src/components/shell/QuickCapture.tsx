@@ -9,6 +9,7 @@ import { ShellLink } from "@/components/shell/ShellLink";
 import { Button, Field, Segmented, Select, Textarea } from "@/components/ui/primitives";
 import { TimeInput } from "@/components/ui/date-fields";
 import { CalendarPicker } from "@/components/ui/calendar-picker";
+import { openWorkspaceNote } from "@/features/notes/navigation";
 import { parseCapture, resolveCapture } from "@/lib/capture";
 import { addDays } from "@/lib/dates";
 import { captureNote } from "@/lib/capture-link";
@@ -26,7 +27,7 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
   const router = useRouter();
   const today = useToday();
   const kind = useUI((s) => s.captureKind);
-  const { setCaptureKind, closeCapture, openTask, openNote } = useUI.getState();
+  const { setCaptureKind, closeCapture, openTask } = useUI.getState();
   const projects = useStore((s) => s.projects);
   const [text, setText] = useState(initialText);
   const [linkUrl, setLinkUrl] = useState(url);
@@ -92,10 +93,7 @@ export function CaptureForm({ initialText = "", url, onSaved }: { initialText?: 
         description: note.title,
         action: {
           label: t("common.open"),
-          onClick: () => {
-            openNote(note.id);
-            router.push("/notes");
-          },
+          onClick: () => openWorkspaceNote(router, note.id),
         },
       });
       onSaved?.({ kind: "note", id: note.id });

@@ -413,6 +413,19 @@ export function NotesView() {
     const { openNote, startNote } = useUI.getState();
     if (params.has("edit")) startNote(id);
     else openNote(id);
+
+    // Only linked visits track the selection. Replace the current history entry
+    // and don't carry the original template's edit request to another note.
+    return useUI.subscribe(({ noteId }, previous) => {
+      if (noteId === previous.noteId || window.location.pathname !== "/notes") return;
+      const url = new URL(window.location.href);
+      const fragment = new URLSearchParams(url.hash.slice(1));
+      fragment.delete("edit");
+      if (noteId) fragment.set("note", noteId);
+      else fragment.delete("note");
+      url.hash = fragment.toString();
+      window.history.replaceState(null, "", url);
+    });
   }, []);
 
   const tags = useMemo(() => allTags(notes), [notes]);

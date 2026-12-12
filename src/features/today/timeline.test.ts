@@ -91,3 +91,48 @@ describe("estimates and day load", () => {
     expect(dayLoad([], [{}], 23 * 60, 17 * 60)).toMatchObject({ free: 0, over: 30 });
   });
 });
+
+describe("shared availability for the timeline, priority picker and Radar", () => {
+  const day = "2026-11-24";
+  const at = (hours: number, minutes = 0, seconds = 0) => new Date(2026, 10, 24, hours, minutes, seconds);
+
+  it("counts overnight commitments once and keeps yesterday's task attached to yesterday", () => {
+    const { items, busy } = dayTimeline(day, [
+      task("carry", { due: "2026-11-23", time: "23:00", estimateMin: 600 }),
+      task("ended", { due: "2026-11-23", time: "23:30", estimateMin: 30 }),
+      task("done", { due: "2026-11-23", status: "done", time: "23:30", estimateMin: 660 }),
+    ], [
+      meeting("handover", at(-2), 720),
+      meeting("cancelled", at(-1), 900, { status: "cancelled" }),
+    ], []);
+    expect(items.map((i) => [i.id, i.start, i.end])).toEqual([["handover", 0, 600], ["carry", 0, 540]]);
+    expect(items.find((i) => i.id === "carry")?.continues).toBe(true);
+    expect(firstFreeSlot(busy, 480, 1020, 30)).toBe(600);
+    expect(dayLoad(busy, [], 0, 1020).free).toBe(420);
+  });
+
+  it("shows free events and point reminders without charging them against the workday", () => {
+    const { items, allDay, busy } = dayTimeline(day, [], [], [
+      { ...event("travel", at(8), at(12)), transparent: true },
+      { ...event("holiday", at(0), at(24), true), transparent: true },
+      event("alarm", at(8, 0, 15), at(8, 0, 15)),
+    ]);
+    expect(items).toHaveLength(2);
+    expect(allDay).toHaveLength(1);
+    expect(firstFreeSlot(busy, 480, 510, 30)).toBe(480);
+    expect(dayLoad(busy, [], 480, 1020).free).toBe(540);
+  });
+
+  it("treats a busy all-day event as a hold without drawing a 24-hour timed block", () => {
+    const { items, busy } = dayTimeline(day, [], [], [event("offsite", at(0), at(24), true)]);
+    expect(items).toEqual([]);
+    expect(firstFreeSlot(busy, 480, 1020, 30)).toBeUndefined();
+    expect(dayLoad(busy, [], 480, 1020).free).toBe(0);
+  });
+
+  it("does not round a partial last minute into an available slot", () => {
+    const { busy } = dayTimeline(day, [], [], [event("call", at(8), at(9, 0, 1))]);
+    expect(firstFreeSlot(busy, 480, 1020, 30)).toBe(555);
+    expect(dayLoad(busy, [], 480, 1020).free).toBe(479);
+  });
+});
