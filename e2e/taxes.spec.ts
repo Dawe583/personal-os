@@ -103,7 +103,7 @@ test.describe("tax explanation draft", () => {
     await expect(page.getByRole("status").filter({ hasText: "Explanation saved to Notes." })).toBeVisible();
 
     await page.goto("/notes");
-    await page.getByText(`Tax explanation ${new Date().getFullYear()}`, { exact: true }).click();
+    await page.getByRole("region", { name: "Note library", exact: true }).getByText(`Tax explanation ${new Date().getFullYear()}`, { exact: true }).click();
     await page.getByRole("radio", { name: "Edit" }).click();
     await expect(page.getByRole("textbox", { name: "Note text" })).toHaveValue("My own wording of the explanation.");
 
