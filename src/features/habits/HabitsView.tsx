@@ -16,6 +16,8 @@ import { latestReliableNetWorth } from "@/features/finance/netWorth";
 import { useNetWorth } from "@/features/finance/useNetWorth";
 import { ACTIVITY_WEEKS, ActivityHeatmap } from "./ActivityHeatmap";
 import { HABIT_ICONS, HabitIcon } from "./HabitIcon";
+import { HabitCheckins } from "./HabitCheckins";
+import { checkinsForToday } from "./checkins";
 import { PALETTE } from "@/lib/accents";
 import { addDays, bestStreak, completionRate, currentStreak, dayKey, habitTrend, isHabitActive, isScheduled, lastNDays, reviewWindow } from "@/lib/dates";
 import { completedPerDay } from "@/lib/domain";
@@ -253,15 +255,15 @@ function HabitsOverview({ habits, doneToday, scheduledToday, rate7, rate30, best
   if (habits.length === 0) return null;
   const metrics = [
     { icon: <Repeat weight="duotone" />, label: t("habits.overview.active"), value: habits.length, sub: t("habits.overview.activeSub") },
-    { icon: <Target weight="duotone" />, label: t("habits.overview.today"), value: `${doneToday}/${scheduledToday}`, sub: t("habits.overview.todaySub") },
+    { icon: <Target weight="duotone" />, label: t("habits.overview.today"), value: scheduledToday ? `${doneToday}/${scheduledToday}` : "—", sub: t("habits.overview.todaySub") },
     { icon: <ChartLine weight="duotone" />, label: t("habits.rate7"), value: `${Math.round(rate7 * 100)}%`, sub: t("habits.rate30", { n: Math.round(rate30 * 100) }) },
     { icon: <Flame weight="duotone" />, label: t("today.stat.streak"), value: bestCurrent, sub: t("habits.daysInRow") },
   ];
   return (
-    <div className="compact-overview grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="habits-overview">
+    <div className="compact-overview grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2" data-testid="habits-overview">
       {metrics.map((metric) => (
         <Card key={metric.label} className="p-3 sm:p-4">
-          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
+          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapLabel wrapSub className="flex-col-reverse gap-1.5" />
         </Card>
       ))}
     </div>
@@ -283,8 +285,9 @@ export function HabitsView() {
 
   const habits = useMemo(() => allHabits.filter((h) => !h.archived), [allHabits]);
   const week = useMemo(() => weekDays(today, weekStartsOn), [today, weekStartsOn]);
-  const scheduledToday = habits.filter((h) => isScheduled(h, today));
-  const doneToday = scheduledToday.filter((h) => h.log.includes(today)).length;
+  const plan = useMemo(() => checkinsForToday(habits, today), [habits, today]);
+  const total = plan.scheduled.length;
+  const status = !total ? t("habits.noneToday") : plan.done === total ? t("habits.allDone") : t("habits.todayCount", { done: plan.done, total });
   const review = useMemo(() => reviewWindow(today), [today]);
   const rate7 = completionRate(habits, review);
   const rate30 = completionRate(habits, lastNDays(30, today));
@@ -306,105 +309,51 @@ export function HabitsView() {
     <Page
       hideActionsOnMobile
       hideCaptureOnMobile
-      mobileActions={<Button variant="primary" size="icon" aria-label={t("habits.new")} title={t("habits.new")} onClick={() => setHabitDialog({})} className="size-11 rounded-xl"><Plus weight="bold" /></Button>}
+      mobileActions={
+        <Button variant="primary" size="sm" onClick={() => setHabitDialog({})} className="h-11 rounded-xl">
+          <Plus aria-hidden weight="bold" />{t("habits.new")}
+        </Button>
+      }
       title={t("nav.habits")}
-      subtitle={t("habits.todayCount", { done: doneToday, total: scheduledToday.length })}
+      subtitle={habits.length > 0 && <span role="status">{status}</span>}
       actions={
-        <Button variant="primary" aria-label={t("habits.new")} title={t("habits.new")} onClick={() => setHabitDialog({})} className="max-sm:size-11 max-sm:px-0">
-          <Plus />
-          <span className="max-sm:hidden">{t("habits.new")}</span>
+        <Button variant="primary" onClick={() => setHabitDialog({})}>
+          <Plus aria-hidden />{t("habits.new")}
         </Button>
       }
     >
-      <HabitsOverview habits={habits} doneToday={doneToday} scheduledToday={scheduledToday.length} rate7={rate7} rate30={rate30} bestCurrent={bestCurrent} />
-      <Stagger className="mt-5 grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader icon={<Target />} title={t("habits.thisWeek")} />
-          {habits.length === 0 ? (
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.9fr)_minmax(288px,1fr)]">
+        {habits.length === 0 ? (
+          <Card>
             <EmptyState icon={<Target />} title={t("habits.empty")} hint={t("habits.emptyHint")} action={<Button size="sm" onClick={() => setHabitDialog({})}><Plus />{t("habits.new")}</Button>} />
-          ) : (
-            <div className="flex flex-col">
-              <div className="mb-1 hidden items-center gap-2 sm:flex">
-                <span className="min-w-0 flex-1" />
-                {week.map((d) => (
-                  <span key={d} className={cn("w-8 text-center text-[11px] font-medium capitalize", d === today ? "text-accent-text" : "text-fg-subtle")}>
-                    {formatWeekday(locale, d, "narrow")}
-                  </span>
-                ))}
-                <span className="w-8" />
-              </div>
-              {habits.map((h) => {
-                const streak = currentStreak(h, today);
-                return (
-                  <div key={h.id} className="-mx-2 flex min-h-[56px] flex-wrap items-center gap-x-2.5 gap-y-2.5 rounded-xl border-t border-hairline px-2 py-2.5 transition-colors first:border-t-0 hover:bg-fill sm:flex-nowrap sm:py-0 sm:first:border-t">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl" style={{ color: h.color, background: `color-mix(in oklab, ${h.color} 12%, transparent)` }}><HabitIcon value={h.emoji} /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14.5px] font-medium">{h.name}</p>
-                      <p className="tabular flex items-center gap-1 text-[11.5px] text-fg-subtle">
-                        <Flame weight={streak > 0 ? "fill" : undefined} className={cn("size-3", streak > 0 && "text-warning")} />
-                        {t("habits.streak", { n: streak })} · {t("habits.best", { n: bestStreak(h) })}
-                      </p>
-                    </div>
-                    <div className="order-last flex w-full sm:order-none sm:w-auto sm:gap-2">
-                    {week.map((d) => {
-                      const scheduled = isScheduled(h, d);
-                      const future = d > today;
-                      return (
-                        <span key={d} className="flex flex-1 flex-col items-center gap-1.5 sm:w-8 sm:flex-none">
-                          <span className={cn("text-[10.5px] font-medium capitalize sm:hidden", d === today ? "text-accent-text" : "text-fg-subtle")}>{formatWeekday(locale, d, "narrow")}</span>
-                          {scheduled ? (
-                            <CheckCircle
-                              size={d === today ? 26 : 22}
-                              checked={h.log.includes(d)}
-                              color={h.color}
-                              label={`${h.name}, ${formatShortDay(locale, d)}`}
-                              disabled={future}
-                              onChange={() => toggleHabit(h.id, d)}
-                              className={cn(future && "pointer-events-none opacity-35")}
-                            />
-                          ) : (
-                            <span className="grid h-[22px] place-items-center"><span className="size-[19px] rounded-full border-[1.5px] border-dashed border-hairline-strong/50" /></span>
-                          )}
-                        </span>
-                      );
-                    })}
-                    </div>
-                    <Menu>
-                      <MenuTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" aria-label={t("common.more")}>
-                          <DotsThree />
-                        </Button>
-                      </MenuTrigger>
-                      <MenuContent align="end">
-                        <MenuItem onSelect={() => setHabitDialog({ habit: h })}>
-                          <PencilSimple />
-                          {t("common.edit")}
-                        </MenuItem>
-                        <MenuItem danger onSelect={() => deleteHabit(h.id)}>
-                          <Trash />
-                          {t("common.delete")}
-                        </MenuItem>
-                      </MenuContent>
-                    </Menu>
-                  </div>
-                );
-              })}
+          </Card>
+        ) : (
+          <HabitCheckins
+            habits={habits}
+            plan={plan}
+            today={today}
+            week={week}
+            onToggle={toggleHabit}
+            onEdit={(habit) => setHabitDialog({ habit })}
+            onDelete={deleteHabit}
+          />
+        )}
+        <div className="grid min-w-0 gap-3">
+          <HabitsOverview habits={habits} doneToday={plan.done} scheduledToday={total} rate7={rate7} rate30={rate30} bestCurrent={bestCurrent} />
+          <Card>
+            <CardHeader icon={<Trophy />} title={t("habits.weeklyReview")} />
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+              <Stat label={t("habits.tasksDone")} value={tasksDone} sub={t("habits.last7Lower")} wrapLabel />
+              <Stat label={t("habits.notesTouched")} value={notesTouched} sub={t("habits.last7Lower")} wrapLabel />
             </div>
-          )}
-        </Card>
-
-        <Card>
-          <CardHeader icon={<Trophy />} title={t("habits.weeklyReview")} />
-          <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-            <Stat label={t("habits.tasksDone")} value={tasksDone} sub={t("habits.last7Lower")} />
-            <Stat label={t("habits.notesTouched")} value={notesTouched} sub={t("habits.last7Lower")} />
-          </div>
-        </Card>
-
+          </Card>
+        </div>
+      </div>
+      <Stagger className="mt-5 grid gap-6 lg:grid-cols-3">
         <Card className="flex flex-col lg:col-span-2">
           <CardHeader icon={<ChartLine />} title={t("habits.trend")} />
           {/* Fills the row beside the activity card; the absolute box gives the chart a definite height to measure. */}
-          <div className="relative min-h-44 flex-1">
+          <div className="relative min-h-44 min-w-0 flex-1 overflow-clip">
             <div className="absolute inset-0">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trend} margin={{ top: 8, right: 8, bottom: 0, left: -22 }}>
