@@ -1,33 +1,35 @@
 "use client";
 
-import { ArrowLeft, ArrowSquareOut, BookmarkSimple, BracketsSquare, ChartLineUp, CheckSquare, Code, Eye, FileMd, FileText, Graph, LinkSimple, ListBullets, MagnifyingGlass, Notebook, PencilSimple, Plus, PushPin, Rocket, Stack, Sun, TextB, TextH, TextItalic, Trash, UsersThree } from "@/components/icons";
+import { ArrowLeft, ArrowSquareOut, BookmarkSimple, BracketsSquare, ChartLineUp, CheckSquare, Code, Eye, FileMd, FileText, Graph, LinkSimple, ListBullets, Notebook, PencilSimple, Plus, PushPin, Rocket, Stack, Sun, TextB, TextH, TextItalic, Trash, UsersThree } from "@/components/icons";
 import { ClientLink } from "@/features/clients/ClientLink";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { motion } from "motion/react";
 import Markdown from "react-markdown";
 import Link from "next/link";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { Page } from "@/components/shell/Page";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlays";
-import { Badge, Button, Card, EmptyState, Input, Segmented, Stat, Textarea } from "@/components/ui/primitives";
+import { Badge, Button, Card, Input, Segmented, Textarea } from "@/components/ui/primitives";
 import { mentionedClients } from "@/lib/clients";
-import { allTags, backlinksOf, findNoteByTitle, parseTags, searchNotes } from "@/lib/domain";
+import { allTags, backlinksOf, findNoteByTitle, parseTags } from "@/lib/domain";
 import { formatRelativeTime } from "@/lib/format";
-import { useToday } from "@/lib/hooks";
+import { useMediaQuery, useToday } from "@/lib/hooks";
 import { useLocale, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { isReviewTag, nextMonday } from "@/features/today/reflection";
 import type { Note } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-import { spring } from "@/lib/motion";
 import { withWikiLinks } from "@/lib/wiki";
 import { caretPosition } from "./caret";
 import { createNoteDrafts } from "./drafts";
 import { downloadNoteFile, noteFileName, notesArchive, noteToMarkdown } from "./export";
 import { applyFormat, type FormatKind } from "./format";
 import { NoteGraph } from "./NoteGraph";
+import { NoteLibrary } from "./NoteLibrary";
+import { NoteDesk } from "./NoteDesk";
+import { browseNotes, defaultLibrary, reviseLibrary } from "./library";
+import "./notes-folio.css";
 import { fromTemplate, TEMPLATE_IDS, type TemplateId } from "./templates";
 import { insertWikiLink, staysDismissed, suggestLinks, wikiQueryAt, type WikiQuery } from "./wikilink";
 
@@ -219,11 +221,12 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
 
   return (
     <Card className="note-editor flex min-h-[65dvh] flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-2 border-b border-hairline pb-4">
-        <Button variant="ghost" size="icon-sm" onClick={onBack} aria-label={t("common.back")} className="lg:hidden">
+      <div className="folio-editor-bar">
+        <Button variant="ghost" size="icon" onClick={onBack} aria-label={t("common.back")} title={t("common.back")}>
           <ArrowLeft />
         </Button>
         <Segmented
+          className="folio-modes"
           label={t("notes.mode")}
           value={mode}
           onChange={setMode}
@@ -232,28 +235,30 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
             { value: "write", label: t("notes.write"), icon: <PencilSimple /> },
           ]}
         />
-        <span className="ml-auto hidden text-xs text-fg-subtle sm:block">{formatRelativeTime(locale, note.updatedAt)}</span>
-        <Link href={`/assistant?note=${encodeURIComponent(note.id)}`} onClick={() => drafts.commitTitle()} aria-label={t("notes.askAssistant")} title={t("notes.askAssistant")} className="grid size-8 shrink-0 place-items-center rounded-lg text-fg-muted hover:bg-fill hover:text-fg">
-          <Notebook aria-hidden className="size-4" />
-        </Link>
-        <Button variant="ghost" size="icon-sm" aria-label={t("notes.export")} title={t("notes.export")} onClick={exportMarkdown} className="ml-auto sm:ml-0">
-          <FileMd />
-        </Button>
-        <Button variant="ghost" size="icon-sm" aria-pressed={!!note.pinned} aria-label={note.pinned ? t("notes.unpin") : t("notes.pin")} onClick={() => updateNote(note.id, { pinned: !note.pinned })} className={cn(note.pinned && "text-accent-text")}>
-          <PushPin weight={note.pinned ? "fill" : "regular"} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("common.delete")}
-          onClick={() => {
-            deleteNote(note.id);
-            openNote(null);
-            toast(t("notes.deleted"), { action: { label: t("common.undo"), onClick: () => restoreNote(note) } });
-          }}
-        >
-          <Trash />
-        </Button>
+        <div className="folio-tools">
+          <time dateTime={note.updatedAt}>{formatRelativeTime(locale, note.updatedAt)}</time>
+          <Link href={`/assistant?note=${encodeURIComponent(note.id)}`} onClick={() => drafts.commitTitle()} aria-label={t("notes.askAssistant")} title={t("notes.askAssistant")} className="grid size-8 shrink-0 place-items-center rounded-lg text-fg-muted hover:bg-fill hover:text-fg">
+            <Notebook aria-hidden className="size-4" />
+          </Link>
+          <Button variant="ghost" size="icon-sm" aria-label={t("notes.export")} title={t("notes.export")} onClick={exportMarkdown}>
+            <FileMd />
+          </Button>
+          <Button variant="ghost" size="icon-sm" title={note.pinned ? t("notes.unpin") : t("notes.pin")} aria-pressed={!!note.pinned} aria-label={note.pinned ? t("notes.unpin") : t("notes.pin")} onClick={() => updateNote(note.id, { pinned: !note.pinned })} className={cn(note.pinned && "text-accent-text")}>
+            <PushPin weight={note.pinned ? "fill" : "regular"} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("common.delete")} title={t("common.delete")}
+            onClick={() => {
+              deleteNote(note.id);
+              openNote(null);
+              toast(t("notes.deleted"), { action: { label: t("common.undo"), onClick: () => restoreNote(note) } });
+            }}
+          >
+            <Trash />
+          </Button>
+        </div>
       </div>
       {note.tags.some(isReviewTag) && (
         <Button className="self-start" size="sm" onClick={() => useUI.getState().openCapture("task", nextMonday(today))}>
@@ -290,7 +295,7 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
 
       <div className="flex flex-wrap items-center gap-1.5">
         {note.tags.map((tag) => (
-          <button key={tag} type="button" onClick={() => updateNote(note.id, { tags: note.tags.filter((x) => x !== tag) })} title={t("notes.removeTag")} className="group/tag">
+          <button key={tag} type="button" onClick={() => updateNote(note.id, { tags: note.tags.filter((x) => x !== tag) })} title={t("notes.removeTag")} className="folio-tag group/tag">
             <Badge className="group-hover/tag:bg-danger/10 group-hover/tag:text-danger">#{tag}</Badge>
           </button>
         ))}
@@ -391,26 +396,6 @@ function Editor({ note, startWriting, onBack, onOpenTitle }: { note: Note; start
   );
 }
 
-function NotesOverview({ notes }: { notes: Note[] }) {
-  const t = useT();
-  const metrics = [
-    { icon: <Notebook weight="duotone" />, label: t("notes.overview.notes"), value: notes.length, sub: t("notes.overview.notesSub") },
-    { icon: <PushPin weight="duotone" />, label: t("notes.overview.pinned"), value: notes.filter((note) => note.pinned).length, sub: t("notes.overview.pinnedSub") },
-    { icon: <BracketsSquare weight="duotone" />, label: t("notes.overview.tagged"), value: notes.filter((note) => note.tags.length > 0).length, sub: t("notes.overview.taggedSub") },
-    { icon: <BookmarkSimple weight="duotone" />, label: t("notes.overview.bookmarks"), value: notes.filter((note) => !!note.url).length, sub: t("notes.overview.bookmarksSub") },
-  ];
-  if (notes.length === 0) return null;
-  return (
-    <div className="compact-overview mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="notes-overview">
-      {metrics.map((metric) => (
-        <Card key={metric.label} className="p-3 sm:p-4">
-          <Stat icon={metric.icon} label={metric.label} value={metric.value} sub={metric.sub} wrapSub />
-        </Card>
-      ))}
-    </div>
-  );
-}
-
 export function NotesView() {
   const t = useT();
   const locale = useLocale();
@@ -419,8 +404,8 @@ export function NotesView() {
   const { addNote } = useStore.getState();
   const noteId = useUI((s) => s.noteId);
   const openNote = useUI((s) => s.openNote);
-  const [query, setQuery] = useState("");
-  const [tag, setTag] = useState<string | null>(null);
+  const phone = useMediaQuery("(width < 40rem)");
+  const [filters, setFilters] = useState(defaultLibrary);
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.slice(1));
     const id = params.get("note");
@@ -431,12 +416,10 @@ export function NotesView() {
   }, []);
 
   const tags = useMemo(() => allTags(notes), [notes]);
-  const activeTag = tag && tags.some((x) => x.tag === tag) ? tag : null;
-  const list = useMemo(() => {
-    const filtered = activeTag ? notes.filter((n) => n.tags.includes(activeTag)) : notes;
-    if (query.trim()) return searchNotes(filtered, query);
-    return [...filtered].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
-  }, [notes, query, activeTag]);
+  const viewState = useMemo(() => filters.tag && !tags.some((x) => x.tag === filters.tag)
+    ? { ...filters, tag: null } : filters, [tags, filters]);
+  const activeTag = viewState.tag;
+  const { rows, counts, spotlight } = useMemo(() => browseNotes(notes, viewState, locale), [notes, viewState, locale]);
   const selected = notes.find((n) => n.id === noteId);
   const [view, setView] = useState<"list" | "graph">("list");
   // Opening a note from anywhere (graph node, search, Cmd+K) shows it in the editor.
@@ -448,7 +431,19 @@ export function NotesView() {
 
   // A note started from a template opens ready to fill in instead of in preview.
   const draftingId = useUI((s) => s.draftingNoteId);
-  const create = (title = "") => openNote(addNote({ title, tags: activeTag ? [activeTag] : [] }).id);
+  // An explicit choice on this desk overrides a template's draft hint for this visit only.
+  const [entryIntent, setEntryIntent] = useState<{ id: string; edit: boolean }>();
+  const showEntry = (id: string, edit = false) => {
+    setEntryIntent({ id, edit });
+    openNote(id);
+    requestAnimationFrame(() => {
+      const field = document.querySelector<HTMLInputElement>("[data-note-title]");
+      // Keep phone keyboards closed on preview; the Back button is the first control.
+      if (edit) field?.focus();
+      else document.querySelector<HTMLButtonElement>(".folio-editor-bar > button")?.focus();
+    });
+  };
+  const create = (title = "") => showEntry(addNote({ title, tags: activeTag ? [activeTag] : [] }).id, true);
   const createFromTemplate = (id: TemplateId) => {
     const result = fromTemplate(notes, id, locale, today);
     if ("existing" in result) return openNote(result.existing.id);
@@ -469,7 +464,28 @@ export function NotesView() {
     else create(title);
   };
 
-  const preview = (n: Note): ReactNode => n.body.replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/[#>*`_]|- \[.\]/g, "").trim() || n.url || t("notes.emptyBody");
+  const returnToIndex = () => {
+    setEntryIntent(undefined);
+    openNote(null);
+    requestAnimationFrame(() => {
+      const row = document.getElementById("folio-entry-" + noteId);
+      (row ?? document.querySelector<HTMLInputElement>(".notes-library input[type=search]"))?.focus();
+    });
+  };
+
+  // Render each action once: on a phone the new-note button belongs beside search.
+  const newNote = (
+    <Button
+      variant="primary"
+      size={phone ? "icon" : "md"}
+      className={phone ? "size-11" : undefined}
+      aria-label={t("notes.new")}
+      onClick={() => create()}
+    >
+      <Plus aria-hidden weight={phone ? "bold" : "regular"} />
+      {!phone && t("notes.new")}
+    </Button>
+  );
 
   const switcher = (
     <Segmented
@@ -526,27 +542,22 @@ export function NotesView() {
   return (
     <Page
       wide
+      className="notes-folio"
       hideCaptureOnMobile
-
-      mobileActions={renderTemplateMenu()}
+      hideActionsOnMobile
+      mobileActions={phone && renderTemplateMenu()}
       title={t("nav.notes")}
       subtitle={t("notes.count", { n: notes.length })}
-      actions={
-        <div className="flex items-center gap-2">
-          <div className="max-sm:hidden">{switcher}</div>
-          <div className="max-sm:hidden">{renderTemplateMenu()}</div>
-          <div className="hidden sm:block">
-            <Button variant="primary" aria-label={t("notes.new")} onClick={() => create()}>
-              <Plus />
-              <span className="hidden sm:inline">{t("notes.new")}</span>
-            </Button>
-          </div>
-        </div>
-      }
+      actions={!phone && (
+        <>
+          {switcher}
+          {renderTemplateMenu()}
+          {newNote}
+        </>
+      )}
     >
-      <NotesOverview notes={notes} />
       {/* On a phone the switch gets its own row so the page title keeps its width. */}
-      <div className="mb-3 sm:hidden">{switcher}</div>
+      {phone && <div className="mb-3">{switcher}</div>}
       {view === "graph" ? (
         <NoteGraph
           notes={notes}
@@ -557,98 +568,40 @@ export function NotesView() {
           }}
         />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <div className={cn("flex min-w-0 flex-col gap-3", selected && "hidden lg:flex")}>
-            <Card className="notes-library flex min-w-0 flex-col gap-3 p-3">
-              <div className="relative">
-                <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-fg-subtle" />
-                <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("notes.search")} aria-label={t("notes.search")} className="notes-search h-10 pl-10" />
-              </div>
-              {tags.length > 0 && (
-                <div className="scrollbar-none scroll-fade-x flex gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:[mask-image:none]">
-                  {tags.map((x) => (
-                    <button
-                      key={x.tag}
-                      type="button"
-                      aria-pressed={activeTag === x.tag}
-                      onClick={() => setTag(activeTag === x.tag ? null : x.tag)}
-                      className={cn("h-7 shrink-0 rounded-full border px-2.5 text-xs font-medium transition-colors", activeTag === x.tag ? "border-transparent bg-accent-soft text-accent-text" : "border-hairline text-fg-muted hover:bg-fill")}
-                    >
-                      #{x.tag} <span className="tabular opacity-60">{x.count}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="notes-list min-w-0">
-                {list.length === 0 ? (
-                  <EmptyState
-                    icon={<Notebook />}
-                    title={query || activeTag ? t("notes.noResults") : t("notes.empty")}
-                    hint={query || activeTag ? undefined : t("notes.emptyHint")}
-                    action={
-                      <Button size="sm" onClick={() => create(query.trim())}>
-                        <Plus />
-                        {query.trim() ? t("notes.createNamed", { title: query.trim() }) : t("notes.new")}
-                      </Button>
-                    }
-                  />
-                ) : (
-                  <ul className="flex flex-col">
-                    {list.map((n) => (
-                      <li key={n.id} className="note-list-item">
-                        <button
-                          type="button"
-                          onClick={() => openNote(n.id)}
-                          aria-current={n.id === noteId ? "true" : undefined}
-                          className={cn("relative flex w-full flex-col gap-1.5 rounded-xl border border-transparent px-3.5 py-3 text-left transition-colors", n.id !== noteId && "hover:border-hairline hover:bg-fill")}
-                        >
-                          {n.id === noteId && (
-                            <motion.span layoutId="notes-active" aria-hidden transition={spring.indicator} className="absolute inset-0 rounded-xl border border-accent/20 bg-accent-soft/60">
-                              <span className="absolute top-1/2 left-0 h-6 w-[3px] -translate-y-1/2 rounded-full bg-accent" />
-                            </motion.span>
-                          )}
-                          <span className="relative flex items-center gap-2">
-                            {n.url && <BookmarkSimple className="size-3.5 shrink-0 text-accent-text" />}
-                            <span className="min-w-0 flex-1 truncate text-[14px] font-medium tracking-[-0.005em]">{n.title || t("notes.untitled")}</span>
-                            {n.pinned && <PushPin className="size-3.5 shrink-0 text-fg-subtle" weight="fill" />}
-                          </span>
-                          <span className="relative line-clamp-2 text-[12.5px] leading-snug text-fg-muted">{preview(n)}</span>
-                          <span className="relative flex items-center gap-1.5 text-[11px] text-fg-subtle">
-                            {formatRelativeTime(locale, n.updatedAt)}
-                            {n.tags.slice(0, 3).map((x) => (
-                              <span key={x} className="rounded-full bg-fill px-1.5 py-px">#{x}</span>
-                            ))}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </Card>
+        <div className="folio-workspace">
+          <div className={cn("min-w-0", selected && "hidden lg:block")}>
+            <NoteLibrary
+              quickCreate={phone && newNote}
+              rows={rows}
+              counts={counts}
+              tags={tags}
+              activeId={noteId}
+              view={viewState}
+              onChange={(change) => setFilters(reviseLibrary(viewState, change))}
+              onOpen={showEntry}
+              onCreate={create}
+            />
           </div>
-
           <div className={cn("min-w-0", !selected && "hidden lg:block")}>
             {selected ? (
-              <Editor key={selected.id} note={selected} startWriting={selected.id === draftingId} onBack={() => openNote(null)} onOpenTitle={openTitle} />
+              <Editor
+                key={selected.id}
+                note={selected}
+                startWriting={entryIntent?.id === selected.id ? entryIntent.edit : selected.id === draftingId}
+                onBack={returnToIndex}
+                onOpenTitle={openTitle}
+              />
             ) : (
-              <Card className="grid min-h-[60dvh] place-items-center">
-                <EmptyState
-                  icon={<FileText />}
-                  title={t("notes.pick")}
-                  hint={t("notes.pickHint")}
-                  action={
-                    <div className="flex max-w-md flex-wrap justify-center gap-2">
-                      {templateItems.map((x) => (
-                        <Button key={x.id} size="sm" onClick={() => createFromTemplate(x.id)}>
-                          {x.icon}
-                          {x.label}
-                        </Button>
-                      ))}
-                    </div>
-                  }
-                />
-              </Card>
+              <NoteDesk
+                note={spotlight}
+                view={viewState}
+                empty={notes.length === 0}
+                onOpen={showEntry}
+                onEdit={(id) => showEntry(id, true)}
+                onCreate={() => create()}
+                templates={templateItems}
+                onTemplate={createFromTemplate}
+              />
             )}
           </div>
         </div>
