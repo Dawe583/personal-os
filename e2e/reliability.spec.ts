@@ -176,9 +176,9 @@ for (const version of [1, 2, 3, 4]) {
       focus: version >= 3 ? { log: {} } : undefined,
     });
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByText("Workspace saved", { exact: true })).toBeVisible();
+    await expect(page.locator("#workspace-data").getByRole("status").filter({ hasText: /^Workspace saved$/ })).toBeVisible();
     await page.goto("/notes");
-    await expect(page.getByText(`Restored from v${version}`, { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Note library", exact: true }).getByText(`Restored from v${version}`, { exact: true })).toBeVisible();
     await expect(page.getByText("Before restore", { exact: true })).toHaveCount(0);
     const values = await page.evaluate(() => ({
       portfolio: JSON.parse(localStorage.getItem("personal-os:finance:portfolio:v1")!).state,
