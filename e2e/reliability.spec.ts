@@ -32,6 +32,19 @@ async function restore(page: Page, data: object) {
   await dialog.getByRole("button", { name: "Replace data" }).click();
 }
 
+async function storedWorkspaceValue<T>(page: Page, key: string): Promise<T | undefined> {
+  return page.evaluate((key) => new Promise<T | undefined>((resolve, reject) => {
+    const open = indexedDB.open("keyval-store");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const read = db.transaction("keyval").objectStore("keyval").get(key);
+      read.onerror = () => { db.close(); reject(read.error); };
+      read.onsuccess = () => { db.close(); resolve(read.result); };
+    };
+  }), key);
+}
+
 async function createNote(page: Page, title: string, body: string) {
   await page.getByLabel("New note", { exact: true }).click();
   await titleField(page).fill(title);
@@ -55,6 +68,40 @@ test("creates a recurring task and undoes completion and its next occurrence", a
   await expect(task).toHaveCount(1);
   await expect(task.getByText("Tomorrow", { exact: true })).toHaveCount(0);
   await expect(task.locator("..").getByRole("checkbox", { name: "Mark as done" })).not.toBeChecked();
+});
+
+test("recovers a task after its IndexedDB save is interrupted", async ({ page }) => {
+  await openEmpty(page, "/tasks");
+  await expect.poll(() => storedWorkspaceValue(page, "personal-os:v1")).toMatchObject({ format: 2, stamp: expect.any(String) });
+  await page.evaluate(() => {
+    const original = IDBDatabase.prototype.transaction;
+    Object.assign(window, { holdWorkspaceWrites: true });
+    IDBDatabase.prototype.transaction = function (stores, mode, options) {
+      if (mode === "readwrite" && Reflect.get(window, "holdWorkspaceWrites")) {
+        throw new DOMException("Synthetic interrupted write", "InvalidStateError");
+      }
+      return original.call(this, stores, mode, options);
+    };
+  });
+
+  const title = "Synthetic task recovered after interrupted save";
+  const task = page.getByRole("textbox", { name: "Add a task…" });
+  await task.fill(title);
+  await task.press("Enter");
+  await expect(page.getByRole("button", { name: new RegExp(title) })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Could not save the workspace on this device." })).toBeVisible();
+
+  const journalTasks = await page.evaluate(() => {
+    window.dispatchEvent(new Event("pagehide"));
+    return JSON.parse(localStorage.getItem("personal-os:v1:journal")!).data.tasks as { title: string }[];
+  });
+  expect(journalTasks.some((item) => item.title === title)).toBe(true);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: new RegExp(title) })).toBeVisible();
+  await expect.poll(() => storedWorkspaceValue<{ title: string }[]>(page, "personal-os:tasks:v1")).toContainEqual(expect.objectContaining({ title }));
+  await page.reload();
+  await expect(page.getByRole("button", { name: new RegExp(title) })).toBeVisible();
 });
 
 test("keeps a note edit across an offline reload", async ({ page, context }) => {
