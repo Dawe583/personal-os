@@ -35,5 +35,6 @@ test("a sinking goal follows its budget category live and shows the monthly need
   await expect(page.getByTestId("sinking-goals")).toContainText("3,000");
   await expect(page.getByTestId("sinking-goals")).toContainText("25%");
   await expect(page.getByTestId("sinking-goals")).toContainText("Live · Budget category");
-  await expect(page.getByTestId("sinking-goals")).toContainText("needs");
+  // CZK 9,000 remaining over two monthly contributions before 15 January.
+  await expect(page.getByTestId("sinking-goals").getByText("Monthly need CZK 4,500", { exact: true })).toBeVisible();
 });
