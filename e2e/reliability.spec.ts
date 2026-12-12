@@ -176,7 +176,7 @@ for (const version of [1, 2, 3, 4]) {
       focus: version >= 3 ? { log: {} } : undefined,
     });
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByText("Workspace saved", { exact: true })).toBeVisible();
+    await expect(page.locator("#workspace-data").getByText("Workspace saved", { exact: true })).toBeVisible();
     await page.goto("/notes");
     await expect(page.getByText(`Restored from v${version}`, { exact: true })).toBeVisible();
     await expect(page.getByText("Before restore", { exact: true })).toHaveCount(0);
