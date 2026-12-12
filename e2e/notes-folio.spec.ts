@@ -19,6 +19,50 @@ async function library(page: Page, width = 1440, sample = "Try sample data") {
   return index;
 }
 
+async function openDailyNote(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try sample data", exact: true }).click();
+  await page.getByRole("button", { name: "Daily note", exact: true }).click();
+  const editor = page.locator(".note-editor");
+  await expect(editor.getByRole("textbox", { name: "Note title" })).toHaveValue(/^Daily note /);
+  await expect(editor.getByRole("radio", { name: "Edit", exact: true })).toBeChecked();
+  return editor;
+}
+
+test("Folio stays in the library after leaving Today's daily note and reloading offline", async ({ page, context }) => {
+  const editor = await openDailyNote(page, 390);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await editor.getByRole("button", { name: "Back" }).click();
+  await expect(page.locator(".notes-library")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".notes-library")).toBeVisible();
+  await expect(editor).toHaveCount(0);
+  await expect(page).toHaveURL(/\/notes$/);
+});
+
+test("Folio reloads the newly selected note without inheriting Today's edit request", async ({ page }) => {
+  const editor = await openDailyNote(page, 1440);
+  const title = editor.getByRole("textbox", { name: "Note title" });
+  const historyLength = await page.evaluate(() => history.length);
+  await page.locator(".notes-library").getByRole("button", { name: /^Weekly review/ }).click();
+  await expect(title).toHaveValue("Weekly review");
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  await page.reload();
+  await expect(title).toHaveValue("Weekly review");
+  await expect(editor.getByRole("radio", { name: "Preview", exact: true })).toBeChecked();
+});
+
+test("Folio keeps a plain library visit unlinked when an entry is opened", async ({ page }) => {
+  const index = await library(page, 390);
+  await index.getByRole("button", { name: /^Weekly review/ }).click();
+  await expect(page.getByRole("textbox", { name: "Note title" })).toHaveValue("Weekly review");
+  await expect(page).toHaveURL(/\/notes$/);
+  await page.reload();
+  await expect(index).toBeVisible();
+});
+
 test("Folio intersects tags, collection, query and order and never features a hidden note", async ({ page }) => {
   const index = await library(page);
   const items = index.locator(".note-list-item");
