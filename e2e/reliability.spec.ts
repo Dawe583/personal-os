@@ -205,7 +205,7 @@ test("does not report a successful restore if a device-specific write fails", as
   await expect(page.getByText(/Could not confirm the entire restore/)).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Restore from backup?" })).toBeVisible();
   await page.goto("/notes");
-  await expect(page.getByText("Prior note", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Note library", exact: true }).getByText("Prior note", { exact: true })).toBeVisible();
   await expect(page.getByText("Should not appear")).toHaveCount(0);
   const portfolio = await page.evaluate(() => JSON.parse(localStorage.getItem("personal-os:finance:portfolio:v1")!).state);
   expect(portfolio.positions).toEqual(finance.positions);
@@ -227,7 +227,7 @@ test("does not overwrite existing data when IndexedDB is unreadable", async ({ p
   await expect(page.getByRole("alert").filter({ hasText: "Could not read your saved workspace" })).toBeVisible();
   await page.evaluate(() => Reflect.set(window, "blockRead", false));
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(page.getByText("Keep me", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Note library", exact: true }).getByText("Keep me", { exact: true })).toBeVisible();
 });
 
 test("cloud chat sends only messages from its separate opt-in session", async ({ page, context }) => {

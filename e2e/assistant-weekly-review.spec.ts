@@ -63,7 +63,7 @@ test("drafts a weekly review from approved inputs and saves only the edited, con
   ]);
 
   await page.goto("/notes");
-  await page.getByText("My edited weekly review", { exact: true }).click();
+  await page.getByRole("region", { name: "Note library", exact: true }).getByText("My edited weekly review", { exact: true }).click();
   await page.getByRole("radio", { name: "Edit" }).click();
   await expect(page.getByRole("textbox", { name: "Note text" })).toHaveValue("## Priorities\n- Follow up with workshop attendees.");
   await expect(page.getByText("AI weekly review", { exact: true })).toHaveCount(0);

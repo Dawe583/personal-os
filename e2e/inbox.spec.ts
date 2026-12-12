@@ -39,7 +39,7 @@ test("captures, files, reopens and archives inbox items", async ({ page }) => {
   await reopened.getByRole("button", { name: "Note", exact: true }).click();
   await expect(page.getByText("Inbox zero")).toBeVisible();
   await page.goto("/notes");
-  await expect(page.getByText("Buy train tickets")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Note library", exact: true }).getByText("Buy train tickets")).toBeVisible();
 
   await page.goto("/inbox");
   await page.getByRole("textbox", { name: "What is on your mind?" }).fill("Someday maybe");
