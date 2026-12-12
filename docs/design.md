@@ -26,7 +26,7 @@ The accent is defined by hue and chroma (`--accent-h`, `--accent-c`), so one set
 
 Utilities retain their existing names: `glass` (solid cards), `glass-strong` (dock, dialogs, menus, toasts), `glass-soft` (quiet nested tiles). Card radius is 16 px, controls 8 to 12 px. Shared card headings use sentence case with unboxed, muted icons.
 
-Type is Inter Variable, bundled with the app so it works offline. Icons are Lucide through `src/components/icons.tsx`, which also accepts the existing Phosphor-style `weight` prop. Charts use the same colour tokens.
+Body type is Inter Variable, bundled with the app so it works offline. Today pairs it with a local system serif for the greeting and priority numbers. Icons are Phosphor through `src/components/icons.tsx`. Charts use the same colour tokens.
 
 ## Accessibility
 
@@ -107,7 +107,22 @@ provide explicit outlines for selections, switches and completion marks.
 
 ## Daily hierarchy
 
-Today starts with a compact day summary. One native disclosure shows the count
+Today opens with the first unfinished priority, its Focus action, and a compact
+day summary. The illustrated print is decorative, local and hidden in forced
+colors. Its sky changes with the greeting, not with the selected light/dark theme.
+Empty or completed lists offer task capture or selection instead.
+
+**Find a time** previews openings for an untimed priority due today. It checks
+the existing day plan and local feed cache without making new requests. A
+calendar that cannot be verified blocks suggestions; an empty feed list works
+offline. Only explicit confirmation changes the task's time, never its date.
+The selected slot is checked again on confirmation, and Undo is offered.
+
+The date strip and native date selector show the same eight days. Dots indicate
+load (three or more is capped at three dots); the full accessible label and
+selector retain the actual count. The arrow keys, Home and End work in the strip.
+
+One native disclosure shows the count
 and highest-risk notice, rather than stacking full-width banners above planning.
 Enter/Space expands every notice; all original destinations remain available.
 Empty workspaces omit it. Czech counts use `plural()` (1 položka, 2–4 položky,

@@ -17,7 +17,7 @@ import { useFocus, useFocusClock } from "./state";
 export const modeColor = (mode: FocusMode) => (mode === "focus" ? "var(--accent)" : "var(--success)");
 
 /** Pomodoro-style timer on Today: presets, start / pause / reset, an optional linked task and today's session count. */
-export function FocusCard({ className, compact = false }: { className?: string; compact?: boolean }) {
+export function FocusCard({ className }: { className?: string }) {
   const t = useT();
   const locale = useLocale();
   const today = useToday();
@@ -38,98 +38,14 @@ export function FocusCard({ className, compact = false }: { className?: string; 
   const statusLabel = status === "paused" ? t("focus.status.paused") : status === "idle" ? t("focus.status.idle") : mode === "focus" ? t("focus.status.focus") : t("focus.status.break");
 
   return (
-    <Card id="focus-timer" tabIndex={-1} className={cn("scroll-mt-4 items-center gap-4", compact ? "flex flex-wrap justify-between" : "grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto]", className)} aria-label={t("focus.title")}>
-      <ProgressRing value={status === "idle" ? 0 : progress(timer, now)} size={104} stroke={8} color={modeColor(mode)} label={t("focus.remaining")} className="order-1">
-        <div className="text-center">
-          <p role="timer" aria-live="off" className="focus-clock tabular text-[22px] leading-none font-semibold tracking-tight">
-            {formatClock(left)}
-          </p>
-          <p className="mt-1 flex items-center justify-center gap-1 text-[11px] font-medium text-fg-muted [&_svg]:size-3">
-            {mode === "focus" ? <Brain /> : <Coffee />}
-            {t("focus.minutes", { n: FOCUS_MINUTES[mode] })}
-          </p>
-        </div>
-      </ProgressRing>
-
-      <div className={cn("order-3 flex min-w-0 flex-col gap-3", compact ? "w-full" : "col-span-2 sm:order-2 sm:col-span-1")}>
-        <header className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight text-fg">
-            <span className="shrink-0 text-fg-subtle [&_svg]:size-[18px]">
-              <Timer />
-            </span>
-            <span className="truncate">{t("focus.title")}</span>
-          </h2>
-          <p role="status" className="text-[13px] text-fg-muted">{statusLabel}</p>
-        </header>
-
-        <Segmented<FocusMode>
-          label={t("focus.preset")}
-          value={mode}
-          onChange={timer.setMode}
-          className={cn("h-auto w-full flex-wrap [&>button]:h-8 [&>button]:min-w-max", !compact && "sm:w-fit sm:flex-nowrap sm:[&>button]:flex-none")}
-          options={FOCUS_MODES.map((m) => ({
-            value: m,
-            label: (
-              <>
-                {t(`focus.mode.${m}`)} <span className="tabular text-fg-subtle">{FOCUS_MINUTES[m]}</span>
-              </>
-            ),
-          }))}
-        />
-
-        <div className="flex min-w-0 items-center gap-2 text-[13px]">
-          <Menu>
-            <MenuTrigger asChild>
-              <button
-                type="button"
-                className={cn(
-                  "flex h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-3 font-medium transition-colors sm:h-8 [&_svg]:size-3.5 [&_svg]:shrink-0",
-                  linked ? "border-transparent bg-accent-soft text-accent-text" : "border-dashed border-hairline-strong text-fg-muted hover:border-accent hover:text-accent-text",
-                )}
-              >
-                <LinkSimple weight="bold" />
-                {linked ? (
-                  <>
-                    <span className="shrink-0 font-normal opacity-80">{t("focus.linkedTask")}</span>
-                    <span className="truncate">{linked.title}</span>
-                  </>
-                ) : (
-                  t("focus.linkTask")
-                )}
-                <CaretDown weight="bold" className="opacity-60" />
-              </button>
-            </MenuTrigger>
-            <MenuContent align="start" className="w-[min(340px,calc(100vw-40px))]">
-              {top3.length > 0 && <MenuLabel>{t("today.top3")}</MenuLabel>}
-              {top3.map((x) => (
-                <MenuItem key={x.id} onSelect={() => timer.linkTask(x.id)}>
-                  <span className={cn("size-2 shrink-0 rounded-full", x.id === linked?.id ? "bg-accent" : "bg-warning")} />
-                  <span className="truncate">{x.title}</span>
-                </MenuItem>
-              ))}
-              {suggestions.length > 0 && <MenuLabel>{t("today.suggested")}</MenuLabel>}
-              {suggestions.map((x) => (
-                <MenuItem key={x.id} onSelect={() => timer.linkTask(x.id)}>
-                  <span className={cn("size-2 shrink-0 rounded-full", x.id === linked?.id ? "bg-accent" : "bg-fg-subtle")} />
-                  <span className="truncate">{x.title}</span>
-                </MenuItem>
-              ))}
-              {top3.length + suggestions.length === 0 && <p className="px-2.5 py-2 text-sm text-fg-muted">{t("today.noSuggestions")}</p>}
-              {linked && (
-                <>
-                  <MenuSeparator />
-                  <MenuItem onSelect={() => timer.linkTask(null)}>
-                    <LinkBreak />
-                    {t("focus.noTask")}
-                  </MenuItem>
-                </>
-              )}
-            </MenuContent>
-          </Menu>
-        </div>
-      </div>
-
-      <div className={cn("order-2 flex flex-col gap-3", compact ? "min-w-28 flex-1 items-end" : "min-w-0 items-start sm:order-3 sm:items-end")}>
+    <Card id="focus-timer" tabIndex={-1} className={cn("focus-panel scroll-mt-4", className)} aria-label={t("focus.title")}>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight text-fg">
+          <span className="shrink-0 text-fg-subtle [&_svg]:size-[18px]">
+            <Timer />
+          </span>
+          <span className="truncate">{t("focus.title")}</span>
+        </h2>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
           <span className="flex items-center gap-1" role="img" aria-label={t("focus.cycle", { n: cycle, total: LONG_BREAK_EVERY })}>
             {Array.from({ length: LONG_BREAK_EVERY }, (_, i) => (
@@ -147,22 +63,105 @@ export function FocusCard({ className, compact = false }: { className?: string; 
             {day.minutes > 0 && <span className="tabular text-fg-subtle"> · {t("focus.minutes", { n: day.minutes })}</span>}
           </span>
         </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {status === "running" ? (
-            <Button variant="glass" onClick={timer.pause} className="min-w-28">
-              <Pause weight="fill" />
-              {t("focus.pause")}
+      </header>
+      <div className="focus-console">
+        <ProgressRing value={status === "idle" ? 0 : progress(timer, now)} size={104} stroke={5} color={modeColor(mode)} label={t("focus.remaining")} className="focus-dial">
+          <div className="text-center">
+            <p role="timer" aria-live="off" className="focus-clock tabular text-[22px] leading-none font-semibold tracking-tight">
+              {formatClock(left)}
+            </p>
+            <p className="mt-1 flex items-center justify-center gap-1 text-[11px] font-medium text-fg-muted [&_svg]:size-3">
+              {mode === "focus" ? <Brain /> : <Coffee />}
+              {t("focus.minutes", { n: FOCUS_MINUTES[mode] })}
+            </p>
+          </div>
+        </ProgressRing>
+        <div className="focus-actions">
+          <p role="status" className="text-[13px] text-fg-muted">{statusLabel}</p>
+          <div className="focus-buttons flex items-center gap-1.5">
+            {status === "running" ? (
+              <Button variant="glass" onClick={timer.pause} className="min-w-0 flex-1">
+                <Pause weight="fill" />
+                {t("focus.pause")}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={timer.start} className="min-w-0 flex-1">
+                <Play weight="fill" />
+                {status === "paused" ? t("focus.resume") : t("focus.start")}
+              </Button>
+            )}
+            <Button variant="ghost" size="icon" onClick={timer.reset} disabled={pristine} aria-label={t("focus.reset")} title={t("focus.reset")}>
+              <ArrowCounterClockwise />
             </Button>
-          ) : (
-            <Button variant="primary" onClick={timer.start} className="min-w-28">
-              <Play weight="fill" />
-              {status === "paused" ? t("focus.resume") : t("focus.start")}
-            </Button>
-          )}
-          <Button variant="ghost" size="icon" onClick={timer.reset} disabled={pristine} aria-label={t("focus.reset")} title={t("focus.reset")}>
-            <ArrowCounterClockwise />
-          </Button>
+          </div>
         </div>
+      </div>
+      <Segmented<FocusMode>
+        label={t("focus.preset")}
+        value={mode}
+        onChange={timer.setMode}
+        className="focus-presets"
+        options={FOCUS_MODES.map((m) => ({
+          value: m,
+          title: `${t(`focus.mode.${m}`)} ${FOCUS_MINUTES[m]}`,
+          label: (
+            <>
+              <span className="focus-preset-label">{t(`focus.mode.${m}`)}</span>
+              <span className="focus-preset-icon" aria-hidden>{m === "focus" ? <Brain /> : <Coffee />}</span>
+              <span className="tabular">{FOCUS_MINUTES[m]}</span>
+            </>
+          ),
+        }))}
+      />
+      <div className="focus-link flex min-w-0 items-center gap-2 text-[13px]">
+        <Menu>
+          <MenuTrigger asChild>
+            <button
+              type="button"
+              className={cn(
+                "flex h-11 w-full max-w-full min-w-0 items-center gap-1.5 rounded-full border px-3 font-medium transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0",
+                linked ? "border-transparent bg-accent-soft text-accent-text" : "border-dashed border-hairline-strong text-fg-muted hover:border-accent hover:text-accent-text",
+              )}
+            >
+              <LinkSimple weight="bold" />
+              {linked ? (
+                <>
+                  <span className="shrink-0 font-normal opacity-80">{t("focus.linkedTask")}</span>
+                  <span className="truncate">{linked.title}</span>
+                </>
+              ) : (
+                t("focus.linkTask")
+              )}
+              <CaretDown weight="bold" className="ml-auto opacity-60" />
+            </button>
+          </MenuTrigger>
+          <MenuContent align="start" className="w-[min(340px,calc(100vw-40px))]">
+            {top3.length > 0 && <MenuLabel>{t("today.top3")}</MenuLabel>}
+            {top3.map((x) => (
+              <MenuItem key={x.id} onSelect={() => timer.linkTask(x.id)}>
+                <span className={cn("size-2 shrink-0 rounded-full", x.id === linked?.id ? "bg-accent" : "bg-warning")} />
+                <span className="truncate">{x.title}</span>
+              </MenuItem>
+            ))}
+            {suggestions.length > 0 && <MenuLabel>{t("today.suggested")}</MenuLabel>}
+            {suggestions.map((x) => (
+              <MenuItem key={x.id} onSelect={() => timer.linkTask(x.id)}>
+                <span className={cn("size-2 shrink-0 rounded-full", x.id === linked?.id ? "bg-accent" : "bg-fg-subtle")} />
+                <span className="truncate">{x.title}</span>
+              </MenuItem>
+            ))}
+            {top3.length + suggestions.length === 0 && <p className="px-2.5 py-2 text-sm text-fg-muted">{t("today.noSuggestions")}</p>}
+            {linked && (
+              <>
+                <MenuSeparator />
+                <MenuItem onSelect={() => timer.linkTask(null)}>
+                  <LinkBreak />
+                  {t("focus.noTask")}
+                </MenuItem>
+              </>
+            )}
+          </MenuContent>
+        </Menu>
       </div>
     </Card>
   );

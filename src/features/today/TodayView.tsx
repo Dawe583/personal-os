@@ -2,11 +2,11 @@
 
 import { HabitIcon } from "@/features/habits/HabitIcon";
 
-import { ArrowRight, CalendarCheck, ChartBar, Flame, ListChecks, Notebook, Plus, Sparkle, Star, SunHorizon, Target, Trophy } from "@/components/icons";
+import { ArrowRight, ChartBar, Flame, ListChecks, Notebook, Plus, Sparkle, Star, Target, Trophy } from "@/components/icons";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { needsFollowUp } from "@/features/offers/followUp";
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import { Page } from "@/components/shell/Page";
 import { ShellLink } from "@/components/shell/ShellLink";
 import { ACTIVE_DOT, AXIS_TICK, ChartTooltip, TrendDot } from "@/components/ui/charts";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from "@/components/ui/overlays";
-import { AnimatedNumber, Button, Card, CardHeader, CheckCircleMark, EmptyState, ProgressBar, ProgressRing } from "@/components/ui/primitives";
+import { Button, Card, CardHeader, CheckCircleMark, EmptyState, ProgressBar } from "@/components/ui/primitives";
 import { useFxRates } from "@/features/finance/fx";
 import { MarketsGlance } from "@/features/finance/MarketsGlance";
 import { latestReliableNetWorth } from "@/features/finance/netWorth";
@@ -40,7 +40,9 @@ import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import type { DayKey, Goal } from "@/lib/types";
+import { DailyBrief } from "./DailyBrief";
 import { DayTimeline } from "./DayTimeline";
+import "./today-edition.css";
 import { WeeklyAgenda } from "./WeeklyAgenda";
 import { jobBudget } from "@/lib/jobs";
 import { useJobFormat } from "@/features/jobs/ui";
@@ -115,6 +117,32 @@ function greetingKey(hour: number) {
   return hour < 5 ? "today.greeting.night" : hour < 11 ? "today.greeting.morning" : hour < 18 ? "today.greeting.afternoon" : "today.greeting.evening";
 }
 
+/** Update the greeting and artwork at local daypart boundaries and on wake. */
+function useLocalHour() {
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      const now = new Date();
+      const next = [5, 11, 18, 24].find((h) => h > now.getHours())!;
+      const delay = new Date(now).setHours(next, 0, 0, 0) - now.getTime();
+      timer = setTimeout(tick, delay);
+    };
+    const tick = () => {
+      setHour(new Date().getHours());
+      clearTimeout(timer);
+      schedule();
+    };
+    schedule();
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+  return hour;
+}
+
 export function TodayView() {
   const t = useT();
   const locale = useLocale();
@@ -144,18 +172,22 @@ export function TodayView() {
     const url = `/notes#note=${encodeURIComponent(note.id)}${existing ? "" : "&edit=1"}`;
     if (!navigateOffline(url)) router.push(url);
   };
+  const showTimer = () => {
+    const timer = document.getElementById("focus-timer");
+    timer?.focus({ preventScroll: true });
+    timer?.scrollIntoView({ block: "nearest" });
+  };
   const startTaskFocus = (id: string) => {
     if (!useFocus.getState().startTask(id)) {
       toast(t("today.focusBusy"));
       return;
     }
-    const timer = document.getElementById("focus-timer");
-    timer?.focus({ preventScroll: true });
-    timer?.scrollIntoView({ block: "nearest" });
+    showTimer();
   };
 
   const focus = useMemo(() => focusTasks(tasks, today), [tasks, today]);
-  const leadPriorityId = focus.find((task) => task.status !== "done")?.id;
+  const lead = focus.find((task) => task.status !== "done");
+  const leadPriorityId = lead?.id;
   const suggestions = useMemo(() => suggestNext(tasks.filter((x) => x.focus !== today), today, 6), [tasks, today]);
   const agenda = useMemo(
     () =>
@@ -233,7 +265,8 @@ export function TodayView() {
   const recentNotes = useMemo(() => [...notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4), [notes]);
   const brief = useMemo(() => dailyBrief({ tasks, habits, goals, notes }, today, locale), [tasks, habits, goals, notes, today, locale]);
 
-  const greeting = t(greetingKey(new Date().getHours()));
+  const hour = useLocalHour();
+  const greeting = t(greetingKey(hour));
   const attention: AttentionItem[] = [
     ...(riskJob ? [{ href: `/jobs?job=${encodeURIComponent(riskJob.id)}`, label: t("jobs.todayRisk", { title: riskJob.title }), urgent: true }] : []),
     ...(unbilledMinutes > 0 ? [{ href: "/time?tab=invoice", label: t("time.todayUnbilled", { hours: hours(unbilledMinutes) }) }] : []),
@@ -245,54 +278,59 @@ export function TodayView() {
     ...(expSignal ? [{ href: "/expenses", label: expSignal }] : []),
   ];
 
+  const priorityPicker = (trigger: React.ReactElement) => (
+    <Menu>
+      <MenuTrigger asChild>{trigger}</MenuTrigger>
+      <MenuContent align="start" className="w-[min(340px,calc(100vw-40px))]">
+        <MenuLabel>{t("today.suggested")}</MenuLabel>
+        {suggestions.length === 0 && <p className="px-2.5 py-2 text-sm text-fg-muted">{t("today.noSuggestions")}</p>}
+        {suggestions.map((s) => (
+          <MenuItem key={s.id} onSelect={() => toggleFocus(s.id)}>
+            <span className={cn("size-2 shrink-0 rounded-full", dueLabelKind(s.due, today) === "overdue" ? "bg-danger" : "bg-fg-subtle")} />
+            <span className="truncate">{s.title}</span>
+          </MenuItem>
+        ))}
+        <MenuItem onSelect={() => openCapture("task")}>
+          <Plus />
+          {t("palette.newTask")}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+
   return (
     <Page
       title={name ? `${greeting}, ${name}` : greeting}
       subtitle={formatLongDate(locale)}
+      className="today-edition"
     >
-      <div className="today-layout grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
-        <Card className="daily-overview relative flex flex-col gap-6 overflow-hidden sm:flex-row sm:items-center lg:col-span-8 lg:min-h-56 lg:p-6">
-          <span aria-hidden className="pointer-events-none absolute -top-40 -right-20 size-96 rounded-full border-[48px] border-white/[0.025]" />
-          <ProgressRing className="daily-progress-ring" value={progress} size={96} stroke={7} label={t("today.dayProgress")}>
-            <div className="text-center">
-              <p className="tabular text-[22px] font-semibold tracking-tight"><AnimatedNumber value={Math.round(progress * 100)} />%</p>
-              <p className="text-[11px] text-fg-muted">{t("today.ofDay")}</p>
-            </div>
-          </ProgressRing>
-          <div className="relative min-w-0 flex-1 sm:border-l sm:border-hairline sm:pl-6">
-            <p className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] text-fg-muted uppercase"><SunHorizon aria-hidden weight="duotone" className="size-4" />{t("today.dayProgress")}</p>
-            <p className="max-w-2xl text-[14px] leading-relaxed font-medium tracking-tight wrap-anywhere text-fg sm:text-[18px]">{brief.headline}</p>
-            <div
-              className="daily-mobile-progress"
-              role="progressbar"
-              aria-label={t("today.dayProgress")}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(progress * 100)}
-            >
-              <span style={{ width: `${Math.round(progress * 100)}%` }} />
-            </div>
-            <div className="mt-5 grid grid-cols-3 gap-2.5">
-              {[
-                { icon: <CalendarCheck />, value: `${doneToday.length}/${doneToday.length + planned}`, label: t("today.stat.tasks") },
-                { icon: <Target />, value: `${habitsDone}/${todaysHabits.length}`, label: t("today.stat.habits") },
-                { icon: <Flame />, value: String(topStreak), label: t("today.stat.streak") },
-              ].map((s) => (
-                <div key={s.label} className="min-w-0 rounded-xl border border-white/[0.07] bg-white/[0.045] px-3 py-2.5 first:pl-3">
-                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-white/60 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-accent-text">
-                    {s.icon}
-                    <span className="truncate">{s.label}</span>
-                  </p>
-                  <p className="tabular mt-1 text-[20px] font-semibold tracking-tight text-white sm:text-[23px]">{s.value}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Card>
+      <div className="today-layout grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+        <DailyBrief
+          today={today}
+          night={hour < 5 || hour >= 18}
+          lead={lead}
+          finished={focus.length > 0 && !lead}
+          progress={progress}
+          tasksDone={doneToday.length}
+          taskCount={doneToday.length + planned}
+          habitsDone={habitsDone}
+          habitCount={todaysHabits.length}
+          streak={topStreak}
+          onFocus={(id) => useFocus.getState().status === "idle" ? startTaskFocus(id) : showTimer()}
+          emptyAction={focus.length < MAX_FOCUS && suggestions.length > 0 ? priorityPicker(
+            <button type="button" className="edition-primary">
+              <Star aria-hidden weight="duotone" />{t("today.brief.choose")}
+            </button>
+          ) : (
+            <button type="button" className="edition-primary" onClick={() => openCapture("task", today)}>
+              <Plus aria-hidden weight="bold" />{t("today.brief.add")}
+            </button>
+          )}
+        />
+
+        <FocusCard className="lg:col-span-5" />
 
         <FirstStepsCard />
-
-        <FocusCard compact className="lg:col-span-4" />
 
         <AttentionPanel items={attention} />
 
@@ -331,31 +369,15 @@ export function TodayView() {
             </AnimatePresence>
             {Array.from({ length: MAX_FOCUS - focus.length }, (_, i) => (
               <li key={`slot-${i}`}>
-                <Menu>
-                  <MenuTrigger asChild>
-                    <button
-                      type="button"
-                      className="group flex h-[52px] w-full items-center gap-3 rounded-2xl border border-dashed border-hairline-strong px-3.5 text-sm text-fg-subtle transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent-text"
-                    >
-                      <Plus className="size-4 transition-transform duration-300 group-hover:rotate-90" />
-                      {t("today.pickPriority")}
-                    </button>
-                  </MenuTrigger>
-                  <MenuContent align="start" className="w-[min(340px,calc(100vw-40px))]">
-                    <MenuLabel>{t("today.suggested")}</MenuLabel>
-                    {suggestions.length === 0 && <p className="px-2.5 py-2 text-sm text-fg-muted">{t("today.noSuggestions")}</p>}
-                    {suggestions.map((s) => (
-                      <MenuItem key={s.id} onSelect={() => toggleFocus(s.id)}>
-                        <span className={cn("size-2 shrink-0 rounded-full", dueLabelKind(s.due, today) === "overdue" ? "bg-danger" : "bg-fg-subtle")} />
-                        <span className="truncate">{s.title}</span>
-                      </MenuItem>
-                    ))}
-                    <MenuItem onSelect={() => openCapture("task")}>
-                      <Plus />
-                      {t("palette.newTask")}
-                    </MenuItem>
-                  </MenuContent>
-                </Menu>
+                {priorityPicker(
+                  <button
+                    type="button"
+                    className="group flex h-[52px] w-full items-center gap-3 rounded-2xl border border-dashed border-hairline-strong px-3.5 text-sm text-fg-subtle transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent-text"
+                  >
+                    <Plus className="size-4 transition-transform duration-300 group-hover:rotate-90" />
+                    {t("today.pickPriority")}
+                  </button>
+                )}
               </li>
             ))}
           </ol>
@@ -483,6 +505,7 @@ export function TodayView() {
 
         <Card className="lg:col-span-6">
           <CardHeader icon={<Sparkle />} title={t("nav.assistant")} />
+          <p className="mb-3 text-sm font-medium wrap-anywhere">{brief.headline}</p>
           <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-fg-muted">
             {brief.points.slice(0, 4).map((p, i) => (
               <li key={i} className="flex gap-2.5">
