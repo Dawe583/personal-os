@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Modal } from "@heroui/react/modal";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { Badge, Button, Card, CardHeader, Select } from "@/components/ui/primiti
 import { APPLE_THEME, AppleSegments, Metric } from "@/features/jobs/ui";
 import { useSupplier } from "@/features/invoices/InvoiceExtras";
 import { accountantPacket, accountantZip, periodLabel, periodLockId, periodRange, periodSlug, type AccountingPeriod } from "@/lib/accountant";
-import { getAttachment } from "@/lib/attachments";
+import { attachmentKeys, getAttachment } from "@/lib/attachments";
 import { formatShortDay } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n";
 import { spring, stagger, rise } from "@/lib/motion";
@@ -61,6 +61,24 @@ export function AccountantSection({ today }: { today: string }) {
   const years = Array.from({ length: thisYear - oldest + 1 }, (_, i) => thisYear - i);
   const empty = !packet.invoices.length && !packet.expenses.length && !packet.transactions.length;
   const files = Object.keys(packet.files);
+  // A JSON restore carries receipt references, not the device-local files.
+  const [preview, setPreview] = useState<{ receipts: typeof packet.receipts; count: number | "error" }>();
+  useEffect(() => {
+    const receipts = packet.receipts;
+    if (!receipts.length) return;
+    let active = true;
+    attachmentKeys().then((keys) => {
+      if (!active) return;
+      const local = new Set(keys);
+      setPreview({ receipts, count: receipts.filter((r) => local.has(r.blobKey)).length });
+    }, () => {
+      if (active) setPreview({ receipts, count: "error" });
+    });
+    return () => { active = false; };
+  }, [packet.receipts]);
+  const available = !packet.receipts.length ? 0 : preview?.receipts === packet.receipts ? preview.count : undefined;
+  const missing = typeof available === "number" ? packet.receipts.length - available : 0;
+  const canLockAfter = available === packet.receipts.length;
 
   const lockPeriod = (exportedAt?: string) => {
     const at = new Date().toISOString();
@@ -70,10 +88,24 @@ export function AccountantSection({ today }: { today: string }) {
   const exportPacket = async () => {
     setBusy(true);
     try {
-      const zip = await accountantZip(packet, getAttachment);
+      // Storage can change after the preview. Only a complete export may mark a period exported.
+      let included = 0;
+      const zip = await accountantZip(packet, async (key) => {
+        const blob = await getAttachment(key);
+        if (blob) included++;
+        return blob;
+      });
       download(new Blob([zip as BlobPart], { type: "application/zip" }), `ucetni-balicek-${periodSlug(period)}.zip`);
-      if (lockAfter || lock) lockPeriod(new Date().toISOString());
-      toast.success(lockAfter && !lock ? t("acct.done.locked", { period: label }) : t("acct.done", { period: label }));
+      if (included !== available) {
+        setPreview((last) => last?.receipts === packet.receipts ? { ...last, count: included } : last);
+      }
+      if (included < packet.receipts.length) {
+        toast.warning(t("acct.downloadedPartial", { count: packet.receipts.length - included }));
+        return;
+      }
+      const autoLock = canLockAfter && lockAfter;
+      if (autoLock || lock) lockPeriod(new Date().toISOString());
+      toast.success(autoLock && !lock ? t("acct.done.locked", { period: label }) : t("acct.done", { period: label }));
     } catch {
       toast.error(t("records.export.error"));
     } finally {
@@ -105,7 +137,7 @@ export function AccountantSection({ today }: { today: string }) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Metric label={t("acct.invoices")} value={packet.invoices.length} icon={<FileCode />} />
             <Metric label={t("acct.expenses")} value={packet.expenses.length} icon={<ReceiptText />} />
-            <Metric label={t("acct.receipts")} value={packet.receipts.length} icon={<Check />} />
+            <Metric label={t("acct.receipts")} value={typeof available === "number" ? available : available === "error" ? "?" : "…"} icon={canLockAfter ? <Check /> : <ReceiptText />} />
             <Metric label={t("acct.transactions")} value={packet.transactions.length} icon={<Bank />} />
           </div>
         </div>
@@ -114,16 +146,20 @@ export function AccountantSection({ today }: { today: string }) {
           <p className="text-xs font-medium text-fg-muted">{t("acct.contents", { name: `ucetni-balicek-${periodSlug(period)}.zip` })}</p>
           <motion.ul key={periodSlug(period)} variants={stagger} initial="hidden" animate="show" className="max-h-56 space-y-1.5 overflow-y-auto pr-1 text-[13px]" aria-label={t("acct.files")}>
             {files.map((f) => <motion.li key={f} variants={rise} className="flex min-w-0 items-center gap-2 text-fg"><span aria-hidden className="text-accent-text [&_svg]:size-4">{fileIcon(f)}</span><span className="truncate font-mono text-[12px]">{f}</span></motion.li>)}
-            {packet.receipts.length > 0 && <motion.li variants={rise} className="flex items-center gap-2 text-fg"><span aria-hidden className="text-accent-text [&_svg]:size-4"><ReceiptText /></span><span className="font-mono text-[12px]">receipts/ · {t("acct.receiptFiles", { count: packet.receipts.length })}</span></motion.li>}
+            {typeof available === "number" && available > 0 && <motion.li variants={rise} className="flex items-center gap-2 text-fg"><span aria-hidden className="text-accent-text [&_svg]:size-4"><ReceiptText /></span><span className="font-mono text-[12px]">receipts/ · {t("acct.receiptFiles", { count: available })}</span></motion.li>}
           </motion.ul>
+          {available === "error" && <p role="status" className="text-sm text-warning">{t("close.export.availabilityError")}</p>}
+          {missing > 0 && <p role="status" className="text-sm text-warning">
+            {t("close.export.missingLocal", { count: missing })} {t("acct.receiptRecovery")}
+          </p>}
           {packet.skippedIsdoc > 0 && <p className="flex items-start gap-2 text-xs text-warning"><Warning className="mt-0.5 size-3.5 shrink-0" />{t("acct.isdocSkipped", { count: packet.skippedIsdoc })}</p>}
           <div className="mt-auto space-y-3">
             {!lock && <label className="flex cursor-pointer items-center gap-2.5 text-sm text-fg">
-              <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={lockAfter} onChange={(e) => setLockAfter(e.target.checked)} />
+              <input type="checkbox" className="size-4 accent-[var(--accent)]" disabled={!canLockAfter || busy} checked={canLockAfter && lockAfter} onChange={(e) => setLockAfter(e.target.checked)} />
               {t("acct.lockAfter")}
             </label>}
             <motion.div whileTap={{ scale: 0.98 }} transition={spring.snappy}>
-              <Button variant="primary" className="w-full" onPress={exportPacket} isDisabled={busy || empty}><DownloadSimple />{busy ? t("acct.building") : t("acct.download")}</Button>
+              <Button variant="primary" className="w-full" onPress={exportPacket} isDisabled={busy || empty || available === undefined}><DownloadSimple />{busy ? t("acct.building") : t("acct.download")}</Button>
             </motion.div>
             {empty && <p className="text-center text-xs text-fg-subtle">{t("acct.empty")}</p>}
           </div>

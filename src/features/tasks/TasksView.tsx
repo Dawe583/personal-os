@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarCheck, CalendarDots, CheckCircle, CheckSquareOffset, DotsThree, Flag, FolderPlus, FunnelSimple, FunnelX, Kanban, ListBullets, ListChecks, PencilSimple, Plus, Repeat, Trash, Tray, WarningCircle } from "@/components/icons";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -168,6 +168,7 @@ export function TasksView() {
   const view = useStore((s) => s.settings.tasksView);
   const [filter, setFilter] = useState<Filter>("all");
   const [quick, setQuick] = useState<QuickFilter>("all");
+  const allFilter = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState("");
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; project?: Project }>({ open: false });
   const requestedTask = useSearchParams().get("task");
@@ -181,6 +182,7 @@ export function TasksView() {
     [tasks, effective],
   );
   const visible = useMemo(() => (quick === "all" ? scoped : scoped.filter((x) => matchesQuickFilter(x, quick, today))), [scoped, quick, today]);
+  const noMatch = scoped.length > 0 && visible.length === 0;
   const quickCounts = useMemo(() => quickFilterCounts(scoped, today), [scoped, today]);
   const openCount = visible.filter((x) => x.status !== "done").length;
   const scopedOpen = scoped.filter((x) => x.status !== "done").length;
@@ -199,7 +201,14 @@ export function TasksView() {
     useUI.getState().setActiveProject(projectId ?? null);
     return () => useUI.getState().setActiveProject(null);
   }, [projectId]);
-  const add = (title: string, status: TaskStatus = "todo") => addTask({ title, status, projectId });
+  const add = (title: string, status: TaskStatus = "todo", due?: DayKey) => {
+    const task = addTask({ title, status, projectId, due });
+    // Reveal the saved task without changing its priority, date, or project to fit the filter.
+    if (!matchesQuickFilter(task, quick, today)) {
+      setQuick("all");
+      toast(t("tasks.filter.revealed", { filter: t(`tasks.filter.${quick}`) }));
+    }
+  };
 
   const chip = (id: Filter, label: string, opts: { color?: string; icon?: React.ReactNode; count: number }) => (
     <button
@@ -266,6 +275,7 @@ export function TasksView() {
             <button
               key={id}
               type="button"
+              ref={id === "all" ? allFilter : undefined}
               aria-pressed={on}
               data-filter={id}
               onClick={() => setQuick(on ? "all" : id)}
@@ -338,50 +348,42 @@ export function TasksView() {
         </Card>
       )}
 
-      <AnimatePresence mode="wait" initial={false}>
-        {quick !== "all" && visible.length === 0 ? (
-          <motion.div key="no-match" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={spring.gentle}>
-            <Card data-testid="tasks-no-match">
-              <EmptyState
-                icon={<FunnelX />}
-                title={t("tasks.filter.empty")}
-                hint={t("tasks.filter.emptyHint", { filter: t(`tasks.filter.${quick}`) })}
-                action={
-                  <Button variant="primary" size="sm" onClick={() => setQuick("all")}>
-                    {t("tasks.filter.reset")}
-                  </Button>
-                }
-              />
-            </Card>
-          </motion.div>
-        ) : (
-          <motion.div key="tasks" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
-            {view === "list" ? (
-            <Card className="task-list-card px-2.5 sm:px-4">
-              <form
-                className="task-composer mb-4 flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!draft.trim()) return;
-                  add(draft);
-                  setDraft("");
-                }}
-              >
-                <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("tasks.addPlaceholder")} aria-label={t("tasks.addPlaceholder")} className="task-composer-input" />
-                <Button type="submit" variant="primary" size="icon" aria-label={t("common.add")} disabled={!draft.trim()}>
-                  <Plus />
-                </Button>
-              </form>
-              <ListView tasks={visible} today={today} showProject={!activeProject} />
-            </Card>
-          ) : view === "board" ? (
-            <KanbanBoard tasks={visible} today={today} onAdd={add} />
-          ) : (
-            <CalendarView tasks={visible} today={today} showProject={!activeProject} onAdd={(title, due) => addTask({ title, due, projectId })} />
-          )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Keep the current view mounted: the board and calendar own their drafts and selected day. */}
+      {noMatch && (
+        <Card data-testid="tasks-no-match" className="mb-4 flex flex-wrap items-center gap-3 p-3 sm:p-4">
+          <FunnelX aria-hidden className="size-5 shrink-0 text-fg-muted" />
+          <div role="status" className="min-w-0 flex-[1_1_10rem]">
+            <p className="text-sm font-semibold">{t("tasks.filter.empty")}</p>
+            <p className="text-[13px] text-fg-muted">{t("tasks.filter.emptyHint", { filter: t(`tasks.filter.${quick}`) })}</p>
+          </div>
+          <Button variant="primary" size="sm" onClick={() => { setQuick("all"); allFilter.current?.focus(); }}>
+            {t("tasks.filter.reset")}
+          </Button>
+        </Card>
+      )}
+      {view === "list" ? (
+        <Card className="task-list-card px-2.5 sm:px-4">
+          <form
+            className={cn("task-composer flex gap-2", !noMatch && "mb-4")}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!draft.trim()) return;
+              add(draft);
+              setDraft("");
+            }}
+          >
+            <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("tasks.addPlaceholder")} aria-label={t("tasks.addPlaceholder")} className="task-composer-input" />
+            <Button type="submit" variant="primary" size="icon" aria-label={t("common.add")} disabled={!draft.trim()}>
+              <Plus />
+            </Button>
+          </form>
+          {!noMatch && <ListView tasks={visible} today={today} showProject={!activeProject} />}
+        </Card>
+      ) : view === "board" ? (
+        <KanbanBoard tasks={visible} today={today} onAdd={add} />
+      ) : (
+        <CalendarView tasks={visible} today={today} showProject={!activeProject} onAdd={(title, due) => add(title, "todo", due)} />
+      )}
 
       {projectDialog.open && <ProjectDialog key={projectDialog.project?.id ?? "new"} open project={projectDialog.project} onClose={() => setProjectDialog({ open: false })} />}
     </Page>
