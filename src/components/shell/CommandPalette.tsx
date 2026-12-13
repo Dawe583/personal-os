@@ -92,6 +92,11 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
   const router = useRouter();
   const install = useInstallState();
   const [input, setInput] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const chooseMode = (prefix: SpotlightPrefix | null) => {
+    setInput(prefix ? `${prefix} ` : "");
+    inputRef.current?.focus({ preventScroll: true });
+  };
   const [navUsage] = useState(readNavUsage);
   const hiddenModules = useStore((s) => s.settings.nav?.hidden);
   const tasks = useStore((s) => s.tasks);
@@ -274,7 +279,7 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
         heading: t("palette.modes"),
         rows: MODE_ORDER.map((m) => {
           const M = MODES[m];
-          return { key: `mode-${m}`, icon: <M.icon />, label: t(M.label), meta: <Kbd>{M.prefix}</Kbd>, run: () => setInput(`${M.prefix} `) };
+          return { key: `mode-${m}`, icon: <M.icon />, label: t(M.label), meta: <Kbd>{M.prefix}</Kbd>, run: () => chooseMode(M.prefix) };
         }),
       });
       // With nothing typed the watchlist is one keystroke away; a query lists its matches above instead.
@@ -360,6 +365,7 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
           </motion.span>
         </AnimatePresence>
         <Command.Input
+          ref={inputRef}
           value={input}
           onValueChange={setInput}
           placeholder={active ? `${active.prefix} ${t(active.placeholder)}` : t("palette.placeholder")}
@@ -404,7 +410,11 @@ function PaletteBody({ openShortcuts, openNavEditor }: { openShortcuts: () => vo
                 title={t(MODES[m].label)}
                 aria-label={t(MODES[m].label)}
                 aria-pressed={mode === m}
-                onClick={() => setInput(mode === m ? "" : `${p} `)}
+                onKeyDown={(event) => {
+                  // Let Enter activate this button, not cmdk's highlighted result.
+                  if (event.key === "Enter") event.stopPropagation();
+                }}
+                onClick={() => chooseMode(mode === m ? null : p)}
                 className={
                   mode === m
                     ? "grid h-6 min-w-6 place-items-center rounded-md bg-accent-soft px-1.5 font-mono text-xs font-semibold text-accent-text"
