@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { FEED_TTL_MS, planningEvents, useCalendarFeeds, type CalendarFeed } from "./calendar-feeds";
+import { dayKey } from "./dates";
 import { parseFeed } from "./ics-feed";
 
 const day = "2026-12-10";
@@ -25,6 +26,18 @@ describe("calendar verification before offering a time", () => {
     expect(planningEvents(day, now, false)).toBeUndefined();
     useCalendarFeeds.setState({ refreshing: true });
     expect(planningEvents(day, now, true)).toBeUndefined();
+  });
+
+  it("keeps the last real hold on the viewer's day after the feed's spring clock change", () => {
+    const last = new Date("2026-03-31T00:30:00Z");
+    const events = parseFeed([
+      "BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:handover", "DTSTART;TZID=Europe/Prague:20260328T023000",
+      "DURATION:PT30M", "RRULE:FREQ=DAILY;COUNT=3", "END:VEVENT", "END:VCALENDAR",
+    ].join("\r\n"));
+    useCalendarFeeds.setState({ loaded: true, feeds: [{ ...feed, fetchedAt: last.toISOString(), events }] });
+    expect(planningEvents(dayKey(last), last, true)).toMatchObject([
+      { uid: "handover", start: last.getTime(), end: last.getTime() + 30 * 60_000 },
+    ]);
   });
 
   it("rejects a single failed, expired, missing, invalid or future snapshot", () => {

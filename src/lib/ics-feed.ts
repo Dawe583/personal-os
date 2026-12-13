@@ -150,22 +150,33 @@ function format(zone: string): Intl.DateTimeFormat | null {
   return formats.get(zone)!;
 }
 
-/** The instant a wall-clock time names: UTC, in a named zone (DST-aware), or floating in the device's zone. */
-function instant({ wall: w, date, zone }: Stamp): number {
-  if (date) return new Date(w.y, w.m - 1, w.d).getTime();
-  if (zone === "UTC") return Date.UTC(w.y, w.m - 1, w.d, w.h, w.mi, w.s);
+/** Explicit timestamps use the earlier copy of a fold and the offset before a gap (RFC 5545 §3.3.5). */
+function resolveStamp({ wall: w, date, zone }: Stamp): { ms: number; gap?: boolean } {
+  if (date) return { ms: new Date(w.y, w.m - 1, w.d).getTime() };
+  const guess = Date.UTC(w.y, w.m - 1, w.d, w.h, w.mi, w.s);
+  if (zone === "UTC") return { ms: guess };
   // shortcut: unknown zone names (e.g. Outlook's Windows names) read as floating time; map them if such feeds show up.
   const f = zone ? format(zone) : null;
-  if (!f) return new Date(w.y, w.m - 1, w.d, w.h, w.mi, w.s).getTime();
-  const guess = Date.UTC(w.y, w.m - 1, w.d, w.h, w.mi, w.s);
+  if (!f) {
+    const local = new Date(w.y, w.m - 1, w.d, w.h, w.mi, w.s);
+    return { ms: local.getTime(), gap: local.getTime() - local.getTimezoneOffset() * 60_000 !== guess };
+  }
   const offset = (t: number) => {
     const p = Object.fromEntries(f.formatToParts(t).map((x) => [x.type, Number(x.value)]));
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - t;
   };
-  const first = guess - offset(guess);
-  return guess - offset(first);
+  // Try the pre-transition offset first. If neither candidate round-trips,
+  // the clock skipped this wall time. The size of the jump need not be an hour.
+  const before = offset(guess - 86_400_000);
+  const first = guess - before;
+  const actual = offset(first);
+  if (actual === before) return { ms: first };
+  const other = guess - actual;
+  return offset(other) === actual ? { ms: other } : { ms: first, gap: true };
 }
 
+const instant = (stamp: Stamp) => resolveStamp(stamp).ms;
+const sameDay = (a: Wall, b: Wall) => a.y === b.y && a.m === b.m && a.d === b.d;
 const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const weekday = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 const shiftDay = (y: number, m: number, d: number, n: number) => { const t = new Date(Date.UTC(y, m - 1, d + n)); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()] as const; };
@@ -189,9 +200,10 @@ function monthDays(y: number, m: number, r: Rule, startDay: number): number[] {
 }
 
 /** Wall-clock start dates of a recurring event, in order, until the rule ends or `toMs` passes. */
-function* recurrences(e: ParsedEvent, toMs: number): Generator<Wall> {
+function* recurrences(e: ParsedEvent, toMs: number): Generator<{ wall: Wall; start: number }> {
   const r = e.rule!;
   const s = e.start.wall;
+  const first = instant(e.start);
   const untilMs = r.until ? instant(r.until.date && !e.start.date ? { ...r.until, wall: { ...r.until.wall, h: 23, mi: 59, s: 59 }, date: false, zone: e.start.zone } : r.until) : Infinity;
   let emitted = 0;
   const at = (y: number, m: number, d: number): Wall => ({ ...s, y, m, d });
@@ -216,35 +228,33 @@ function* recurrences(e: ParsedEvent, toMs: number): Generator<Wall> {
     if (r.freq === "DAILY" && r.byMonthDay.length) batch = batch.filter((w) => r.byMonthDay.some((d) => (d > 0 ? d : daysIn(w.y, w.m) + d + 1) === w.d));
     if (r.bySetPos.length && r.freq !== "DAILY") { const all = batch; batch = r.bySetPos.map((p) => (p > 0 ? all[p - 1] : all[all.length + p])).filter((w): w is Wall => w !== undefined).sort((a, b) => a.y - b.y || a.m - b.m || a.d - b.d); }
     for (const wall of batch) {
-      const t = instant({ ...e.start, wall });
-      if (t < instant(e.start)) continue;
-      if (t > untilMs || (r.count !== undefined && emitted >= r.count) || t >= toMs) return;
+      const { ms: start, gap } = resolveStamp({ ...e.start, wall });
+      if (start < first) continue;
+      if (start > untilMs || (r.count !== undefined && emitted >= r.count) || start >= toMs) return;
+      // Only RRULE-generated gaps are omitted, before counting. DTSTART is explicit (§3.3.10).
+      if (gap && !sameDay(wall, s)) continue;
       emitted++;
-      yield wall;
+      yield { wall, start };
     }
   }
 }
-
-const sameStart = (a: Stamp, b: Stamp) => a.date || b.date ? a.wall.y === b.wall.y && a.wall.m === b.wall.m && a.wall.d === b.wall.d : instant(a) === instant(b);
 
 /** Occurrences overlapping [fromMs, toMs), sorted by start. Moved or cancelled instances (RECURRENCE-ID) replace the ones the rule would make. */
 export function occurrences(events: ParsedEvent[], fromMs: number, toMs: number): FeedEvent[] {
   const overrides = new Map<string, Stamp[]>();
   for (const e of events) if (e.recurrenceId) overrides.set(e.uid, [...(overrides.get(e.uid) ?? []), e.recurrenceId]);
   const out: FeedEvent[] = [];
-  const push = (e: ParsedEvent, wall: Wall) => {
-    const stampAt = { ...e.start, wall };
-    const start = instant(stampAt);
+  const push = (e: ParsedEvent, wall: Wall, start: number) => {
     const end = e.start.date ? new Date(wall.y, wall.m - 1, wall.d + e.days).getTime() : start + e.ms;
     if (start < toMs && (end > fromMs || (end === start && start >= fromMs))) out.push({ uid: e.uid, title: e.title, location: e.location, start, end, allDay: e.start.date, ...(e.transparent ? { transparent: true } : {}) });
   };
   for (const e of events) {
     if (e.cancelled) continue;
-    if (!e.rule || e.recurrenceId) { push(e, e.start.wall); continue; }
+    if (!e.rule || e.recurrenceId) { push(e, e.start.wall, instant(e.start)); continue; }
     const skip = [...e.exdates, ...(overrides.get(e.uid) ?? [])];
-    for (const wall of recurrences(e, toMs)) {
-      if (skip.some((x) => sameStart(x, { ...e.start, wall }))) continue;
-      push(e, wall);
+    for (const { wall, start } of recurrences(e, toMs)) {
+      if (skip.some((x) => x.date || e.start.date ? sameDay(x.wall, wall) : instant(x) === start)) continue;
+      push(e, wall, start);
     }
   }
   return out.sort((a, b) => a.start - b.start || a.end - b.end);

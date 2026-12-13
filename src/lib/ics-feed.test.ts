@@ -57,6 +57,59 @@ describe("parseFeed", () => {
 });
 
 describe("occurrences", () => {
+  it("uses the first repeated wall time and respects a UTC exclusion for that instant", () => {
+    const text = cal(
+      "UID:fold\nDTSTART;TZID=Europe/Prague:20261025T023000\nDTEND;TZID=Europe/Prague:20261025T031500",
+      "UID:weekly\nDTSTART;TZID=Europe/Prague:20261018T023000\nRRULE:FREQ=WEEKLY;COUNT=3\nEXDATE:20261025T003000Z",
+      "UID:later\nDTSTART:20261025T013000Z",
+    );
+    const events = occurrences(parseFeed(text), ...window("2026-10-25T00:00:00Z", "2026-11-02T00:00:00Z"));
+    expect(events.map((e) => [e.uid, iso(e.start), iso(e.end)])).toEqual([
+      ["fold", "2026-10-25T00:30:00.000Z", "2026-10-25T02:15:00.000Z"],
+      ["later", "2026-10-25T01:30:00.000Z", "2026-10-25T01:30:00.000Z"],
+      ["weekly", "2026-11-01T01:30:00.000Z", "2026-11-01T01:30:00.000Z"],
+    ]);
+  });
+
+  it("skips a generated spring gap without consuming COUNT, but retains an explicit DTSTART", () => {
+    const text = cal(
+      "UID:series\nDTSTART;TZID=Europe/Prague:20260328T023000\nRRULE:FREQ=DAILY;COUNT=3",
+      "UID:explicit\nDTSTART;TZID=Europe/Prague:20260329T023000",
+    );
+    const events = occurrences(parseFeed(text), ...window("2026-03-27T00:00:00Z", "2026-04-01T00:00:00Z"));
+    expect(events.map((e) => [e.uid, iso(e.start)])).toEqual([
+      ["series", "2026-03-28T01:30:00.000Z"],
+      ["explicit", "2026-03-29T01:30:00.000Z"],
+      ["series", "2026-03-30T00:30:00.000Z"],
+      ["series", "2026-03-31T00:30:00.000Z"],
+    ]);
+  });
+
+  it("handles a half-hour DST change without assuming a one-hour correction", () => {
+    const text = cal(
+      "UID:fold\nDTSTART;TZID=Australia/Lord_Howe:20260405T014500",
+      "UID:gap\nDTSTART;TZID=Australia/Lord_Howe:20261003T021500\nRRULE:FREQ=DAILY;COUNT=2",
+    );
+    const events = occurrences(parseFeed(text), ...window("2026-04-01T00:00:00Z", "2026-11-01T00:00:00Z"));
+    expect(events.map((e) => iso(e.start))).toEqual([
+      "2026-04-04T14:45:00.000Z", "2026-10-02T15:45:00.000Z", "2026-10-04T15:15:00.000Z",
+    ]);
+  });
+
+  it("uses the pre-gap offset for an explicit series start west of UTC", () => {
+    const text = cal("UID:early\nDTSTART;TZID=America/New_York:20260308T023000\nRRULE:FREQ=DAILY;COUNT=2");
+    const events = occurrences(parseFeed(text), ...window("2026-03-08T00:00:00Z", "2026-03-11T00:00:00Z"));
+    expect(events.map((e) => iso(e.start))).toEqual(["2026-03-08T07:30:00.000Z", "2026-03-09T06:30:00.000Z"]);
+  });
+
+  it("uses the device clock for floating events and skips only hours missing on that device", () => {
+    const text = cal("UID:floating\nDTSTART:20260328T023000\nRRULE:FREQ=DAILY;COUNT=3");
+    const expected = [28, 29, 30, 31].map((day) => new Date(2026, 2, day, 2, 30))
+      .filter((d) => d.getHours() === 2 && d.getMinutes() === 30).slice(0, 3);
+    const events = occurrences(parseFeed(text), ...window("2026-03-27T00:00:00Z", "2026-04-01T00:00:00Z"));
+    expect(events.map((e) => e.start)).toEqual(expected.map((d) => d.getTime()));
+  });
+
   it("expands weekly rules across DST in the event's zone, with exceptions and moved instances", () => {
     const text = cal(`
       UID:weekly
